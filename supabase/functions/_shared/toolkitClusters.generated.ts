@@ -2,7 +2,7 @@
 /**
  * AUTO-GENERATED — DO NOT EDIT BY HAND.
  *
- * Source of truth: `TOOLKITS` in src/components/features/ai/agentToolsCatalog.ts.
+ * Source of truth: `TOOLKITS` in src/components/features/ai/agentTools/toolkits.
  * Regenerate with:  npm run tools:manifest
  *
  * agent-chat used to keep a hand-written copy of this map. Only the catalog copy drove

@@ -8,6 +8,7 @@ import {
   PROJECTION_FINGERPRINT,
   selectableModels,
 } from '../../src/config/generationModels.generated';
+import { AGENT_CATALOG_FILES } from '../helpers/agentCatalogSource';
 
 const ROOT = join(__dirname, '..', '..');
 // Newlines normalised: the shape assertion below probes for a literal `\n`, which never matches
@@ -115,7 +116,7 @@ describe('generation model registry', () => {
       'supabase/functions/_shared/tools/background-tools.ts',
       'src/config/apis/replicateConfig.ts',
       'src/components/features/ai/ProgressiveImageGrid.tsx',
-      'src/components/features/ai/agentToolsCatalog.ts',
+      ...AGENT_CATALOG_FILES,
     ];
     const offenders: string[] = [];
     for (const file of surfaces) {

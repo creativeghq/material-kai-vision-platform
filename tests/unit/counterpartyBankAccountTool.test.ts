@@ -4,13 +4,13 @@ import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
 import { hubSource } from '../helpers/hubSource';
+import { agentCatalogSource } from '../helpers/agentCatalogSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const code = (p: string) => stripComments(read(p));
 
 const TOOL = 'supabase/functions/_shared/tools/crm-tools.ts';
-const CATALOG = 'src/components/features/ai/agentToolsCatalog.ts';
 const AGENT_CHAT = 'supabase/functions/agent-chat/index.ts';
 const MANIFEST = 'src/components/features/ai/toolManifest.generated.ts';
 
@@ -37,7 +37,7 @@ describe('the tool is reachable at all', () => {
   });
 
   it('it is in a toolkit cluster, and the cluster module-gates', () => {
-    const catalog = code(CATALOG);
+    const catalog = agentCatalogSource(code);
     expect(catalog).toContain("'manage_counterparty_bank_account'");
     // The CRM cluster declares moduleSlug 'crm'; the tool must ask the same gate, because
     // EntitlementGuard on the page is UX and this reaches the table without passing it.
@@ -47,7 +47,7 @@ describe('the tool is reachable at all', () => {
   it('the module the tool gates on is a real modules row', () => {
     // A moduleSlug naming no row makes every entitlement check false forever — the finance/
     // sales-finance shape, which hid a whole toolkit from everyone including the operator.
-    const catalog = code(CATALOG);
+    const catalog = agentCatalogSource(code);
     const crmCluster = catalog.slice(
       catalog.indexOf("id: 'crm',"),
       catalog.indexOf("id: 'crm',") + 400,
@@ -219,7 +219,7 @@ describe('the human gate comes before the side effect', () => {
     // so no quick-start form or fixedArgs pin can pre-answer it on the user's behalf.
     const schema = body.slice(body.indexOf('schema: z.object({'));
     expect(schema).toMatch(/confirm:\s*z\.boolean\(\)/);
-    const catalog = code(CATALOG);
+    const catalog = agentCatalogSource(code);
     const at = catalog.indexOf("run: { tool: 'manage_counterparty_bank_account'");
     expect(at).toBeGreaterThan(-1);
     expect(catalog.slice(at, at + 600)).not.toContain('confirm');
@@ -228,7 +228,7 @@ describe('the human gate comes before the side effect', () => {
   it('the direct-run quick-start only ever reads', () => {
     // A quick-start with `run` skips the model entirely, so a pinned write action would perform
     // one with no turn and no gate in between.
-    const catalog = code(CATALOG);
+    const catalog = agentCatalogSource(code);
     const qs = catalog.slice(
       catalog.indexOf("run: { tool: 'manage_counterparty_bank_account'"),
       catalog.indexOf("run: { tool: 'manage_counterparty_bank_account'") + 200,

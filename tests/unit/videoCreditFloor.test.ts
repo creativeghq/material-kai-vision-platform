@@ -2,11 +2,11 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { AGENT_CATALOG_FILES } from '../helpers/agentCatalogSource';
 
 const VIDEO_MODELS = 'supabase/functions/_shared/video-models.ts';
 const CREDIT_UTILS = 'supabase/functions/_shared/credit-utils.ts';
 const PICKER = 'src/components/features/ai/ProgressiveImageGrid.tsx';
-const CATALOG = 'src/components/features/ai/agentToolsCatalog.ts';
 const TOOL = 'supabase/functions/_shared/tools/background-tools.ts';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
@@ -125,7 +125,7 @@ describe('every surface advertises the price the generator actually charges', ()
   });
 
   it('no surface still quotes the old below-cost Veo price', () => {
-    for (const f of [PICKER, CATALOG, TOOL]) {
+    for (const f of [PICKER, ...AGENT_CATALOG_FILES, TOOL]) {
       const src = read(f);
       expect(/veo-2[^\n]{0,60}30\s*(cr|credits)/i.test(src), `${f} still advertises veo-2 at 30 credits`).toBe(false);
       expect(/[Vv]eo 2[^\n]{0,40}30\s*(cr|credits)/i.test(src), `${f} still advertises Veo 2 at 30 credits`).toBe(false);

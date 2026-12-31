@@ -6,6 +6,7 @@ import { stripComments } from '../helpers/stripComments';
 import { PLATFORM_RPC_WITHHELD, platformRpcAccess, withheldRpcNames } from '../../src/config/platformRpcAccess';
 import { buildCatalog } from '../../scripts/gen-platform-rpc-catalog.mjs';
 import { hubSource } from '../helpers/hubSource';
+import { agentCatalogSource } from '../helpers/agentCatalogSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -139,7 +140,7 @@ describe('the model cannot invent arguments', () => {
 
 describe('the tools are reachable', () => {
   it('both are in a toolkit cluster, or they are stripped before the model sees them', () => {
-    const cat = code('src/components/features/ai/agentToolsCatalog.ts');
+    const cat = agentCatalogSource(code);
     expect(cat).toContain("'discover_platform_data'");
     expect(cat).toContain("'call_platform_rpc'");
   });

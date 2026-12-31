@@ -647,7 +647,7 @@ describe('quick-start agent resolution', () => {
     // The memo has to recompute on switch. Without `selectedAgent` in the dep array the list
     // is derived correctly once and then frozen — same symptom, one layer down.
     expect(
-      /\[activeToolkits, selectedAgent, userRole, enabledModulesArray\]/.test(src),
+      /\[activeToolkits, selectedAgent, userRole, enabledModulesArray, can\]/.test(src),
       'The starter memo must list selectedAgent as a dependency or it never recomputes on switch.',
     ).toBe(true);
   });

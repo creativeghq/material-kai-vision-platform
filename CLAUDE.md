@@ -322,7 +322,7 @@ Tenant vocabulary is likewise two copies — `TENANT_TRIGGERS`/`TENANT_ACTIONS` 
 
 ## Agent tools — the tool file is the source, everything else is derived or guarded
 A tool registered on an agent but absent from every toolkit cluster is silently stripped and unreachable.
-Clusters are declared **once**, in the client `TOOLKITS` catalog (`agentToolsCatalog.ts`); agent-chat's binder
+Clusters are declared **once**, in the client `TOOLKITS` catalog (`agentTools/toolkits/`, read through `agentToolsCatalog.ts`); agent-chat's binder
 map is a generated projection of it (`_shared/toolkitClusters.generated.ts`). **Never hand-write a
 `SERVER_TOOLKITS` map** — that hand-kept mirror is what this replaced, and a second copy is a red build. Every
 new tool's `onChunk` type MUST be registered in `AGENT_RESULT_TITLES` in `hub/resultTitles.ts`, or the output is

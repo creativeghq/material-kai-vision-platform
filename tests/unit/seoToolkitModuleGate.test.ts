@@ -10,12 +10,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { agentCatalogSource } from '../helpers/agentCatalogSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
 const CHAT = read('supabase/functions/agent-chat/index.ts');
-const CATALOG = read('src/components/features/ai/agentToolsCatalog.ts');
+const CATALOG = agentCatalogSource(read);
 
 describe('the gate is the module', () => {
   it('resolves the entitlement and combines it with admin', () => {

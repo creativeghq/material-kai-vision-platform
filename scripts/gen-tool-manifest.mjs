@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TOOLS_DIR = join(ROOT, 'supabase/functions/_shared/tools');
 const OUT_FILE = join(ROOT, 'src/components/features/ai/toolManifest.generated.ts');
-const CATALOG_FILE = join(ROOT, 'src/components/features/ai/agentToolsCatalog.ts');
+const CATALOG_FILE = join(ROOT, 'src/components/features/ai/agentTools/toolkits/index.ts');
 const CLUSTERS_OUT = join(ROOT, 'supabase/functions/_shared/toolkitClusters.generated.ts');
 
 // Sanity floors. The audit in #266 counted 126 implemented tools and 28 with enum
@@ -391,35 +391,42 @@ export function generate() {
 
 // Toolkit clusters — agentToolsCatalog.TOOLKITS → the edge function's map
 
-/** The `[...]` initializer of `export const TOOLKITS ... = [...]`. */
-function toolkitsArray(sf) {
+/** Every entry of the array declared as `name` in `file`, following `...SPREAD` to the relative file it is imported from. */
+function catalogEntries(file, name, problems) {
+  const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const imported = new Map();
+  let init = null;
   for (const stmt of sf.statements) {
-    if (!ts.isVariableStatement(stmt)) continue;
-    for (const d of stmt.declarationList.declarations) {
-      if (!ts.isIdentifier(d.name) || d.name.text !== 'TOOLKITS' || !d.initializer) continue;
-      let init = d.initializer;
-      while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init)) init = init.expression;
-      // NOTE: anchor on the DECLARATION, never on the first `[` in the source text.
-      // The type annotation (`: ToolkitDefinition[]`) carries brackets of its own, and
-      // a text-anchored parser grabs those and silently yields zero clusters.
-      if (ts.isArrayLiteralExpression(init)) return init;
+    if (ts.isImportDeclaration(stmt)) {
+      for (const el of stmt.importClause?.namedBindings?.elements ?? []) imported.set(el.name.text, stmt.moduleSpecifier.text);
+    } else if (ts.isVariableStatement(stmt)) {
+      // Anchored on the DECLARATION: the type annotation carries brackets of its own.
+      for (const d of stmt.declarationList.declarations) if (ts.isIdentifier(d.name) && d.name.text === name) init = d.initializer;
     }
   }
-  return null;
+  while (init && (ts.isAsExpression(init) || ts.isSatisfiesExpression(init))) init = init.expression;
+  if (!init || !ts.isArrayLiteralExpression(init)) {
+    problems.push(`${name}: no readable array in ${file}`);
+    return [];
+  }
+  return init.elements.flatMap((el) => {
+    if (!ts.isSpreadElement(el)) return [el];
+    const from = ts.isIdentifier(el.expression) ? imported.get(el.expression.text) : undefined;
+    if (!from?.startsWith('./')) {
+      problems.push(`${name}: cannot follow ${el.getText(sf)}`);
+      return [];
+    }
+    return catalogEntries(join(dirname(file), `${from}.ts`), el.expression.text, problems);
+  });
 }
 
 export function buildToolkitClusters() {
-  const src = readFileSync(CATALOG_FILE, 'utf8');
-  const sf = ts.createSourceFile(CATALOG_FILE, src, ts.ScriptTarget.Latest, true);
   const problems = [];
   const clusters = [];
 
-  const arr = toolkitsArray(sf);
-  if (!arr) return { clusters, problems: ['agentToolsCatalog.ts: no readable `export const TOOLKITS = [...]`'] };
-
-  for (const el of arr.elements) {
+  for (const el of catalogEntries(CATALOG_FILE, 'TOOLKITS', problems)) {
     if (!ts.isObjectLiteralExpression(el)) {
-      problems.push('TOOLKITS entry is not an object literal (spread?)');
+      problems.push('TOOLKITS entry is not an object literal ');
       continue;
     }
     let id = null; let alwaysOn = false; let adminOnly = false; let toolIds = null; let capability = null;
@@ -469,7 +476,7 @@ export function renderToolkitClusters(clusters) {
 /**
  * AUTO-GENERATED — DO NOT EDIT BY HAND.
  *
- * Source of truth: \`TOOLKITS\` in src/components/features/ai/agentToolsCatalog.ts.
+ * Source of truth: \`TOOLKITS\` in src/components/features/ai/agentTools/toolkits.
  * Regenerate with:  npm run tools:manifest
  *
  * agent-chat used to keep a hand-written copy of this map. Only the catalog copy drove

@@ -1,3 +1,4 @@
+import { usePermissions } from '@/hooks/usePermissions';
 import { useCallback, useEffect, useMemo } from 'react';
 import { agentChatHistoryService } from '@/services/agents/agentChatHistoryService';
 import { primaryListCount } from '@/components/features/ai/AgentResultCard';
@@ -393,6 +394,7 @@ export function useHubCanvas(h: HubState & ReturnType<typeof useHubActions> & Re
    * The starters the canvas empty state offers — the SELECTED agent's own clusters first,
    * then whatever is actually loaded.
    */
+  const { can } = usePermissions();
   const starterToolkits = useMemo(() => {
     const active = activeToolkits
       .map((id) => TOOLKITS.find((t) => t.id === id))
@@ -403,10 +405,10 @@ export function useHubCanvas(h: HubState & ReturnType<typeof useHubActions> & Re
       // opened with "Size a heat pump". Omitted = universal, so `core` and `web-research`
       // are untouched, and nothing here changes what any agent can DO.
       .filter((tk) => !tk.starterAgents || tk.starterAgents.includes(selectedAgent));
-    const signature = getAgentSignatureToolkits(selectedAgent, userRole, enabledModulesArray)
+    const signature = getAgentSignatureToolkits(selectedAgent, userRole, enabledModulesArray, can)
       .filter((tk) => !activeToolkits.includes(tk.id));
     return [...signature, ...active].filter((tk) => (tk.quick_starts?.length || 0) > 0);
-  }, [activeToolkits, selectedAgent, userRole, enabledModulesArray]);
+  }, [activeToolkits, selectedAgent, userRole, enabledModulesArray, can]);
 
   const activeCanvasMessage = activeCanvasId ? visibleMessages.find((m) => m.id === activeCanvasId) : undefined;
   // A run page is addressed `run:<run_id>` — the only canvas id that is not a message id.

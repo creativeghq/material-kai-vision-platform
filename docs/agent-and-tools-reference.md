@@ -1,6 +1,6 @@
 # Agents & Tools Reference
 
-Single source of truth: [`src/components/features/ai/agentToolsCatalog.ts`](../src/components/features/ai/agentToolsCatalog.ts).
+Single source of truth: [`src/components/features/ai/agentTools/`](../src/components/features/ai/agentTools/) (tools in `tools/`, toolkits in `toolkits/`), read through `agentToolsCatalog.ts`.
 
 ## Architecture: agents → toolkits → tools
 
@@ -225,7 +225,7 @@ pair could not be recorded and validation is unavailable for that run — stated
 3. Add an agent tool factory in `seo-agent-tools.ts` (or appropriate tool file).
 4. Register in `agent-chat/index.ts`: add to `SEO_AGENT_TOOL_NAMES`, lazy-import factory, push when included.
 5. Add to JARVIS's `tools` array in `AGENT_CONFIGS`.
-6. **Add an entry to `agentToolsCatalog.ts`** — this is what makes it discoverable in the Browse Tools modal.
+6. **Add an entry under `agentTools/tools/`, and its id to a toolkit under `agentTools/toolkits/`** — this is what makes it discoverable in the Browse Tools modal.
 7. Add a card renderer case in `SEOGenericCard.tsx` (or use the fallback raw-payload card).
 
 If you skip step 6, the tool works but users can't discover it through the modal.

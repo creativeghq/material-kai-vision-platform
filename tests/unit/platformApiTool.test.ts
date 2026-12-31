@@ -8,6 +8,7 @@ import {
 } from '../../src/config/platformApiAccess';
 import { buildCatalog } from '../../scripts/gen-platform-api-catalog.mjs';
 import { hubSource } from '../helpers/hubSource';
+import { agentCatalogSource } from '../helpers/agentCatalogSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -212,7 +213,7 @@ describe('the approval gate comes before the side effect', () => {
 
   it('confirm is declared for the Approve card and pinned by no quick-start', () => {
     expect(src).toMatch(/confirm:\s*z\.boolean\(\)/);
-    const catalogSrc = code('src/components/features/ai/agentToolsCatalog.ts');
+    const catalogSrc = agentCatalogSource(code);
     const at = catalogSrc.indexOf("id: 'platform-api'");
     expect(at).toBeGreaterThan(-1);
     const cluster = catalogSrc.slice(at, catalogSrc.indexOf("id: 'core'", at));
