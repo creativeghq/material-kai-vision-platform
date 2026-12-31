@@ -53,7 +53,8 @@ export async function writeIntake(
   threadId: string,
   intake: OrderIntake | null,
 ): Promise<void> {
-  const { data } = await db.from('inbox_threads').select('metadata').eq('id', threadId).maybeSingle();
+  const { data, error: readErr } = await db.from('inbox_threads').select('metadata').eq('id', threadId).maybeSingle();
+  if (readErr) throw readErr;
   const current = ((data as { metadata?: Record<string, unknown> } | null)?.metadata || {}) as Record<string, unknown>;
   const next = { ...current };
   if (intake) next.order_intake = intake;

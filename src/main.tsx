@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import App from './App';
 import './index.css';
+import { reportRefusedCopies } from './utils/clipboardNotice';
 import { initializeGlobalErrorHandlers } from './utils/globalErrorHandler';
 import { NOISE_PATTERNS, isNoiseMessage, rebuildConsoleMessage } from './utils/sentryConsoleMessage';
 
@@ -20,6 +21,7 @@ function tolerateTranslatedDom(): void {
   };
 }
 tolerateTranslatedDom();
+reportRefusedCopies();
 
 // Initialize global error handlers (sends errors to backend database)
 initializeGlobalErrorHandlers();

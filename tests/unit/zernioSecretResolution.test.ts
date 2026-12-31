@@ -490,12 +490,11 @@ describe('Zernio events land in OUR flow engine, not a second one', () => {
   });
 
   it('never notifies a workspace about another tenant"s template', () => {
-    // messaging_templates is platform-global (no workspace_id). Picking "the first workspace
-    // with a WhatsApp channel" would tell one tenant about another's template — a tenancy leak
-    // wearing a notification. Resolve via the account, or notify nobody.
+    // Two workspaces may hold a template of the same name: resolve the owner via the account, or change nothing.
     const block = handler.code.slice(handler.code.indexOf('whatsapp.template.status_updated'));
     expect(block.slice(0, 3000)).toContain('tplAccountId');
-    expect(block.slice(0, 3000)).toMatch(/no resolvable workspace, not notifying/);
+    expect(block.slice(0, 3000)).toMatch(/no resolvable workspace, nothing changed/);
+    expect(block.slice(0, 3000)).toMatch(/update\(patch\)\s*\.eq\('workspace_id', wsId\)/);
   });
 
   it('fails closed at the profile ceiling instead of sharing another tenant\'s profile', () => {

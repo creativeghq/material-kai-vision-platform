@@ -119,7 +119,8 @@ export async function extractLessons(
 }
 
 async function stamp(supabase: DbClient, a: LessonArticle, report: LessonReport): Promise<LessonReport> {
-  const { data: current } = await supabase.from('seo_articles').select('stages_data').eq('id', a.id).single();
+  const { data: current, error: currentErr } = await supabase.from('seo_articles').select('stages_data').eq('id', a.id).single();
+  if (currentErr) return { ...report, failed: `not stamped: ${currentErr.message}` };
   const stored = (current?.stages_data ?? {}) as { extra?: Record<string, unknown> };
   const stagesData = { ...stored, extra: { ...(stored.extra ?? {}), lessons: { ...report, read_at: new Date().toISOString() } } };
   const { error } = await supabase.from('seo_articles').update({ stages_data: stagesData }).eq('id', a.id);

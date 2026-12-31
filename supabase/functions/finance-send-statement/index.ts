@@ -572,10 +572,14 @@ async function runCronBatch(supabase: DbClient, publicAppUrl: string): Promise<a
     let wsOutOfCredits = false; // stop this workspace's run once the owner runs out (all parties bill the same owner)
 
     // Opt-out sets
-    const [{ data: optCompanies }, { data: optContacts }] = await Promise.all([
+    const [{ data: optCompanies, error: optCompaniesErr }, { data: optContacts, error: optContactsErr }] = await Promise.all([
       supabase.from('crm_companies').select('id').eq('workspace_id', wsId).eq('finance_statement_opt_out', true),
       supabase.from('crm_contacts').select('id').eq('workspace_id', wsId).eq('finance_statement_opt_out', true),
     ]);
+    if (optCompaniesErr || optContactsErr) {
+      console.error('cron statement: opt-outs unreadable, nothing sent', wsId);
+      continue;
+    }
     const optedOut = new Set([...(optCompanies ?? []).map((r: any) => r.id), ...(optContacts ?? []).map((r: any) => r.id)]);
 
     for (const side of sides) {
@@ -625,7 +629,10 @@ async function ensureBalancePaymentLink(
   }
 
   try {
-    const { data: destAcct } = await supabase.rpc('get_workspace_payout_account', { p_workspace_id: workspaceId });
+    const { data: routing } = await supabase.rpc('stripe_charge_routing', { p_workspace_id: workspaceId });
+    const route = (Array.isArray(routing) ? routing[0] : routing) as { destination: string | null; allowed: boolean } | null;
+    // Without its own Stripe account the business gets no link: the money would land on the platform's.
+    if (!route?.allowed) return null;
     const price = await stripe.prices.create({
       currency: currency.toLowerCase(),
       unit_amount: amountCents,
@@ -636,7 +643,7 @@ async function ensureBalancePaymentLink(
       // Single-use: deactivate after the first successful payment so a stale emailed
       // link can't double-charge once the balance is already settled.
       restrictions: { completed_sessions: { limit: 1 } },
-      ...(destAcct ? { transfer_data: { destination: destAcct as string } } : {}),
+      ...(route.destination ? { transfer_data: { destination: route.destination } } : {}),
       payment_intent_data: {
         metadata: { type: 'statement_payment', workspace_id: workspaceId, party_type: partyType, party_id: partyId, side: 'customer' },
       },

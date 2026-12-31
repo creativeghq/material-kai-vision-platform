@@ -254,7 +254,8 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   const customerId = subscription.customer as string;
 
   // Find user by Stripe customer ID (either account — default or platform-billing)
-  const { data: profile } = await profileByCustomer(customerId, 'user_id, subscription_tier') as { data: any };
+  const { data: profile, error: profileErr } = await profileByCustomer(customerId, 'user_id, subscription_tier') as { data: any; error: Error | null };
+  if (profileErr) throw profileErr;
 
   if (!profile) {
     console.error(`No user found for customer: ${customerId}`);
@@ -344,7 +345,8 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
   const customerId = subscription.customer as string;
 
-  const { data: profile } = await profileByCustomer(customerId, 'user_id') as { data: any };
+  const { data: profile, error: profileErr } = await profileByCustomer(customerId, 'user_id') as { data: any; error: Error | null };
+  if (profileErr) throw profileErr;
 
   if (!profile) return;
 
@@ -464,7 +466,8 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
   const customerId = paymentIntent.customer as string;
   if (!customerId) return;
 
-  const { data: profile } = await profileByCustomer(customerId, 'user_id') as { data: any };
+  const { data: profile, error: profileErr } = await profileByCustomer(customerId, 'user_id') as { data: any; error: Error | null };
+  if (profileErr) throw profileErr;
 
   if (!profile) return;
 
@@ -476,12 +479,13 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
     // payment intent with a verified workspace_id). Credit the pool, not the personal wallet.
     const poolWorkspaceId = paymentIntent.metadata?.workspace_id;
     if (poolWorkspaceId) {
-      const { data: existingPoolGrant } = await supabase
+      const { data: existingPoolGrant, error: poolGrantErr } = await supabase
         .from('workspace_credit_transactions')
         .select('id')
         .eq('workspace_id', poolWorkspaceId)
         .eq('metadata->>stripe_payment_intent_id', paymentIntent.id)
         .maybeSingle();
+      if (poolGrantErr) throw poolGrantErr;
       if (existingPoolGrant) {
         console.log(`Pool credits already granted for payment_intent ${paymentIntent.id}, skipping`);
         return;
@@ -516,12 +520,13 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
     }
 
     // Idempotency: check if we already granted credits for this payment intent
-    const { data: existingGrant } = await supabase
+    const { data: existingGrant, error: grantErr } = await supabase
       .from('credit_transactions')
       .select('id')
       .eq('user_id', profile.user_id)
       .eq('stripe_payment_intent_id', paymentIntent.id)
       .maybeSingle();
+    if (grantErr) throw grantErr;
 
     if (existingGrant) {
       console.log(`Credits already granted for payment_intent ${paymentIntent.id}, skipping`);
@@ -651,7 +656,8 @@ async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent) {
   const customerId = paymentIntent.customer as string;
   if (!customerId) return;
 
-  const { data: profile } = await profileByCustomer(customerId, 'user_id') as { data: any };
+  const { data: profile, error: profileErr } = await profileByCustomer(customerId, 'user_id') as { data: any; error: Error | null };
+  if (profileErr) throw profileErr;
 
   if (!profile) return;
 
@@ -730,17 +736,19 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
   // Only process subscription invoices (not one-time credit purchases)
   if (!invoice.subscription) return;
 
-  const { data: profile } = await profileByCustomer(customerId, 'user_id, subscription_tier') as { data: any };
+  const { data: profile, error: profileErr } = await profileByCustomer(customerId, 'user_id, subscription_tier') as { data: any; error: Error | null };
+  if (profileErr) throw profileErr;
 
   if (!profile) return;
 
   // Idempotency: check if we already granted credits for this invoice
-  const { data: existingGrant } = await supabase
+  const { data: existingGrant, error: grantErr } = await supabase
     .from('credit_transactions')
     .select('id')
     .eq('user_id', profile.user_id)
     .eq('stripe_invoice_id', invoice.id)
     .maybeSingle();
+  if (grantErr) throw grantErr;
 
   if (existingGrant) {
     console.log(`Credits already granted for invoice ${invoice.id}, skipping`);
@@ -800,7 +808,8 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
   const customerId = invoice.customer as string;
   if (!customerId) return;
 
-  const { data: profile } = await profileByCustomer(customerId, 'user_id') as { data: any };
+  const { data: profile, error: profileErr } = await profileByCustomer(customerId, 'user_id') as { data: any; error: Error | null };
+  if (profileErr) throw profileErr;
 
   if (!profile) return;
 

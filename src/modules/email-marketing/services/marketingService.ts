@@ -351,7 +351,8 @@ class MarketingService {
   /** Resume a paused campaign — also clears the stale amber "blocked" banner (the processor only
    *  cleared it on the credits path, so a manual resume left it lingering). */
   async resumeCampaign(id: string) {
-    const { data } = await supabase.from('campaigns').select('metadata').eq('id', id).maybeSingle();
+    const { data, error: readErr } = await supabase.from('campaigns').select('metadata').eq('id', id).maybeSingle();
+    if (readErr) throw readErr;
     const md = { ...(((data as any)?.metadata) || {}) };
     delete (md as Record<string, unknown>).blocked_reason;
     delete (md as Record<string, unknown>).blocked_message;

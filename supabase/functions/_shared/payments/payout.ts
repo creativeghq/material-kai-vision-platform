@@ -166,12 +166,13 @@ export async function executePayout(service: any, params: PayoutParams): Promise
   }
 
   // ---- 2. A repeat of the SAME instruction is not a second payment. -------------------------
-  const { data: prior } = await service
+  const { data: prior, error: priorErr } = await service
     .from('payout_instructions')
     .select('id, provider, provider_id, state, kind')
     .eq('workspace_id', workspaceId)
     .eq('request_id', requestId)
     .maybeSingle();
+  if (priorErr) throw new PayoutError(503, 'Earlier payments could not be checked, so nothing was sent. Please try again.');
   if (prior) {
     const p = prior as any;
     return {

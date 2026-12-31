@@ -5,6 +5,10 @@ import { isSingleRowWrite, refuseEmptyWrite, withRowCount } from '@/integrations
 import { edgeErrorMessage, withEdgeReason } from '@/utils/edgeError';
 import { watchDbReads } from '../../supabase/functions/_shared/db-read-watch';
 import { requestContext } from '../../supabase/functions/_shared/request-context';
+import { reportRefusedCopies } from '../../src/utils/clipboardNotice';
+import { toast } from '../../src/hooks/use-toast';
+
+vi.mock('../../src/hooks/use-toast', () => ({ toast: vi.fn() }));
 
 const url = (q: string, table = 'orders') => `https://x.supabase.co/rest/v1/${table}?${q}`;
 
@@ -73,5 +77,18 @@ describe('a server function notices a database read that failed', () => {
     expect(await read(run as typeof fetch)).toEqual({ status: 500, failed: ['orders: 500'] });
     await watchDbReads(run as typeof fetch)(url('id=eq.1'), { method: 'PATCH' });
     expect(run).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a copy the browser refused is not reported as copied', () => {
+  it('announces the refusal after the caller has spoken, and still rejects', async () => {
+    vi.useFakeTimers();
+    const clipboard = { writeText: vi.fn().mockRejectedValue(new Error('denied')) } as unknown as Clipboard;
+    reportRefusedCopies(clipboard);
+    await expect(clipboard.writeText('RF18')).rejects.toThrow('denied');
+    expect(toast).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nothing was copied' }));
+    vi.useRealTimers();
   });
 });

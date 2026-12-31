@@ -358,10 +358,12 @@ async function resolveCounterparty(
   }
 
   if (doc.customer_company_id) {
-    const { data: c } = await supabase.from('crm_companies').select('*').eq('id', doc.customer_company_id).single();
+    const { data: c, error } = await supabase.from('crm_companies').select('*').eq('id', doc.customer_company_id).maybeSingle();
+    if (error) throw new Error(`the customer could not be read: ${error.message}`);
     if (c) return partyFromCrm(c);
   } else if (doc.customer_contact_id) {
-    const { data: c } = await supabase.from('crm_contacts').select('*').eq('id', doc.customer_contact_id).single();
+    const { data: c, error } = await supabase.from('crm_contacts').select('*').eq('id', doc.customer_contact_id).maybeSingle();
+    if (error) throw new Error(`the customer could not be read: ${error.message}`);
     // A contact attached to a company is invoiced under the company's billing/VAT identity —
     // a person who belongs to a business has no separate commercial identity.
     if (c) return partyFromCrm(await resolveContactBillingSource(supabase, c));
@@ -376,7 +378,8 @@ async function resolveCounterparty(
  */
 async function loadAddressUnit(supabase: any, unitId: string | null | undefined): Promise<any | null> {
   if (!unitId) return null;
-  const { data } = await supabase.from('crm_address_units').select('*').eq('id', unitId).maybeSingle();
+  const { data, error } = await supabase.from('crm_address_units').select('*').eq('id', unitId).maybeSingle();
+  if (error) throw new Error(`the delivery address could not be read: ${error.message}`);
   return data ?? null;
 }
 
@@ -487,10 +490,11 @@ export async function buildInvoiceInputFromDb(
   const productIds = [...new Set((items ?? []).map((it: any) => it.product_id).filter(Boolean))];
   const prodMap: Record<string, any> = {};
   if (productIds.length) {
-    const { data: prods } = await supabase
+    const { data: prods, error: prodsErr } = await supabase
       .from('products')
       .select('id, cpv_code, mydata_vat_category, mydata_income_classification_type, mydata_income_classification_category, mydata_income_classification_type_retail, mydata_income_classification_category_retail')
       .in('id', productIds);
+    if (prodsErr) throw new Error(`the products could not be read: ${prodsErr.message}`);
     for (const p of prods ?? []) prodMap[p.id] = p;
   }
 

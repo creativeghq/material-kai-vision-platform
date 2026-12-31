@@ -139,7 +139,8 @@ export const servicesService = {
   async update(workspaceId: string, productId: string, input: ServiceInput): Promise<void> {
     // `previous_work` is profile content and lives beside `unit` in metadata; a Finance edit
     // must not wipe what the member wrote on their profile, so merge rather than replace.
-    const { data: cur } = await supabase.from('products').select('metadata').eq('id', productId).maybeSingle();
+    const { data: cur, error: curErr } = await supabase.from('products').select('metadata').eq('id', productId).maybeSingle();
+    if (curErr) throw curErr;
     const prior = ((cur as { metadata?: Record<string, unknown> } | null)?.metadata ?? {}) as Record<string, unknown>;
     const { error } = await supabase
       .from('products')

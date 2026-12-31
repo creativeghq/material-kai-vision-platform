@@ -210,9 +210,10 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       }
     }
 
-    const { data: fs } = await supabase.from('finance_settings')
+    const { data: fs, error: fsErr } = await supabase.from('finance_settings')
       .select('inbound_last_mark, inbound_last_transmitted_mark, resolve_issuer_names_via_aade')
       .eq('workspace_id', workspaceId).maybeSingle();
+    if (fsErr) { summary.push({ workspaceId, error: fsErr.message }); continue; }
     const watermark = fs?.inbound_last_mark || '0';
     // Its own watermark, deliberately. MARKs come from one global AADE sequence, so sharing the
     // received-docs watermark would let whichever branch ran first drag the other past documents
@@ -647,9 +648,10 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       // `off` opts the workspace out of reading supplier lines at all — no AI call, no credits,
       // no queue. `suggest` (default) and `auto` both extract; they differ only in whether a
       // certain match is added to stock without a human.
-      const { data: wsFin } = await supabase.from('finance_settings')
+      const { data: wsFin, error: wsFinErr } = await supabase.from('finance_settings')
         .select('warehouse_autosync_mode').eq('workspace_id', workspaceId).maybeSingle();
-      const autosyncMode = (wsFin as any)?.warehouse_autosync_mode ?? 'suggest';
+      // Unreadable counts as off: this step costs the workspace credits.
+      const autosyncMode = wsFinErr ? 'off' : (wsFin as any)?.warehouse_autosync_mode ?? 'suggest';
       const r2 = (n: number) => Math.round(n * 100) / 100;
       // `off` means don't read supplier lines at all: no AI call, no credits, no queue.
       const sel = autosyncMode === 'off'

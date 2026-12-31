@@ -552,8 +552,9 @@ export async function handleCompanies(req: Request): Promise<Response> {
       // writes `web_verified` (a downgrade only), so a confirmed web result stays correctable by an invoice.
       const touched = OPERATOR_SOURCED_FIELDS.filter((f) => f in updates);
       if (touched.length) {
-        const { data: cur } = await supabase.from('crm_companies')
+        const { data: cur, error: curErr } = await supabase.from('crm_companies')
           .select(`field_sources, ${touched.join(', ')}`).eq('id', companyId).maybeSingle();
+        if (curErr) throw curErr;
         const row = (cur ?? {}) as Record<string, unknown> & { field_sources?: Record<string, unknown> | null };
         const sources: Record<string, unknown> = { ...(row.field_sources ?? {}) };
         const at = new Date().toISOString();

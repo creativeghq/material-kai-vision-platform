@@ -8,9 +8,6 @@
 
 import { logger } from '@/services/logger.service';
 
-/**
- * Initialize global error handlers
- */
 export function initializeGlobalErrorHandlers(): void {
   if (typeof window === 'undefined') return;
 

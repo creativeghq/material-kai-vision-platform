@@ -144,7 +144,7 @@ describe('a kai_ key acts in ONE workspace, on the edge as in the database', () 
 
   it('every request runs inside its own context scope', () => {
     expect(readFileSync('supabase/functions/_shared/api-logger.ts', 'utf8'))
-      .toMatch(/return \(req: Request\) => requestContext\.run\(\{\}, \(\) => inner\(req\)\)/);
+      .toMatch(/return \(req: Request\) => requestContext\.run\(\{ failedReads: \[\] \}, \(\) => inner\(req\)\)/);
   });
 
   it('authenticate() records the key workspace for the request', () => {

@@ -2120,14 +2120,19 @@ export class QuotesService {
     const rootId = (source as any).parent_quote_id || source.id;
 
     // Find the max revision_number across the chain (root + all its revisions)
-    const { data: chain } = await (supabase as any)
+    const { data: chain, error: chainErr } = await (supabase as any)
       .from('quotes')
       .select('id, revision_number')
       .or(`id.eq.${rootId},parent_quote_id.eq.${rootId}`);
+    if (chainErr) throw chainErr;
     const maxRev = (chain || []).reduce(
       (m: number, r: any) => Math.max(m, r.revision_number || 1),
       1,
     );
+
+    // Read before the insert: a failed read must not leave a revision without its lines.
+    const { data: items, error: readErr } = await supabase.from('quote_items').select('*').eq('quote_id', sourceQuoteId);
+    if (readErr) throw readErr;
 
     // Insert the new revision
     const { data: newQuote, error: insErr } = await (supabase as any)
@@ -2154,12 +2159,6 @@ export class QuotesService {
       .select()
       .single();
     if (insErr) throw insErr;
-
-    // Clone items
-    const { data: items } = await supabase
-      .from('quote_items')
-      .select('*')
-      .eq('quote_id', sourceQuoteId);
 
     if (items && items.length > 0) {
       // An explicit projection, not `...rest`: `line_total` is a generated column (the insert

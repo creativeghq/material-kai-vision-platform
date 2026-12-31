@@ -4,7 +4,7 @@ import { Sidebar } from './Sidebar';
 import { MobileBottomNav } from './MobileBottomNav';
 import { PageErrorBoundary } from './ErrorBoundary';
 import { AskJarvisBar } from './AskJarvisBar';
-import { ReadFailureNotice } from './ReadFailureNotice';
+import { PageReadFailureNotice } from './PageReadFailureNotice';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -44,7 +44,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         </PageErrorBoundary>
         <AskJarvisBar />
       </main>
-      <ReadFailureNotice />
+      <PageReadFailureNotice />
       <MobileBottomNav />
     </div>
   );

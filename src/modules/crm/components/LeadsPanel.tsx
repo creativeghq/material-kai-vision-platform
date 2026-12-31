@@ -277,7 +277,10 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null; source?: LeadLis
   const move = async (lead: ListedLead, to: string, lostReason?: string | null) => {
     if (!source) {
       if (to === 'converted') { setConverting(lead as Lead); return; }
-      if (lead.status === 'converted') return;
+      if (lead.status === 'converted') {
+        toast({ title: 'This lead is already a customer', description: 'Continue on its contact or deal.' });
+        return;
+      }
       if (to === 'lost' && lostReason === undefined) { setLosing(lead as Lead); return; }
     }
     const previous = leads;

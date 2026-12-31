@@ -24,15 +24,12 @@ import { RadioGroup, RadioGroupItem } from '@/components/core/ui/radio-group';
 import { onEnterOrSpace } from '@/utils/a11y';
 import { getErrorMessage } from '@/utils/errorText';
 
-/** The two radio lists, as data — six near-identical option blocks were copied out by hand,
- *  which is how one of them ended up with no handler at all (the disabled "filtered" row). */
-const AUDIENCE_OPTIONS: Array<{ value: string; title: string; hint: string; disabled?: boolean }> = [
+const AUDIENCE_OPTIONS: Array<{ value: string; title: string; hint: string }> = [
   { value: 'all_users', title: 'All Users', hint: 'Send to all registered users' },
   { value: 'all_contacts', title: 'All contacts', hint: 'Send to all email contacts' },
   { value: 'both', title: 'Users + contacts', hint: 'Send to both users and contacts' },
   { value: 'selected', title: 'Select recipients', hint: 'Search and select specific users/contacts' },
   { value: 'specific', title: 'Specific emails', hint: 'Enter email addresses manually' },
-  { value: 'filtered', title: 'Filtered audience (coming soon)', hint: 'Filter by role, subscription, tags, etc.', disabled: true },
 ];
 
 const SCHEDULE_OPTIONS: Array<{ value: string; title: string; hint: string }> = [
@@ -78,7 +75,7 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
     from_name: '',
     from_email: '',
     reply_to: '',
-    audience_type: 'all_users', // 'all_users', 'all_contacts', 'both', 'specific', 'selected', 'filtered'
+    audience_type: 'all_users', // 'all_users', 'all_contacts', 'both', 'specific', 'selected'
     specific_emails: '',
     audience_filter: {},
     schedule_type: 'now', // 'now', 'later'
@@ -429,9 +426,9 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
                   <label
                     key={o.value}
                     htmlFor={`audience-${o.value}`}
-                    className={`flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:bg-muted/50${o.disabled ? ' opacity-50' : ''}`}
+                    className={'flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:bg-muted/50'}
                   >
-                    <RadioGroupItem id={`audience-${o.value}`} value={o.value} disabled={o.disabled} />
+                    <RadioGroupItem id={`audience-${o.value}`} value={o.value} />
                     <div>
                       <p className="font-medium">{o.title}</p>
                       <p className="text-xs text-muted-foreground">{o.hint}</p>

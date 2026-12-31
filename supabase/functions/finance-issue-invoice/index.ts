@@ -69,8 +69,9 @@ interface RequestBody {
 const MYDATA_OFF_CODES = new Set(['not_configured', 'no_binding', 'not_implemented', 'not_entitled']);
 
 async function mydataOffForWorkspace(supabase: any, workspaceId: string): Promise<boolean> {
-  const { data: fs } = await supabase.from('finance_settings').select('auto_send_to_aade')
+  const { data: fs, error: fsErr } = await supabase.from('finance_settings').select('auto_send_to_aade')
     .eq('workspace_id', workspaceId).maybeSingle();
+  if (fsErr) throw new Error(`finance settings could not be read: ${fsErr.message}`);
   if ((fs as any)?.auto_send_to_aade === false) return true;
   const { data: entitled } = await supabase.rpc('is_workspace_entitled', {
     p_workspace_id: workspaceId, p_module_slug: 'sales-finance',
@@ -157,11 +158,12 @@ async function buyerRiskBlocks(supabase: any, invoiceId: string): Promise<string
   // gate (self_billing_blocks) answers for this document instead.
   if (inv.self_billed_supplier_company_id) return [];
 
-  const { data: s } = await supabase
+  const { data: s, error: rulesErr } = await supabase
     .from('finance_settings')
     .select('risk_block_inactive_vat, risk_block_unvalidated_vat, risk_warn_over_credit_limit, risk_block_over_credit_limit, risk_block_min_order, risk_block_unpaid_invoice, min_order_value')
     .eq('workspace_id', inv.workspace_id)
     .maybeSingle();
+  if (rulesErr) throw new Error(`the buyer checks could not be read, so nothing was issued: ${rulesErr.message}`);
   const rules = {
     block_inactive: s?.risk_block_inactive_vat ?? true,
     block_unvalidated: s?.risk_block_unvalidated_vat ?? false,
@@ -247,13 +249,14 @@ async function buyerRiskBlocks(supabase: any, invoiceId: string): Promise<string
   let openRows: any[] = [];
   if (needsOpenDocs) {
     const col = isCompany ? 'customer_company_id' : 'customer_contact_id';
-    const { data } = await supabase
+    const { data, error: openErr } = await supabase
       .from('invoices')
       .select('amount_due, status')
       .eq('workspace_id', inv.workspace_id)
       .eq(col, buyerId)
       .neq('id', invoiceId)
       .in('status', ['issued', 'partially_paid', 'overdue']);
+    if (openErr) throw new Error(`the open balance could not be read, so nothing was issued: ${openErr.message}`);
     openRows = data ?? [];
   }
 
@@ -294,11 +297,12 @@ async function autoReceiptForConsumerQuote(supabase: any, invoiceId: string): Pr
   const isCompany = !!inv.customer_company_id;
   const buyerId = inv.customer_company_id ?? inv.customer_contact_id;
   if (!buyerId) return;
-  const { data: buyer } = await supabase
+  const { data: buyer, error: buyerErr } = await supabase
     .from(isCompany ? 'crm_companies' : 'crm_contacts')
     .select('vat_number')
     .eq('id', buyerId)
     .maybeSingle();
+  if (buyerErr) throw new Error(`the customer could not be read, so nothing was issued: ${buyerErr.message}`);
   const hasVat = !!(buyer?.vat_number && String(buyer.vat_number).trim());
   if (!hasVat) {
     await supabase.from('invoices').update({ document_type: '11.1' }).eq('id', invoiceId);
@@ -1291,7 +1295,7 @@ Deno.serve(withApiLogging('finance-issue-invoice', async (req) => {
           const { data: fsAuto } = ws?.workspace_id
             ? await supabase.from('finance_settings').select('auto_send_to_aade').eq('workspace_id', ws.workspace_id).maybeSingle()
             : { data: null };
-          if ((fsAuto as any)?.auto_send_to_aade !== false) body.submit_fiscal = true;
+          if (fsAuto && (fsAuto as any).auto_send_to_aade !== false) body.submit_fiscal = true;
         }
       }
     }

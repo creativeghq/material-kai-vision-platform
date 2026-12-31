@@ -574,8 +574,8 @@ export const createManageSocialTool = (
             : { account_id: a.id, platform: a.platform, handle: a.handle, error: res.data?.error || res.error });
           const newId = res.ok ? res.data?.post_id : null;
           if (article_id && newId) {
-            const { data: row } = await svc.from('social_posts').select('metadata').eq('id', newId).eq('workspace_id', ws).maybeSingle();
-            const { error: tagErr } = await svc.from('social_posts')
+            const { data: row, error: rowErr } = await svc.from('social_posts').select('metadata').eq('id', newId).eq('workspace_id', ws).maybeSingle();
+            const { error: tagErr } = rowErr ? { error: rowErr } : await svc.from('social_posts')
               .update({ metadata: { ...(row?.metadata ?? {}), repurposed_from: String(article_id) } })
               .eq('id', newId).eq('workspace_id', ws);
             if (tagErr) console.error('[manage_social] could not tag repurposed draft', newId, tagErr.message);

@@ -310,13 +310,14 @@ Deno.serve(withApiLogging('viva-webhooks', async (req) => {
     // the wrong row or none at all.
     let paymentRow: { id: string; workspace_id: string | null } | null = null;
     if (parentId) {
-      const { data: pay } = await db
+      const { data: pay, error: payErr } = await db
         .from('payments')
         .select('id, workspace_id')
         .eq('workspace_id', cfg.workspace_id)
         .eq('provider', 'viva')
         .eq('provider_ref', parentId)
         .maybeSingle();
+      if (payErr) throw payErr;
       paymentRow = (pay as { id: string; workspace_id: string | null } | null) ?? null;
     }
     // RF payments carry provider_ref 'viva-rf-<orderCode>', so the ParentId lookup
@@ -325,13 +326,14 @@ Deno.serve(withApiLogging('viva-webhooks', async (req) => {
     const revOrderCode = reversalTx.orderCode;
     if (!paymentRow) {
       if (revOrderCode) {
-        const { data: rfPay } = await db
+        const { data: rfPay, error: rfErr } = await db
           .from('payments')
           .select('id, workspace_id')
           .eq('workspace_id', cfg.workspace_id)
           .eq('provider', 'viva')
           .eq('provider_ref', `viva-rf-${revOrderCode}`)
           .maybeSingle();
+        if (rfErr) throw rfErr;
         paymentRow = (rfPay as { id: string; workspace_id: string | null } | null) ?? null;
       }
     }
@@ -427,12 +429,13 @@ Deno.serve(withApiLogging('viva-webhooks', async (req) => {
   }
 
   // Resolve OUR invoice from OUR intent row — never from anything Viva sent us.
-  const { data: intent } = await db
+  const { data: intent, error: intentErr } = await db
     .from('invoice_payment_intents')
     .select('id, invoice_id, workspace_id, method, currency, amount')
     .eq('provider', 'viva')
     .eq('provider_order_code', orderCode)
     .maybeSingle();
+  if (intentErr) throw intentErr;
 
   if (!intent) {
     /** MONEY WE CANNOT PLACE IS STILL MONEY (#360 CB-5). */

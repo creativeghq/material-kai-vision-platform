@@ -451,7 +451,8 @@ export async function handleProfileContact(db: DbClient, req: Request, payload: 
       hireSuffix = `\n\n— Order ${hireOrder.internal_number}: ${hireOrder.total.toFixed(2)} ${hireOrder.currency} incl. VAT`
         + ` (${hire.services.map((s) => s.name).join(', ')}). Pay online: ${hireOrder.pay_url}`;
       // On the thread, so the rail can show the amount and re-send the pay link.
-      const { data: cur } = await db.from('inbox_threads').select('metadata').eq('id', threadId).maybeSingle();
+      const { data: cur, error: curErr } = await db.from('inbox_threads').select('metadata').eq('id', threadId).maybeSingle();
+      if (curErr) throw curErr;
       const { error: hoErr } = await db.from('inbox_threads')
         .update({ metadata: { ...(((cur as { metadata?: Record<string, unknown> } | null)?.metadata) ?? {}), hire_order: hireOrder } })
         .eq('id', threadId);

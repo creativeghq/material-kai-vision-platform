@@ -372,7 +372,10 @@ export const WebsiteAiVisibilityPanel: React.FC<{
       const cfg = await currentSourceConfig(id);
       const probes: { key?: string; prompt?: string }[] = Array.isArray(cfg.custom_probes) ? cfg.custom_probes as any : [];
       const text = question.trim();
-      if (probes.some((p) => (p.prompt ?? '').trim().toLowerCase() === text.toLowerCase())) return;
+      if (probes.some((p) => (p.prompt ?? '').trim().toLowerCase() === text.toLowerCase())) {
+        toast({ title: 'Already tracked', description: 'This question is on the list.' });
+        return;
+      }
       if (probes.length >= PROBE_LIMIT) {
         toast({ title: 'The probe list is full', description: `It holds ${PROBE_LIMIT} questions. Remove one in Edit questions first.`, variant: 'destructive' });
         return;

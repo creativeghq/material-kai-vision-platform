@@ -350,13 +350,14 @@ async function dispatchFollowUps(supabase: any): Promise<{ dispatched: number; s
     if (!stale && !dueScheduled) { skipped += 1; continue; }
 
     // 24h dedupe
-    const { data: recent } = await supabase
+    const { data: recent, error: recentErr } = await supabase
       .from('quote_activities')
       .select('id')
       .eq('quote_id', r.id)
       .eq('kind', 'reminder_dispatched')
       .gt('created_at', new Date(nowMs - 24 * 3600 * 1000).toISOString())
       .limit(1);
+    if (recentErr) { skipped += 1; continue; }
     if (recent && recent.length > 0) { skipped += 1; continue; }
 
     const title = dueScheduled

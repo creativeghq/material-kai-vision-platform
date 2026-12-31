@@ -7,6 +7,7 @@
  * History / myDATA details + characterizations) load what they need by invoiceId, so the
  * menu drops into any list row without extra props.
  */
+import { getErrorMessage } from '@/utils/errorText';
 import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { edgeErrorMessage } from '@/utils/edgeError';
@@ -326,9 +327,12 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
 
   const [cardPay, setCardPay] = useState<{ amount: number; currency: string; label: string } | null>(null);
   const openCardPay = async () => {
-    const { data } = await supabase.from('invoices')
+    const { data, error } = await supabase.from('invoices')
       .select('amount_due, total, currency, display_number, internal_number').eq('id', invoiceId).maybeSingle();
-    if (!data) return;
+    if (!data) {
+      toast({ title: 'Could not open the card payment', description: error ? getErrorMessage(error) : 'This invoice no longer exists.', variant: 'destructive' });
+      return;
+    }
     const due = Number(data.amount_due ?? data.total ?? 0);
     if (!(due > 0)) { toast({ title: 'Nothing left to pay on this invoice' }); return; }
     setCardPay({ amount: due, currency: data.currency ?? 'EUR', label: invoiceDisplayNumber(data) || 'Invoice' });

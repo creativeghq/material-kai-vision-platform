@@ -462,7 +462,8 @@ export async function managementActions({ db, userId, action, payload, operator 
         throw new HttpError(403, 'Only a workspace owner or admin may change AI assistant settings');
       }
       // Read-modify-write the jsonb so sibling settings keys are preserved.
-      const { data: wsRow } = await db.from('workspaces').select('settings').eq('id', workspaceId).maybeSingle();
+      const { data: wsRow, error: wsRowErr } = await db.from('workspaces').select('settings').eq('id', workspaceId).maybeSingle();
+      if (wsRowErr) throw new HttpError(500, `Failed to read settings: ${wsRowErr.message}`);
       const current = ((wsRow as { settings?: Record<string, unknown> } | null)?.settings || {}) as Record<string, unknown>;
       const prevAgent = (current.inbox_agent || {}) as Record<string, unknown>;
       const nextAgent: Record<string, unknown> = { ...prevAgent };

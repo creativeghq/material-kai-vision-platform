@@ -274,11 +274,15 @@ Deno.serve(withApiLogging('catalog-translate-pdf', async (req) => {
     // hundreds of materials. Failures are non-fatal.
     await rasterizeAllMaterials(supabase, sections);
 
-    const { data: existing } = await supabase
+    const { data: existing, error: existingErr } = await supabase
       .from('presentation_catalogs')
       .select('body_data')
       .eq('id', body.target_catalog_id)
       .maybeSingle();
+    if (existingErr) {
+        await refundTranslate('persist_failed');
+        return jsonResponse({ success: false, error: existingErr.message }, 500);
+      }
 
     const baseBody = existing?.body_data || { sections: [] };
     const mergedSections = Array.isArray(baseBody.sections) ? [...baseBody.sections, ...sections] : sections;

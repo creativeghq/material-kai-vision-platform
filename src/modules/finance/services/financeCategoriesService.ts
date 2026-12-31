@@ -70,10 +70,11 @@ export const financeCategoriesService = {
    * be run on a partially-populated list to top it up. Returns how many were added.
    */
   async importDefaults(workspaceId: string): Promise<number> {
-    const { data: existing } = await supabase
+    const { data: existing, error: readErr } = await supabase
       .from('finance_categories')
       .select('name')
       .eq('workspace_id', workspaceId);
+    if (readErr) throw readErr;
     const have = new Set((existing ?? []).map((r: any) => String(r.name).trim().toLowerCase()));
     const toInsert = DEFAULT_CATEGORIES
       .filter((d) => !have.has(d.name.toLowerCase()))

@@ -126,7 +126,8 @@ export async function handleApplyFix(req: Request, body: any): Promise<Response>
 
     // Preview: the paid rewrite becomes a pending suggestion; the article changes only when the user adds it.
     if (body.preview === true) {
-      const { data: current } = await supabase.from('seo_articles').select('stages_data').eq('id', articleId).single();
+      const { data: current, error: currentErr } = await supabase.from('seo_articles').select('stages_data').eq('id', articleId).single();
+      if (currentErr) throw currentErr;
       const stored = (current?.stages_data ?? {}) as { extra?: Record<string, unknown> };
       const suggestion: ArticleSuggestion = {
         id: crypto.randomUUID(),

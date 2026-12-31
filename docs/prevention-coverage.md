@@ -2761,7 +2761,7 @@ Three shapes, guarded once each in shared code instead of at every call site. Th
   0 rows. `src/integrations/supabase/singleWrite.ts` asks for the count on every write that names one
   record, and turns 0 into an error. Bulk writes and `is null` / `in` conditions are left alone, because
   0 rows is a normal answer there.
-- **A read that failed and was shown as nothing.** `ReadFailureNotice` in the app layout says so once per
+- **A read that failed and was shown as nothing.** `PageReadFailureNotice` in the app layout says so once per
   page. On the server, `_shared/db-read-watch.ts` retries a dropped connection once and reports any
   function that answered normally although one of its reads failed.
 - **A refusal without its reason.** The shared client puts a server function's own sentence into

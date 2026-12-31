@@ -444,13 +444,14 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
       documentTaxes = dt ?? [];
       await attachVariantLabels(supabase, items);
     } else if (kind === 'credit_note') {
-      const [{ data: cnItems }, { data: srcInv }, { data: cnTaxes, error: cnTaxErr }] = await Promise.all([
+      const [{ data: cnItems, error: cnItemsErr }, { data: srcInv, error: srcInvErr }, { data: cnTaxes, error: cnTaxErr }] = await Promise.all([
         supabase.from('credit_note_items').select('*').eq('credit_note_id', docId).order('created_at'),
-        row.invoice_id ? supabase.from('invoices').select('customer_company_id, customer_contact_id, vat_rate, counterparty_snapshot, doc_language').eq('id', row.invoice_id).maybeSingle() : Promise.resolve({ data: null } as any),
+        row.invoice_id ? supabase.from('invoices').select('customer_company_id, customer_contact_id, vat_rate, counterparty_snapshot, doc_language').eq('id', row.invoice_id).maybeSingle() : Promise.resolve({ data: null, error: null } as any),
         supabase.from('credit_note_taxes')
           .select('tax_type, tax_category, tax_amount, reduces_payable, label')
           .eq('credit_note_id', docId).order('sort_order'),
       ]);
+      if (cnItemsErr || srcInvErr) throw new Error(`could not read credit note ${docId}: ${(cnItemsErr ?? srcInvErr).message}`);
       if (cnTaxErr) throw new Error(`could not read document-level taxes for credit note ${docId}: ${cnTaxErr.message}`);
       items = cnItems ?? [];
       documentTaxes = cnTaxes ?? [];
@@ -461,7 +462,8 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
         related_document: row.correlated_mark ?? null, notes: row.reason ?? null,
       };
     } else {
-      const { data } = await supabase.from('delivery_note_items').select('*').eq('delivery_note_id', docId).order('created_at');
+      const { data, error } = await supabase.from('delivery_note_items').select('*').eq('delivery_note_id', docId).order('created_at');
+      if (error) throw new Error(`could not read the delivery note lines: ${error.message}`);
       items = (data ?? []).map((it: any) => ({ ...it, unit_price: 0, net_value: 0, line_total: 0, vat_category: 8 }));
       inv = {
         ...row, internal_number: row.delivery_note_number,
@@ -476,7 +478,8 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
       };
     }
 
-    const { data: fs } = await supabase.from('finance_settings').select('*').eq('workspace_id', inv.workspace_id).maybeSingle();
+    const { data: fs, error: fsErr } = await supabase.from('finance_settings').select('*').eq('workspace_id', inv.workspace_id).maybeSingle();
+    if (fsErr) throw new Error(`could not read the business details: ${fsErr.message}`);
 
     // Bank details printed on the invoice come SOLELY from the treasury accounts flagged
     // "Show on invoice" (Settings → Bank accounts) — the single source of truth. The old
@@ -486,13 +489,14 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
     if (fs && payPolicy?.bankTransfer === false) {
       (fs as any).bank_accounts = [];
     } else if (fs) {
-      const { data: treasuryAccts } = await supabase
+      const { data: treasuryAccts, error: acctErr } = await supabase
         .from('finance_bank_accounts')
         .select('name, kind, iban, account_ref')
         .eq('workspace_id', inv.workspace_id)
         .eq('is_active', true)
         .eq('show_on_invoice', true)
         .order('sort_order', { ascending: true });
+      if (acctErr) throw new Error(`could not read the bank accounts: ${acctErr.message}`);
       (fs as any).bank_accounts = (treasuryAccts ?? []).map((a: any) =>
         a.kind === 'bank'
           ? { type: 'bank', bank_name: a.name, iban: a.iban ?? '', beneficiary: (fs as any).business_name ?? '' }
@@ -507,10 +511,12 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
 
     let customer: any = null;
     if (inv.customer_company_id) {
-      const { data } = await supabase.from('crm_companies').select('*').eq('id', inv.customer_company_id).maybeSingle();
+      const { data, error } = await supabase.from('crm_companies').select('*').eq('id', inv.customer_company_id).maybeSingle();
+      if (error) throw new Error(`could not read the customer: ${error.message}`);
       customer = data;
     } else if (inv.customer_contact_id) {
-      const { data } = await supabase.from('crm_contacts').select('*').eq('id', inv.customer_contact_id).maybeSingle();
+      const { data, error } = await supabase.from('crm_contacts').select('*').eq('id', inv.customer_contact_id).maybeSingle();
+      if (error) throw new Error(`could not read the customer: ${error.message}`);
       customer = data;
     }
 
@@ -518,8 +524,9 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
     // identity heads the page and ours moves to the bill-to block.
     let selfBillSupplier: any = null;
     if (inv.self_billed_supplier_company_id) {
-      const { data } = await supabase.from('crm_companies').select('*')
+      const { data, error } = await supabase.from('crm_companies').select('*')
         .eq('id', inv.self_billed_supplier_company_id).maybeSingle();
+      if (error) throw new Error(`could not read the supplier: ${error.message}`);
       selfBillSupplier = data;
     }
     // The sub-unit the goods go to. It also carries the myDATA branch number on the
@@ -527,8 +534,9 @@ Deno.serve(withApiLogging('finance-invoice-pdf', async (req) => {
     // rather than the party's head office.
     let addressUnit: any = null;
     if (inv.customer_address_unit_id) {
-      const { data } = await supabase.from('crm_address_units').select('*')
+      const { data, error } = await supabase.from('crm_address_units').select('*')
         .eq('id', inv.customer_address_unit_id).maybeSingle();
+      if (error) throw new Error(`could not read the delivery address: ${error.message}`);
       addressUnit = data;
     }
 

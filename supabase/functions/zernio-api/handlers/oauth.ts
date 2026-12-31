@@ -244,13 +244,14 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
       // reconnect where Google was briefly unreachable would erase the stored location name and
       // both public links, permanently and with only a console warning. Merge onto what is
       // already there: a failed fetch must leave the last good answer standing.
-      const { data: existing } = await supabase
+      const { data: existing, error: existingErr } = await supabase
         .from('social_accounts')
         .select('metadata')
         .eq('workspace_id', workspace_id)
         .eq('platform', platform)
         .eq('zernio_account_id', zernio_account_id)
         .maybeSingle();
+      if (existingErr) throw existingErr;
       const priorMeta = ((existing as { metadata?: Record<string, unknown> } | null)?.metadata ?? {});
 
       const { data: savedAccount, error: upsertErr } = await supabase
