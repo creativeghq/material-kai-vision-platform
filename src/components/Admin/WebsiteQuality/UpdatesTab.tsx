@@ -75,6 +75,18 @@ const UpdateDialog: React.FC<{ update: WebsiteUpdate; onClose: () => void; onCha
         </DialogHeader>
         <div className="space-y-5">
           {!!s.moves?.length && <Block title="Largest Price Changes">{moves(s.moves)}</Block>}
+          {!!s.lost?.length && (
+            <Block title="No Shop Sells These Any More">
+              <HubDataTable
+                rows={s.lost} rowId={(m) => m.slug} empty={null}
+                columns={[
+                  { id: 'name', header: 'Series', cell: (m) => m.name },
+                  { id: 'from', header: 'Shop Price Was', align: 'right', cell: (m) => euro(m.from) },
+                  { id: 'to', header: 'The Page Now Shows', align: 'right', cell: (m) => (m.to === null ? 'No price' : `About ${euro(m.to)}`) },
+                ]}
+              />
+            </Block>
+          )}
           {!!s.corrections?.length && (
             <Block title="Corrected Facts">
               <HubDataTable

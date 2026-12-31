@@ -44,6 +44,7 @@ export function parseUpdate(body: unknown) {
       pages_changed: num(s.pages_changed), up: num(s.up), down: num(s.down), estimates_moved: num(s.estimates_moved),
       checked: num(s.checked), corrected: num(s.corrected), refused: num(s.refused),
       moves: list(s.moves, 40).map(move), estimate_moves: list(s.estimate_moves, 15).map(move),
+      lost: list(s.lost, 80).map((m) => ({ slug: str(m.slug, 160) ?? '', name: str(m.name, 200) ?? '', from: num(m.from), to: num(m.to) })),
       corrections: list(s.corrections, 80).map((c) => ({
         slug: str(c.slug, 160) ?? '', name: str(c.name, 200) ?? '', field: str(c.field, 60) ?? '',
         was: str(c.was, 200), now: str(c.now, 200), quote: str(c.quote, 400), url: link(c.url),

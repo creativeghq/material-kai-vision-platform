@@ -67,7 +67,7 @@ export interface WebsiteUpdate {
   summary: {
     pages_changed?: number | null; up?: number | null; down?: number | null; estimates_moved?: number | null;
     checked?: number | null; corrected?: number | null; refused?: number | null;
-    moves?: PriceMove[]; estimate_moves?: PriceMove[]; examples?: string[];
+    moves?: PriceMove[]; estimate_moves?: PriceMove[]; lost?: Omit<PriceMove, 'pct'>[]; examples?: string[];
     corrections?: Array<{ slug: string; name: string; field: string; was: string | null; now: string | null; quote: string | null; url: string | null }>;
     sources?: Array<{ name: string; state: string; note: string | null }>;
     guides?: Array<{ file: string; tiles: string[] }>;
