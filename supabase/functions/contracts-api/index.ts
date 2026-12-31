@@ -185,7 +185,7 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
   if (!workspaceId) return json({ error: 'workspace_id is required' }, 400);
 
   // Gate: tenancy → module publish → entitlement (matches hr-api ordering).
-  if (!(await userHasWorkspaceCapability(service, userId, workspaceId, ['quotes.use', 'finance.manage']))) return json({ error: 'not found' }, 404);
+  if (!(await userHasWorkspaceCapability(service, userId, workspaceId, ['quotes.use', 'finance.manage', 'hr.manage']))) return json({ error: 'not found' }, 404);
   if (!(await isModuleEnabled(service, 'contracts'))) throw new HttpError(404, 'Contracts module is not available');
   const ent = await assertEntitled(service, workspaceId, 'contracts');
   if (!ent.ok) return ent.response;

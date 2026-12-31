@@ -51,6 +51,7 @@ interface CreateProjectModalProps {
   lockClient?: boolean;
   initialCategoryId?: string;
   initialKind?: ProjectKind;
+  initialName?: string;
 }
 
 interface RoomDraft {
@@ -78,6 +79,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   lockClient,
   initialCategoryId,
   initialKind,
+  initialName,
 }) => {
   const { toast } = useToast();
   const { isAdmin } = useUserRole();
@@ -89,7 +91,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   const clientLocked = lockClient ?? !!initialClient;
 
   const [kind, setKind] = useState<ProjectKind>(initialKind ?? 'fit_out');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName ?? '');
   const [description, setDescription] = useState('');
   const [client, setClient] = useState<ClientPickerValue>({
     client_company_id: initialClient?.client_company_id ?? null,

@@ -207,7 +207,22 @@ export const dealsService = {
     return (data ?? []) as DealType[];
   },
 
-  /** The stage set for one type — the board's columns. */
+  /** Open deals per type. A type whose count could not be read is absent: unknown, never 0. */
+  async openCountsByType(workspaceId: string, types: DealType[]): Promise<Map<string, number>> {
+    const rows = await Promise.all(types.map(async (t) => {
+      const { count, error } = await supabase.from('crm_deals').select('id', { count: 'exact', head: true })
+        .eq('workspace_id', workspaceId).eq('deal_type_id', t.id).eq('status', 'open');
+      return error || count == null ? null : ([t.id, count] as const);
+    }));
+    return new Map(rows.filter((r) => r !== null));
+  },
+
+  startingType(types: DealType[], openCounts: Map<string, number>): string | null {
+    const open = (t: DealType) => openCounts.get(t.id) ?? 0;
+    const busiest = types.reduce<DealType | null>((best, t) => (open(t) > (best ? open(best) : 0) ? t : best), null);
+    return (busiest ?? types.find((t) => t.key === 'general') ?? types[0])?.id ?? null;
+  },
+
   async listStages(dealTypeId: string): Promise<DealStage[]> {
     const { data, error } = await supabase
       .from('crm_deal_stages')

@@ -98,6 +98,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
   const { toast } = useToast();
   const [types, setTypes] = useState<DealType[] | null>(null);
   const [typeId, setTypeId] = useState<string | null>(null);
+  const [openByType, setOpenByType] = useState<Map<string, number>>(new Map());
   const [stages, setStages] = useState<DealStage[]>([]);
   const [deals, setDeals] = useState<Deal[] | null>(null);
   const [loadFailed, setLoadFailed] = useState<string[]>([]);
@@ -127,9 +128,10 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
     try {
       const all = await dealsService.listTypes(ws);
       const visible = lockedTypeKey ? all.filter((t) => t.key === lockedTypeKey) : all;
+      const counts = visible.length > 1 ? await dealsService.openCountsByType(ws, visible) : new Map<string, number>();
+      setOpenByType(counts);
       setTypes(visible);
-      // Keep the current selection unless it just disappeared (type deleted).
-      setTypeId((prev) => (prev && visible.some((t) => t.id === prev) ? prev : visible[0]?.id ?? null));
+      setTypeId((prev) => (prev && visible.some((t) => t.id === prev) ? prev : dealsService.startingType(visible, counts)));
     } catch (e) {
       setTypes([]);
       toast({ title: 'Could not load deal types', description: (e as Error).message, variant: 'destructive' });
@@ -280,7 +282,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
             <Select value={typeId} onValueChange={setTypeId}>
               <SelectTrigger className="h-8 w-[190px] text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {types.map((t) => <SelectItem key={t.id} value={t.id} className="text-xs">{t.label}</SelectItem>)}
+                {types.map((t) => <SelectItem key={t.id} value={t.id} className="text-xs">{t.label}{openByType.get(t.id) ? ` (${openByType.get(t.id)})` : ''}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
@@ -299,7 +301,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
         </div>
         <div className="flex items-center gap-2">
           {analyticsHref && (
-            <Button size="sm" variant="ghost" className="text-xs" onClick={() => navigate(analyticsHref)}>
+            <Button size="sm" variant="ghost" className="text-xs" onClick={() => navigate(`${analyticsHref}?type=${typeId}`)}>
               <BarChart3 /> Analytics
             </Button>
           )}
@@ -400,7 +402,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
           defaultTypeId={typeId}
           lockedTypeKey={lockedTypeKey}
           onClose={() => setCreating(false)}
-          onSaved={() => { setCreating(false); load(); }}
+          onSaved={() => { setCreating(false); void load(); void reloadTypes(); }}
         />
       )}
 

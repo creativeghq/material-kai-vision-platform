@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { FilterBar, useFilters, type FilterGroupDef } from '@/components/core/filters';
-import { HubEmptyState } from '@/components/core/hub';
+import { HubEmptyState, HubLoadFailed } from '@/components/core/hub';
 import { entityTemplatesService } from '@/services/entityTemplatesService';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
@@ -130,14 +130,16 @@ export const ContractsSection: React.FC<{
     setOpen(true);
   };
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
     if (!workspaceId) return;
     setLoading(true);
     try {
       const list = await contractsService.list(workspaceId, { ...(context !== 'all' ? { context } : {}), ...(subject ?? {}) });
-      setRows(list);
+      setRows(list); setLoadFailed(false);
       if (!subject) setNames(await contractsService.subjectNames(list).catch(() => new Map()));
     } catch (err: any) {
+      setLoadFailed(true);
       toast({ title: 'Failed to load contracts', description: err?.message, variant: 'destructive' });
     } finally { setLoading(false); }
   }, [workspaceId, context, JSON.stringify(subject), toast]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -297,11 +299,7 @@ export const ContractsSection: React.FC<{
       {loading ? (
         <div className="flex items-center gap-2 text-muted-foreground text-sm py-6"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
       ) : filtered.length === 0 ? (
-        /* Two different kinds of nothing, and they need opposite offers. With filters on, the
-           workspace probably has plenty of contracts and the fix is to widen the filter —
-           showing "New contract" there invites the user to create a duplicate of something they
-           already have. With no filters, the create action is the whole point of the screen. */
-        activeCount > 0 ? (
+        loadFailed ? <HubLoadFailed what="Contracts" onRetry={() => void load()} /> : activeCount > 0 ? (
           <HubEmptyState
             variant="filtered"
             icon={FileSignature}

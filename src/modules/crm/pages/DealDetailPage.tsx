@@ -17,6 +17,9 @@ import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/core/errors/utils';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { CrmRecordActivity } from '@/components/business/crm/CrmRecordActivity';
+import { CreateProjectModal } from '@/modules/projects/components/CreateProjectModal';
+import { usePermissions } from '@/hooks/usePermissions';
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { DealTeamCard } from '@/components/business/crm/DealTeamCard';
 import { DealDocumentsCard } from '@/modules/crm/components/DealDocumentsCard';
 import {
@@ -40,6 +43,10 @@ export const DealDetailPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [losing, setLosing] = useState<{ stage: DealStage | null } | null>(null);
   const [activityKey, setActivityKey] = useState(0);
+  const [creatingProject, setCreatingProject] = useState(false);
+  const { can } = usePermissions();
+  const { isModuleAvailable } = useEntitlements();
+  const canUseProjects = can('projects.use') && isModuleAvailable('projects');
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -127,9 +134,14 @@ export const DealDetailPage: React.FC = () => {
       <Button variant="outline" disabled={busy} onClick={() => setLosing({ stage: null })}><XCircle />Mark lost</Button>
     </>
   ) : (
-    <Button variant="outline" disabled={busy} onClick={() => void act(() => dealsService.updateDeal(deal.id, { status: 'open', lost_reason: null }))}>
-      <RotateCcw />Reopen
-    </Button>
+    <>
+      {deal.status === 'won' && !deal.project_id && canUseProjects && (
+        <Button disabled={busy} onClick={() => setCreatingProject(true)}><FolderKanban />Create project</Button>
+      )}
+      <Button variant="outline" disabled={busy} onClick={() => void act(() => dealsService.updateDeal(deal.id, { status: 'open', lost_reason: null }))}>
+        <RotateCcw />Reopen
+      </Button>
+    </>
   );
 
   const subtitle = [
@@ -145,7 +157,19 @@ export const DealDetailPage: React.FC = () => {
       logoPath={deal.company?.logo_path}
       badges={<Badge variant={deal.status === 'lost' ? 'error' : 'neutral'}>{deal.status === 'won' ? 'Won' : deal.status === 'lost' ? 'Lost' : stageLabel}</Badge>}
       actions={actions}
-      overlays={losing && (
+      overlays={creatingProject ? (
+        <CreateProjectModal
+          open
+          onClose={() => setCreatingProject(false)}
+          initialName={deal.title ?? undefined}
+          initialClient={deal.company_id || deal.contact_id ? {
+            client_company_id: deal.company_id,
+            client_contact_id: deal.company_id ? null : deal.contact_id,
+            name: deal.company?.name ?? deal.contact?.name,
+          } : undefined}
+          onSuccess={(projectId) => void act(() => dealsService.updateDeal(deal.id, { project_id: projectId }))}
+        />
+      ) : losing && (
         <LostReasonDialog subject="deal" onClose={() => setLosing(null)}
           onConfirm={(reason) => {
             const stage = losing.stage;

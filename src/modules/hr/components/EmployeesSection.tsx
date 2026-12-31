@@ -1,3 +1,4 @@
+import { countOf } from '@/utils/countOf';
 import { useId, useCallback, useEffect, useMemo, useState } from 'react';
 import { CustomFieldsPanel, useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -106,7 +107,7 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
 
   return (
     <div className="space-y-4">
-      <SectionHeader icon={Users} title="Employees" subtitle={`${employees.length} people`} actions={canManage && workspaceId ? <AddEmployeeDialog workspaceId={workspaceId} departments={departments} onDone={load} {...newEmployeeScope} /> : undefined} />
+      <SectionHeader icon={Users} title="Employees" subtitle={countOf(employees.length, 'person', 'people')} actions={canManage && workspaceId ? <AddEmployeeDialog workspaceId={workspaceId} departments={departments} onDone={load} {...newEmployeeScope} /> : undefined} />
       {employees.length > 0 && (
         <FilterBar
           groups={filterGroups}
@@ -478,7 +479,7 @@ function WorkingTimeFields({ start, end, days, onStart, onEnd, onToggleDay }: {
       </FormGrid>
       <div className="flex gap-1 flex-wrap">
         {WEEKDAYS.map(([lbl, n]) => (
-          <button type="button" key={n} onClick={() => onToggleDay(n)}
+          <button type="button" key={n} aria-pressed={days.includes(n)} onClick={() => onToggleDay(n)}
             className={`px-2.5 py-1 text-xs border transition-colors ${days.includes(n) ? 'border-[hsl(var(--accent-text))] bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'border-border text-muted-foreground hover:bg-muted'}`}>
             {lbl}
           </button>

@@ -104,11 +104,12 @@ export default function PipelineAnalyticsPage() {
     if (!ws) return;
     let cancelled = false;
     setTypesFailed(false);
-    void dealsService.listTypes(ws).then((all) => {
+    void dealsService.listTypes(ws).then(async (all) => {
+      const counts = await dealsService.openCountsByType(ws, all);
       if (cancelled) return;
       setTypes(all);
       if (!all.length) setLoading(false);
-      setTypeId((prev) => (prev && all.some((t) => t.id === prev) ? prev : all[0]?.id ?? null));
+      setTypeId((prev) => (prev && all.some((t) => t.id === prev) ? prev : dealsService.startingType(all, counts)));
     }).catch(() => { if (!cancelled) { setTypes([]); setTypesFailed(true); setLoading(false); } });
     return () => { cancelled = true; };
   }, [ws]);
