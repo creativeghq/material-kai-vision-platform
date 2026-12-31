@@ -397,7 +397,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
       <div className="flex gap-2">
         <Button size="sm" onClick={add} disabled={busy === 'add' || !adding.trim() || !market?.country_code}>
           {busy === 'add' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1 h-3.5 w-3.5" />}
-          Track these
+          Track These
         </Button>
         <Button size="sm" variant="ghost" onClick={() => { setShowAdd(false); setAdding(''); setAddTarget(DEFAULT_TARGET); }}>
           <X />Cancel
@@ -429,12 +429,12 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
             {data?.tracked ? (
               <Button size="sm" variant="outline" onClick={check} disabled={!!busy}>
                 {busy === 'check' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1 h-4 w-4" />}
-                Check now<RunPrice websiteId={website.id} collector="rank_tracking" />
+                Check Now<RunPrice websiteId={website.id} collector="rank_tracking" />
               </Button>
             ) : null}
             {!showAdd && (
               <Button size="sm" variant="outline" onClick={() => setShowAdd(true)}>
-                <Plus className="mr-1 h-4 w-4" />Add keywords
+                <Plus className="mr-1 h-4 w-4" />Add Keywords
               </Button>
             )}
           </div>
@@ -467,7 +467,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
               }
               action={
                 <Button size="sm" onClick={() => (data.tracked ? check() : setShowAdd(true))} disabled={!!busy}>
-                  {data.tracked ? <>Check now<RunPrice websiteId={website.id} collector="rank_tracking" /></> : 'Add keywords'}
+                  {data.tracked ? <>Check Now<RunPrice websiteId={website.id} collector="rank_tracking" /></> : 'Add Keywords'}
                 </Button>
               }
             />
@@ -576,7 +576,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                   <span className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="tabular-nums">{sortedRows.length} of {rows.length}</span>
                     <Button variant="link" size="sm" className="h-8 px-0 text-xs" onClick={clearFilters}>
-                      <FilterX />Clear filters
+                      <FilterX />Clear Filters
                     </Button>
                   </span>
                 ) : null
@@ -750,7 +750,7 @@ export const WebsiteRankTrackerPanel: React.FC<{ website: UserWebsite }> = ({ we
                 variant="filtered"
                 title="No tracked keyword matches"
                 description="All of them are still being tracked — the search box or a column filter is hiding them."
-                action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear Filters</Button>}
               />
             )}
             <TablePagination page={currentPage} total={sortedRows.length} onPageChange={setPage} label="keywords" />

@@ -107,8 +107,8 @@ const UpdateDialog: React.FC<{ update: WebsiteUpdate; onClose: () => void; onCha
         </div>
         <DialogFooter>
           <Button variant="outline" asChild><a href={u.pr_url} target="_blank" rel="noreferrer"><ExternalLink /> Open on GitHub</a></Button>
-          {OPEN.includes(u.state) && <Button variant="outline" disabled={busy !== null} onClick={() => act('close')}>{busy === 'close' ? <Loader2 className="animate-spin" /> : <X />} Close without changes</Button>}
-          {u.state === 'ready' && <Button disabled={busy !== null} onClick={() => act('approve')}>{busy === 'approve' ? <Loader2 className="animate-spin" /> : <Check />} Approve and put live</Button>}
+          {OPEN.includes(u.state) && <Button variant="outline" disabled={busy !== null} onClick={() => act('close')}>{busy === 'close' ? <Loader2 className="animate-spin" /> : <X />} Close without Changes</Button>}
+          {u.state === 'ready' && <Button disabled={busy !== null} onClick={() => act('approve')}>{busy === 'approve' ? <Loader2 className="animate-spin" /> : <Check />} Approve and Put Live</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -137,7 +137,7 @@ export const UpdatesTab: React.FC<{ onOpenRuns: () => void }> = ({ onOpenRuns })
     <>
       <HubDataTable
         rows={updates ?? []} columns={columns} rowId={(u) => u.run_id} loading={updates === null} onRowClick={(u) => setOpen(u.run_id)}
-        empty={<HubEmptyState icon={GitPullRequest} title="No updates yet" description="A website agent prepares one update per week. It waits here for your approval." action={<Button variant="outline" size="sm" onClick={onOpenRuns}><ExternalLink /> See the agents</Button>} />}
+        empty={<HubEmptyState icon={GitPullRequest} title="No updates yet" description="A website agent prepares one update per week. It waits here for your approval." action={<Button variant="outline" size="sm" onClick={onOpenRuns}><ExternalLink /> See the Agents</Button>} />}
       />
       {chosen && <UpdateDialog update={chosen} onClose={() => setOpen(null)} onChanged={load} />}
     </>

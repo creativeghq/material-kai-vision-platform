@@ -160,7 +160,7 @@ export const EmbedKeysCard: React.FC = () => {
             </CardDescription>
           </div>
           <Button size="sm" className="shrink-0" onClick={() => setDialog({ open: true, key: null })}>
-            <Plus />Add widget
+            <Plus />Add Widget
           </Button>
         </CardHeader>
 
@@ -213,7 +213,7 @@ export const EmbedKeysCard: React.FC = () => {
               icon={KeyRound}
               title="No widgets yet"
               description="Pick a widget, choose what it shows, preview it here, and copy the code into your website."
-              action={<Button size="sm" onClick={() => setDialog({ open: true, key: null })}><Plus />Add widget</Button>}
+              action={<Button size="sm" onClick={() => setDialog({ open: true, key: null })}><Plus />Add Widget</Button>}
             />
           ) : (
             keys.map((key) => {
@@ -263,7 +263,7 @@ export const EmbedKeysCard: React.FC = () => {
                     </Button>
                     <Button size="sm" variant="outline" className="shrink-0"
                       onClick={() => setDialog({ open: true, key })}>
-                      Get code
+                      Get Code
                     </Button>
                     <Button size="sm" variant="ghost" className="shrink-0"
                       onClick={() => copy(apiSnippet(key.api_key), 'API snippet')}>

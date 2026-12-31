@@ -216,7 +216,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
           </span>
           <Button size="sm" variant="outline" onClick={readLines} disabled={busy !== null}>
             {busy === 'refresh' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
-            {unread.length > 0 ? 'Read lines from AADE' : 'Read again from AADE'}
+            {unread.length > 0 ? 'Read Lines from AADE' : 'Read Again from AADE'}
           </Button>
         </li>
         <li className="space-y-2">
@@ -232,7 +232,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
             {customerGaps.length > 0 && (
               <Button size="sm" variant="outline" onClick={addAllCustomers} disabled={busy !== null}>
                 {busy === 'customers' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Users className="mr-1 h-3.5 w-3.5" />}
-                Add all {customerGaps.length} from AADE
+                Add All {customerGaps.length} from AADE
               </Button>
             )}
           </div>
@@ -259,7 +259,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
           </span>
           <Button size="sm" onClick={runImport} disabled={busy !== null || ready === 0}>
             {busy === 'import' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1 h-3.5 w-3.5" />}
-            Import {countOf(ready, 'document')}
+            Import {countOf(ready, 'Document')}
           </Button>
         </li>
       </ol>
@@ -286,7 +286,7 @@ export const IssuedElsewherePanel: React.FC<{ workspaceId: string; onImported?: 
                   <TableCell className="text-right tabular-nums">{formatMoney(g.net, 'EUR')}</TableCell>
                   <TableCell className="text-right">
                     <Button size="sm" variant="ghost" onClick={() => setAddFor(g)}>
-                      <UserPlus className="mr-1 h-3.5 w-3.5" /> Add customer
+                      <UserPlus className="mr-1 h-3.5 w-3.5" /> Add Customer
                     </Button>
                   </TableCell>
                 </TableRow>

@@ -119,7 +119,7 @@ export function TimeOffSection({ workspaceId, canManage }: { workspaceId: string
                 : undefined}
             />
           ) : t.rows.length === 0 ? (
-            <EmptyState icon={CalendarDays} variant="filtered" title="No time off matches your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-3.5 w-3.5" /> Clear filters</Button>} />
+            <EmptyState icon={CalendarDays} variant="filtered" title="No time off matches your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-3.5 w-3.5" /> Clear Filters</Button>} />
           ) : (
             <Table>
               <TableHeader><TableRow><TableHead>{sortHead('employee', 'Employee')}</TableHead><TableHead>Type</TableHead><TableHead>{sortHead('from', 'From')}</TableHead><TableHead>To</TableHead><TableHead className="text-right">Days</TableHead><TableHead>Status</TableHead>{erganiOn && <TableHead>Ergani</TableHead>}<TableHead /></TableRow></TableHeader>
@@ -190,7 +190,7 @@ function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: str
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Log time off</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Log Time Off</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Log Time Off</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -214,7 +214,7 @@ function LogAbsenceDialog({ workspaceId, employees, onDone }: { workspaceId: str
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Log time off</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Log Time Off</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

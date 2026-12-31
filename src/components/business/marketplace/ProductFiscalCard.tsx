@@ -326,7 +326,7 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
           </span>
           <Button type="button" size="sm" variant="ghost" className="h-7 text-xs"
             onClick={() => set(Object.fromEntries(prefilled.map((k) => [k, ''])) as Partial<State>)}>
-            Clear suggestions
+            Clear Suggestions
           </Button>
         </div>
       )}
@@ -438,7 +438,7 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
               {classifying
                 ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
                 : <Sparkles className="h-3.5 w-3.5 mr-1" />}
-              Suggest a code
+              Suggest a Code
             </Button>
           </div>
         </Grid>
@@ -451,7 +451,7 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
             </span>
             <Button type="button" size="sm" variant="outline" className="h-7 text-xs"
               onClick={() => set({ taric: hints.taric_code.value })}>
-              <Check className="h-3 w-3 mr-1" /> Use this code
+              <Check className="h-3 w-3 mr-1" /> Use This Code
             </Button>
           </div>
         )}
@@ -597,7 +597,7 @@ export const ProductFiscalCard: React.FC<{ productId: string }> = ({ productId }
       <div className="flex justify-end">
         <Button size="sm" variant="outline" onClick={save} disabled={saving || !!loadError}>
           {saving ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Save className="h-3 w-3 mr-1" />}
-          Save product data
+          Save Product Data
         </Button>
       </div>
     </div>

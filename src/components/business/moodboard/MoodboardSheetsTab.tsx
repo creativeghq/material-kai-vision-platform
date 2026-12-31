@@ -289,7 +289,7 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
           <DropdownMenuTrigger asChild>
             <Button className="gap-2">
               <Plus className="h-4 w-4" />
-              New tool
+              New Tool
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -408,8 +408,8 @@ export function MoodboardSheetsTab({ moodboardId, moodboardTitle, onOpenRoomView
                   <span className="text-xs">Edit</span>
                 </Button>
                 <HubMoreMenu compact label="More Actions" busy={duplicatingId === sheet.id || deletingId === sheet.id}>
-                  <DropdownMenuItem disabled={duplicatingId === sheet.id} onSelect={() => void handleDuplicate(sheet)}><Copy />Duplicate as a draft</DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={deletingId === sheet.id} onSelect={() => void handleDelete(sheet)}><Trash2 />Delete sheet and PDF</DropdownMenuItem>
+                  <DropdownMenuItem disabled={duplicatingId === sheet.id} onSelect={() => void handleDuplicate(sheet)}><Copy />Duplicate as a Draft</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={deletingId === sheet.id} onSelect={() => void handleDelete(sheet)}><Trash2 />Delete Sheet and PDF</DropdownMenuItem>
                 </HubMoreMenu>
               </div>
             </Card>

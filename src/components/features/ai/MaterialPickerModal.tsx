@@ -1030,7 +1030,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                               setShowAiFallback(false);
                             }}
                             className="font-semibold underline hover:no-underline"
-                          >Generate with AI instead</button>
+                          >Generate with AI Instead</button>
                         </span>
                       </div>
                     )}
@@ -1317,7 +1317,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                         className="w-full text-xs border-primary text-primary hover:bg-accent"
                       >
                         <Plus className="w-3.5 h-3.5 mr-1.5" />
-                        Add to queue ({currentItemCredits} cr) and add another
+                        Add to Queue ({currentItemCredits} cr) and Add Another
                       </Button>
                     )}
 
@@ -1377,7 +1377,7 @@ export const MaterialPickerModal: React.FC<MaterialPickerModalProps> = ({
                   className="text-xs text-primary hover:text-primary hover:bg-accent"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1.5" />
-                  Add another zone
+                  Add Another Zone
                 </Button>
               )}
               {applyError && (

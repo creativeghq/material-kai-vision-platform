@@ -39,9 +39,9 @@ export function quoteStatusMoves(status: Quote['status']): StatusMove[] {
     case 'quoted':
       return [{ to: 'submitted', label: 'Submitted' }, { to: 'rejected', label: 'Declined…' }];
     case 'expired':
-      return [{ to: 'draft', label: 'Reopen as draft' }, { to: 'rejected', label: 'Declined…' }];
+      return [{ to: 'draft', label: 'Reopen as Draft' }, { to: 'rejected', label: 'Declined…' }];
     case 'rejected':
-      return [{ to: 'draft', label: 'Reopen as draft' }];
+      return [{ to: 'draft', label: 'Reopen as Draft' }];
     default:
       return [];
   }
@@ -96,7 +96,7 @@ function useQuoteStatusMove(quote: StatusQuote, onChanged: () => void) {
           <Button variant="outline" onClick={() => setDeclineOpen(false)} disabled={busy}><X />Cancel</Button>
           <Button variant="destructive" onClick={() => void apply('rejected', reason)} disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            Mark declined
+            Mark Declined
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -132,7 +132,7 @@ export const QuoteStatusMenu: React.FC<{
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" disabled={busy}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Change status <ChevronDown className="h-3.5 w-3.5 ml-1" />
+            Change Status <ChevronDown className="h-3.5 w-3.5 ml-1" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
@@ -148,7 +148,7 @@ export const QuoteStatusMenu: React.FC<{
               ))}
               {canSend && (
                 <DropdownMenuItem disabled={!!blockedReason} onSelect={() => onMarkSent?.()}>
-                  Sent to customer
+                  Sent to Customer
                 </DropdownMenuItem>
               )}
               {canAccept && (
@@ -186,7 +186,7 @@ export const QuoteStatusMenu: React.FC<{
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAcceptOpen(false)}><X />Cancel</Button>
-            <Button onClick={() => { setAcceptOpen(false); onAccept?.(); }}>Mark accepted</Button>
+            <Button onClick={() => { setAcceptOpen(false); onAccept?.(); }}>Mark Accepted</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -228,7 +228,7 @@ export const QuoteRowActions: React.FC<{
             <DropdownMenuItem key={m.to} onSelect={() => run(m)}>{m.label}</DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={onPipeline}>Add to pipeline…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onPipeline}>Add to Pipeline…</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">Delete</DropdownMenuItem>
         </DropdownMenuContent>

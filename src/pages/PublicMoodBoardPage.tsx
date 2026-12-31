@@ -147,7 +147,7 @@ export default function PublicMoodBoardPage() {
       ) : (
         <FileText className="h-4 w-4" />
       )}
-      {requested ? 'Quote requested' : userId ? 'Request a quote' : 'Sign in to request a quote'}
+      {requested ? 'Quote Requested' : userId ? 'Request a Quote' : 'Sign in to Request a Quote'}
     </Button>
   );
 
@@ -157,7 +157,7 @@ export default function PublicMoodBoardPage() {
         <header>
           <div className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-base text-muted-foreground"><Palette className="h-[18px] w-[18px] text-primary" /> Materials Hub</span>
-            <Button variant="outline" size="sm" onClick={() => navigate('/auth')}><ExternalLink className="h-4 w-4" /> Create your own</Button>
+            <Button variant="outline" size="sm" onClick={() => navigate('/auth')}><ExternalLink className="h-4 w-4" /> Create Your Own</Button>
           </div>
           <div className="mt-3 sm:hidden">
             <HubPhoneOpening icon={Palette} image={heroImage} title={board!.title} meta={[`${items.length} item${items.length !== 1 ? 's' : ''}`]} />
@@ -227,7 +227,7 @@ export default function PublicMoodBoardPage() {
           </p>
           <Button variant="outline" className="gap-2" onClick={() => navigate('/auth')}>
             <Palette className="h-4 w-4" />
-            Get started free
+            Get Started Free
           </Button>
         </div>
       </div>

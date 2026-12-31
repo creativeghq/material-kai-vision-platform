@@ -215,10 +215,10 @@ export function GuideLookEditor({ row, onSaved, toast }: {
           )}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="gap-1.5" disabled={busy !== null} onClick={() => void search()}>
-              {busy === 'search' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Find photos of {row.guide?.title || row.title}
+              {busy === 'search' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Find Photos of {row.guide?.title || row.title}
             </Button>
             <Button variant="outline" className="gap-1.5" disabled={busy !== null} onClick={() => fileInput.current?.click()}>
-              <Upload className="h-4 w-4" />Upload your photo
+              <Upload className="h-4 w-4" />Upload Your Photo
             </Button>
             <input
               ref={fileInput}
@@ -244,7 +244,7 @@ export function GuideLookEditor({ row, onSaved, toast }: {
                 >
                   <img src={c.thumb} alt={c.title ?? 'Product photo'} className="h-full w-full object-contain" loading="lazy" />
                   {(draft?.source_url === c.full || draft?.source_url === c.thumb) && (
-                    <span className="absolute inset-x-0 bottom-0 bg-primary py-0.5 text-center text-xs font-semibold text-primary-foreground">In use</span>
+                    <span className="absolute inset-x-0 bottom-0 bg-primary py-0.5 text-center text-xs font-semibold text-primary-foreground">In Use</span>
                   )}
                 </button>
               ))}
@@ -257,7 +257,7 @@ export function GuideLookEditor({ row, onSaved, toast }: {
             <Input value={address} placeholder="https://www.ikea.com/…" onChange={(e) => { setAddress(e.target.value); setPicked(''); }} />
           </FormField>
           <Button className="gap-1.5" disabled={busy !== null || (!picked && !/^https:\/\//i.test(address.trim()))} onClick={() => void read()}>
-            {busy === 'read' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Read the finishes
+            {busy === 'read' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Read the Finishes
           </Button>
         </CardContent>
       </Card>
@@ -280,7 +280,7 @@ export function GuideLookEditor({ row, onSaved, toast }: {
                     <SelectContent>{FINISH_KINDS.map((k) => <SelectItem key={k} value={k} className="capitalize">{k}</SelectItem>)}</SelectContent>
                   </Select>
                   {f.swatch && (
-                    <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => patchFinish(f.id, { swatch: null })}>Plain colour</Button>
+                    <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => patchFinish(f.id, { swatch: null })}>Plain Colour</Button>
                   )}
                 </div>
               ))}
@@ -339,8 +339,8 @@ export function GuideLookEditor({ row, onSaved, toast }: {
             </Card>
           )}
           <div className="flex gap-2">
-            <Button disabled={!dirty || busy !== null} onClick={() => void save()}>{busy === 'save' ? 'Saving…' : 'Save the look'}</Button>
-            <Button variant="ghost" disabled={busy !== null} onClick={() => setDraft({ ...draft, finishes: [], parts: {} })}>Clear the finishes</Button>
+            <Button disabled={!dirty || busy !== null} onClick={() => void save()}>{busy === 'save' ? 'Saving…' : 'Save the Look'}</Button>
+            <Button variant="ghost" disabled={busy !== null} onClick={() => setDraft({ ...draft, finishes: [], parts: {} })}>Clear the Finishes</Button>
           </div>
         </>
       ) : (
@@ -351,7 +351,7 @@ export function GuideLookEditor({ row, onSaved, toast }: {
             description="The 3D shows plain laminate until a product photo is read. Find one above, or upload your own."
             action={(
               <Button size="sm" variant="outline" className="gap-1.5" disabled={busy !== null} onClick={() => fileInput.current?.click()}>
-                <Upload className="h-4 w-4" />Upload your photo
+                <Upload className="h-4 w-4" />Upload Your Photo
               </Button>
             )}
           />

@@ -69,7 +69,7 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2"><Tags className="h-4 w-4" /> Finance Categories</CardTitle>
         <Button size="sm" variant="outline" onClick={importDefaults} disabled={importing}>
-          {importing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Download className="h-3.5 w-3.5 mr-1" />} Import default categories
+          {importing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Download className="h-3.5 w-3.5 mr-1" />} Import Default Categories
         </Button>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -91,7 +91,7 @@ export const CategoriesCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
             description="Categories classify invoices, receipts, expenses and payments. Import the standard set to start — you can rename and add to it after."
             action={
               <Button size="sm" onClick={importDefaults} disabled={importing}>
-                {importing ? <Loader2 className="animate-spin" /> : <Download />} Import default categories
+                {importing ? <Loader2 className="animate-spin" /> : <Download />} Import Default Categories
               </Button>
             }
           />

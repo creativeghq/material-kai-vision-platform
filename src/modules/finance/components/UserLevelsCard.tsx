@@ -91,7 +91,7 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
                   <span className="truncate">{l.label}</span>
                   {l.is_default
                     ? <span className="text-xs text-primary">Default</span>
-                    : <button type="button" className="text-xs text-muted-foreground hover:text-primary" onClick={() => makeDefault(l)}>Set default</button>}
+                    : <button type="button" className="text-xs text-muted-foreground hover:text-primary" onClick={() => makeDefault(l)}>Set Default</button>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Input

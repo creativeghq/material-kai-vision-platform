@@ -19,7 +19,7 @@ const TravelPage: React.FC = () => {
         subtitle="Plan trips, get them approved, record what you booked and see who travels where."
         actions={(
           <Button asChild variant="outline" size="sm">
-            <Link to="/trip-expenses"><Receipt className="mr-2 h-4 w-4" /> My expenses</Link>
+            <Link to="/trip-expenses"><Receipt className="mr-2 h-4 w-4" /> My Expenses</Link>
           </Button>
         )}
       />

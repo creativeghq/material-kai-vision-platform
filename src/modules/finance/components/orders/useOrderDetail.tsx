@@ -1351,7 +1351,7 @@ export function useOrderDetail({ orderId, categories, open, onClose, onChanged, 
               ? 'ΑΛΠ (11.1). This buyer has a VAT number — a retail receipt is legal but they cannot deduct the VAT.'
               : `ΑΛΠ (11.1). ${salesDocumentKindReason(buyerIdentity)}`}>
             <Receipt className="h-3.5 w-3.5 mr-2" />
-            <span className="flex-1">Retail receipt <span className="text-muted-foreground">· ΑΛΠ</span></span>
+            <span className="flex-1">Retail Receipt <span className="text-muted-foreground">· ΑΛΠ</span></span>
             {salesDocKind === 'receipt' && <CheckCircle2 className="h-3 w-3 text-foreground" />}
           </DropdownMenuItem>
         </>
@@ -1367,7 +1367,7 @@ export function useOrderDetail({ orderId, categories, open, onClose, onChanged, 
               ? 'Proof that money was received. It is issued against ONE payment and this order has taken several — pick the one it covers on the Payments tab.'
               : 'Proof that the money was received. Not a sales document and never transmitted to myDATA.'}>
             <Banknote className="h-3.5 w-3.5 mr-2 text-foreground" />
-            <span className="flex-1">Payment receipt <span className="text-muted-foreground">· εισπράξεως</span></span>
+            <span className="flex-1">Payment Receipt <span className="text-muted-foreground">· εισπράξεως</span></span>
           </DropdownMenuItem>
         </>
       )}

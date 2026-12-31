@@ -211,7 +211,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
                   : `${booked?.docs ?? 0} booked. Everything else is a document type that is not an expense — see the breakdown below.`
             }
             action={
-              <Button asChild variant="outline"><Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}>Open the expenses inbox</Link></Button>
+              <Button asChild variant="outline"><Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}>Open the Expenses Inbox</Link></Button>
             }
           />
         ) : (
@@ -236,7 +236,7 @@ export const ExpenseBacklogCard: React.FC<Props> = ({ workspaceId, categories, c
               <HubEmptyState
                 variant="filtered"
                 title="No supplier matches"
-                action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.reset}>Clear Filters</Button>}
               />
             ) : (
             <div className="table-scroll">

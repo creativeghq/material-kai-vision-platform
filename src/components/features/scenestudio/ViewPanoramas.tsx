@@ -85,7 +85,7 @@ export const ViewPanoramaRow: React.FC<{ view: SceneView; panoramas: ViewPanoram
           </span>
           {fresh && <Button size="sm" variant="ghost" className="h-8 shrink-0 text-xs" onClick={() => panoramas.setOpen(view.id)}>Open</Button>}
           <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1 text-xs" disabled={disabled || !!busy} onClick={() => panoramas.renderView(view)}>
-            <Orbit className="h-3.5 w-3.5" />{view.panorama_path ? 'Render 360° again' : 'Render 360°'}
+            <Orbit className="h-3.5 w-3.5" />{view.panorama_path ? 'Render 360° Again' : 'Render 360°'}
           </Button>
         </>
       )}

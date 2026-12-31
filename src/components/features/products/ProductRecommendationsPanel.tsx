@@ -91,7 +91,7 @@ export const ProductRecommendationsPanel: React.FC<ProductRecommendationsPanelPr
           className="flex items-center gap-1.5 text-xs underline hover:text-foreground transition-colors"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          Try again
+          Try Again
         </button>
       </div>
     );

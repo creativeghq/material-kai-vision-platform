@@ -122,7 +122,7 @@ export const SupplyCategorySelect: React.FC<Props> = ({ target, readOnly, classN
   const syncButton = (
     <Button size="sm" variant="secondary" onClick={runSync} disabled={syncing}>
       {syncing ? <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5 mr-2" />}
-      Match product categories
+      Match Product Categories
     </Button>
   );
 

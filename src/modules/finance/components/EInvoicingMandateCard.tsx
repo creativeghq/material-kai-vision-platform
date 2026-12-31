@@ -174,7 +174,7 @@ export const EInvoicingMandateCard: React.FC<{ workspaceId: string }> = ({ works
                     />
                   </div>
                   <Button size="sm" onClick={fileDeclaration} disabled={busy}>
-                    <Save className="mr-1 h-3 w-3" /> Record the filing
+                    <Save className="mr-1 h-3 w-3" /> Record the Filing
                   </Button>
                 </div>
               )}

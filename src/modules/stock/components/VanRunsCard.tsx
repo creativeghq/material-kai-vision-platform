@@ -92,7 +92,7 @@ export const VanRunsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         empty={{
           icon: Truck, title: 'No van is waiting',
           description: 'A delivery note appears here once it is issued and sent to myDATA. Create one from an order.',
-          action: <Button size="sm" variant="outline" asChild><Link to={financeTabUrl(FINANCE_TAB.deliveryNotes)}><Truck className="h-4 w-4" />Open delivery notes</Link></Button>,
+          action: <Button size="sm" variant="outline" asChild><Link to={financeTabUrl(FINANCE_TAB.deliveryNotes)}><Truck className="h-4 w-4" />Open Delivery Notes</Link></Button>,
         }}
       />
       <GroupQrDialog qr={qr} onClose={() => setQr(null)} />

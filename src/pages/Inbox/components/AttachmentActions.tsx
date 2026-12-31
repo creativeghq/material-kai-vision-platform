@@ -274,18 +274,18 @@ export function useDocumentActions({ href, name, contentType, loadFile, inboxMes
 }
 
 export const DocumentActionItems: React.FC<{ a: ReturnType<typeof useDocumentActions>; kind?: InboxAttachmentDocument['kind'] }> = ({ a, kind }) => {
-  const buy = <DropdownMenuItem key="buy" onSelect={() => { void a.createOrder('purchase'); }}><PackagePlus className="w-3.5 h-3.5 mr-2" />Create a purchase order</DropdownMenuItem>;
-  const sell = <DropdownMenuItem key="sell" onSelect={() => { void a.createOrder('sales'); }}><ShoppingCart className="w-3.5 h-3.5 mr-2" />Create a sales order</DropdownMenuItem>;
+  const buy = <DropdownMenuItem key="buy" onSelect={() => { void a.createOrder('purchase'); }}><PackagePlus className="w-3.5 h-3.5 mr-2" />Create a Purchase Order</DropdownMenuItem>;
+  const sell = <DropdownMenuItem key="sell" onSelect={() => { void a.createOrder('sales'); }}><ShoppingCart className="w-3.5 h-3.5 mr-2" />Create a Sales Order</DropdownMenuItem>;
   return (
     <>
       {a.canFinance && (kind === 'purchase_order' ? [sell, buy] : [buy, sell])}
-      <DropdownMenuItem onSelect={a.createQuote}><FileText className="w-3.5 h-3.5 mr-2" />Create a quote</DropdownMenuItem>
+      <DropdownMenuItem onSelect={a.createQuote}><FileText className="w-3.5 h-3.5 mr-2" />Create a Quote</DropdownMenuItem>
       {a.canFinance && (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => { void a.addExpense(); }}><ReceiptText className="w-3.5 h-3.5 mr-2" />Add as expense</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => { void a.pay(); }}><Wallet className="w-3.5 h-3.5 mr-2" />Pay this invoice</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => { void a.fileAsSupplierDocument(); }}><FileInput className="w-3.5 h-3.5 mr-2" />File in supplier documents</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { void a.addExpense(); }}><ReceiptText className="w-3.5 h-3.5 mr-2" />Add as Expense</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { void a.pay(); }}><Wallet className="w-3.5 h-3.5 mr-2" />Pay This Invoice</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { void a.fileAsSupplierDocument(); }}><FileInput className="w-3.5 h-3.5 mr-2" />File in Supplier Documents</DropdownMenuItem>
         </>
       )}
       <DropdownMenuSeparator />

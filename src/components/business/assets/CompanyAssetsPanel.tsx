@@ -362,7 +362,7 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
               : 'Vehicles, phones, cards & equipment the company owns or leases — cost and holder.'}
           </>
         )}
-        actions={canManage && <Button size="sm" className="h-8" onClick={openAdd}><Plus className="h-4 w-4 mr-1" /> Add asset</Button>}
+        actions={canManage && <Button size="sm" className="h-8" onClick={openAdd}><Plus className="h-4 w-4 mr-1" /> Add Asset</Button>}
       >
         {assets.length > 0 && (
           <HubToolbar
@@ -389,14 +389,14 @@ export const CompanyAssetsPanel: React.FC<Props> = ({ workspaceId, canManage = t
           <HubEmptyState
             variant="filtered"
             title="No assets match these filters"
-            action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear Filters</Button>}
           />
         ) : filtered.length === 0 ? (
           <HubEmptyState
             icon={Package}
             title="No assets yet"
             description="A vehicle, a phone, a card, a piece of equipment — track who is holding it, what it cost and what it still costs to run."
-            action={canManage ? <Button size="sm" onClick={openAdd}><Plus /> Add asset</Button> : undefined}
+            action={canManage ? <Button size="sm" onClick={openAdd}><Plus /> Add Asset</Button> : undefined}
           />
         ) : (
           <>

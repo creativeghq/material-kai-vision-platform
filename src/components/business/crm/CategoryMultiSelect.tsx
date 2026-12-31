@@ -190,7 +190,7 @@ export const CategoryMultiSelect: React.FC<Props> = ({
                     className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    {term && !exactMatch ? <>Create “{term}”</> : 'New category'}
+                    {term && !exactMatch ? <>Create “{term}”</> : 'New Category'}
                   </button>
                 </div>
               </>

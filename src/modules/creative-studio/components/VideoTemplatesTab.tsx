@@ -120,7 +120,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
         {starters.length === 0 ? (
           <HubEmptyState
             icon={Clapperboard} variant="filtered" title="No templates in this category"
-            action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show all</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show All</Button>}
           />
         ) : (
           <div className={grid}>
@@ -136,7 +136,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
       {open && (
         <VideoTemplateDialog
           mode="library" template={open.template} initial={templateDraft(open)} photos={open.template.sample.photos} extras={cleanVideoExtras(open.template.sample)} brand={brand} tracks={tracks}
-          submitLabel={open.saved ? 'Save' : 'Save my copy'}
+          submitLabel={open.saved ? 'Save' : 'Save My Copy'}
           onClose={() => setOpen(null)}
           onSubmit={async (draft) => {
             await creativeStudioService.saveVideoTemplate(workspaceId, open.saved?.id ?? null, open.template.slug, draft);

@@ -77,7 +77,7 @@ export const ProjectPickerInline: React.FC<ProjectPickerInlineProps> = ({
             {selected ? (
               <span className="truncate">{selected.name}</span>
             ) : (
-              <span className="text-muted-foreground">No project — standalone</span>
+              <span className="text-muted-foreground">No Project — Standalone</span>
             )}
           </Button>
         </PopoverTrigger>

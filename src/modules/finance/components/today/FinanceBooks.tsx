@@ -58,9 +58,9 @@ const Waiting: React.FC<{ rows: OpenRow[]; planned: PlannedPayment[]; quotes: nu
             </ul>
             <div className="mt-5 flex flex-wrap gap-2">
               {payable
-                ? <Button onClick={() => onPay(current.r.id)}><CreditCard className="h-4 w-4" />Record payment</Button>
-                : <Button asChild><Link to={hrefOf(current)}><ExternalLink className="h-4 w-4" />{current.side === 'out' && current.r.entry_kind !== 'order' ? 'Open payables' : current.r.entry_kind === 'order' ? 'Open order' : current.r.entry_kind === 'opening_balance' ? 'Open ledger' : 'Open invoice'}</Link></Button>}
-              {next[0] && <Button variant="outline" onClick={() => setFirst(id(next[0]))}><Clock className="h-4 w-4" />Show the next one</Button>}
+                ? <Button onClick={() => onPay(current.r.id)}><CreditCard className="h-4 w-4" />Record Payment</Button>
+                : <Button asChild><Link to={hrefOf(current)}><ExternalLink className="h-4 w-4" />{current.side === 'out' && current.r.entry_kind !== 'order' ? 'Open Payables' : current.r.entry_kind === 'order' ? 'Open Order' : current.r.entry_kind === 'opening_balance' ? 'Open Ledger' : 'Open Invoice'}</Link></Button>}
+              {next[0] && <Button variant="outline" onClick={() => setFirst(id(next[0]))}><Clock className="h-4 w-4" />Show the Next One</Button>}
             </div>
           </div>
         )}

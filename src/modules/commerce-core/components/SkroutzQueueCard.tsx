@@ -136,7 +136,7 @@ export const SkroutzQueueCard: React.FC<{ connection: StoreConnection }> = ({ co
       note={failed ? 'The orders could not be read' : `${toAccept} to accept, ${toReady} to set as ready`}
       actions={(
         <Button size="sm" variant="outline" disabled={busy === 'pull'} onClick={() => call('pull')}>
-          <RefreshCw className="mr-1 h-3.5 w-3.5" /> {busy === 'pull' ? 'Fetching…' : 'Fetch orders'}
+          <RefreshCw className="mr-1 h-3.5 w-3.5" /> {busy === 'pull' ? 'Fetching…' : 'Fetch Orders'}
         </Button>
       )}
     >
@@ -151,7 +151,7 @@ export const SkroutzQueueCard: React.FC<{ connection: StoreConnection }> = ({ co
           icon={Store}
           title="Nothing fetched yet"
           description="Fetch the open orders to see what is waiting. Skroutz does not push until a webhook is registered, so until then this is the way to see them."
-          action={<Button size="sm" onClick={() => call('pull')}><RefreshCw className="mr-1 h-3.5 w-3.5" /> Fetch orders</Button>}
+          action={<Button size="sm" onClick={() => call('pull')}><RefreshCw className="mr-1 h-3.5 w-3.5" /> Fetch Orders</Button>}
         />
       ) : (
         <div className="overflow-hidden rounded-md border border-hairline">
@@ -185,7 +185,7 @@ export const SkroutzQueueCard: React.FC<{ connection: StoreConnection }> = ({ co
                     <HubEmptyState
                       variant="filtered"
                       title="No orders match"
-                      action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
+                      action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear Filters</Button>}
                     />
                   </td>
                 </tr>
@@ -222,7 +222,7 @@ export const SkroutzQueueCard: React.FC<{ connection: StoreConnection }> = ({ co
                     {r.external_state === 'accepted' && (
                       <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" disabled={busy === r.external_order_id}
                         onClick={() => call('set_as_ready', r.external_order_id)}>
-                        <PackageCheck className="mr-1 h-3 w-3" /> Set as ready
+                        <PackageCheck className="mr-1 h-3 w-3" /> Set as Ready
                       </Button>
                     )}
                     {r.invoice_id && (

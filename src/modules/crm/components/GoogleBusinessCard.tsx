@@ -299,7 +299,7 @@ export const GoogleBusinessCard: React.FC<Props> = ({
                   ) : null;
                 })()}
                 <Button size="sm" variant="ghost" onClick={discard} title="Wrong business? Discard this listing.">
-                  <X className="h-4 w-4" /> Not them
+                  <X className="h-4 w-4" /> Not Them
                 </Button>
               </div>
             </div>

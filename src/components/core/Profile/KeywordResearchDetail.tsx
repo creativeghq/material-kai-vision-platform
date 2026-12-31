@@ -117,7 +117,7 @@ function useAiVolumeFigure(keyword: string | undefined, language: string): HubFi
     action: present ? undefined : (
       <button type="button" className="text-sm text-primary hover:underline disabled:opacity-50"
         disabled={busy} onClick={() => void fetchIt()} title={row?.note ?? presentation.explain}>
-        {busy ? 'Reading…' : 'Check AI volume'}
+        {busy ? 'Reading…' : 'Check AI Volume'}
       </button>
     ),
   };
@@ -252,7 +252,7 @@ export const KeywordResearchDetail: React.FC<{
               <Button size="sm" variant="outline" className="shrink-0" disabled={tracking === 'primary'}
                 onClick={() => void track([row.target_keyword], 'primary')}>
                 {tracking === 'primary' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Target className="mr-1 h-3.5 w-3.5" />}
-                Track this keyword
+                Track This Keyword
               </Button>
             )
           )}
@@ -484,7 +484,7 @@ export const KeywordResearchDetail: React.FC<{
               </CardDescription>
             </div>
             <Button size="sm" variant="outline" onClick={() => void saveAsPlan()} disabled={planning}>
-              {planning && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Save as plan
+              {planning && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Save as Plan
             </Button>
           </CardHeader>
           <CardContent className="p-0">
@@ -525,7 +525,7 @@ export const KeywordResearchDetail: React.FC<{
                               <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={tracking === origin}
                                 title={untracked.join(', ')}
                                 onClick={() => void track(untracked, origin)}>
-                                {tracking === origin ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : `Track top ${untracked.length}`}
+                                {tracking === origin ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : `Track Top ${untracked.length}`}
                               </Button>
                             )}
                           </TableCell>

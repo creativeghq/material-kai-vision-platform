@@ -79,7 +79,7 @@ export const ComposeWhatsAppForm: React.FC<{
       <DialogFooter>
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button onClick={open} disabled={busy || !valid || numbersState !== 'ready'}>
-          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Open conversation'}
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Open Conversation'}
         </Button>
       </DialogFooter>
     </>

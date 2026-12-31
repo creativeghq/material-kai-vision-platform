@@ -480,7 +480,7 @@ export const RelevancyManagement: React.FC = () => {
                   <div className="text-center py-8 text-muted-foreground">Loading relationships...</div>
                 ) : currentData.length === 0 ? (
                   Object.keys(filterValues).length > 0
-                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear filters</Button>} />
+                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear Filters</Button>} />
                     : <HubEmptyState title="No relationships yet" description="They appear once a catalogue has been processed." />
                 ) : (
                   <Table>
@@ -525,7 +525,7 @@ export const RelevancyManagement: React.FC = () => {
                   <div className="text-center py-8 text-muted-foreground">Loading relationships...</div>
                 ) : currentData.length === 0 ? (
                   Object.keys(filterValues).length > 0
-                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear filters</Button>} />
+                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear Filters</Button>} />
                     : <HubEmptyState title="No relationships yet" description="They appear once a catalogue has been processed." />
                 ) : (
                   <Table>
@@ -592,7 +592,7 @@ export const RelevancyManagement: React.FC = () => {
                   <div className="text-center py-8 text-muted-foreground">Loading relationships...</div>
                 ) : currentData.length === 0 ? (
                   Object.keys(filterValues).length > 0
-                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear filters</Button>} />
+                    ? <HubEmptyState variant="filtered" title="No relationships match" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear Filters</Button>} />
                     : <HubEmptyState title="No relationships yet" description="They appear once a catalogue has been processed." />
                 ) : (
                   <Table>

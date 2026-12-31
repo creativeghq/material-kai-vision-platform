@@ -58,7 +58,7 @@ export const ResearchPostDialog: React.FC<{ post: ResearchPost | null; onClose: 
               action={(
                 <Button size="sm" variant={decode ? 'outline' : 'secondary'} onClick={() => void run('decode')} disabled={busy !== null}>
                   {busy === 'decode' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <ScanSearch className="mr-1.5 h-3.5 w-3.5" />}
-                  {decode ? 'Run again' : 'Break it down'}
+                  {decode ? 'Run Again' : 'Break It Down'}
                 </Button>
               )}
             >
@@ -94,7 +94,7 @@ export const ResearchPostDialog: React.FC<{ post: ResearchPost | null; onClose: 
               action={(
                 <Button size="sm" variant={analysis ? 'outline' : 'secondary'} onClick={() => void run('comments')} disabled={busy !== null}>
                   {busy === 'comments' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <MessagesSquare className="mr-1.5 h-3.5 w-3.5" />}
-                  {analysis ? 'Run again' : 'Read the comments'}
+                  {analysis ? 'Run Again' : 'Read the Comments'}
                 </Button>
               )}
             >

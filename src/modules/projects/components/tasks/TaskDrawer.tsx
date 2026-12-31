@@ -205,7 +205,7 @@ export const TaskDrawer: React.FC<{
                       <span className="tabular-nums">{minutes === null ? '—' : formatMinutes(minutes)}</span>
                       {activeWorkspaceId && (
                         <Button variant="outline" size="sm" className="h-7" onClick={() => setLogOpen(true)}>
-                          <Clock className="mr-1.5 h-3.5 w-3.5" />Log time
+                          <Clock className="mr-1.5 h-3.5 w-3.5" />Log Time
                         </Button>
                       )}
                     </div>

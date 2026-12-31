@@ -107,8 +107,8 @@ export function InterlinkingTab({ data, markdown, onApplyLink }: { data: Interli
                       >
                         {applied[m.url] === 'inserted' ? <Check className="w-3 h-3 mr-1" /> : null}
                         {applied[m.url] === 'inserted' ? 'Inserted'
-                          : applied[m.url] === 'exists' ? 'Already linked'
-                          : applied[m.url] === 'failed' ? 'Not saved'
+                          : applied[m.url] === 'exists' ? 'Already Linked'
+                          : applied[m.url] === 'failed' ? 'Not Saved'
                           : 'Insert'}
                       </Button>
                     )}
@@ -119,7 +119,7 @@ export function InterlinkingTab({ data, markdown, onApplyLink }: { data: Interli
                       onClick={() => copyMarkdownLink(m)}
                     >
                       {copied === m.url ? <Check className="w-3 h-3 mr-1" /> : <Copy className="w-3 h-3 mr-1" />}
-                      {copied === m.url ? 'Copied' : 'Copy MD link'}
+                      {copied === m.url ? 'Copied' : 'Copy MD Link'}
                     </Button>
                   </div>
                 </div>

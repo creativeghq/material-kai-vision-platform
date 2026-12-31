@@ -89,7 +89,7 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
           {activeId && loadingThread ? <Loader2 className="w-5 h-5 animate-spin" /> : activeId ? (
             <>
               <HubLoadFailed what="This conversation" onRetry={() => void openThread(activeId)} className="pb-3" />
-              <Button variant="ghost" onClick={backToList}><ArrowLeft className="w-4 h-4" />Back to the list</Button>
+              <Button variant="ghost" onClick={backToList}><ArrowLeft className="w-4 h-4" />Back to the List</Button>
             </>
           ) : (
             <>
@@ -100,7 +100,7 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                 <span className="tabular-nums">{waiting}{nextCursor ? '+' : ''}</span> conversation{waiting === 1 ? ' is' : 's are'} waiting for your answer
               </p>
               <Button size="sm" variant="outline" onClick={() => { goToNav('all'); setFilterValues({ ...filterValues, needs_reply: true }); }}>
-                <Clock className="w-4 h-4 mr-1.5" />Show only those
+                <Clock className="w-4 h-4 mr-1.5" />Show Only Those
               </Button>
             </>
           ) : 'Select a conversation to read it'}
@@ -284,7 +284,7 @@ export const ConversationPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
             {olderCursor && !loadingThread && (
               <div className="flex justify-center py-1">
                 <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" disabled={loadingOlder} onClick={() => { void loadOlderMessages(); }}>
-                  {loadingOlder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Load earlier messages'}
+                  {loadingOlder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Load Earlier Messages'}
                 </Button>
               </div>
             )}

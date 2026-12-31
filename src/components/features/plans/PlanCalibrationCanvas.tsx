@@ -179,7 +179,7 @@ export function PlanCalibrationCanvas({
           disabled={disabled || !p1 || !p2 || !lengthInput}
         >
           <Check className="h-4 w-4" />
-          Apply scale
+          Apply Scale
         </Button>
         {scale && (
           <Button size="sm" variant="ghost" className="gap-2" onClick={handleReset} disabled={disabled}>

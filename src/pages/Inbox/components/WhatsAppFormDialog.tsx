@@ -95,7 +95,7 @@ export const WhatsAppFormDialog: React.FC<{ threadId: string; onClose: () => voi
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={() => void send()} disabled={!picked || busy}>
-            {busy && <Loader2 className="w-4 h-4 mr-1 animate-spin" />} Send form
+            {busy && <Loader2 className="w-4 h-4 mr-1 animate-spin" />} Send Form
           </Button>
         </DialogFooter>
       </DialogContent>

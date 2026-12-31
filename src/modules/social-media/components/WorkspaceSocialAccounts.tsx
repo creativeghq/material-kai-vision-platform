@@ -121,7 +121,7 @@ export const WorkspaceSocialAccounts: React.FC = () => {
                 description="Social accounts are authorised per person, so the first one has to come from a team member's own profile."
                 action={
                   <Button asChild variant="secondary" size="sm">
-                    <Link to="/profile?tab=social-accounts&section=accounts">Connect mine</Link>
+                    <Link to="/profile?tab=social-accounts&section=accounts">Connect Mine</Link>
                   </Button>
                 }
               />

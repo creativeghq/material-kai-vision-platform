@@ -246,7 +246,7 @@ export function CalloutCanvas({
           onClick={() => addAnnotationAt(0.5, 0.5)}
         >
           <Plus className="h-4 w-4" />
-          Add callout
+          Add Callout
         </Button>
         <Button
           size="sm"

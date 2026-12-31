@@ -16,7 +16,7 @@ import { creativeStudioService, type PlanSummary } from '../services/creativeStu
 import { CreativePlanPanel } from './CreativePlanPanel';
 import { PLAN_STATUS_VARIANT, type CreativePlanViewModel } from './CreativePlanView';
 
-export const AGENT_PLAN_LINK = '/agent-hub?capability=creative-studio&quickstart=creative-studio:Plan%20a%20campaign';
+export const AGENT_PLAN_LINK = '/agent-hub?capability=creative-studio&quickstart=creative-studio:Plan%20a%20Campaign';
 
 const credits = (n: number | null) => formatNumber(n == null ? null : Number(n));
 
@@ -41,7 +41,7 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
   if (open) {
     return (
       <div className="space-y-3">
-        <Button variant="ghost" size="sm" onClick={() => setOpen(null)}><ArrowLeft className="mr-1 h-4 w-4" />All plans</Button>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(null)}><ArrowLeft className="mr-1 h-4 w-4" />All Plans</Button>
         <CreativePlanPanel workspaceId={workspaceId} plan={open} />
         {open.status === 'draft' && (
           <p className="text-xs text-muted-foreground">This plan is waiting for approval. Approve it in the agent conversation that proposed it, or ask the agent to approve plan {open.title}.</p>
@@ -67,7 +67,7 @@ export const PlansTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
           icon={Sparkles}
           title="No campaign plans yet"
           description="Give the agent a brief and it proposes the captions, images and videos to make, with the credit estimate."
-          action={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Sparkles className="h-4 w-4" />Plan a campaign</Link></Button>}
+          action={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Sparkles className="h-4 w-4" />Plan a Campaign</Link></Button>}
         />
       ) : (
         <Table>

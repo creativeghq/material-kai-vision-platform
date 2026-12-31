@@ -48,7 +48,7 @@ export const ProductHeader: React.FC<{ h: ProductDetail }> = ({ h }) => {
                   className="text-xs text-primary hover:underline shrink-0"
                   title="View brand knowledge page"
                 >
-                  Brand page →
+                  Brand Page →
                 </button>
               )}
               {origin && (
@@ -143,14 +143,14 @@ export const ProductHeader: React.FC<{ h: ProductDetail }> = ({ h }) => {
                 }}
               >
                 <Wand2 className="h-3.5 w-3.5 mr-2" />
-                Test on a room
+                Test on a Room
               </DropdownMenuItem>
               <DropdownMenuItem
                 title="See this product tiled on a room surface at its real size — no credits"
                 onSelect={() => { navigate(`/visualizer?product=${product.id}`); onClose(); }}
               >
                 <Grid3x3 className="h-3.5 w-3.5 mr-2" />
-                See it on a surface
+                See It on a Surface
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
@@ -164,7 +164,7 @@ export const ProductHeader: React.FC<{ h: ProductDetail }> = ({ h }) => {
                 }}
               >
                 <Package className="h-3.5 w-3.5 mr-2" />
-                Catalog shot
+                Catalog Shot
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
@@ -178,7 +178,7 @@ export const ProductHeader: React.FC<{ h: ProductDetail }> = ({ h }) => {
                 }}
               >
                 <Palette className="h-3.5 w-3.5 mr-2" />
-                Stage in a room
+                Stage in a Room
               </DropdownMenuItem>
               {creativeStudioAvailable && (
                 <DropdownMenuItem
@@ -186,7 +186,7 @@ export const ProductHeader: React.FC<{ h: ProductDetail }> = ({ h }) => {
                   onSelect={() => { navigate(buildCreateAdUrl({ productId: product.id, productName: product.name })); onClose(); }}
                 >
                   <Megaphone className="h-3.5 w-3.5 mr-2" />
-                  Create an ad
+                  Create an Ad
                 </DropdownMenuItem>
               )}
               <MakeVideoMenuItem kind="product" id={product.id} name={product.name} onOpen={onClose} />

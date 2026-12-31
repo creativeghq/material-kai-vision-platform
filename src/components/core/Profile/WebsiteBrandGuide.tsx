@@ -22,7 +22,7 @@ export const WebsiteBrandGuide: React.FC = () => {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}><CircleHelp className="h-4 w-4" />How it works</Button>
+      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}><CircleHelp className="h-4 w-4" />How It Works</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
           <DialogHeader>

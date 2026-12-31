@@ -186,7 +186,7 @@ export const HubAttachments: React.FC<{ h: Hub }> = ({ h }) => {
                   onClick={() => setAttachedImages([])}
                   className="text-xs text-muted-foreground/70 hover:text-destructive transition-colors"
                 >
-                  Clear all
+                  Clear All
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">

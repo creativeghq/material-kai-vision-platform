@@ -140,14 +140,14 @@ export const IngestionQualityPanel: React.FC = () => {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" size="sm" onClick={() => setShowAll((v) => !v)} disabled={loading || rows.length === 0}>
-            {showAll ? 'Hide passed and clean' : 'Show all documents'}
+            {showAll ? 'Hide Passed and Clean' : 'Show All Documents'}
           </Button>
           <Button variant="outline" size="sm" onClick={() => void recheck(null)} disabled={loading || busy || rows.length === 0}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-            {busy ? `Re-checking ${rechecking.size}…` : 'Re-check all'}
+            {busy ? `Re-Checking ${rechecking.size}…` : 'Re-Check All'}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setConfirmAll(true)} disabled={loading || cleanable.length === 0 || acknowledgingId !== null}>
-            Mark all clean ({cleanable.length})
+            Mark All Clean ({cleanable.length})
           </Button>
         </div>
       </CardHeader>
@@ -189,7 +189,7 @@ export const IngestionQualityPanel: React.FC = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void markClean(cleanable)}>Mark clean</AlertDialogAction>
+            <AlertDialogAction onClick={() => void markClean(cleanable)}>Mark Clean</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

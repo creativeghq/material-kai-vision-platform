@@ -92,7 +92,7 @@ export const SupplierIdentityClaimCard: React.FC = () => {
             {status.is_confirmed_contact && (
               <Button size="sm" variant="outline" className="h-8" asChild>
                 <Link to="/catalog-master">
-                  <Boxes className="h-3.5 w-3.5" /> Manage your catalog
+                  <Boxes className="h-3.5 w-3.5" /> Manage Your Catalog
                 </Link>
               </Button>
             )}
@@ -123,7 +123,7 @@ export const SupplierIdentityClaimCard: React.FC = () => {
                   <span className="text-muted-foreground"> · {status.own_country}</span>
                 </span>
                 <Button size="sm" className="h-8" onClick={submit} disabled={busy}>
-                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Send className="h-3.5 w-3.5" /> Request confirmation</>}
+                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Send className="h-3.5 w-3.5" /> Request Confirmation</>}
                 </Button>
               </div>
             ) : (

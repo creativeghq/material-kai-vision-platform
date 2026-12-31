@@ -63,7 +63,7 @@ export const JobCostCard: React.FC<{
 
   const logTime = workspaceId ? (
     <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
-      <Clock className="h-4 w-4" />Log time
+      <Clock className="h-4 w-4" />Log Time
     </Button>
   ) : null;
 

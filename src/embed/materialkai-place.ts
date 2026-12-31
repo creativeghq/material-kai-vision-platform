@@ -378,7 +378,7 @@ export class MaterialKaiPlace extends HTMLElement {
     const take = el('button', 'go', primaryLabel);
     take.type = 'button';
     take.addEventListener('click', () => camera.click());
-    const pick = el('button', 'act', 'Upload a photo');
+    const pick = el('button', 'act', 'Upload a Photo');
     pick.type = 'button';
     pick.addEventListener('click', () => upload.click());
     row.append(camera, upload, take, pick);
@@ -398,7 +398,7 @@ export class MaterialKaiPlace extends HTMLElement {
     const change = el('div', 'row');
     const camera = this.fileInput(true);
     const upload = this.fileInput(false);
-    const newPhoto = el('button', 'act', 'New photo');
+    const newPhoto = el('button', 'act', 'New Photo');
     newPhoto.type = 'button';
     newPhoto.addEventListener('click', () => (matchMedia('(pointer: coarse)').matches ? camera : upload).click());
     change.append(camera, upload);
@@ -458,21 +458,21 @@ export class MaterialKaiPlace extends HTMLElement {
     const right = el('div', 'r');
     if (this.items.length > 0) {
       const tainted = this.items.some((i) => this.sprites.get(i.productId)?.tainted);
-      const save = el('button', 'act', 'Save image');
+      const save = el('button', 'act', 'Save Image');
       save.type = 'button';
       save.disabled = tainted;
       save.title = tainted ? 'One of these product pictures cannot be saved into an image.' : '';
       save.addEventListener('click', () => this.saveImage());
-      const ask = el('button', 'act', this.sent ? 'Request sent' : 'Ask for a quote');
+      const ask = el('button', 'act', this.sent ? 'Request Sent' : 'Ask for a Quote');
       ask.type = 'button';
       ask.disabled = this.sent;
       ask.addEventListener('click', () => { this.asking = !this.asking; this.render(); });
       right.append(save, ask);
       if (this.realism.state === 'shown') {
-        const toggle = el('button', 'act', this.realism.after ? 'Show before' : 'Show after');
+        const toggle = el('button', 'act', this.realism.after ? 'Show Before' : 'Show After');
         toggle.type = 'button';
         toggle.addEventListener('click', () => { this.realism.after = !this.realism.after; this.render(); });
-        const back = el('button', 'act', 'Back to editing');
+        const back = el('button', 'act', 'Back to Editing');
         back.type = 'button';
         back.addEventListener('click', () => { this.realism = { state: 'idle', image: null, after: true, note: '' }; this.render(); });
         right.append(toggle, back);
@@ -484,7 +484,7 @@ export class MaterialKaiPlace extends HTMLElement {
         right.append(magic);
       }
       if (selProduct) {
-        const cart = el('button', 'go', 'Add to cart');
+        const cart = el('button', 'go', 'Add to Cart');
         cart.type = 'button';
         cart.addEventListener('click', () => void this.emitAddToCart(selProduct));
         right.append(cart);
@@ -1133,7 +1133,7 @@ export class MaterialKaiPlace extends HTMLElement {
     err.hidden = true;
     form.append(err);
     this.errorEl = err;
-    const send = el('button', 'go', 'Send request');
+    const send = el('button', 'go', 'Send Request');
     send.type = 'button';
     send.addEventListener('click', () => void this.submitQuote());
     form.append(send);
@@ -1196,7 +1196,7 @@ export class MaterialKaiPlace extends HTMLElement {
       if (!res.ok || !body?.ok) {
         this.setError(typeof body?.error === 'string' ? body.error : 'That did not send. Please try again.');
         this.sending = false;
-        if (this.sendEl) { this.sendEl.disabled = false; this.sendEl.textContent = 'Send request'; }
+        if (this.sendEl) { this.sendEl.disabled = false; this.sendEl.textContent = 'Send Request'; }
         return;
       }
       this.sent = true;
@@ -1208,7 +1208,7 @@ export class MaterialKaiPlace extends HTMLElement {
     } catch {
       this.setError('That did not send. Please try again.');
       this.sending = false;
-      if (this.sendEl) { this.sendEl.disabled = false; this.sendEl.textContent = 'Send request'; }
+      if (this.sendEl) { this.sendEl.disabled = false; this.sendEl.textContent = 'Send Request'; }
     }
   }
 }

@@ -193,17 +193,17 @@ export const ResupplySection: React.FC<{ workspaceId: string }> = ({ workspaceId
         actions={rows.length > 0 && <>
           {flagged.length > 0 && (
             <Button size="sm" variant="outline" disabled={bulkBusy || loading} onClick={reorderAll}>
-              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}Reorder all flagged ({flagged.length})
+              {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}Reorder All Flagged ({flagged.length})
             </Button>
           )}
           <Button size="sm" disabled={aiBusy || loading} onClick={runAi}>
-            {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}AI forecast (5 credits)
+            {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}AI Forecast (5 Credits)
           </Button>
         </>}
         empty={{
           icon: TrendingUp, title: 'Not enough movement history yet',
           description: 'Once items are sold or issued, the forecast ranks what to restock first.',
-          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=movements"><ArrowLeftRight className="h-4 w-4" />Open movements</Link></Button>,
+          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=movements"><ArrowLeftRight className="h-4 w-4" />Open Movements</Link></Button>,
         }}
       />
       <CreditTopUpDialog open={!!topUpRequest} request={topUpRequest ?? undefined} onClose={() => setTopUpRequest(null)} />

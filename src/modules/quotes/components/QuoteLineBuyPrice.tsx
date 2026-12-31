@@ -108,7 +108,7 @@ export const QuoteLineBuyPrice: React.FC<{
               title={usable ? undefined : 'This row is not in EUR — enter the converted price by hand'}
               onClick={() => void save(m.net_price, 'price_list')}
             >
-              {m.net_price === cost ? 'In use' : 'Use this price'}
+              {m.net_price === cost ? 'In Use' : 'Use This Price'}
             </Button>
           )}
         </div>

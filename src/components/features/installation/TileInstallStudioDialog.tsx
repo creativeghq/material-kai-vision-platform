@@ -130,7 +130,7 @@ function Studio({ design }: { design: TileInstallDesign }) {
           </FormGrid>
           <FormField label="Tile Thickness (mm)"><Input type="number" value={thickness} onChange={(e) => setThickness(e.target.value)} /></FormField>
           <Button className="w-full gap-1.5" onClick={() => setRun((r) => r + 1)} disabled={errors.length > 0}>
-            <Play className="h-4 w-4" />Play the installation
+            <Play className="h-4 w-4" />Play the Installation
           </Button>
           {!photo && (
             <p className="text-xs text-muted-foreground">This surface is not a floor marked on the photo, so the installation is shown in 3D only.</p>

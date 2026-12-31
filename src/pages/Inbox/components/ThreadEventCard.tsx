@@ -52,7 +52,7 @@ export const ThreadEventCard: React.FC<{ m: InboxMessage; event: ThreadEvent; on
           {event.detail && <p className="text-xs text-muted-foreground mt-0.5 whitespace-pre-wrap">{event.detail}</p>}
           {event.handoff && onTakeOver && (
             <Button size="sm" variant="outline" className="h-7 text-xs mt-2" onClick={onTakeOver}>
-              <UserCheck className="w-3.5 h-3.5" /> Assign to me
+              <UserCheck className="w-3.5 h-3.5" /> Assign to Me
             </Button>
           )}
         </div>

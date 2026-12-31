@@ -137,7 +137,7 @@ export default function PublicContractSignPage() {
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <Button className="w-full" disabled={!name.trim() || !consent || submitting} onClick={submit}>
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSignature className="h-4 w-4" />} Sign contract
+          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSignature className="h-4 w-4" />} Sign Contract
         </Button>
         <p className="text-xs text-muted-foreground text-center">Your name, the time of signing, and your IP address are recorded for this agreement.</p>
       </div>

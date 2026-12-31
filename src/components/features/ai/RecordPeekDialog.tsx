@@ -236,7 +236,7 @@ export const RecordPeekDialog: React.FC<RecordPeekDialogProps> = ({
               onClick={() => openInNewTab((pageHref || listHref) as string)}
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              {pageHref ? `Open ${spec.label.toLowerCase()}` : `Open in ${spec.label}s`}
+              {pageHref ? `Open ${spec.label}` : `Open in ${spec.label}s`}
             </Button>
           </div>
         )}

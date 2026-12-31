@@ -67,7 +67,7 @@ export const ReviewLog: React.FC<Props> = ({ decisions, onChanged, onAskJarvis, 
       <HubEmptyState
         title="JARVIS has not reviewed anything yet"
         description="JARVIS works this queue every 5th day and reports at 23:00 UTC. Every decision lands here with its reason."
-        action={<Button size="sm" onClick={onAskJarvis} disabled={asking}>Ask JARVIS to review</Button>}
+        action={<Button size="sm" onClick={onAskJarvis} disabled={asking}>Ask JARVIS to Review</Button>}
       />
     );
   }

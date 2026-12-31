@@ -112,7 +112,7 @@ export const AccountStatusCard: React.FC = () => {
           <li>Only the operator can re-enable the account afterwards.</li>
         </ul>
         <Button variant="outline" className="text-destructive" onClick={() => setOpen(true)}>
-          <PowerOff className="h-4 w-4" /> Disable account
+          <PowerOff className="h-4 w-4" /> Disable Account
         </Button>
       </CardContent>
 
@@ -145,7 +145,7 @@ export const AccountStatusCard: React.FC = () => {
               disabled={busy || confirmName.trim() !== workspaceName.trim()}
               onClick={disable}
             >
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Disable account
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Disable Account
             </Button>
           </DialogFooter>
         </DialogContent>

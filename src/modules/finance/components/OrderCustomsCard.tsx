@@ -131,7 +131,7 @@ export const OrderCustomsCard: React.FC<{
               description: 'Customs duty & clearance',
             })}
           >
-            <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Book as expense
+            <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Book as Expense
           </Button>
         )}
       </div>

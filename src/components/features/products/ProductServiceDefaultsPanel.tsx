@@ -155,7 +155,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline px-4 py-3 text-sm">
         <span>The service settings of this product could not be read just now.</span>
-        <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>
+        <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>
       </div>
     );
   }

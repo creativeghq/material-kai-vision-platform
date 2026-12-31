@@ -66,7 +66,7 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
     return (
       <HubEmptyState
         icon={Clapperboard} title="No video fits yet"
-        action={<Button size="sm" variant="outline" onClick={() => onAsk('Show all video templates.')}><List className="h-4 w-4" />Show all templates</Button>}
+        action={<Button size="sm" variant="outline" onClick={() => onAsk('Show all video templates.')}><List className="h-4 w-4" />Show All Templates</Button>}
       />
     );
   }
@@ -100,7 +100,7 @@ export const VideoIdeasCard: React.FC<{ workspaceId: string; data: VideoIdeasDat
           );
         })}
       </div>
-      {known.length > FIRST && !all && <Button size="sm" variant="outline" onClick={() => setAll(true)}><List className="h-4 w-4" />Show all {known.length}</Button>}
+      {known.length > FIRST && !all && <Button size="sm" variant="outline" onClick={() => setAll(true)}><List className="h-4 w-4" />Show All {known.length}</Button>}
     </div>
   );
 };

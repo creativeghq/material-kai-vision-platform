@@ -178,7 +178,7 @@ export const AgentRunBoard: React.FC<{
 
               {lane === 'done' && byLane.done.length > doneShown && (
                 <Button variant="ghost" size="sm" className="text-xs" onClick={() => setDoneShown((n) => n + DONE_PAGE)}>
-                  Show {Math.min(DONE_PAGE, byLane.done.length - doneShown)} more
+                  Show {Math.min(DONE_PAGE, byLane.done.length - doneShown)} More
                 </Button>
               )}
             </div>

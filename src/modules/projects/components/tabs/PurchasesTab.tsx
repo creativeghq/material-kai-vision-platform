@@ -81,7 +81,7 @@ const SupplierBillsCard: React.FC<{ projectId: string; workspaceId: string; onCh
 
   const attachButton = (
     <Button size="sm" variant="outline" onClick={() => setAttaching(true)}>
-      <Plus className="h-4 w-4" />Attach a bill
+      <Plus className="h-4 w-4" />Attach a Bill
     </Button>
   );
 
@@ -95,7 +95,7 @@ const SupplierBillsCard: React.FC<{ projectId: string; workspaceId: string; onCh
         {failed ? (
           <div className="p-4 text-sm text-primary">
             <p>Supplier bills could not be loaded. Whether this project has any is unknown, not none.</p>
-            <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}><RefreshCw />Try again</Button>
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}><RefreshCw />Try Again</Button>
           </div>
         ) : !summary ? (
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>

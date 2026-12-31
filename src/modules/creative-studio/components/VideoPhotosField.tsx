@@ -77,7 +77,7 @@ export const VideoPhotosField: React.FC<{
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }}
         />
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Upload a photo or clip
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Upload a Photo or Clip
         </Button>
         <span className="text-xs text-muted-foreground">{min === max ? `This design shows ${countOf(max, 'photo')}.` : `This design shows ${min} to ${max} photos.`}</span>
       </div>

@@ -576,7 +576,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
       )}
       {(type === 'invoices' || type === 'receipts') && canOperateFinance && (
         <Button size="sm" variant="outline" onClick={() => setCategoryKind('income')} title="Add an internal income category">
-          <Tags className="h-3.5 w-3.5 mr-1" /> Income category
+          <Tags className="h-3.5 w-3.5 mr-1" /> Income Category
         </Button>
       )}
       {type === 'expenses' && (
@@ -588,16 +588,16 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>
-              <Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}><Building2 className="h-4 w-4 mr-2" /> By supplier</Link>
+              <Link to={financeTabUrl(FINANCE_TAB.expenseSuppliers)}><Building2 className="h-4 w-4 mr-2" /> By Supplier</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to={financeTabUrl(FINANCE_TAB.expenseKinds)}><Layers className="h-4 w-4 mr-2" /> Every expense, by kind</Link>
+              <Link to={financeTabUrl(FINANCE_TAB.expenseKinds)}><Layers className="h-4 w-4 mr-2" /> Every Expense, by Kind</Link>
             </DropdownMenuItem>
             {canOperateFinance && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setCategoryKind('expense')}>
-                  <Tags className="h-4 w-4 mr-2" /> Expense category
+                  <Tags className="h-4 w-4 mr-2" /> Expense Category
                 </DropdownMenuItem>
               </>
             )}
@@ -609,22 +609,22 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
           <DropdownMenuTrigger asChild>
             <Button size="sm" disabled={supplierUpload.busy}>
               {supplierUpload.busy ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Plus className="h-3.5 w-3.5 mr-1" />}
-              {supplierUpload.busy ? 'Reading…' : 'Add expense'} <ChevronDown className="h-3.5 w-3.5 ml-1" />
+              {supplierUpload.busy ? 'Reading…' : 'Add Expense'} <ChevronDown className="h-3.5 w-3.5 ml-1" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {canOperateFinance && (
               <>
                 <DropdownMenuItem onClick={() => setNewExpenseOpen(true)}>
-                  <Plus className="h-4 w-4 mr-2" /> Add expense
+                  <Plus className="h-4 w-4 mr-2" /> Add Expense
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={supplierUpload.pick}>
-                  <FileUp className="h-4 w-4 mr-2" /> Upload supplier invoice
+                  <FileUp className="h-4 w-4 mr-2" /> Upload Supplier Invoice
                 </DropdownMenuItem>
               </>
             )}
             <DropdownMenuItem onClick={() => setRecordDocumentOpen(true)}>
-              <FilePlus2 className="h-4 w-4 mr-2" /> Record an expense document
+              <FilePlus2 className="h-4 w-4 mr-2" /> Record an Expense Document
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -636,7 +636,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
         <Button size="sm" onClick={() => setNewDeliveryOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> New</Button>
       )}
       {type === 'dispatch' && !isAccountant && (
-        <Button size="sm" onClick={() => setNewDeliveryOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Add manual note</Button>
+        <Button size="sm" onClick={() => setNewDeliveryOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Add Manual Note</Button>
       )}
       {type === 'cheques' && !isAccountant && (
         <Button size="sm" onClick={() => setNewChequeOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> New</Button>
@@ -650,16 +650,16 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
             {/* The chevron is the only thing telling you this opens a choice rather than the
                 payment form directly — same affordance as OrdersPanel's "New order". */}
             <Button size="sm">
-              <Plus className="h-3.5 w-3.5 mr-1" /> Record payment
+              <Plus className="h-3.5 w-3.5 mr-1" /> Record Payment
               <ChevronDown className="h-3.5 w-3.5 ml-1" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setRecordPaymentOpen(true)}>
-              <Wallet className="h-4 w-4 mr-2" /> Record payment
+              <Wallet className="h-4 w-4 mr-2" /> Record Payment
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setNewExpenseOpen(true)}>
-              <Receipt className="h-4 w-4 mr-2" /> Add expense
+              <Receipt className="h-4 w-4 mr-2" /> Add Expense
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -1021,7 +1021,7 @@ const DocTableEmpty: React.FC<DocEmptyProps & { colSpan: number; noun: string; d
         variant="filtered"
         title={`No ${noun} match the filters`}
         description={`${totalUnfiltered} ${totalUnfiltered === 1 ? 'record exists' : 'records exist'} — the current filters exclude ${totalUnfiltered === 1 ? 'it' : 'them all'}.`}
-        action={onClearFilters ? <Button size="sm" variant="outline" onClick={onClearFilters}>Clear filters</Button> : undefined}
+        action={onClearFilters ? <Button size="sm" variant="outline" onClick={onClearFilters}>Clear Filters</Button> : undefined}
       />
     ) : (
       <HubEmptyState
@@ -1216,7 +1216,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
             {busy === 'group' ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Group QR'}
           </Button>
           <Button size="sm" disabled={!canInvoiceSelection || busy === 'selection'} onClick={() => void invoiceSelected()}>
-            {busy === 'selection' ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Create invoice'}
+            {busy === 'selection' ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Create Invoice'}
           </Button>
         </div>
       </div>
@@ -1313,7 +1313,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
               <div className="flex items-center justify-end gap-1">
                 {!readOnly && d.status === 'draft' && (
                   <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => issue(d.id)}>
-                    {busy === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Issue & send'}
+                    {busy === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Issue & Send'}
                   </Button>
                 )}
                 {!readOnly && d.status === 'issued' && d.kind === 'dispatch' && d.fiscal_status !== 'accepted' && (
@@ -1324,7 +1324,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
                 {/* A return is refunded by the SUPPLIER's credit note; invoicing it would bill them for their own goods. */}
                 {!readOnly && d.status === 'issued' && d.kind === 'dispatch' && !d.return_of_inbound_document_id && (
                   <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => toInvoice(d.id)}>
-                    {busy === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Create invoice'}
+                    {busy === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Create Invoice'}
                   </Button>
                 )}
                 <DocumentRowMenu
@@ -1370,7 +1370,7 @@ const DeliveryNotesTable: React.FC<{ rows: DeliveryNote[]; readOnly: boolean; on
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={!!busy}>Keep it</AlertDialogCancel>
+          <AlertDialogCancel disabled={!!busy}>Keep It</AlertDialogCancel>
           <AlertDialogAction onClick={(e) => { e.preventDefault(); void cancelFiscal(); }} disabled={!!busy}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Cancel at myDATA
           </AlertDialogAction>

@@ -90,9 +90,9 @@ export const ComposerInsertMenu: React.FC<{
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" avoidCollisions align="start" className="w-72">
-          <DropdownMenuItem onSelect={() => { void insertBookingLink(); }}><CalendarCheck className="w-3.5 h-3.5 mr-2" />My booking link</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => { void insertFreeTimes(); }}><CalendarClock className="w-3.5 h-3.5 mr-2" />Propose meeting times</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setTaskOpen(true)}><ListTodo className="w-3.5 h-3.5 mr-2" />A project task</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { void insertBookingLink(); }}><CalendarCheck className="w-3.5 h-3.5 mr-2" />My Booking Link</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { void insertFreeTimes(); }}><CalendarClock className="w-3.5 h-3.5 mr-2" />Propose Meeting Times</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setTaskOpen(true)}><ListTodo className="w-3.5 h-3.5 mr-2" />A Project Task</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {taskOpen && <InsertTaskDialog onInsert={(t) => { onInsert(t); setTaskOpen(false); }} onClose={() => setTaskOpen(false)} />}

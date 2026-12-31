@@ -347,10 +347,10 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
             action={(
               <>
                 <Button onClick={() => setPickerOpen(true)}>
-                  <Plus className="h-4 w-4 mr-1" /> Import a blueprint
+                  <Plus className="h-4 w-4 mr-1" /> Import a Blueprint
                 </Button>
                 <Button variant="outline" disabled={busy} onClick={startBlankPlan}>
-                  <ClipboardList className="h-4 w-4 mr-1" /> Start a blank plan
+                  <ClipboardList className="h-4 w-4 mr-1" /> Start a Blank Plan
                 </Button>
               </>
             )}
@@ -383,7 +383,7 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
           <Plus className="h-3.5 w-3.5 mr-1" /> New
         </Button>
         <Button variant="outline" size="sm" disabled={busy} onClick={refreshPricing}>
-          <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh pricing
+          <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh Pricing
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -393,31 +393,31 @@ export function PlanTab({ projectId, workspaceId, currency }: PlanTabProps) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => void saveVersion()}>
-              <Save className="h-3.5 w-3.5 mr-2" /> Save version
+              <Save className="h-3.5 w-3.5 mr-2" /> Save Version
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
-              <History className="h-3.5 w-3.5 mr-2" /> Version history
+              <History className="h-3.5 w-3.5 mr-2" /> Version History
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => { setSaveAsTitle(plan.title); setSaveAsOpen(true); }}>
-              <Sparkles className="h-3.5 w-3.5 mr-2" /> Save as blueprint
+              <Sparkles className="h-3.5 w-3.5 mr-2" /> Save as Blueprint
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void generateMaterialList()}>
-              <Package className="h-3.5 w-3.5 mr-2" /> Generate material list
+              <Package className="h-3.5 w-3.5 mr-2" /> Generate Material List
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void deletePlan()}>
-              <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete plan
+              <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete Plan
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         {plan.status === 'approved' ? (
           <Button size="sm" disabled={busy} onClick={createChangeOrder}>
-            <FileText className="h-3.5 w-3.5 mr-1" /> Change order
+            <FileText className="h-3.5 w-3.5 mr-1" /> Change Order
           </Button>
         ) : (
           <Button size="sm" disabled={busy} onClick={createQuote}>
-            <FileText className="h-3.5 w-3.5 mr-1" /> Create quote
+            <FileText className="h-3.5 w-3.5 mr-1" /> Create Quote
           </Button>
         )}
       </div>

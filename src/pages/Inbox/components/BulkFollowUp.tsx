@@ -15,16 +15,16 @@ export const BulkFollowUp: React.FC<{ disabled?: boolean; onPlan: (plan: SendFol
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" className="h-7 text-xs" disabled={disabled}><AlarmClock className="w-3.5 h-3.5 mr-1" />Follow up</Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs" disabled={disabled}><AlarmClock className="w-3.5 h-3.5 mr-1" />Follow Up</Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-60">
           {BOOMERANG_DAYS.map((d) => (
             <DropdownMenuItem key={d} onSelect={() => onPlan({ kind: 'remind', days: d })}>
-              Boomerang: back {d === 1 ? 'tomorrow' : d === 7 ? 'in a week' : d === 14 ? 'in 2 weeks' : `in ${d} days`}
+              Boomerang: Back {d === 1 ? 'Tomorrow' : d === 7 ? 'in a Week' : d === 14 ? 'in 2 Weeks' : `in ${d} Days`}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setComposing(true)}>Send a follow-up to each…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setComposing(true)}>Send a Follow-Up to Each…</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {composing && (

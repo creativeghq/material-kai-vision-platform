@@ -66,7 +66,7 @@ export const LeadFollowUpControl: React.FC<{
               {formatDate(fromLocalISODate(on))}
               {state === 'overdue' ? ' · overdue' : state === 'today' ? ' · today' : ''}
             </span>
-          ) : <span className="text-muted-foreground">Set a follow-up</span>}
+          ) : <span className="text-muted-foreground">Set a Follow-Up</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 space-y-3">

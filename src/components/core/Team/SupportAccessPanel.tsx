@@ -124,13 +124,13 @@ export const SupportAccessPanel: React.FC<Props> = ({ workspaceId, members, onCh
               </div>
               <div className="flex items-center gap-2">
                 {row.active && (
-                  <Button size="sm" variant="outline" disabled={!!busy} onClick={() => end(row)}>End access</Button>
+                  <Button size="sm" variant="outline" disabled={!!busy} onClick={() => end(row)}>End Access</Button>
                 )}
                 {!row.active && row.request && (
                   <>
                     <Button size="sm" variant="outline" disabled={!!busy} onClick={() => deny(row)}>Deny</Button>
                     <Button size="sm" disabled={!!busy} onClick={() => { setIssued(null); setApproving(row); }}>
-                      {row.request.status === 'approved' ? 'Create new PIN' : 'Approve'}
+                      {row.request.status === 'approved' ? 'Create New PIN' : 'Approve'}
                     </Button>
                   </>
                 )}

@@ -88,17 +88,17 @@ export const OptionsEditor: React.FC<Props> = ({ options, onChange, savedValues 
         <Input value={newLabel} placeholder="New option" className="max-w-xs" onChange={(e) => setNewLabel(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLabels([newLabel]); setNewLabel(''); } }} />
         <Button type="button" variant="outline" size="sm" onClick={() => { addLabels([newLabel]); setNewLabel(''); }} disabled={!newLabel.trim()}>
-          <Plus className="mr-1 h-4 w-4" /> Add option
+          <Plus className="mr-1 h-4 w-4" /> Add Option
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setPasting((p) => !p)}>
-          <ClipboardPaste className="mr-1 h-4 w-4" /> Paste a list
+          <ClipboardPaste className="mr-1 h-4 w-4" /> Paste a List
         </Button>
       </div>
       {pasting && (
         <div className="space-y-2">
           <Textarea rows={4} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="One option per line" />
           <Button type="button" size="sm" variant="outline" onClick={() => { addLabels(pasted.split(/\r?\n/)); setPasted(''); setPasting(false); }}>
-            Add {pasted.split(/\r?\n/).filter((l) => l.trim()).length} options
+            Add {pasted.split(/\r?\n/).filter((l) => l.trim()).length} Options
           </Button>
         </div>
       )}

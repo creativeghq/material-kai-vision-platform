@@ -77,7 +77,7 @@ export const RevolutCallbackPage: React.FC = () => {
           {error ? (
             <>
               <p className="text-destructive">Revolut connection failed: {error}</p>
-              <Button variant="link" onClick={() => navigate(SETTINGS_PATH)}>Back to settings</Button>
+              <Button variant="link" onClick={() => navigate(SETTINGS_PATH)}>Back to Settings</Button>
             </>
           ) : waitingLong ? (
             <>
@@ -86,7 +86,7 @@ export const RevolutCallbackPage: React.FC = () => {
                 not logged in <em>in this browser</em>. Log in at app.materialshub.gr, then restart
                 the connection from the Revolut card (the code in this page has expired).
               </p>
-              <Button variant="link" onClick={() => navigate(SETTINGS_PATH)}>Back to settings</Button>
+              <Button variant="link" onClick={() => navigate(SETTINGS_PATH)}>Back to Settings</Button>
             </>
           ) : (
             <>

@@ -130,7 +130,7 @@ export const ReceiveReturnDialog: React.FC<{
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
           <Button onClick={submit} disabled={saving || !lines || lines.length === 0}>
             {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <PackageCheck className="mr-1.5 h-4 w-4" />}
-            Receive into stock
+            Receive into Stock
           </Button>
         </DialogFooter>
       </DialogContent>

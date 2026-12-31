@@ -10,7 +10,7 @@ export function editBuyerToastAction(err: unknown) {
   if (!buyer?.party_id) return undefined;
   return (
     <ToastAction altText="Edit the customer" onClick={() => window.open(buyerEditUrl(buyer.party_type, buyer.party_id), '_blank', 'noopener')}>
-      Edit customer
+      Edit Customer
     </ToastAction>
   );
 }

@@ -181,8 +181,8 @@ export function SupplierClaimsPanel() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { if (revoking) void revoke(revoking); }}>Withdraw claim</AlertDialogAction>
+            <AlertDialogCancel>Keep It</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (revoking) void revoke(revoking); }}>Withdraw Claim</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -83,7 +83,7 @@ function PagedTable<Row>({ rows, fields, columns, rowId, noun, filter, empty }: 
       <HubDataTable
         rows={paginate(table.rows, shown)} columns={columns} rowId={rowId} sort={table.sort} onSortChange={table.setSort}
         empty={table.activeFilterCount > 0
-          ? <HubEmptyState variant="filtered" title="Nothing matches these filters" action={<Button variant="outline" size="sm" onClick={table.reset}><X /> Clear filters</Button>} />
+          ? <HubEmptyState variant="filtered" title="Nothing matches these filters" action={<Button variant="outline" size="sm" onClick={table.reset}><X /> Clear Filters</Button>} />
           : empty}
       />
       <TablePagination page={shown} total={table.rows.length} onPageChange={setPage} label={noun} />
@@ -140,7 +140,7 @@ const CompanyPanel: React.FC<{ factory: FactoryDetail; onChanged: () => void }> 
               else if (p) toast({ title: 'Choose a company', description: 'A factory is linked to a company, not to a person.', variant: 'destructive' });
             }}
           />
-          {factory.crm_match !== 'not_in_crm' && <Button variant="ghost" size="sm" disabled={busy} onClick={() => void link(null)}><Unlink /> It is not in the CRM</Button>}
+          {factory.crm_match !== 'not_in_crm' && <Button variant="ghost" size="sm" disabled={busy} onClick={() => void link(null)}><Unlink /> It Is Not in the CRM</Button>}
         </div>
       )}
     </HubPanel>

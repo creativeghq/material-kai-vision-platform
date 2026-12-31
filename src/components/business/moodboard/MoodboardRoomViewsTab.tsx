@@ -97,7 +97,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
         <CardDescription>This moodboard's products laid on a room at their real size, with a numbered pin on each surface. Each view is a sheet, so it goes into decks and client views.</CardDescription>
       </div>
       {canEdit && mode.kind === 'list' && (
-        <Button size="sm" onClick={() => setMode({ kind: 'new', productId: null })}><Plus className="mr-1.5 h-3.5 w-3.5" />New room view</Button>
+        <Button size="sm" onClick={() => setMode({ kind: 'new', productId: null })}><Plus className="mr-1.5 h-3.5 w-3.5" />New Room View</Button>
       )}
     </CardHeader>
   ), [canEdit, mode.kind]);
@@ -131,7 +131,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
         ) : failure ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-destructive">
             <span>The room views could not be loaded: {failure}</span>
-            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>
+            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>
           </div>
         ) : views.length === 0 ? (
           <HubEmptyState
@@ -139,7 +139,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
             icon={Grid3x3}
             title="No room views yet"
             description="Lay this moodboard's tiles and stone on a room, floor and walls, at their real format."
-            action={canEdit ? <Button size="sm" onClick={() => setMode({ kind: 'new', productId: null })}><Plus className="mr-1.5 h-3.5 w-3.5" />New room view</Button> : undefined}
+            action={canEdit ? <Button size="sm" onClick={() => setMode({ kind: 'new', productId: null })}><Plus className="mr-1.5 h-3.5 w-3.5" />New Room View</Button> : undefined}
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
@@ -155,7 +155,7 @@ export const MoodboardRoomViewsTab: React.FC<Props> = ({
                     pins={v.data.pins ?? []}
                     actions={(layer) => (
                       <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onOpenProduct(layer.product_id)}>
-                        <Eye className="mr-1 h-3 w-3" />View product
+                        <Eye className="mr-1 h-3 w-3" />View Product
                       </Button>
                     )}
                   />

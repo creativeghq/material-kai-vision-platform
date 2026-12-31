@@ -107,7 +107,7 @@ const CountedList: React.FC<{
       />
     ))}
     <Button type="button" variant="ghost" size="sm" disabled={max !== undefined && values.length >= max} onClick={() => onChange([...values, ''])}>
-      <Plus /> Add {noun.toLowerCase()}
+      <Plus /> Add {noun}
     </Button>
   </div>
 );
@@ -139,7 +139,7 @@ const KeywordRows: React.FC<{ rows: GoogleAdsKeywordSpec[]; onChange: (next: Goo
       </div>
     ))}
     <Button type="button" variant="ghost" size="sm" onClick={() => onChange([...rows, blankKeyword()])}>
-      <Plus /> Add {noun.toLowerCase()}
+      <Plus /> Add {noun}
     </Button>
   </div>
 );
@@ -333,7 +333,7 @@ export const DraftEditor: React.FC<DraftEditorProps> = ({ ctx, draft, onClose, o
             A Search campaign. Launching creates it paused in Google Ads; nothing spends until someone enables it.
           </CardDescription>
         </div>
-        <Button variant="ghost" onClick={onClose}><ArrowLeft /> Back to drafts</Button>
+        <Button variant="ghost" onClick={onClose}><ArrowLeft /> Back to Drafts</Button>
       </CardHeader>
 
       <CardContent className="space-y-6">
@@ -341,7 +341,7 @@ export const DraftEditor: React.FC<DraftEditorProps> = ({ ctx, draft, onClose, o
           <Notice
             tone="success"
             title="This draft is launched and can no longer be edited"
-            action={<Button variant="outline" onClick={() => ctx.goToTab('overview')}>Open overview</Button>}
+            action={<Button variant="outline" onClick={() => ctx.goToTab('overview')}>Open Overview</Button>}
           >
             <p>The campaign lives in Google Ads now. Enable, pause or change its budget on the Overview tab.</p>
           </Notice>
@@ -527,7 +527,7 @@ export const DraftEditor: React.FC<DraftEditorProps> = ({ ctx, draft, onClose, o
           <FormSection
             title="Ad Groups"
             description="Each ad group pairs a set of keywords with the ads that answer them."
-            action={<Button type="button" variant="outline" size="sm" onClick={() => patch((s) => { s.ad_groups.push(blankAdGroup()); })}><Plus /> Add ad group</Button>}
+            action={<Button type="button" variant="outline" size="sm" onClick={() => patch((s) => { s.ad_groups.push(blankAdGroup()); })}><Plus /> Add Ad Group</Button>}
           >
             <IssueList issues={exactly(issues, 'ad_groups')} />
             <div className="space-y-4">
@@ -564,7 +564,7 @@ export const DraftEditor: React.FC<DraftEditorProps> = ({ ctx, draft, onClose, o
                       <div className="flex items-baseline justify-between gap-2">
                         <h4 className="text-xs font-semibold text-foreground">Responsive Search Ads</h4>
                         <Button type="button" variant="ghost" size="sm" onClick={() => patchGroup(gi, (g) => { g.ads.push(blankAd()); })}>
-                          <Plus /> Add ad
+                          <Plus /> Add Ad
                         </Button>
                       </div>
                       <IssueList issues={exactly(issues, `${gp}.ads`)} />
@@ -623,17 +623,17 @@ export const DraftEditor: React.FC<DraftEditorProps> = ({ ctx, draft, onClose, o
         <div className="flex flex-wrap items-center gap-2">
           {status === 'launch_unknown' ? (
             <Button disabled={busy !== null} onClick={() => { void launch(); }}>
-              {busy === 'launch' && <Loader2 className="animate-spin" />} Launch again
+              {busy === 'launch' && <Loader2 className="animate-spin" />} Launch Again
             </Button>
           ) : !readOnly && (
             <>
               <Button variant="outline" disabled={busy !== null || !normalized.name} onClick={() => { void saveDraft(); }}>
-                {busy === 'save' && <Loader2 className="animate-spin" />} Save draft
+                {busy === 'save' && <Loader2 className="animate-spin" />} Save Draft
               </Button>
               <Button variant="outline" disabled={busy !== null || errorCount > 0} onClick={() => { void checkWithGoogle(); }}>
                 {busy === 'check' && <Loader2 className="animate-spin" />} Check with Google
               </Button>
-              <Button disabled={busy !== null || errorCount > 0} onClick={() => setConfirmLaunch(true)}>Launch paused</Button>
+              <Button disabled={busy !== null || errorCount > 0} onClick={() => setConfirmLaunch(true)}>Launch Paused</Button>
             </>
           )}
         </div>
@@ -643,7 +643,7 @@ export const DraftEditor: React.FC<DraftEditorProps> = ({ ctx, draft, onClose, o
         open={confirmLaunch}
         onOpenChange={setConfirmLaunch}
         title="Launch this campaign paused?"
-        confirmLabel="Launch paused"
+        confirmLabel="Launch Paused"
         busy={busy === 'launch'}
         onConfirm={() => { void launch(); }}
       >

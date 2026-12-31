@@ -129,7 +129,7 @@ export const PromoteThreadDialog: React.FC<{
                 </p>
                 <Button asChild size="sm" variant="secondary" className="w-full">
                   <a href="/crm?tab=pipeline">
-                    <FolderKanban className="w-3.5 h-3.5 mr-1.5" />Set up deal types
+                    <FolderKanban className="w-3.5 h-3.5 mr-1.5" />Set up Deal Types
                   </a>
                 </Button>
               </>
@@ -149,7 +149,7 @@ export const PromoteThreadDialog: React.FC<{
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
           <Button onClick={submit} disabled={saving || types === null || types.length === 0}>
             {saving ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : null}
-            Open the deal
+            Open the Deal
           </Button>
         </DialogFooter>
       </DialogContent>

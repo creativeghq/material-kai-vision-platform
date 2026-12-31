@@ -159,7 +159,7 @@ export const MailRulesPanel: React.FC<{
             <Textarea id="mail-rule-words" rows={2} value={said} onChange={(e) => setSaid(e.target.value)} placeholder={EXAMPLES[0]} maxLength={1000} />
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant={editing ? 'outline' : 'default'} disabled={said.trim().length < 8 || rules === null || busy === 'draft'} onClick={() => { void draft(); }}>
-                {busy === 'draft' ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 mr-1.5" />}{editing ? 'Read it again' : 'Make the rule'}
+                {busy === 'draft' ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 mr-1.5" />}{editing ? 'Read It Again' : 'Make the Rule'}
               </Button>
             </div>
             {!said && !editing && (
@@ -198,7 +198,7 @@ export const MailRulesPanel: React.FC<{
             <AskFirst id="mail-rule-ask" checked={!!editing.rule.ask_first} onChange={(v) => patch({ rule: { ...editing.rule, ask_first: v } })} />
             <div className="flex items-center gap-2">
               <Button size="sm" disabled={!!problem || !editing.name.trim() || busy === 'save'} onClick={() => { void save(); }}>
-                {busy === 'save' && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}{editing.id ? 'Save' : 'Turn it on'}
+                {busy === 'save' && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}{editing.id ? 'Save' : 'Turn It On'}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
               {problem && <span className="text-xs text-muted-foreground">{problem}</span>}
@@ -210,7 +210,7 @@ export const MailRulesPanel: React.FC<{
           {rules === null ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" /> : rules.length === 0 ? !editing && (
             <HubEmptyState icon={Workflow} title="No email rules yet"
               description={canManage ? 'Describe one in your own words above. You check it before it starts.' : 'A workspace owner or admin can add rules.'}
-              action={canManage ? <Button size="sm" variant="outline" onClick={() => setSaid(EXAMPLES[0])}>Try an example</Button> : undefined} />
+              action={canManage ? <Button size="sm" variant="outline" onClick={() => setSaid(EXAMPLES[0])}>Try an Example</Button> : undefined} />
           ) : rules.filter((r) => r.id !== editing?.id).map((r) => (
             <Card key={r.id} className="p-4 space-y-3">
               <div className="flex items-start gap-2">
@@ -239,7 +239,7 @@ export const MailRulesPanel: React.FC<{
                         if (confirmDelete !== r.id) { setConfirmDelete(r.id); return; }
                         void act(r.id, 'Could not delete the rule', async () => { await mailRulesApi.remove(workspaceId, r.id); setConfirmDelete(null); await load(); onWaitingChanged(); });
                       }}>
-                      {confirmDelete === r.id ? 'Delete rule' : <Trash2 className="w-3.5 h-3.5" />}
+                      {confirmDelete === r.id ? 'Delete Rule' : <Trash2 className="w-3.5 h-3.5" />}
                     </Button>
                   </>
                 )}

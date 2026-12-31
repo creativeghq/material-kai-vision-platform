@@ -212,7 +212,7 @@ export const ReviewsPage: React.FC = () => {
                   action={
                     <Button asChild size="sm">
                       <a href="/social-media/accounts">
-                        <ExternalLink className="w-3.5 h-3.5 mr-1.5" />Connect an account
+                        <ExternalLink className="w-3.5 h-3.5 mr-1.5" />Connect an Account
                       </a>
                     </Button>
                   }
@@ -223,7 +223,7 @@ export const ReviewsPage: React.FC = () => {
                   icon={MessageSquare}
                   title="Every review has a reply"
                   description="Nothing is waiting on you."
-                  action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}>Show all</Button>}
+                  action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}>Show All</Button>}
                 />
               )}
             </div>
@@ -285,7 +285,7 @@ export const ReviewsPage: React.FC = () => {
                             <Button size="sm" className="h-7 text-xs"
                               disabled={posting || !replyText.trim()}
                               onClick={() => void postReply(r)}>
-                              {posting ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Post reply'}
+                              {posting ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Post Reply'}
                             </Button>
                             <Button size="sm" variant="ghost" className="h-7 text-xs"
                               disabled={posting}

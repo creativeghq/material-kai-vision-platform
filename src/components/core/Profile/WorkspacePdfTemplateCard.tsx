@@ -179,7 +179,7 @@ export const WorkspacePdfTemplateCard: React.FC = () => {
                     ) : (
                       <span className="text-xs text-muted-foreground px-1 text-center flex flex-col items-center gap-1 group-hover:text-primary">
                         <Upload className="h-4 w-4 opacity-70" />
-                        Click to upload
+                        Click to Upload
                       </span>
                     )}
                   </button>

@@ -216,7 +216,7 @@ export const WebsiteSeoOverviewPanel: React.FC<{
       <HubSection icon={Globe} title="Search Presence" actions={(
           <Button variant="outline" size="sm" onClick={runSnapshot} disabled={running}>
             {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            {neverCaptured ? 'Take first snapshot' : 'Refresh'}
+            {neverCaptured ? 'Take First Snapshot' : 'Refresh'}
           </Button>
         )}>
         <p className="-mt-2 mb-4 max-w-[60em] text-sm text-muted-foreground">
@@ -272,7 +272,7 @@ export const WebsiteSeoOverviewPanel: React.FC<{
       <HubSection icon={Search} title="Search Console" actions={(
           onOpenTab && gsc?.connected && (
             <Button variant="outline" size="sm" onClick={() => onOpenTab('gsc')}>
-              <Search className="h-4 w-4" />Queries &amp; pages
+              <Search className="h-4 w-4" />Queries &amp; Pages
             </Button>
           )
         )}>
@@ -296,7 +296,7 @@ export const WebsiteSeoOverviewPanel: React.FC<{
       <HubSection icon={Link2} title="AI Assistants" actions={(
           onOpenTab && (
             <Button variant="outline" size="sm" onClick={() => onOpenTab('ai')}>
-              <ArrowRight className="h-4 w-4" />Full report
+              <ArrowRight className="h-4 w-4" />Full Report
             </Button>
           )
         )}>

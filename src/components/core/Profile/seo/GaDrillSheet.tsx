@@ -168,7 +168,7 @@ export const GaDrillSheet: React.FC<{
                   variant="filtered"
                   icon={SearchX}
                   title="Nothing in this slice matches"
-                  action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear search</Button>}
+                  action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear Search</Button>}
                 />
               ) : (
                 <span className="text-sm text-muted-foreground">Google Analytics had no rows for this slice.</span>

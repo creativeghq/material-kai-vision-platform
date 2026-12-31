@@ -75,7 +75,7 @@ export const VatExemptionDialog: React.FC<{
               {suggestion.code != null && String(suggestion.code) !== code && (
                 <Button size="sm" variant="outline" className="mt-2 h-7 text-xs" disabled={busy}
                   onClick={() => setCode(String(suggestion.code))}>
-                  Use cause {suggestion.code}
+                  Use Cause {suggestion.code}
                 </Button>
               )}
             </div>
@@ -96,7 +96,7 @@ export const VatExemptionDialog: React.FC<{
           )}
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button disabled={busy || !code || exemptionFit(Number(code), buyer) === 'never'} onClick={() => onApply(parseInt(code, 10))}>
-            {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Set reason
+            {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Set Reason
           </Button>
         </DialogFooter>
       </DialogContent>

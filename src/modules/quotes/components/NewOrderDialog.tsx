@@ -130,7 +130,7 @@ export const NewOrderDialog: React.FC<{
               <span className="font-semibold text-xs text-muted-foreground">Customer</span>
               {!addingContact && (
                 <button type="button" className="text-xs text-primary hover:underline inline-flex items-center gap-1" onClick={() => { setAddingContact(true); setCustomer(null); }}>
-                  <UserPlus className="h-3 w-3" /> Quick add
+                  <UserPlus className="h-3 w-3" /> Quick Add
                 </button>
               )}
             </div>
@@ -153,13 +153,13 @@ export const NewOrderDialog: React.FC<{
                     <span><span className="font-medium">{contactDuplicate.name}</span> is already in the CRM.</span>
                     <span className="flex gap-1">
                       {contactDuplicate.allowOverride && (
-                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void quickAddContact(true)}>Create anyway</Button>
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void quickAddContact(true)}>Create Anyway</Button>
                       )}
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => {
                         setCustomer({ type: 'contact', id: contactDuplicate.id, label: contactDuplicate.name });
                         setContactDuplicate(null);
                         setAddingContact(false);
-                      }}>Use it</Button>
+                      }}>Use It</Button>
                     </span>
                   </div>
                 )}
@@ -205,7 +205,7 @@ export const NewOrderDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={createOrder} disabled={busy || !customer || !orderName.trim()}>
-            {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating…</> : <>Create &amp; add products</>}
+            {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating…</> : <>Create &amp; Add Products</>}
           </Button>
         </DialogFooter>
       </DialogContent>

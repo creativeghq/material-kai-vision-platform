@@ -69,7 +69,7 @@ export const VideoShapesDialog: React.FC<VideoAssetProps> = (props) => {
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}><X />Cancel</Button>
           <Button onClick={() => void make()} disabled={busy || !ready.length}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RectangleVertical className="h-4 w-4" />}Make {countOf(ready.length, 'video')}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RectangleVertical className="h-4 w-4" />}Make {countOf(ready.length, 'Video')}
           </Button>
         </DialogFooter>
       </DialogContent>

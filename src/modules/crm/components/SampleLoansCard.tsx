@@ -142,7 +142,7 @@ export const SampleLoansCard: React.FC<{
         description="Who took them, what they took, and when they are due back."
         action={!formOpen && !loading && !failed && loans.length > 0 && (
           <Button size="sm" variant="outline" onClick={openForm}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> Book samples out
+            <Plus className="mr-1 h-3.5 w-3.5" /> Book Samples Out
           </Button>
         )}
       />
@@ -182,7 +182,7 @@ export const SampleLoansCard: React.FC<{
               />
             </div>
             <Button size="sm" onClick={lend} disabled={busy || !draft.items.trim()}>
-              <Plus className="mr-1 h-3.5 w-3.5" /> Book out
+              <Plus className="mr-1 h-3.5 w-3.5" /> Book Out
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}><X />Cancel</Button>
           </WorkPanelForm>
@@ -212,7 +212,7 @@ export const SampleLoansCard: React.FC<{
             description="A sample nobody wrote down is missing inventory, and the customer who took it is not a lead."
             action={(
               <Button size="sm" onClick={openForm}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> Book samples out
+                <Plus className="mr-1 h-3.5 w-3.5" /> Book Samples Out
               </Button>
             )}
           />
@@ -257,7 +257,7 @@ export const SampleLoansCard: React.FC<{
                       <HubEmptyState
                         variant="filtered"
                         title="No loans match"
-                        action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
+                        action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear Filters</Button>}
                       />
                     </TableCell>
                   </TableRow>

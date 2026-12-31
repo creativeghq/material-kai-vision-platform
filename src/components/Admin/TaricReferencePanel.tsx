@@ -147,7 +147,7 @@ export const TaricReferencePanel: React.FC = () => {
           </div>
           <Button size="sm" disabled={importing || !url.trim()} onClick={onUrl}>
             {importing ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
-            Fetch &amp; import
+            Fetch &amp; Import
           </Button>
         </div>
         <label htmlFor="taric-remember" className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">

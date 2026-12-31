@@ -237,7 +237,7 @@ export const ScheduleTab: React.FC<{
                   onClick={() => void saveBaseline()}
                 >
                   {baselineBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                  Set baseline
+                  Set Baseline
                 </Button>
               </>
             ) : (
@@ -260,7 +260,7 @@ export const ScheduleTab: React.FC<{
                 </span>
                 <div className="ml-auto flex gap-2">
                   <Button size="sm" variant="ghost" disabled={baselineBusy} onClick={() => void saveBaseline()}>
-                    Re-baseline
+                    Re-Baseline
                   </Button>
                   <Button size="sm" variant="ghost" disabled={baselineBusy} onClick={() => void dropBaseline()}>
                     Clear
@@ -277,7 +277,7 @@ export const ScheduleTab: React.FC<{
               icon={GanttChartSquare}
               title="No tasks to schedule yet"
               description="Add tasks in the list view, then give them dates and dependencies here."
-              action={onShowList ? <Button variant="outline" onClick={onShowList}>Open the task list</Button> : undefined}
+              action={onShowList ? <Button variant="outline" onClick={onShowList}>Open the Task List</Button> : undefined}
             />
           ) : (
             <div className="flex">

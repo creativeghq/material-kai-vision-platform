@@ -78,13 +78,13 @@ export const TemplatesManager: React.FC = () => {
   ];
 
   const shown = filterTemplates(rows ?? [], search);
-  const create = <Button size="sm" className="gap-1.5" onClick={() => setEditing({})}><Plus className="w-4 h-4" />New template</Button>;
+  const create = <Button size="sm" className="gap-1.5" onClick={() => setEditing({})}><Plus className="w-4 h-4" />New Template</Button>;
 
   return (
     <Card className="overflow-hidden">
       <HubToolbar search={search} onSearchChange={setSearch} searchPlaceholder="Search templates" actions={(
         <>
-          <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to="/profile?tab=keys&section=quick-fill"><TextCursorInput className="w-4 h-4" />Use on any website</Link></Button>
+          <Button asChild variant="outline" size="sm" className="gap-1.5"><Link to="/profile?tab=keys&section=quick-fill"><TextCursorInput className="w-4 h-4" />Use on Any Website</Link></Button>
           {create}
         </>
       )} />
@@ -94,7 +94,7 @@ export const TemplatesManager: React.FC = () => {
       ) : (
         <HubDataTable rows={shown} columns={columns} rowId={(t) => t.id} loading={rows === null}
           empty={rows?.length
-            ? <HubEmptyState variant="filtered" title="No template matches that" action={<Button variant="outline" size="sm" onClick={() => setSearch('')}><X />Clear search</Button>} />
+            ? <HubEmptyState variant="filtered" title="No template matches that" action={<Button variant="outline" size="sm" onClick={() => setSearch('')}><X />Clear Search</Button>} />
             : <HubEmptyState icon={FileText} title="No templates yet" description="Save the texts you write often. Insert them into any Inbox message or, with Quick Fill, any web page. They never appear on the public Knowledge Base." action={create} />} />
       )}
       {editing && activeWorkspaceId && <TemplateDialog workspaceId={activeWorkspaceId} initial={editing} onClose={() => setEditing(null)} onSaved={() => { void load(); }} />}

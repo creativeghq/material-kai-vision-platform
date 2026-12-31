@@ -54,8 +54,8 @@ const DecisionCard: React.FC<{ d: OrderDecision; onLater?: () => void }> = ({ d,
       ))}
     </ul>
     <div className="flex flex-wrap gap-2">
-      <Button asChild><Link to={orderLink(d.order_id, can)}><ArrowRight className="h-4 w-4" />Open order</Link></Button>
-      {onLater && <Button variant="outline" onClick={onLater}><Clock className="h-4 w-4" />Show the next one</Button>}
+      <Button asChild><Link to={orderLink(d.order_id, can)}><ArrowRight className="h-4 w-4" />Open Order</Link></Button>
+      {onLater && <Button variant="outline" onClick={onLater}><Clock className="h-4 w-4" />Show the Next One</Button>}
     </div>
   </article>
   );
@@ -121,7 +121,7 @@ const SelectedOrder: React.FC<{ o: OrderBoardRow; profit: OrderProfitPosition | 
             </p>
           </div>
         </div>
-        <Button asChild variant="outline"><Link to={orderLink(o.order_id, can)}><ArrowRight className="h-4 w-4" />Open order</Link></Button>
+        <Button asChild variant="outline"><Link to={orderLink(o.order_id, can)}><ArrowRight className="h-4 w-4" />Open Order</Link></Button>
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-hairline pt-3.5 sm:grid-cols-3 lg:grid-cols-6">
         <Fact label="Order Total" value={whole(o.total, o.currency)} />
@@ -193,7 +193,7 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
         {board.loading ? (
           <div className="h-[330px] animate-pulse rounded-xs bg-card" />
         ) : board.data === null ? (
-          <HubEmptyState variant="error" title="Orders could not be loaded" description="Open the order list to try again." action={<Button variant="outline" onClick={() => navigate(ordersLink())}><ShoppingCart className="h-4 w-4" />Open orders</Button>} />
+          <HubEmptyState variant="error" title="Orders could not be loaded" description="Open the order list to try again." action={<Button variant="outline" onClick={() => navigate(ordersLink())}><ShoppingCart className="h-4 w-4" />Open Orders</Button>} />
         ) : orders.length === 0 ? (
           <div className="rounded-[1.25rem] border border-hairline bg-card">
             <HubEmptyState
@@ -201,8 +201,8 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
               title="Nothing is on the move yet"
               description="When a customer accepts a quote, the order appears here with its materials and how far it has come."
               action={<>
-                <Button onClick={() => navigate(quotesLink())}><FileText className="h-4 w-4" />Open quotes</Button>
-                <Button variant="outline" onClick={() => navigate('/agent-hub?q=Help%20me%20prepare%20a%20quote%20for%20a%20customer')}><FilePlus2 className="h-4 w-4" />Prepare a quote</Button>
+                <Button onClick={() => navigate(quotesLink())}><FileText className="h-4 w-4" />Open Quotes</Button>
+                <Button variant="outline" onClick={() => navigate('/agent-hub?q=Help%20me%20prepare%20a%20quote%20for%20a%20customer')}><FilePlus2 className="h-4 w-4" />Prepare a Quote</Button>
               </>}
             />
           </div>

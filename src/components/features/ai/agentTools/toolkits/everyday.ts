@@ -47,7 +47,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'business_performance', fixedArgs: { include_sales: true } },
       },
       {
-        label: 'Find a record', description: 'Look anything up by name or number', icon: 'Search',
+        label: 'Find a Record', description: 'Look anything up by name or number', icon: 'Search',
         prompt: 'Find the record called Tsatsos.',
         done: 'Here is what matched.',
         promptTemplate: 'Find the record called {{query}}.',
@@ -65,7 +65,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         autoFields: true,
       },
       {
-        label: 'Find materials', description: 'Search the catalog by description', icon: 'Search',
+        label: 'Find Materials', description: 'Search the catalog by description', icon: 'Search',
         prompt: 'Find me 5 matt grey products for a modern bathroom',
         done: 'I\'ve searched the catalog — here\'s what matched.',
         promptTemplate: 'Find me {{count}} {{description}}.',
@@ -107,7 +107,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         // autoFields surfaces the tool's `focus` enum (all / floor / wall /
         // countertop / ceiling / furniture), which existed in the schema from day
         // one and had never been reachable from the UI.
-        label: 'Analyze inspiration', description: 'Pull design tokens from any page', icon: 'Link',
+        label: 'Analyze Inspiration', description: 'Pull design tokens from any page', icon: 'Link',
         prompt: 'Analyze a design inspiration URL.',
         done: 'I\'ve analysed that page and pulled out its design tokens.',
         run: { tool: 'analyze_inspiration_url' },
@@ -130,7 +130,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['web_search', 'web_fetch', 'web_research_validate'],
     quick_starts: [
       {
-        label: 'Search the web', description: 'Answer a question from the open web, with sources', icon: 'Search',
+        label: 'Search the Web', description: 'Answer a question from the open web, with sources', icon: 'Search',
         prompt: 'Which home renovation grants are open in Greece this year?',
         done: 'Here is what I found, with the sources.',
         // The template has to READ as a request: this string lands in the user's own chat bubble,
@@ -143,7 +143,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Read a page', description: 'Fetch a URL in full — no summary', icon: 'FileText',
+        label: 'Read a Page', description: 'Fetch a URL in full — no summary', icon: 'FileText',
         prompt: 'Fetch this page and show me what it says.',
         done: 'Here is what that page contains.',
         promptTemplate: 'Fetch {{url}} and show me what it says.',
@@ -180,7 +180,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         // autoFields, not a hand-written form: between them these two tools declare
         // six enums (insulation, climate zone, emitter, glazing, A/C type) that no
         // UI had ever offered.
-        label: 'Size a heat pump',
+        label: 'Size a Heat Pump',
         description: 'Required kW from area, insulation, climate zone and emitter',
         icon: 'Calculator',
         prompt: 'How big a heat pump do I need for a 120 m² apartment, post-1980 insulation, zone C, with fan coils?',
@@ -192,7 +192,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Compare heating costs',
+        label: 'Compare Heating Costs',
         description: 'Annual running cost of six heating methods for one dwelling',
         icon: 'Flame',
         prompt: 'Compare heating costs for a 200 m² home at 132 kWh/m²·yr — which is cheapest to run?',
@@ -205,7 +205,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Price an interior design project',
+        label: 'Price an Interior Design Project',
         description: 'Design fee and timeline from area, property type and package',
         icon: 'Calculator',
         prompt: 'What would a full interior design project cost for an 80 m² apartment?',
@@ -217,7 +217,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Work out how many tiles',
+        label: 'Work Out How Many Tiles',
         description: 'Tiles and m² to order from a size and an area, with the overage for cuts',
         icon: 'Grid3x3',
         prompt: 'How many 60×120 tiles do I need for 25 m² laid diagonally?',
@@ -234,7 +234,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         // Only the run length is asked for. The model/worktop choices are ROWS in the kitchen
         // blueprint, not enum members, so there is nothing here to mirror — the tool returns the
         // live list of finishes with its first answer and the user picks from that.
-        label: 'Price a kitchen',
+        label: 'Price a Kitchen',
         description: 'Cost of a fitted kitchen from its running metres, off the live price list',
         icon: 'Calculator',
         prompt: 'What would a 6 metre kitchen cost? Show me the finishes and worktops available.',
@@ -247,13 +247,13 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
       },
       {
         // No form: rooms are a list (or a project's confirmed drawing takeoff), which a form cannot hold.
-        label: 'Tile a floor',
+        label: 'Tile a Floor',
         description: 'Boxes of a tile for your rooms or your project’s floor plan, plus adhesive and grout',
         icon: 'Grid3x3',
         prompt: 'How many boxes of a tile do I need for my floor? I can give you the room sizes, or use the rooms marked on my project’s floor plan.',
       },
       {
-        label: 'Tile a project’s floor plan',
+        label: 'Tile a project’s Floor Plan',
         description: 'Boxes for the rooms marked on a project’s floor-plan drawing',
         icon: 'Grid3x3',
         prompt: 'Work out the tiles for the rooms on my project’s floor plan.',
@@ -269,7 +269,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
       {
         // No form: the project types and their dimensions are rows in the starter blueprints, so
         // the first call lists them and the user answers in chat.
-        label: 'Estimate a renovation',
+        label: 'Estimate a Renovation',
         description: 'Full scope of works, priced off the live renovation price lists',
         icon: 'ListChecks',
         prompt: 'What renovation projects can you price? Show me what each one needs.',
@@ -293,7 +293,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Build my first catalog',
+        label: 'Build My First Catalog',
         description: 'Walk me through the 8-step builder from scratch',
         prompt: 'Build a new catalog, then guide me through attaching source PDFs, extracting sections, generating the PDF, and publishing.',
         icon: 'Plus',
@@ -305,21 +305,21 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Translate an existing PDF',
+        label: 'Translate an Existing PDF',
         description: 'Mirror a manufacturer PDF as a new catalog in one Vision pass',
         prompt: 'Translate one of my uploaded source PDFs into a brand-new catalog.',
         icon: 'BookOpen',
         workflow_id: 'catalog-translate',
       },
       {
-        label: 'Resume a draft',
+        label: 'Resume a Draft',
         description: 'Continue building an in-progress catalog',
         prompt: 'List my draft catalogs and let me pick one to keep building.',
         icon: 'PencilLine',
         workflow_id: 'catalog-resume',
       },
       {
-        label: 'Generate PDF (grid or list)',
+        label: 'Generate PDF (Grid or List)',
         description: 'Render the catalog PDF — pick a table list or an image grid',
         icon: 'FileText',
         prompt: 'Generate the PDF for one of my catalogs.',
@@ -340,14 +340,14 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Send a published catalog',
+        label: 'Send a Published Catalog',
         description: 'Email a published catalog to CRM categories',
         prompt: 'Show me my published catalogs so I can pick one to send to selected CRM categories.',
         icon: 'Send',
         workflow_id: 'catalog-send',
       },
       {
-        label: 'Adjust pricing',
+        label: 'Adjust Pricing',
         description: 'Re-price a catalog / proforma to a target total, +€, or +%',
         icon: 'Percent',
         prompt: 'Re-price one of my catalogs to a target total.',
@@ -377,7 +377,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Track a brand', description: 'Start monitoring a brand across news + blogs + LLM responses', icon: 'Plus',
+        label: 'Track a Brand', description: 'Start monitoring a brand across news + blogs + LLM responses', icon: 'Plus',
         prompt: 'Start tracking mentions for a brand.',
         promptTemplate: 'Start tracking mentions for "{{subject}}" across {{sources}}. Configure alerts for spikes and negative sentiment.',
         form: [
@@ -390,14 +390,14 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Check LLM visibility', description: 'See where major LLMs cite us', icon: 'Bot',
+        label: 'Check LLM Visibility', description: 'See where major LLMs cite us', icon: 'Bot',
         prompt: 'Show me the LLM visibility snapshot for a tracked brand.',
         promptTemplate: 'Show me the LLM visibility snapshot for "{{subject}}".',
         form: [
           { key: 'subject', label: 'Which tracked brand / subject?', kind: 'text', required: true, placeholder: 'Acme' },
         ],
       },
-      { label: 'Find negatives', description: 'Surface negative-sentiment mentions for triage', prompt: 'List the most recent negative-sentiment mentions for any of my tracked subjects so I can triage them.', icon: 'AlertCircle' },
+      { label: 'Find Negatives', description: 'Surface negative-sentiment mentions for triage', prompt: 'List the most recent negative-sentiment mentions for any of my tracked subjects so I can triage them.', icon: 'AlertCircle' },
     ],
   },
   {
@@ -409,7 +409,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
     moduleSlug: 'price-monitoring',
     tool_ids: ['track_product_prices', 'get_price_summary'],
     quick_starts: [
-      { label: 'Track prices', description: 'Start monitoring competitor prices on a product', prompt: 'Start tracking competitor prices for one of my products — help me pick which one.', icon: 'Plus' },
+      { label: 'Track Prices', description: 'Start monitoring competitor prices on a product', prompt: 'Start tracking competitor prices for one of my products — help me pick which one.', icon: 'Plus' },
       { label: 'Price Check', description: 'See current competitor prices for a product', prompt: 'Show me what competitors are charging for one of my tracked products.', icon: 'Search' },
     ],
   },

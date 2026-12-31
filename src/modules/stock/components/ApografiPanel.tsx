@@ -117,13 +117,13 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
   };
 
   const current = records.find((r) => r.id === openId);
-  const newButton = <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Open stocktake</Button>;
+  const newButton = <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Open Stocktake</Button>;
 
   if (current) {
     const known = lines !== null && !linesFailed;
     const all = lines ?? [];
     const valued = all.filter((l) => !l.is_third_party && l.total_value != null).length;
-    const fillButton = <Button size="sm" disabled={busy} onClick={() => void fill(current.id)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}Fill from stock</Button>;
+    const fillButton = <Button size="sm" disabled={busy} onClick={() => void fill(current.id)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}Fill from Stock</Button>;
     const lineColumns: HubColumn<ApografiLine>[] = [
       { id: 'item', header: 'Item', cell: (l) => <>{l.description}{l.is_third_party && <Badge variant="info" className="ml-2">Third Party</Badge>}</> },
       { id: 'how', header: 'How', cell: (l) => MEASUREMENT_LABEL[l.measurement_method] },
@@ -139,7 +139,7 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
     ];
     return (
       <div className="space-y-6">
-        <Button size="sm" variant="ghost" onClick={() => setOpenId(null)}><ArrowLeft className="h-4 w-4" />All stocktakes</Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpenId(null)}><ArrowLeft className="h-4 w-4" />All Stocktakes</Button>
         <HubLead
           lead={{ label: `Items in ${current.fiscal_year} ${KIND_LABEL[current.kind]}`, icon: ScrollText, value: figure(all.length, known) }}
           figures={[
@@ -216,7 +216,7 @@ export const ApografiPanel: React.FC<{ workspaceId: string }> = ({ workspaceId }
           <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => setNewOpen(false)}><X className="h-4 w-4" />Cancel</Button>
             <Button disabled={busy || !draft.countedOn || !draft.referenceDate} onClick={() => void create()}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Open stocktake
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Open Stocktake
             </Button>
           </DialogFooter>
         </DialogContent>

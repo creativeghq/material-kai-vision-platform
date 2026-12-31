@@ -85,7 +85,7 @@ const LeadDialog: React.FC<{ ws: string; property?: string; inquiry?: PropertyIn
         <DialogFooter>
           <Button variant="outline" onClick={onClose}><X className="h-4 w-4" />Cancel</Button>
           <Button onClick={() => void save()} disabled={!ready || busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : inquiry ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{inquiry ? 'Save' : 'Add lead'}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : inquiry ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{inquiry ? 'Save' : 'Add Lead'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -168,10 +168,10 @@ export const PropertyLeads: React.FC<{ ws: string | null; canManage: boolean; pr
     ),
     toolbar: user?.id ? (
       <Button asChild variant="ghost" size="sm" title="Your public agency page: listings, inquiry form and valuation widget">
-        <a href={`/u/${user.id}`} target="_blank" rel="noreferrer"><Globe className="h-4 w-4" />Your public page &amp; inquiry form</a>
+        <a href={`/u/${user.id}`} target="_blank" rel="noreferrer"><Globe className="h-4 w-4" />Your Public Page &amp; Inquiry Form</a>
       </Button>
     ) : undefined,
-    newAction: canManage && ws ? <Button size="sm" variant="outline" onClick={() => setDialog({})}><Plus className="h-4 w-4" />Add lead</Button> : undefined,
+    newAction: canManage && ws ? <Button size="sm" variant="outline" onClick={() => setDialog({})}><Plus className="h-4 w-4" />Add Lead</Button> : undefined,
     summary: (leads) => <Summary leads={leads} />,
   };
 

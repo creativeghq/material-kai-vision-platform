@@ -157,7 +157,7 @@ export const MaterialsDataPage: React.FC = () => {
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Filter className="h-4 w-4" />
             Showing one ingestion job
-            <Button variant="ghost" size="sm" onClick={clearRecordFilters}>Show all</Button>
+            <Button variant="ghost" size="sm" onClick={clearRecordFilters}>Show All</Button>
           </div>
         )}
 

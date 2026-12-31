@@ -183,7 +183,7 @@ const ArtifactMenu: React.FC<ArtifactMenuProps> = ({
           <DropdownMenuItem onClick={() => onCloseArtifact(id)}>
             <X className="mr-2 mt-0.5 h-4 w-4 shrink-0 self-start" />
             <span className="flex flex-col">
-              <span>Close in chat</span>
+              <span>Close in Chat</span>
               <span className="text-xs text-muted-foreground">Hides it here. Stays saved.</span>
             </span>
           </DropdownMenuItem>
@@ -196,7 +196,7 @@ const ArtifactMenu: React.FC<ArtifactMenuProps> = ({
           >
             <Trash2 className="mr-2 mt-0.5 h-4 w-4 shrink-0 self-start" />
             <span className="flex flex-col">
-              <span>Delete entry</span>
+              <span>Delete Entry</span>
               <span className="text-xs text-muted-foreground">Removes it from this chat for good.</span>
             </span>
           </DropdownMenuItem>

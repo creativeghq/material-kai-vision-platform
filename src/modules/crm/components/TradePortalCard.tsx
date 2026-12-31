@@ -93,7 +93,7 @@ export const TradePortalCard: React.FC<{ workspaceId: string; companyId: string 
         description="Their statement, prices and stock. Their people get in by signing in at /account with an email we hold for this company; the first one becomes their administrator, who decides who may buy and up to how much."
         action={!loading && !failed && account && users.length > 0 && !formOpen && (
           <Button size="sm" variant="outline" onClick={openForm}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> Add person
+            <Plus className="mr-1 h-3.5 w-3.5" /> Add Person
           </Button>
         )}
       />
@@ -121,7 +121,7 @@ export const TradePortalCard: React.FC<{ workspaceId: string; companyId: string 
                   'Could not open the account',
                 )}
               >
-                <Plus className="mr-1 h-3.5 w-3.5" /> Open the account
+                <Plus className="mr-1 h-3.5 w-3.5" /> Open the Account
               </Button>
             )}
           />
@@ -224,7 +224,7 @@ export const TradePortalCard: React.FC<{ workspaceId: string; companyId: string 
                 description="Add their administrator first — they can then add and cap their own buyers."
                 action={(
                   <Button size="sm" onClick={openForm}>
-                    <Plus className="mr-1 h-3.5 w-3.5" /> Add person
+                    <Plus className="mr-1 h-3.5 w-3.5" /> Add Person
                   </Button>
                 )}
               />
@@ -257,7 +257,7 @@ export const TradePortalCard: React.FC<{ workspaceId: string; companyId: string 
                       {isUncapped(u) ? 'uncapped' : `cap ${u.spend_limit_per_order}`}
                     </span>
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => mint(u.id)}>
-                      <Link2 className="mr-1 h-3.5 w-3.5" /> Copy link
+                      <Link2 className="mr-1 h-3.5 w-3.5" /> Copy Link
                     </Button>
                   </li>
                 ))}

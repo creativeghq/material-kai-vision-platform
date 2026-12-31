@@ -165,7 +165,7 @@ export const ProductPricePanel: React.FC<Props> = ({ productId, draft }) => {
           </span>
         ))}
         <Button size="sm" onClick={save} disabled={saving || loading} className="ml-auto">
-          {saving ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />} Save price
+          {saving ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />} Save Price
         </Button>
       </div>
     </div>

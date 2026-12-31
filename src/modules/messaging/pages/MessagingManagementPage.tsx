@@ -96,7 +96,7 @@ export const MessagingManagement: React.FC = () => {
           { label: 'Read Rate', value: analytics.readRate == null ? '—' : `${analytics.readRate.toFixed(1)}%` },
           { label: 'Active Channels', value: channelCounts ? channelCounts.whatsapp : '—' },
         ]}
-        actions={<Button onClick={handleTestMessage}><TestTube className="h-4 w-4" />Send test message</Button>}
+        actions={<Button onClick={handleTestMessage}><TestTube className="h-4 w-4" />Send Test Message</Button>}
       />
 
       <div className="p-4 sm:p-6">

@@ -463,7 +463,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
                 <Button size="sm" variant="outline" onClick={copyToInvoicing} disabled={syncingInvoicing}
                   title="Copy this identity into Finance → Business Identity (the copy invoices + myDATA use)">
                   {syncingInvoicing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CornerDownLeft className="h-3.5 w-3.5" />}
-                  Copy to invoicing
+                  Copy to Invoicing
                 </Button>
               )}
               <Button size="sm" onClick={startEdit} disabled={loading}>
@@ -535,7 +535,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
                   details instead of retyping them.
                 </p>
                 <Button type="button" size="sm" variant="outline" onClick={fillFromInvoicing}>
-                  <CornerUpLeft className="h-3.5 w-3.5" />Fill from invoicing
+                  <CornerUpLeft className="h-3.5 w-3.5" />Fill from Invoicing
                 </Button>
               </div>
             )}
@@ -729,12 +729,12 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({ onEntityChange
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" onClick={copyToInvoicing} disabled={syncingInvoicing}>
                         {syncingInvoicing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CornerDownLeft className="h-3.5 w-3.5" />}
-                        Push this to invoicing
+                        Push This to Invoicing
                       </Button>
                       {canTakeInvoicing && (
                         <Button size="sm" variant="outline" onClick={takeInvoicingValues} disabled={adopting}>
                           {adopting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CornerUpLeft className="h-3.5 w-3.5" />}
-                          Take the invoicing values
+                          Take the Invoicing Values
                         </Button>
                       )}
                     </div>
@@ -809,17 +809,17 @@ const ViesStatusInline: React.FC<ViesStatusInlineProps> = ({ cache, lastResult, 
           <div className="flex flex-wrap gap-2 pl-4">
             {legalName && (
               <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => onAdoptName(legalName)}>
-                <CornerDownLeft className="h-3 w-3" />Use this name
+                <CornerDownLeft className="h-3 w-3" />Use This Name
               </Button>
             )}
             {latinName && (
               <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => onAdoptName(latinName)}>
-                <CornerDownLeft className="h-3 w-3" />Use Latin name
+                <CornerDownLeft className="h-3 w-3" />Use Latin Name
               </Button>
             )}
             {hasParsedAddress && (
               <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => onAdoptAddress(parsed!, lastResult.address ?? null)}>
-                <CornerDownLeft className="h-3 w-3" />Use this address
+                <CornerDownLeft className="h-3 w-3" />Use This Address
               </Button>
             )}
           </div>
@@ -885,7 +885,7 @@ const AadeInline: React.FC<AadeInlineProps> = ({ show, checking, result, onLooku
           disabled={checking}
         >
           {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Building2 className="h-3.5 w-3.5" />}
-          <span className="ml-1.5">Get full details from AADE</span>
+          <span className="ml-1.5">Get Full Details from AADE</span>
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -921,7 +921,7 @@ const AadeInline: React.FC<AadeInlineProps> = ({ show, checking, result, onLooku
             )}
           </div>
           <Button type="button" size="sm" variant="ghost" className="h-7 text-xs ml-4" onClick={() => onAdopt(result)}>
-            <CornerDownLeft className="h-3 w-3" />Pre-fill all fields from AADE
+            <CornerDownLeft className="h-3 w-3" />Pre-Fill All Fields from AADE
           </Button>
         </div>
       )}

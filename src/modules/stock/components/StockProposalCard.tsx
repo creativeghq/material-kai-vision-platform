@@ -94,7 +94,7 @@ export const StockProposalCard: React.FC<{ docId: string; label: string; onClose
           <Button variant="outline" className="h-12" disabled={busy} onClick={onClose}>{ready.length ? 'Later' : 'Done'}</Button>
           {proposal?.can_receive && ready.length > 0 && (
             <Button className="h-12" disabled={busy || picked.size === 0} onClick={() => void receive()}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Add {picked.size} to stock
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Add {picked.size} to Stock
             </Button>
           )}
         </div>

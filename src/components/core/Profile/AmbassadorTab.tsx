@@ -84,7 +84,7 @@ function BrandPicker({
           className="w-full justify-between font-normal text-sm"
         >
           <span className={value ? '' : 'text-muted-foreground'}>
-            {value || 'Search the supplier list…'}
+            {value || 'Search the Supplier List…'}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -426,7 +426,7 @@ export const AmbassadorTab: React.FC = () => {
               {publishing
                 ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 : <Eye className="h-3.5 w-3.5" />}
-              Make profile public
+              Make Profile Public
             </Button>
           </CardContent>
         </Card>
@@ -449,12 +449,12 @@ export const AmbassadorTab: React.FC = () => {
               {isPublic && user && (
                 <Button asChild size="sm" variant="outline">
                   <Link to={`/u/${user.id}`} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="h-3.5 w-3.5" />View profile
+                    <ExternalLink className="h-3.5 w-3.5" />View Profile
                   </Link>
                 </Button>
               )}
               <Button size="sm" onClick={openNew} disabled={editorFor === 'new'}>
-                <Plus className="h-3.5 w-3.5" />Add brand
+                <Plus className="h-3.5 w-3.5" />Add Brand
               </Button>
             </div>
           </div>
@@ -473,7 +473,7 @@ export const AmbassadorTab: React.FC = () => {
               icon={BadgeCheck}
               title="You do not represent any brands yet"
               description="Add a brand you work with, pick the categories you promote it in, and it appears on your public profile straight away."
-              action={<Button size="sm" onClick={openNew}><Plus className="h-3.5 w-3.5" />Add brand</Button>}
+              action={<Button size="sm" onClick={openNew}><Plus className="h-3.5 w-3.5" />Add Brand</Button>}
             />
           )}
 
@@ -576,7 +576,7 @@ export const AmbassadorTab: React.FC = () => {
                             size="sm" variant="destructive" className="h-7 px-2"
                             disabled={busyId === row.id} onClick={() => remove(row)}
                           >
-                            Confirm remove
+                            Confirm Remove
                           </Button>
                           <Button
                             size="sm" variant="ghost" className="h-7 px-2"
@@ -799,7 +799,7 @@ function AmbassadorshipEditor({
         <Button size="sm" variant="ghost" onClick={onCancel} disabled={saving}><X />Cancel</Button>
         <Button size="sm" onClick={onSave} disabled={saving}>
           {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {draft.id ? 'Save changes' : 'Add brand'}
+          {draft.id ? 'Save Changes' : 'Add Brand'}
         </Button>
       </div>
     </div>

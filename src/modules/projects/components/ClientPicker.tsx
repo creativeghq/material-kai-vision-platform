@@ -230,7 +230,7 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
               className="w-full"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add new client
+              Add New Client
             </Button>
           </>
         ) : (
@@ -281,7 +281,7 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
                 <span className="flex gap-1">
                   {contactDuplicate.allowOverride && (
                     <Button type="button" size="sm" variant="ghost" disabled={savingNew} onClick={() => void handleCreateContact(true)}>
-                      Create anyway
+                      Create Anyway
                     </Button>
                   )}
                   <Button type="button" size="sm" variant="outline" disabled={savingNew} onClick={() => {
@@ -289,7 +289,7 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
                     setContactDuplicate(null);
                     setAddingNew(false);
                   }}>
-                    Use it
+                    Use It
                   </Button>
                 </span>
               </div>
@@ -315,7 +315,7 @@ export const ClientPicker: React.FC<ClientPickerProps> = ({ value, onChange, dis
                 {savingNew ? (
                   <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</>
                 ) : (
-                  <><Plus className="h-4 w-4 mr-2" />Save client</>
+                  <><Plus className="h-4 w-4 mr-2" />Save Client</>
                 )}
               </Button>
             </div>

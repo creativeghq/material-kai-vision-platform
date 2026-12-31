@@ -82,8 +82,8 @@ export const EmailManagement: React.FC = () => {
         ]}
         actions={
           <>
-            <Button variant="outline" onClick={() => setShowSettingsDialog(true)}><Settings className="h-4 w-4" />Email settings</Button>
-            <Button onClick={() => setShowTestDialog(true)}><TestTube className="h-4 w-4" />Send test email</Button>
+            <Button variant="outline" onClick={() => setShowSettingsDialog(true)}><Settings className="h-4 w-4" />Email Settings</Button>
+            <Button onClick={() => setShowTestDialog(true)}><TestTube className="h-4 w-4" />Send Test Email</Button>
           </>
         }
       />

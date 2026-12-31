@@ -234,7 +234,7 @@ const DocsPage: React.FC = () => {
         icon={BookText}
         title="Docs"
         subtitle="Internal team documentation — searchable by the KAI agent"
-        actions={<Button size="sm" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))} className="gap-1"><Plus className="h-4 w-4" /> New doc</Button>}
+        actions={<Button size="sm" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))} className="gap-1"><Plus className="h-4 w-4" /> New Doc</Button>}
       />
       <div className="px-4 sm:px-6 py-4 sm:py-6">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -253,7 +253,7 @@ const DocsPage: React.FC = () => {
             ) : loadFailed ? (
               <div>
                 <HubEmptyState variant="error" title="Could not load your docs" description="This is a loading problem. It does not mean you have none."
-                  action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
+                  action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>} />
               </div>
             ) : filtered.length === 0 ? (
               // This branch tests the FILTERED list, so with a filter on it used to claim
@@ -265,7 +265,7 @@ const DocsPage: React.FC = () => {
                     icon={BookText}
                     title="No docs yet"
                     description="Working notes, specs and briefs that live with the workspace rather than in someone's drive."
-                    action={<Button size="sm" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))}><Plus className="h-4 w-4 mr-1" /> New doc</Button>}
+                    action={<Button size="sm" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))}><Plus className="h-4 w-4 mr-1" /> New Doc</Button>}
                   />
                 ) : (
                   <HubEmptyState
@@ -273,7 +273,7 @@ const DocsPage: React.FC = () => {
                     variant="filtered"
                     title="No docs match your filters"
                     description={`${docs.length} ${docs.length === 1 ? 'doc exists' : 'docs exist'} — the current filters exclude ${docs.length === 1 ? 'it' : 'them all'}.`}
-                    action={activeCount > 0 ? <Button size="sm" variant="outline" onClick={resetFilters}><FilterX />Clear filters</Button> : undefined}
+                    action={activeCount > 0 ? <Button size="sm" variant="outline" onClick={resetFilters}><FilterX />Clear Filters</Button> : undefined}
                   />
                 )}
               </div>
@@ -303,7 +303,7 @@ const DocsPage: React.FC = () => {
                 icon={BookText}
                 title="No Doc Selected"
                 description="Select a doc to read, or create a new one."
-                action={<Button size="sm" variant="outline" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))}><Plus className="h-4 w-4" />New doc</Button>}
+                action={<Button size="sm" variant="outline" onClick={() => openNew(scopedFilterValue(filterValues, 'category'))}><Plus className="h-4 w-4" />New Doc</Button>}
               />
             ) : canEdit ? (
               <div className="space-y-4">
@@ -378,7 +378,7 @@ const DocsPage: React.FC = () => {
                         size="sm" variant="outline" className="gap-1"
                         onClick={() => { setSuggestBody(selected?.content_markdown || ''); setSuggestReason(''); setSuggesting(true); }}
                       >
-                        <Pencil className="h-4 w-4" /> Suggest an edit
+                        <Pencil className="h-4 w-4" /> Suggest an Edit
                       </Button>
                     </div>
                   ) : (
@@ -389,7 +389,7 @@ const DocsPage: React.FC = () => {
                       <div className="flex justify-end gap-2">
                         <Button size="sm" variant="outline" onClick={() => setSuggesting(false)}><X />Cancel</Button>
                         <Button size="sm" onClick={submitSuggest} disabled={busy}>
-                          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send suggestion'}
+                          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send Suggestion'}
                         </Button>
                       </div>
                     </div>

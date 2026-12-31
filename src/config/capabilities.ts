@@ -43,7 +43,7 @@ export interface CapabilityDef {
  */
 export const CAPABILITIES: readonly CapabilityDef[] = [
   // ── Search (core, cross-cutting) ──
-  { id: 'material-search', label: 'Material Search', pageRoute: '/discover?tab=products&mode=smart', agentId: 'kai', agentTool: 'material_search', toolkitId: 'core', quickStartLabel: 'Find materials', canvasKind: 'products' },
+  { id: 'material-search', label: 'Material Search', pageRoute: '/discover?tab=products&mode=smart', agentId: 'kai', agentTool: 'material_search', toolkitId: 'core', quickStartLabel: 'Find Materials', canvasKind: 'products' },
   { id: 'visual-search', label: 'Visual Search', pageRoute: '/discover?tab=products&mode=smart', agentId: 'kai', agentTool: 'visual_search', toolkitId: 'core', quickStartLabel: 'Identify a Material', canvasKind: 'products' },
 
   // ── Studio ──
@@ -99,7 +99,7 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
   { id: 'mention-monitoring', label: 'Mention Monitoring', hub: 'marketing', pageRoute: '/mention-monitoring', agentId: 'kai', agentTool: 'track_product_mentions', toolkitId: 'mentions', recordTable: 'tracked_mentions', canvasKind: 'mentions', moduleSlug: 'mention-monitoring' },
   { id: 'price-monitoring', label: 'Price Monitoring', hub: 'sales', pageRoute: '/price-monitoring', agentId: 'kai', agentTool: 'track_product_prices', toolkitId: 'price-monitoring', recordTable: 'tracked_queries', canvasKind: 'result', moduleSlug: 'price-monitoring' },
   { id: 'messaging', label: 'WhatsApp', hub: 'service', pageRoute: '/messaging', agentId: 'social-media', agentTool: 'manage_messaging', toolkitId: 'messaging', recordTable: 'messaging_channels', moduleSlug: 'messaging' },
-  { id: 'inbox', label: 'Inbox', hub: 'service', pageRoute: '/inbox', agentId: 'social-media', agentTool: 'manage_inbox', toolkitId: 'inbox', quickStartLabel: 'Open conversations', recordTable: 'inbox_threads', moduleSlug: 'inbox' },
+  { id: 'inbox', label: 'Inbox', hub: 'service', pageRoute: '/inbox', agentId: 'social-media', agentTool: 'manage_inbox', toolkitId: 'inbox', quickStartLabel: 'Open Conversations', recordTable: 'inbox_threads', moduleSlug: 'inbox' },
   // `profile_reviews` is scoped to the signed-in user, and Profile → Reviews is the surface that
   // shows exactly that set — so the reviews card has a real page to hand off to. openInLabel
   // because "Open in Service Hub" would name a hub, not the screen it lands on.
@@ -114,7 +114,7 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
   // Schedule tab's default section is Appointments (public-profile bookings), which is a
   // different table. A link that lands one section away from its own records is the mismatch
   // deepLinkTargets.test.ts exists to catch.
-  { id: 'appointments', label: 'Appointments', hub: 'sales', pageRoute: '/profile?tab=schedule&section=calendar', agentId: 'kai', agentTool: 'manage_appointments', toolkitId: 'appointments', quickStartLabel: 'This week', recordTable: 'crm_meetings', moduleSlug: 'crm' },
+  { id: 'appointments', label: 'Appointments', hub: 'sales', pageRoute: '/profile?tab=schedule&section=calendar', agentId: 'kai', agentTool: 'manage_appointments', toolkitId: 'appointments', quickStartLabel: 'This Week', recordTable: 'crm_meetings', moduleSlug: 'crm' },
   // Sales rep portal — the page is literally "the rep portal for quotes", and the `quotes` toolkit
   // (create_quote / generate_quote_pdf / list_my_quotes) is not admin-gated, so a rep can drive it
   // from chat. Wired to that toolkit; no quickStartLabel so opening it primes the toolkit and shows
@@ -204,18 +204,18 @@ export const RESULT_TYPE_CAPABILITY: Record<string, string> = {
 
 /** Result types whose "add one of these" is a SETUP flow that only exists in the app UI. */
 export const RESULT_SETUP_DESTINATION: Record<string, { destination: string; label: string }> = {
-  social_accounts: { destination: 'social-accounts', label: 'Connect an account' },
-  social_research_setup: { destination: 'workspace-keys', label: 'Connect your key' },
+  social_accounts: { destination: 'social-accounts', label: 'Connect an Account' },
+  social_research_setup: { destination: 'workspace-keys', label: 'Connect Your Key' },
   // A WhatsApp sender is Meta Embedded Signup brokered by Zernio — same shape, same reason.
-  messaging_channels_list: { destination: 'messaging-channels', label: 'Connect a channel' },
+  messaging_channels_list: { destination: 'messaging-channels', label: 'Connect a Channel' },
   // An embed key is minted on the Keys tab with its own domain allowlist — not by an agent, and
   // "Add key" was the button the list key produced. The tool text already points at
   // Profile → Keys, so the card may as well BE the way there.
-  embed_readiness_result: { destination: 'workspace-keys', label: 'Manage embed keys' },
-  embed_overview_result: { destination: 'workspace-keys', label: 'Manage embed keys' },
-  document_templates_list: { destination: 'admin-knowledge-base', label: 'Add a template' },
-  google_ads_account: { destination: 'google-ads-settings', label: 'Open Google Ads settings' },
-  creative_brand_kit: { destination: 'website-brand', label: 'Edit the brand' },
+  embed_readiness_result: { destination: 'workspace-keys', label: 'Manage Embed Keys' },
+  embed_overview_result: { destination: 'workspace-keys', label: 'Manage Embed Keys' },
+  document_templates_list: { destination: 'admin-knowledge-base', label: 'Add a Template' },
+  google_ads_account: { destination: 'google-ads-settings', label: 'Open Google Ads Settings' },
+  creative_brand_kit: { destination: 'website-brand', label: 'Edit the Brand' },
   creative_video_templates: { destination: 'creative-studio-video-templates', label: 'Open Video Templates' },
 };
 

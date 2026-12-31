@@ -100,7 +100,7 @@ export const AgentsPanel: React.FC<{ onStarted: () => void }> = ({ onStarted }) 
       : <HubCellEmpty />) },
     { id: 'run', header: '', align: 'right', cell: (a) => (
       <Button size="sm" variant="outline" disabled={!connected || a.running || busy !== null} onClick={() => run(a)}>
-        {a.running || busy === a.type ? <><Loader2 className="animate-spin" /> Running</> : <><Play /> Run now</>}
+        {a.running || busy === a.type ? <><Loader2 className="animate-spin" /> Running</> : <><Play /> Run Now</>}
       </Button>
     ) },
   ];

@@ -189,7 +189,7 @@ export const InviteLandingPage: React.FC = () => {
                 size="sm"
                 onClick={async () => { await supabase.auth.signOut({ scope: 'local' }); setMismatch(false); }}
               >
-                <LogOut className="h-4 w-4 mr-2" />Sign out and use another email
+                <LogOut className="h-4 w-4 mr-2" />Sign Out and Use Another Email
               </Button>
             </div>
           )}
@@ -235,7 +235,7 @@ export const InviteLandingPage: React.FC = () => {
                 {sending ? (
                   <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Sending...</>
                 ) : (
-                  <><Send className="h-4 w-4 mr-2" />Send sign-in link</>
+                  <><Send className="h-4 w-4 mr-2" />Send Sign-In Link</>
                 )}
               </Button>
               <p className="text-xs text-muted-foreground text-center flex items-center justify-center gap-1.5">

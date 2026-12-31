@@ -67,7 +67,7 @@ export const AdminGuard: React.FC<AdminGuardProps> = ({
               variant="outline"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
-              Return to dashboard
+              Return to Dashboard
             </Button>
           </CardContent>
         </Card>

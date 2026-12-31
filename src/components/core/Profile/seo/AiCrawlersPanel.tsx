@@ -46,12 +46,12 @@ const Setup: React.FC<{ websiteId: string; secret: string | null; connected: boo
         {!connected ? (
           <Button size="sm" disabled={busy} onClick={onConnect}>
             {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Bot className="mr-1 h-3.5 w-3.5" />}
-            Connect a log source
+            Connect a Log Source
           </Button>
         ) : (
           <>
             <Button size="sm" variant="outline" disabled={busy} onClick={onConnect}>
-              <RefreshCw className="mr-1 h-3.5 w-3.5" />Rotate secret
+              <RefreshCw className="mr-1 h-3.5 w-3.5" />Rotate Secret
             </Button>
             <Button size="sm" variant="ghost" disabled={busy} onClick={onDisconnect}>
               <Unplug className="mr-1 h-3.5 w-3.5" />Disconnect
@@ -59,7 +59,7 @@ const Setup: React.FC<{ websiteId: string; secret: string | null; connected: boo
           </>
         )}
         <Button size="sm" variant="outline" onClick={() => copy(script, 'Worker script')}>
-          <Copy className="mr-1 h-3.5 w-3.5" />Copy Worker script
+          <Copy className="mr-1 h-3.5 w-3.5" />Copy Worker Script
         </Button>
       </div>
     </div>

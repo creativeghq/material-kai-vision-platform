@@ -489,7 +489,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           <div className="flex justify-end">
             <Button onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-              Save settings
+              Save Settings
             </Button>
           </div>
         </CardContent>
@@ -654,7 +654,7 @@ export const SettingsTab: React.FC<Props> = ({ workspaceId, onSettingsChanged })
           <div className="flex justify-end">
             <Button onClick={save} disabled={saving}>
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-              Save settings
+              Save Settings
             </Button>
           </div>
         </CardContent>
@@ -834,7 +834,7 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
       <div className="flex flex-wrap gap-2">
         <Button onClick={onSave} disabled={saving} variant="default">
           {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-          Save digest settings
+          Save Digest Settings
         </Button>
         <Button
           onClick={() => sendNow('configured')}
@@ -842,7 +842,7 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
           variant="outline"
         >
           {sending === 'configured' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-          Send now to recipients
+          Send Now to Recipients
         </Button>
       </div>
 
@@ -851,7 +851,7 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
           <Input placeholder="your@email.com" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} />
           <Button type="button" variant="outline" onClick={() => sendNow('test')} disabled={sending !== null}>
             {sending === 'test' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-            Send test
+            Send Test
           </Button>
         </div>
       </FormSection>

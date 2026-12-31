@@ -141,9 +141,9 @@ export const TaxObligationsCard: React.FC<{ workspaceId: string }> = ({ workspac
             {canOperateFinance && (
               <>
                 <TaxSlipImport workspaceId={workspaceId} onPrefill={setAdding} onRecorded={() => void load()}>
-                  <Button size="sm" variant="outline"><FileUp className="mr-1 h-4 w-4" /> Read accountant&apos;s slip</Button>
+                  <Button size="sm" variant="outline"><FileUp className="mr-1 h-4 w-4" /> Read accountant&apos;s Slip</Button>
                 </TaxSlipImport>
-                <Button size="sm" onClick={addEmpty}><Plus className="mr-1 h-4 w-4" /> Add tax payment</Button>
+                <Button size="sm" onClick={addEmpty}><Plus className="mr-1 h-4 w-4" /> Add Tax Payment</Button>
               </>
             )}
           </>
@@ -164,14 +164,14 @@ export const TaxObligationsCard: React.FC<{ workspaceId: string }> = ({ workspac
               icon={Landmark}
               title="Could not read the tax payments"
               description={error}
-              action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => void load()}>Try Again</Button>}
             />
           ) : rows.length === 0 ? (
             <HubEmptyState
               icon={Landmark}
               title={`No taxes or contributions in ${year}`}
               description="A filed VAT return, a posted payroll run or an accountant's slip each add their payments here."
-              action={canOperateFinance ? <Button size="sm" onClick={addEmpty}><Plus className="mr-1 h-4 w-4" /> Add tax payment</Button> : undefined}
+              action={canOperateFinance ? <Button size="sm" onClick={addEmpty}><Plus className="mr-1 h-4 w-4" /> Add Tax Payment</Button> : undefined}
             />
           ) : (
             <Table>
@@ -245,7 +245,7 @@ export const TaxObligationsCard: React.FC<{ workspaceId: string }> = ({ workspac
                             )}
                             {r.source === 'vat_prefill' && (
                               <Button asChild size="sm" variant="ghost" className="h-7 text-xs">
-                                <Link to={`${financeTabUrl(FINANCE_TAB.mydataBook)}&view=vat`}>Record return</Link>
+                                <Link to={`${financeTabUrl(FINANCE_TAB.mydataBook)}&view=vat`}>Record Return</Link>
                               </Button>
                             )}
                           </TableCell>

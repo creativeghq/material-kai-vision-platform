@@ -175,7 +175,7 @@ export function TimesheetDialog({ workspaceId }: { workspaceId: string }) {
             </TableRow></TableHeader>
             <TableBody>
               {t.rows.length === 0 ? (
-                <TableRow className="hover:bg-transparent"><TableCell colSpan={3}><EmptyState icon={CalendarRange} variant="filtered" title="No employees match your search" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} /></TableCell></TableRow>
+                <TableRow className="hover:bg-transparent"><TableCell colSpan={3}><EmptyState icon={CalendarRange} variant="filtered" title="No employees match your search" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear Filters</Button>} /></TableCell></TableRow>
               ) : paginate(t.rows, page).map((r) => (
                 <TableRow key={r.employee_id}>
                   <TableCell className="font-medium"><div className="flex items-center gap-2"><span className="block max-w-[16rem] truncate" title={r.name}>{r.name}</span>{r.open && <Badge variant="warning" className="shrink-0" title="Has an unmatched clock-in">Open</Badge>}</div></TableCell>

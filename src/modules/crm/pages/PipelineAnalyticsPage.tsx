@@ -262,7 +262,7 @@ export default function PipelineAnalyticsPage() {
               </Select>
             )}
             <Button size="sm" variant="outline" onClick={() => navigate('/crm?tab=pipeline')}>
-              <ArrowLeft />Back to board
+              <ArrowLeft />Back to Board
             </Button>
           </>
         }
@@ -299,7 +299,7 @@ export default function PipelineAnalyticsPage() {
               icon={Filter}
               title="Nothing to analyse yet"
               description="Once this pipeline has deals in it, conversion, cycle time and win rate appear here."
-              action={<Button size="sm" onClick={() => navigate('/crm?tab=pipeline')}><ArrowRight />Open the board</Button>}
+              action={<Button size="sm" onClick={() => navigate('/crm?tab=pipeline')}><ArrowRight />Open the Board</Button>}
             />
           </Card>
         )}

@@ -1152,7 +1152,7 @@ const LineCard: React.FC<{
                 <Button type="button" size="sm" variant="outline" className="h-8"
                   disabled={row.uploading} onClick={() => fileRef.current?.click()}>
                   {row.uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
-                  <span className="ml-1 text-xs">Add photo</span>
+                  <span className="ml-1 text-xs">Add Photo</span>
                 </Button>
               </div>
               {row.matching ? (
@@ -1298,7 +1298,7 @@ const CatalogMatchPicker: React.FC<{
         <Button type="button" size="sm" variant="outline" className="h-8 w-full justify-start"
           onClick={() => setOpen(true)}>
           <Search className="h-3.5 w-3.5 mr-1" />
-          <span className="text-xs">Match to an existing product…</span>
+          <span className="text-xs">Match to an Existing Product…</span>
         </Button>
       ) : (
         <>

@@ -124,7 +124,7 @@ export const AddressUnitsManager: React.FC<Props> = ({ companyId, contactId, rea
         </div>
         {!readOnly && hasParent && (
           <Button size="sm" variant="outline" onClick={openCreate} className="shrink-0">
-            <Plus className="h-4 w-4 mr-2" /> Add address
+            <Plus className="h-4 w-4 mr-2" /> Add Address
           </Button>
         )}
       </CardHeader>
@@ -137,7 +137,7 @@ export const AddressUnitsManager: React.FC<Props> = ({ companyId, contactId, rea
             icon={MapPin}
             title="No additional addresses yet"
             description="Beyond the main address — a warehouse, a branch, a site office. A quote, invoice, project or delivery note can then be addressed to any of them."
-            action={!readOnly ? <Button size="sm" onClick={openCreate}><Plus /> Add address</Button> : undefined}
+            action={!readOnly ? <Button size="sm" onClick={openCreate}><Plus /> Add Address</Button> : undefined}
           />
         )}
         {units.map((u) => (

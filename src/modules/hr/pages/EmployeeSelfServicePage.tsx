@@ -139,7 +139,7 @@ export default function EmployeeSelfServicePage() {
                 </p>
                 <div className="mt-5">
                   {currentlyIn === null ? (
-                    <Button size="lg" variant="outline" onClick={() => void load()}><RefreshCw className="h-5 w-5" />Try again</Button>
+                    <Button size="lg" variant="outline" onClick={() => void load()}><RefreshCw className="h-5 w-5" />Try Again</Button>
                   ) : (
                     <Button size="lg" variant={currentlyIn ? 'destructive' : 'default'} disabled={busy === 'clock'} onClick={() => clock(currentlyIn ? 'departure' : 'arrival')}>
                       {busy === 'clock' ? <Loader2 className="h-5 w-5 animate-spin" /> : currentlyIn ? <LogOut className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}
@@ -267,7 +267,7 @@ function RequestTimeOffDialog({ workspaceId, onDone }: { workspaceId: string; on
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Request time off</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Request Time Off</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Request Time Off</DialogTitle></DialogHeader>
         <div className="space-y-3">

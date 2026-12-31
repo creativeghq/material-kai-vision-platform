@@ -88,7 +88,7 @@ export const TravelItinerary: React.FC<{
               options={[{ value: 'mine', label: 'Mine' }, { value: 'team', label: 'Team' }] as const} />
           )}
           {compactLimit ? (
-            <Button asChild size="sm" variant="ghost"><Link to="/travel"><Plane className="h-4 w-4" />All trips</Link></Button>
+            <Button asChild size="sm" variant="ghost"><Link to="/travel"><Plane className="h-4 w-4" />All Trips</Link></Button>
           ) : (
             <HubSegmented aria-label="When" value={when} onChange={setWhen}
               options={[{ value: 'ahead', label: 'Upcoming' }, { value: 'past', label: 'Past' }] as const} />
@@ -106,13 +106,13 @@ export const TravelItinerary: React.FC<{
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : error ? (
           <HubEmptyState variant="error" icon={Plane} title="Trips could not be loaded" description={error}
-            action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try Again</Button>} />
         ) : trips.length === 0 ? (
           <HubEmptyState
             icon={Plane}
             title={when === 'past' && !compactLimit ? 'No past trips' : 'No upcoming trips'}
             description="Plan a trip by finding a fare and adding it to a trip card. Finance approves it, then you book it and record the booking here."
-            action={onPlanTrip ? <Button size="sm" onClick={onPlanTrip}><Plane className="h-4 w-4" />Plan a trip</Button> : undefined}
+            action={onPlanTrip ? <Button size="sm" onClick={onPlanTrip}><Plane className="h-4 w-4" />Plan a Trip</Button> : undefined}
           />
         ) : trips.map((t) => {
           const href = cardHref(t);
@@ -132,7 +132,7 @@ export const TravelItinerary: React.FC<{
                 </div>
                 {href && (
                   <Button asChild size="sm" variant="ghost" >
-                    <Link to={href}><ExternalLink className="h-4 w-4" />Open card</Link>
+                    <Link to={href}><ExternalLink className="h-4 w-4" />Open Card</Link>
                   </Button>
                 )}
               </div>
@@ -158,11 +158,11 @@ export const TravelItinerary: React.FC<{
                         </div>
                         {canEdit(t) && l.stage !== 'rejected' && (l.stage !== 'planned') && (
                           l.stage === 'approved_to_book' ? (
-                            t.is_mine && <Button size="sm" variant="outline" onClick={() => setBooking(target(t, l))}><Plus className="h-4 w-4" />Record booking</Button>
+                            t.is_mine && <Button size="sm" variant="outline" onClick={() => setBooking(target(t, l))}><Plus className="h-4 w-4" />Record Booking</Button>
                           ) : (
                             <Button size="sm" variant="ghost" onClick={() => setBooking(target(t, l))}>
                               <Pencil className="h-4 w-4" />
-                              {l.missing_details ? 'Add booking details' : 'Edit details'}
+                              {l.missing_details ? 'Add Booking Details' : 'Edit Details'}
                             </Button>
                           )
                         )}

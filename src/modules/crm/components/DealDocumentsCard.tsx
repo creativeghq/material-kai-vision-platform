@@ -154,7 +154,7 @@ export const DealDocumentsCard: React.FC<{
             title="Nothing raised for this deal yet"
             description="Attach the quote, order or invoice this deal produced, so its forecast can be compared with what was actually billed."
             action={canEdit && (companyId || contactId)
-              ? <Button size="sm" onClick={openPicker}><Plus className="h-3.5 w-3.5 mr-1" /> Attach a document</Button>
+              ? <Button size="sm" onClick={openPicker}><Plus className="h-3.5 w-3.5 mr-1" /> Attach a Document</Button>
               : undefined}
           />
         ) : (

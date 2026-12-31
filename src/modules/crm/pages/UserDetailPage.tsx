@@ -488,7 +488,7 @@ export const UserDetailPage: React.FC = () => {
         <>
             <Button variant="outline" onClick={handleResetPassword}>
               <Key className="h-4 w-4 mr-2" />
-              Reset password
+              Reset Password
             </Button>
             {editing ? (
               <>
@@ -509,7 +509,7 @@ export const UserDetailPage: React.FC = () => {
             ) : (
               <Button onClick={() => setEditing(true)}>
                 <Edit2 className="h-4 w-4 mr-2" />
-                Edit user
+                Edit User
               </Button>
             )}
         </>

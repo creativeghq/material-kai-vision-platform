@@ -370,8 +370,8 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
             navigation, and printing is what "Download PDF" below does. */}
         {record?.leadingItems}
         {!record && <DropdownMenuItem onClick={() => go()}><Eye className="h-4 w-4 mr-2" /> Open</DropdownMenuItem>}
-        {!record && canOperateFinance && !isAccountant && <DropdownMenuItem onClick={() => void openEdit()}><Pencil className="h-4 w-4 mr-2" /> Edit invoice</DropdownMenuItem>}
-        {showPayment && <DropdownMenuItem onClick={() => (record?.onRecordPayment ? record.onRecordPayment() : go('?action=payment'))}><CreditCard className="h-4 w-4 mr-2" /> Record payment</DropdownMenuItem>}
+        {!record && canOperateFinance && !isAccountant && <DropdownMenuItem onClick={() => void openEdit()}><Pencil className="h-4 w-4 mr-2" /> Edit Invoice</DropdownMenuItem>}
+        {showPayment && <DropdownMenuItem onClick={() => (record?.onRecordPayment ? record.onRecordPayment() : go('?action=payment'))}><CreditCard className="h-4 w-4 mr-2" /> Record Payment</DropdownMenuItem>}
         <DropdownMenuItem onClick={downloadPdf}><Download className="h-4 w-4 mr-2" /> Download PDF</DropdownMenuItem>
         <DropdownMenuItem onClick={downloadEn16931}><Download className="h-4 w-4 mr-2" /> Download EN 16931 XML</DropdownMenuItem>
 
@@ -379,38 +379,38 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
         <DropdownMenuLabel className="text-xs uppercase text-muted-foreground">myDATA</DropdownMenuLabel>
         {canSubmit && canOperateFinance && <DropdownMenuItem onClick={submitFiscal}><Send className="h-4 w-4 mr-2" /> Submit to myDATA</DropdownMenuItem>}
         {mark && canOperateFinance && activeWorkspaceId && (
-          <DropdownMenuItem onClick={() => void openCardPay()}><CreditCard className="h-4 w-4 mr-2" /> Card payment on terminal</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void openCardPay()}><CreditCard className="h-4 w-4 mr-2" /> Card Payment on Terminal</DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={openDetails}><Info className="h-4 w-4 mr-2" /> myDATA details</DropdownMenuItem>
+        <DropdownMenuItem onClick={openDetails}><Info className="h-4 w-4 mr-2" /> myDATA Details</DropdownMenuItem>
         <DropdownMenuItem onClick={copyMark}><Hash className="h-4 w-4 mr-2" /> Copy MARK</DropdownMenuItem>
 
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs uppercase text-muted-foreground">Tools</DropdownMenuLabel>
         <DropdownMenuItem onClick={openHistory}><History className="h-4 w-4 mr-2" /> History</DropdownMenuItem>
-        {!isAccountant && <DropdownMenuItem onClick={openDesc}><Pencil className="h-4 w-4 mr-2" /> Change description</DropdownMenuItem>}
-        {!isAccountant && <DropdownMenuItem onClick={openCat}><Tag className="h-4 w-4 mr-2" /> Change category</DropdownMenuItem>}
-        {!isAccountant && <DropdownMenuItem onClick={openJob}><Briefcase className="h-4 w-4 mr-2" /> Link to a project</DropdownMenuItem>}
+        {!isAccountant && <DropdownMenuItem onClick={openDesc}><Pencil className="h-4 w-4 mr-2" /> Change Description</DropdownMenuItem>}
+        {!isAccountant && <DropdownMenuItem onClick={openCat}><Tag className="h-4 w-4 mr-2" /> Change Category</DropdownMenuItem>}
+        {!isAccountant && <DropdownMenuItem onClick={openJob}><Briefcase className="h-4 w-4 mr-2" /> Link to a Project</DropdownMenuItem>}
         {!isAccountant && (
           <DropdownMenuItem disabled={pnlExcluded === null} onClick={() => void togglePnlExclusion()}>
             {pnlExcluded ? <Eye className="h-4 w-4 mr-2" /> : <EyeOff className="h-4 w-4 mr-2" />}
             {pnlExcluded ? 'Include in P&L' : 'Exclude from P&L'}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={() => void customerLink.copy()}><Copy className="h-4 w-4 mr-2" /> Copy customer link</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void customerLink.open()}><ExternalLink className="h-4 w-4 mr-2" /> Open customer view</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void customerLink.copy()}><Copy className="h-4 w-4 mr-2" /> Copy Customer Link</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void customerLink.open()}><ExternalLink className="h-4 w-4 mr-2" /> Open Customer View</DropdownMenuItem>
         <DropdownMenuItem onClick={() => void customerLink.whatsapp()}><MessageCircle className="h-4 w-4 mr-2" /> Send via WhatsApp</DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        {showCreditNote && <DropdownMenuItem onClick={() => (record?.onIssueCreditNote ? record.onIssueCreditNote() : go('?action=credit_note'))}><RefreshCw className="h-4 w-4 mr-2" /> Issue credit note</DropdownMenuItem>}
-        {!isAccountant && <DropdownMenuItem onClick={duplicateAsDraft}><Files className="h-4 w-4 mr-2" /> Duplicate as draft</DropdownMenuItem>}
-        {!isAccountant && <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}><Layers className="h-4 w-4 mr-2" /> Save as template</DropdownMenuItem>}
-        {!isAccountant && <DropdownMenuItem onClick={sendEmail}><Mail className="h-4 w-4 mr-2" /> Send email</DropdownMenuItem>}
-        {canRemind && <DropdownMenuItem onSelect={() => setReminderOpen(true)}><BellRing className="h-4 w-4 mr-2" /> Email reminder</DropdownMenuItem>}
+        {showCreditNote && <DropdownMenuItem onClick={() => (record?.onIssueCreditNote ? record.onIssueCreditNote() : go('?action=credit_note'))}><RefreshCw className="h-4 w-4 mr-2" /> Issue Credit Note</DropdownMenuItem>}
+        {!isAccountant && <DropdownMenuItem onClick={duplicateAsDraft}><Files className="h-4 w-4 mr-2" /> Duplicate as Draft</DropdownMenuItem>}
+        {!isAccountant && <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}><Layers className="h-4 w-4 mr-2" /> Save as Template</DropdownMenuItem>}
+        {!isAccountant && <DropdownMenuItem onClick={sendEmail}><Mail className="h-4 w-4 mr-2" /> Send Email</DropdownMenuItem>}
+        {canRemind && <DropdownMenuItem onSelect={() => setReminderOpen(true)}><BellRing className="h-4 w-4 mr-2" /> Email Reminder</DropdownMenuItem>}
         {canDeleteDraft && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteOpen(true)}>
-              <Trash2 className="h-4 w-4 mr-2" /> Delete draft
+              <Trash2 className="h-4 w-4 mr-2" /> Delete Draft
             </DropdownMenuItem>
           </>
         )}
@@ -432,7 +432,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
             disabled={deleting}
             onClick={(e) => { e.preventDefault(); void deleteDraft(); }}
           >
-            {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Delete draft'}
+            {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Delete Draft'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -450,7 +450,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
         <AlertDialogFooter>
           <AlertDialogCancel disabled={reminding}>Cancel</AlertDialogCancel>
           <AlertDialogAction disabled={reminding} onClick={(e) => { e.preventDefault(); void sendReminder(); }}>
-            {reminding ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send reminder'}
+            {reminding ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send Reminder'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

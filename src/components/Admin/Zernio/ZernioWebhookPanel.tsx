@@ -169,7 +169,7 @@ export const ZernioWebhookPanel: React.FC = () => {
             <Button onClick={() => void handleRegister()} disabled={registering || !webhook?.secretConfigured}>
               {registering
                 ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Registering…</>
-                : webhook?.registered ? 'Repair registration' : 'Register webhook'}
+                : webhook?.registered ? 'Repair Registration' : 'Register Webhook'}
             </Button>
             {webhook?.registered && !needsRepair && (
               <span className="flex items-center gap-1 text-sm text-muted-foreground">

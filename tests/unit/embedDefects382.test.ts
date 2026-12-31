@@ -70,7 +70,7 @@ describe('3. no vocabulary means no wizard', () => {
   });
 
   it('offers the way out rather than a dead end', () => {
-    expect(builder).toContain("go.textContent = 'Request a quote'");
+    expect(builder).toContain("go.textContent = 'Request a Quote'");
   });
 });
 

@@ -157,7 +157,7 @@ export const WebhooksTab: React.FC = () => {
               </p>
             </div>
             <Button size="sm" className="shrink-0" onClick={() => setAddOpen(true)}>
-              <Plus /> Add endpoint
+              <Plus /> Add Endpoint
             </Button>
           </div>
         </CardHeader>
@@ -169,7 +169,7 @@ export const WebhooksTab: React.FC = () => {
               icon={Webhook}
               title="No endpoints yet"
               description="A webhook endpoint receives a signed POST whenever something happens in this workspace — an order is placed, a quote is signed, a lead arrives."
-              action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus /> Add endpoint</Button>}
+              action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus /> Add Endpoint</Button>}
             />
           ) : (
             <div className="table-scroll">

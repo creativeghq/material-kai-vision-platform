@@ -9,12 +9,12 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { INBOX_LINK } from './officeLinks';
 
 const STARTS: Array<{ icon: LucideIcon; label: string; to: string; needs?: readonly Capability[] }> = [
-  { icon: FileText, label: 'Prepare a quote', to: '/agent-hub?q=Help%20me%20prepare%20a%20quote%20for%20a%20customer', needs: ['quotes.use'] },
-  { icon: Database, label: 'Browse the catalogue', to: '/discover', needs: PRODUCT_BROWSE_ANY },
-  { icon: Target, label: 'Compare products', to: '/compare' },
-  { icon: Palette, label: 'Build a moodboard', to: '/moodboard' },
-  { icon: Inbox, label: 'Open the inbox', to: INBOX_LINK, needs: ['inbox.use'] },
-  { icon: BookOpen, label: 'Read the knowledge base', to: '/knowledge-base' },
+  { icon: FileText, label: 'Prepare a Quote', to: '/agent-hub?q=Help%20me%20prepare%20a%20quote%20for%20a%20customer', needs: ['quotes.use'] },
+  { icon: Database, label: 'Browse the Catalogue', to: '/discover', needs: PRODUCT_BROWSE_ANY },
+  { icon: Target, label: 'Compare Products', to: '/compare' },
+  { icon: Palette, label: 'Build a Moodboard', to: '/moodboard' },
+  { icon: Inbox, label: 'Open the Inbox', to: INBOX_LINK, needs: ['inbox.use'] },
+  { icon: BookOpen, label: 'Read the Knowledge Base', to: '/knowledge-base' },
 ];
 
 /** The jobs people come here to start, one press each. */

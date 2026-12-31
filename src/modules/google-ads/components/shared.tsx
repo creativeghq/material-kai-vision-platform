@@ -87,7 +87,7 @@ export const NotConnected: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) =>
       icon={Megaphone}
       title={!c ? 'Google Ads is not connected' : c.status === 'needs_reconnect' ? 'Google Ads needs reconnecting' : 'No account chosen'}
       description={description}
-      action={<Button onClick={() => ctx.goToTab('settings')}>Open settings</Button>}
+      action={<Button onClick={() => ctx.goToTab('settings')}>Open Settings</Button>}
     />
   );
 };

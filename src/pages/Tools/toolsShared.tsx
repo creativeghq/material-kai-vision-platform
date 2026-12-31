@@ -664,7 +664,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
         <CardContent className="space-y-4">
           <Button asChild className="w-full gap-2" size="lg"><Link to="/billing/credits">
               <Sparkles className="h-4 w-4" />
-              Buy credits
+              Buy Credits
             </Link></Button>
           <p className="text-xs text-muted-foreground text-center">Credits never expire · no subscription · pay as you go</p>
         </CardContent>
@@ -697,7 +697,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
               <li>· Save scans and track them over time</li>
               <li>· Get alerts when prices drop or new mentions appear</li>
             </ul>
-            <Button asChild className="w-full gap-2"><Link to="/auth?mode=signup&redirect=/tools">Create free account</Link></Button>
+            <Button asChild className="w-full gap-2"><Link to="/auth?mode=signup&redirect=/tools">Create Free Account</Link></Button>
           </div>
           <div className="rounded-lg border border-hairline p-4 space-y-3">
             <div className="flex items-center gap-2 font-semibold">
@@ -709,7 +709,7 @@ export function UpsellCard({ quota, isAuthenticated }: { quota: PublicQuota; isA
               <li>· Scan as many products / brands as you need</li>
               <li>· Credits never expire</li>
             </ul>
-            <Button asChild variant="outline" className="w-full gap-2"><Link to="/auth?mode=signup&redirect=/billing/credits">See credit packs</Link></Button>
+            <Button asChild variant="outline" className="w-full gap-2"><Link to="/auth?mode=signup&redirect=/billing/credits">See Credit Packs</Link></Button>
           </div>
         </div>
         <p className="text-xs text-muted-foreground text-center">

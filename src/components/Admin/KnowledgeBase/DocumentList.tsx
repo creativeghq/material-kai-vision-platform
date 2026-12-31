@@ -547,12 +547,12 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                 title="Generate embeddings for docs that are pending or failed, so agents can retrieve them"
               >
                 <Database className={`h-4 w-4 ${backfilling ? 'animate-pulse' : 'text-[hsl(var(--accent-text))]'}`} />
-                {backfilling ? 'Embedding…' : `Backfill embeddings (${embedBacklog})`}
+                {backfilling ? 'Embedding…' : `Backfill Embeddings (${embedBacklog})`}
               </Button>
             )}
             <Button onClick={() => onCreate({ categoryId: scopedFilterValue(values, 'category_id') })}>
               <Plus className="h-4 w-4 mr-2" />
-              New document
+              New Document
             </Button>
           </div>
         </div>
@@ -574,7 +574,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
               title="Delete every document matching the current filters"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              {bulkBusy ? 'Deleting…' : `Delete ${totalCount} matching`}
+              {bulkBusy ? 'Deleting…' : `Delete ${totalCount} Matching`}
             </Button>
           )}
         </FilterBar>
@@ -618,13 +618,13 @@ export const DocumentList: React.FC<DocumentListProps> = ({
           <div className="text-center py-8">Loading documents...</div>
         ) : filteredDocuments.length === 0 && activeFilterCount > 0 ? (
           <HubEmptyState variant="filtered" icon={FileText} title="No documents match these filters"
-            action={<Button variant="outline" size="sm" onClick={() => setValues({})}><X />Clear filters</Button>} />
+            action={<Button variant="outline" size="sm" onClick={() => setValues({})}><X />Clear Filters</Button>} />
         ) : filteredDocuments.length === 0 ? (
           <HubEmptyState
             icon={FileText}
             title="No documents yet"
             description="Knowledge-base documents are what the assistant reads before it answers, and what a customer sees on the public help pages."
-            action={<Button size="sm" onClick={() => onCreate({ categoryId: scopedFilterValue(values, 'category_id') })}><Plus /> New document</Button>}
+            action={<Button size="sm" onClick={() => onCreate({ categoryId: scopedFilterValue(values, 'category_id') })}><Plus /> New Document</Button>}
           />
         ) : (
           <Table>
@@ -687,18 +687,18 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                         <DropdownMenuContent align="end">
                           {doc.status === 'published' && (
                             <DropdownMenuItem onSelect={() => window.open(`/knowledge-base?doc=${doc.id}`, '_blank')}>
-                              <ExternalLink className="mr-2 h-4 w-4" />Open public page
+                              <ExternalLink className="mr-2 h-4 w-4" />Open Public Page
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem onSelect={() => void retryEmbedding(doc)}>
-                            <RefreshCw className="mr-2 h-4 w-4" />{doc.embedding_status === 'success' ? 'Refresh embedding' : 'Generate embedding'}
+                            <RefreshCw className="mr-2 h-4 w-4" />{doc.embedding_status === 'success' ? 'Refresh Embedding' : 'Generate Embedding'}
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => void toggleLock(doc)}>
                             {isDocLocked(doc) ? <Unlock className="mr-2 h-4 w-4" /> : <Lock className="mr-2 h-4 w-4" />}
-                            {isDocLocked(doc) ? 'Unlock (allow deletion)' : 'Lock (protect from deletion)'}
+                            {isDocLocked(doc) ? 'Unlock (Allow Deletion)' : 'Lock (Protect from Deletion)'}
                           </DropdownMenuItem>
                           <DropdownMenuItem disabled={isDocLocked(doc)} onSelect={() => void handleDelete(doc.id)}>
-                            <Trash2 className="mr-2 h-4 w-4" />{isDocLocked(doc) ? 'Delete (locked)' : 'Delete'}
+                            <Trash2 className="mr-2 h-4 w-4" />{isDocLocked(doc) ? 'Delete (Locked)' : 'Delete'}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

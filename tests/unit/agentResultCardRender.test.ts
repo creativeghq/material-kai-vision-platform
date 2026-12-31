@@ -272,18 +272,18 @@ describe('AgentResultCard handles the empty result properly', () => {
 describe('AgentResultCard offers the next action', () => {
   it('offers a create action under a list, named from the list itself', () => {
     const html = render(FLOWS);
-    expect(html).toContain('Add flow');
+    expect(html).toContain('Add Flow');
   });
 
   it('offers it on an empty list too — that is where it matters most', () => {
     const html = render({ contacts: [] }, 'crm_contact_created', 'Contacts');
     expect(html).toContain('No contacts yet');
-    expect(html).toContain('Add contact');
+    expect(html).toContain('Add Contact');
   });
 
   it('singularises properly rather than hacking off an s', () => {
-    expect(render({ companies: [] }, 'x', 'Companies')).toContain('Add company');
-    expect(render({ addresses: [] }, 'x', 'Addresses')).toContain('Add address');
+    expect(render({ companies: [] }, 'x', 'Companies')).toContain('Add Company');
+    expect(render({ addresses: [] }, 'x', 'Addresses')).toContain('Add Address');
   });
 
   it('does NOT offer create under a single record — "add another" means nothing there', () => {
@@ -295,7 +295,7 @@ describe('AgentResultCard offers the next action', () => {
     const html = renderToStaticMarkup(
       React.createElement(AgentResultCard, { title: 'Contacts', data: { contacts: [] }, resultType: 'x' }),
     );
-    expect(html).not.toContain('Add contact');
+    expect(html).not.toContain('Add Contact');
   });
 });
 

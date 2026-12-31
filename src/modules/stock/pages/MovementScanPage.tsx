@@ -267,7 +267,7 @@ export default function MovementScanPage() {
 
   const legButtons = (entry: InboundMovementEntry, eventId: string, what: string, acts: ('file' | 'discard' | 'check')[]) => (
     <div className="grid grid-cols-2 gap-2">
-      {acts.includes('file') && <Button className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'file')}><Send className="h-4 w-4" />Send to AADE again</Button>}
+      {acts.includes('file') && <Button className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'file')}><Send className="h-4 w-4" />Send to AADE Again</Button>}
       {acts.includes('discard') && <Button variant="outline" className="h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'discard')}><Undo2 className="h-4 w-4" />Withdraw</Button>}
       {acts.includes('check') && <Button className="col-span-2 h-12" disabled={busy || !online} onClick={() => void settleLeg(entry, eventId, what, 'check')}><RefreshCw className="h-4 w-4" />Check with AADE</Button>}
     </div>
@@ -328,7 +328,7 @@ export default function MovementScanPage() {
                 value={pasted} onChange={(e) => setPasted(e.target.value)}
                 placeholder="or paste the QR link" className="h-12" aria-label="QR link"
               />
-              <Button variant="outline" className="h-12" disabled={!pasted.trim()} onClick={() => { onScan(pasted); setPasted(''); }}><Search className="h-4 w-4" />Look up</Button>
+              <Button variant="outline" className="h-12" disabled={!pasted.trim()} onClick={() => { onScan(pasted); setPasted(''); }}><Search className="h-4 w-4" />Look Up</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {online
@@ -358,7 +358,7 @@ export default function MovementScanPage() {
                 </div>
               ))}
               <Button variant="outline" className="h-12 w-full" disabled={!online || busy} onClick={() => void flush()}>
-                <Send className="h-4 w-4" /> Send now
+                <Send className="h-4 w-4" /> Send Now
               </Button>
             </CardContent>
           </Card>
@@ -384,7 +384,7 @@ export default function MovementScanPage() {
             {hit.isAade && !fetching && (
               <CardContent>
                 <Button variant="outline" className="h-12 w-full" disabled={!online} onClick={() => void fetchFromAade(hit.raw)}>
-                  <CloudDownload className="h-4 w-4" /> Fetch it from myAADE
+                  <CloudDownload className="h-4 w-4" /> Fetch It from myAADE
                 </Button>
               </CardContent>
             )}
@@ -432,7 +432,7 @@ export default function MovementScanPage() {
               {confirmableMembers(hit.members).length > 0 && (
                 <Button className="h-12 w-full" disabled={busy || !online} onClick={() => void confirmAll(confirmableMembers(hit.members))}>
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}
-                  Everything arrived ({confirmableMembers(hit.members).length})
+                  Everything Arrived ({confirmableMembers(hit.members).length})
                 </Button>
               )}
               <p className="text-xs text-muted-foreground">“Everything arrived” records every line as counted in full. If anything is short or damaged, open that movement and count it.</p>
@@ -457,7 +457,7 @@ export default function MovementScanPage() {
                   <div className="grid grid-cols-1 gap-2">
                     {ownScanActions(hit.entry.lifecycle, hit.entry.transported_by).map((a) => (
                       <Button key={a} variant="outline" className="h-14 text-base" onClick={() => setAction(a)}>
-                        {a === 'load' ? <><Truck className="h-5 w-5" />Loaded on the vehicle</> : <><PackageCheck className="h-5 w-5" />Delivered</>}
+                        {a === 'load' ? <><Truck className="h-5 w-5" />Loaded on the Vehicle</> : <><PackageCheck className="h-5 w-5" />Delivered</>}
                       </Button>
                     ))}
                   </div>
@@ -477,7 +477,7 @@ export default function MovementScanPage() {
                     outcome: e.lifecycle.carrier_failed ? 'failed' : e.lifecycle.carrier_partial ? 'partial' : 'delivered',
                   });
                   setHit(null);
-                }}><Camera className="h-4 w-4" />Add proof of delivery</Button>
+                }}><Camera className="h-4 w-4" />Add Proof of Delivery</Button>
               )}
 
               {action === 'load' && (
@@ -539,7 +539,7 @@ export default function MovementScanPage() {
                         </div>
                       ))}
                       <Button variant="ghost" className="h-12 w-full" onClick={() => setPackaging((rows) => [...rows, { packagingType: 1, quantity: 1 }])}>
-                        <Plus className="h-4 w-4" /> Add a package line
+                        <Plus className="h-4 w-4" /> Add a Package Line
                       </Button>
                     </div>
                   )}
@@ -613,13 +613,13 @@ export default function MovementScanPage() {
                     <div className="grid grid-cols-1 gap-2">
                       {canCollect(entry) && (
                         <Button variant="outline" className="h-14 text-base" onClick={() => setAction('collect')}>
-                          <Truck className="h-5 w-5" />Our vehicle is collecting it
+                          <Truck className="h-5 w-5" />Our Vehicle Is Collecting It
                         </Button>
                       )}
                       <Button variant="outline" className="h-14 text-base" onClick={() => openConfirm(entry)}>
-                        <PackageCheck className="h-5 w-5" />Count and confirm receipt
+                        <PackageCheck className="h-5 w-5" />Count and Confirm Receipt
                       </Button>
-                      <Button variant="ghost" className="h-12" onClick={() => setAction('reject')}><Ban className="h-4 w-4" />Reject the delivery</Button>
+                      <Button variant="ghost" className="h-12" onClick={() => setAction('reject')}><Ban className="h-4 w-4" />Reject the Delivery</Button>
                     </div>
                   );
                 }
@@ -708,7 +708,7 @@ export default function MovementScanPage() {
                       onClick={() => void file()}
                     >
                       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                      {action === 'confirm' ? 'File the receipt' : action === 'collect' ? 'File the collection' : 'File the rejection'}
+                      {action === 'confirm' ? 'File the Receipt' : action === 'collect' ? 'File the Collection' : 'File the Rejection'}
                     </Button>
                   </div>
                 </div>

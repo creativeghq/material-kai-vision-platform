@@ -229,7 +229,7 @@ export const OrderCbamCard: React.FC<{
             </div>
             <Button onClick={record} disabled={saving || !entryDate}>
               {saving && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
-              Record in the CBAM register
+              Record in the CBAM Register
             </Button>
           </div>
         </div>

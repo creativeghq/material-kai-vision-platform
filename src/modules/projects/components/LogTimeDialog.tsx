@@ -158,7 +158,7 @@ export const LogTimeDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={save} disabled={!canSave}>
-            {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Log time
+            {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Log Time
           </Button>
         </DialogFooter>
       </DialogContent>

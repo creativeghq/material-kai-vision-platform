@@ -166,7 +166,7 @@ export const OrderLineTimelineCard: React.FC<{ orderId: string }> = ({ orderId }
                 size="sm" variant="outline" disabled={busy}
                 onClick={() => guard(() => orderLineService.markComplete(l.id), 'Could not mark it complete')}
               >
-                <Check className="mr-1 h-3 w-3" /> Mark complete
+                <Check className="mr-1 h-3 w-3" /> Mark Complete
               </Button>
             )}
           </div>

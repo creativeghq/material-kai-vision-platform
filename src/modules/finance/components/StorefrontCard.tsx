@@ -102,7 +102,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
           </div>
         </div>
         <Button size="sm" onClick={save} disabled={saving}>
-          {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Save store settings
+          {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Save Store Settings
         </Button>
 
         {/* Publish products */}

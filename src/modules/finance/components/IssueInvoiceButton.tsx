@@ -54,7 +54,7 @@ export const IssueInvoiceButton: React.FC<Props> = ({ quoteId, quoteStatus }) =>
         variant="outline"
         onClick={() => navigate(`/finance/invoices/${existingInvoiceId}`)}
       >
-        <Receipt className="h-4 w-4 mr-1" /> {existingNumber ? `Invoice ${existingNumber}` : 'Open invoice'} <ExternalLink className="ml-1 h-3 w-3" />
+        <Receipt className="h-4 w-4 mr-1" /> {existingNumber ? `Invoice ${existingNumber}` : 'Open Invoice'} <ExternalLink className="ml-1 h-3 w-3" />
       </Button>
     );
   }
@@ -81,7 +81,7 @@ export const IssueInvoiceButton: React.FC<Props> = ({ quoteId, quoteStatus }) =>
   return (
     <Button size="sm" onClick={handleIssue} disabled={busy}>
       {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Receipt className="h-4 w-4 mr-1" />}
-      Issue invoice
+      Issue Invoice
     </Button>
   );
 };

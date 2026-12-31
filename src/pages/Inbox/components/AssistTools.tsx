@@ -33,7 +33,7 @@ export const CopilotPanel: React.FC<{ run: (mode: CopilotMode, question?: string
           {busy === 'summary' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 mr-1" />}Summarise
         </Button>
         <Button size="sm" variant="outline" className="h-7 text-xs" disabled={!!busy} onClick={() => { void go('actions'); }}>
-          {busy === 'actions' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ListChecks className="w-3.5 h-3.5 mr-1" />}Action items
+          {busy === 'actions' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ListChecks className="w-3.5 h-3.5 mr-1" />}Action Items
         </Button>
       </div>
       <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); if (question.trim()) void go('ask'); }}>
@@ -78,9 +78,9 @@ export const RewriteMenu: React.FC<{ text: string; onReplace: (text: string) => 
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" avoidCollisions align="start">
-        <DropdownMenuItem onSelect={() => { void go('rewrite'); }}>Rewrite clearly</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => { void go('shorten'); }}>Make it shorter</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => { void go('formal'); }}>Make it formal</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { void go('rewrite'); }}>Rewrite Clearly</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { void go('shorten'); }}>Make It Shorter</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { void go('formal'); }}>Make It Formal</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

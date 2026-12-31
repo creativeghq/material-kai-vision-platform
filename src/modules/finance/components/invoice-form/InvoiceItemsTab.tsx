@@ -56,7 +56,7 @@ export const InvoiceItemsTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
           <Popover>
             <PopoverTrigger asChild>
               <Button size="sm" variant="outline">
-                Row defaults{(gUnit || gVat || gIncType || gIncCat) ? ' •' : ''}
+                Row Defaults{(gUnit || gVat || gIncType || gIncCat) ? ' •' : ''}
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 space-y-2">
@@ -79,7 +79,7 @@ export const InvoiceItemsTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
               </Select>
             </PopoverContent>
           </Popover>
-          <Button size="sm" variant="outline" onClick={addLine}><Plus className="h-3 w-3 mr-1" /> Add row</Button>
+          <Button size="sm" variant="outline" onClick={addLine}><Plus className="h-3 w-3 mr-1" /> Add Row</Button>
         </div>
       </div>
       <div className="space-y-2">

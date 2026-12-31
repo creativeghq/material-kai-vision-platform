@@ -246,7 +246,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 variant="default"
               >
                 <RefreshCw className="w-4 h-4 mr-2" />
-                Try Again ({this.maxRetries - this.retryCount} left)
+                Try Again ({this.maxRetries - this.retryCount} Left)
               </Button>
             )}
 
@@ -261,7 +261,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 variant="outline"
               >
                 <Home className="w-4 h-4 mr-2" />
-                Go home
+                Go Home
               </Button>
             )}
 
@@ -275,7 +275,7 @@ export class ErrorBoundary extends Component<Props, State> {
               variant="outline"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
-              Reload page
+              Reload Page
             </Button>
           </div>
 

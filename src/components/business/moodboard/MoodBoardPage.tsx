@@ -174,7 +174,7 @@ export const MoodBoardPage = () => {
             {/* Board shells you always start from (#322). */}
             <Button onClick={() => setTemplatePickerOpen(true)} variant="outline" size="sm">
               <Layers className="h-4 w-4 mr-2" />
-              From template
+              From Template
             </Button>
             <Button
               onClick={() => setShowCreateDialog(true)}
@@ -200,7 +200,7 @@ export const MoodBoardPage = () => {
           icon={Palette}
           title="No MoodBoards Yet"
           description="Create your first moodboard to start organizing materials."
-          action={<Button onClick={() => setShowCreateDialog(true)}><Plus className="h-4 w-4" />Create your first moodboard</Button>}
+          action={<Button onClick={() => setShowCreateDialog(true)}><Plus className="h-4 w-4" />Create Your First Moodboard</Button>}
         />
       ) : (
         <>
@@ -247,7 +247,7 @@ export const MoodBoardPage = () => {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem disabled={items.length === 0 || creatingProposal === board.id} onSelect={() => void handleCreateProposal(board.id, board.title)}>
-                        <FileText className="mr-2 h-4 w-4" />Create proposal
+                        <FileText className="mr-2 h-4 w-4" />Create Proposal
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => void handleDeleteMoodBoard(board.id, board.title)}>
                         <Trash2 className="mr-2 h-4 w-4" />Delete

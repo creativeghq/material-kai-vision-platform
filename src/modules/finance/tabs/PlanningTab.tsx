@@ -255,7 +255,7 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
             title="Filter planned payments"
           />
         )}
-        actions={<Button onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add planned payment</Button>}
+        actions={<Button onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add Planned Payment</Button>}
       >
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
@@ -266,7 +266,7 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
               icon={CalendarDays}
               title="No planned payments"
               description="Money you know is going out or coming in on a date — rent, a supplier instalment, a tax bill. Planned payments feed the cash-flow view before anything is actually paid."
-              action={<Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add planned payment</Button>}
+              action={<Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add Planned Payment</Button>}
             />
           ) : (
             // Filters default to the OPEN statuses, so this branch is usually "everything here is
@@ -277,7 +277,7 @@ export const PlanningTab: React.FC<Props> = ({ workspaceId }) => {
               variant="filtered"
               title="No planned payments match the filters"
               description={`${rows.length} planned ${rows.length === 1 ? 'payment exists' : 'payments exist'} — the current filters exclude ${rows.length === 1 ? 'it' : 'them all'}.`}
-              action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>}
+              action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear Filters</Button>}
             />
           )}
         </>
@@ -387,12 +387,12 @@ const FlatTable: React.FC<{
             {r.status === 'planned' || r.status === 'overdue' ? (
               <div className="flex justify-end gap-1">
                 {r.direction === 'out' && (
-                  <Button size="sm" variant="outline" onClick={() => onPay(r)} title="Bank transfer or Revolut"><Wallet className="h-4 w-4" />Pay now</Button>
+                  <Button size="sm" variant="outline" onClick={() => onPay(r)} title="Bank transfer or Revolut"><Wallet className="h-4 w-4" />Pay Now</Button>
                 )}
                 <HubMoreMenu compact label="More Actions" busy={markingId === r.id}>
-                  <DropdownMenuItem disabled={markingId === r.id} onSelect={() => void onMarkPaid(r)}><CheckCircle2 />Mark as already paid</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onEdit(r)}><Pencil />Edit this plan</DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void onCancel(r)}><X />Cancel this plan</DropdownMenuItem>
+                  <DropdownMenuItem disabled={markingId === r.id} onSelect={() => void onMarkPaid(r)}><CheckCircle2 />Mark as Already Paid</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onEdit(r)}><Pencil />Edit This Plan</DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void onCancel(r)}><X />Cancel This Plan</DropdownMenuItem>
                 </HubMoreMenu>
               </div>
             ) : '—'}

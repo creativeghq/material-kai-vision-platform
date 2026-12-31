@@ -285,7 +285,7 @@ export const ObjectInspector: React.FC<{
             <ProductPicker workspaceId={workspaceId} title="Swap for a product" onCancel={() => setPicking(false)} onPick={(p) => { setPicking(false); onProduct(p); }} />
           ) : (
             <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setPicking(true)}>
-              <Package className="h-3.5 w-3.5" />{product ? 'Swap for another product' : 'Swap for a product'}
+              <Package className="h-3.5 w-3.5" />{product ? 'Swap for Another Product' : 'Swap for a Product'}
             </Button>
           )}
         </div>
@@ -312,7 +312,7 @@ export const ObjectInspector: React.FC<{
           <div className="space-y-1 border-t border-hairline pt-3">
             <Button size="sm" variant="secondary" className="w-full gap-1.5" disabled={applyBusy || !changedSinceRender} onClick={onApplyToRender}>
               {applyBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-              Apply to the current render
+              Apply to the Current Render
             </Button>
             <p className="text-[11px] text-muted-foreground">
               {changedSinceRender

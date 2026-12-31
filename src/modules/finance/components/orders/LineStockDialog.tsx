@@ -107,7 +107,7 @@ export const LineStockDialog: React.FC<{
           {term.trim().length >= 2 && !exactMatch && (
             <Button variant="outline" className="w-full justify-start" disabled={busy} onClick={() => void createAndLink()}>
               {busy ? <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> : <PackagePlus className="h-3.5 w-3.5 mr-2" />}
-              Create “{term.trim()}” as a new product
+              Create “{term.trim()}” as a New Product
             </Button>
           )}
           <div className="rounded-md border border-hairline p-3 space-y-1.5">
@@ -119,12 +119,12 @@ export const LineStockDialog: React.FC<{
             {updateWarehouse ? (
               <Button size="sm" variant="outline" disabled={busy}
                 onClick={() => onApply({ updateWarehouse: false, productId: null }, 'Line marked off-warehouse — it will never be stocked.')}>
-                It’s a service — don’t stock it
+                It’s a Service — don’t Stock It
               </Button>
             ) : (
               <Button size="sm" variant="outline" disabled={busy}
                 onClick={() => onApply({ updateWarehouse: true }, 'Line put back on the warehouse — link a product to stock it.')}>
-                Put it back on the warehouse
+                Put It Back on the Warehouse
               </Button>
             )}
           </div>

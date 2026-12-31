@@ -81,7 +81,7 @@ function BlueprintDrawing({ url, step, onOpen }: { url: string | null; step: Gui
       className="relative grid h-[min(52dvh,460px)] w-full cursor-zoom-in place-items-center overflow-hidden rounded-sm border-2 border-white p-3"
       style={BLUEPRINT_SHEET}
     >
-      {drawn ? <img src={drawn} alt="" className="max-h-full max-w-full object-contain" /> : <span className="font-mono text-xs font-semibold text-white">Drawing loading…</span>}
+      {drawn ? <img src={drawn} alt="" className="max-h-full max-w-full object-contain" /> : <span className="font-mono text-xs font-semibold text-white">Drawing Loading…</span>}
     </button>
   );
 }
@@ -161,7 +161,7 @@ function PlayerMessage({ text, id }: { text: string; id: string }) {
   return (
     <div className="flex h-screen flex-col items-center justify-center gap-3 bg-background p-6 text-center">
       <p className="text-sm text-muted-foreground">{text}</p>
-      <Button asChild variant="outline" size="sm"><Link to={id ? `/guides/${id}` : '/guides'}>Back to the guide</Link></Button>
+      <Button asChild variant="outline" size="sm"><Link to={id ? `/guides/${id}` : '/guides'}>Back to the Guide</Link></Button>
     </div>
   );
 }
@@ -443,7 +443,7 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
         <div className="pointer-events-auto rounded-sm border border-hairline bg-card px-3 py-2 sm:p-3" aria-live="polite">
           <div ref={wordsRef} className={cn(!wordsOpen && 'line-clamp-2 sm:line-clamp-none')}>{words}</div>
           {wordsCut && <button type="button" onClick={() => setWordsOpen((o) => !o)} className="mt-0.5 text-xs font-medium text-muted-foreground underline-offset-2 hover:underline sm:hidden">
-            {wordsOpen ? 'Show less' : 'Show all'}
+            {wordsOpen ? 'Show Less' : 'Show All'}
           </button>}
           {current?.warning && (
             <p className="mt-2 flex gap-1.5 text-xs text-[hsl(var(--accent-text))]"><TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />{current.warning}</p>
@@ -456,7 +456,7 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
           <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
             <span className="font-mono text-xs text-muted-foreground">Manual · page <b className="text-foreground">{current?.page ?? '—'}</b></span>
             <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => setBookOpen(true)} title="Open the manual (⇧B)">
-              <BookOpen className="h-3.5 w-3.5" />Open the manual
+              <BookOpen className="h-3.5 w-3.5" />Open the Manual
             </Button>
           </div>
           <ManualCrop url={pageUrl} step={current} aspect={current ? pageAspects[current.page - 1] ?? row.page_aspect : row.page_aspect} onOpen={() => setBookOpen(true)} />
@@ -587,7 +587,7 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
                   })}
                 </div>
               )}
-              <button type="button" className="inline-flex items-center gap-1.5 self-start font-mono text-xs font-semibold text-white underline-offset-4 hover:underline" onClick={() => { setBoard(null); setBookOpen(true); }}><BookOpen className="h-4 w-4" />Open the manual at this page</button>
+              <button type="button" className="inline-flex items-center gap-1.5 self-start font-mono text-xs font-semibold text-white underline-offset-4 hover:underline" onClick={() => { setBoard(null); setBookOpen(true); }}><BookOpen className="h-4 w-4" />Open the Manual at This Page</button>
             </>
           )}
           {board === 'hardware' && (

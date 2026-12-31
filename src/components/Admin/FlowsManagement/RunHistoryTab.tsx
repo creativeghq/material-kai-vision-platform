@@ -126,7 +126,7 @@ export function RunHistoryTab({ flows }: { flows: Flow[] }) {
         <div className="flex items-center justify-center h-40"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       ) : visibleRuns.length === 0 ? (
         activeCount > 0 ? (
-          <HubEmptyState variant="filtered" title="No runs match these filters" action={<Button size="sm" variant="outline" onClick={reset}>Clear filters</Button>} />
+          <HubEmptyState variant="filtered" title="No runs match these filters" action={<Button size="sm" variant="outline" onClick={reset}>Clear Filters</Button>} />
         ) : (
           <HubEmptyState icon={Play} title="No runs yet" description="A run appears here when a flow fires, or when you run or test one from My Flows." />
         )

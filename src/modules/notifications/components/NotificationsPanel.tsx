@@ -208,7 +208,7 @@ export const NotificationsPanel: React.FC = () => {
                 onClick={markAllRead}
               >
                 <CheckCheck className="h-3.5 w-3.5" />
-                Mark all read
+                Mark All Read
               </button>
             )}
           </div>
@@ -290,7 +290,7 @@ export const NotificationsPanel: React.FC = () => {
               className="text-xs text-primary hover:underline w-full text-center"
               onClick={() => { setOpen(false); navigate('/notifications'); }}
             >
-              View all notifications
+              View All Notifications
             </button>
           </div>
         </div>,

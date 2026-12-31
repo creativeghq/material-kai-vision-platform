@@ -83,7 +83,7 @@ export const ReturnToStockPanel: React.FC<{ deliveryNoteId: string; canReturn: b
         </div>
         {state.returnable && canReturn && (
           <Button size="sm" variant="outline" disabled={busy || !Object.values(qty).some((q) => Number(q) > 0)} onClick={() => void submit()}>
-            {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Undo2 className="mr-1.5 h-4 w-4" />}Bring back into stock
+            {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Undo2 className="mr-1.5 h-4 w-4" />}Bring Back into Stock
           </Button>
         )}
       </div>

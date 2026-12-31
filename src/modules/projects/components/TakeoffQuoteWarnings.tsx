@@ -69,7 +69,7 @@ export const TakeoffQuoteWarnings: React.FC<{ projectId: string; onChanged?: () 
           detail={unread.map((d) => `${d.label}: Rev ${d.rev_label} has not been read, the quote uses Rev ${d.quoted_rev_label}`).join(' · ')}
           action={(
             <Button size="sm" variant="outline" onClick={() => navigate(projectSectionPath(projectId, 'takeoff', { revision: unread[0].revision_id }))}>
-              Read it in Takeoff
+              Read It in Takeoff
             </Button>
           )}
         />

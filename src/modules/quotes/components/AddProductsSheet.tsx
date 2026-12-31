@@ -676,7 +676,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
                           onClick={() => setCustomField('image_url', '')}
                           className="text-xs text-muted-foreground hover:text-destructive transition-colors text-left"
                         >
-                          Remove image
+                          Remove Image
                         </button>
                       )}
                     </div>
@@ -714,7 +714,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
                         title={!customForm.name.trim() ? 'Enter a name first' : 'Get price from Knowledge Base'}
                       >
                         <DollarSign className="h-3 w-3 mr-0.5" />
-                        Get price
+                        Get Price
                       </Button>
                     </div>
                     <Input id="cp-price" type="text" inputMode="decimal" value={customForm.unit_price} onChange={e => setCustomField('unit_price', e.target.value)} placeholder="0.00" />

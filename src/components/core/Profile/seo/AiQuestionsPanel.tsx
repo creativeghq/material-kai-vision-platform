@@ -126,7 +126,7 @@ export const AiQuestionsPanel: React.FC<{
     }
     return (
       <Button size="sm" variant="ghost" title="Choose the page on your site that should answer this question." onClick={() => onPutOnPage(question, source)}>
-        <FilePlus2 className="mr-1 h-3.5 w-3.5" />Put on a page
+        <FilePlus2 className="mr-1 h-3.5 w-3.5" />Put on a Page
       </Button>
     );
   };
@@ -180,7 +180,7 @@ export const AiQuestionsPanel: React.FC<{
                   <span>Topics searched ({TOPICS_SOURCE[market?.topics_source ?? 'none'] ?? market?.topics_source}):</span>
                   {(market?.topics ?? []).map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}
                   <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setTopicDraft((market?.topics ?? []).join(', '))}>
-                    <Pencil className="mr-1 h-3.5 w-3.5" />Edit topics
+                    <Pencil className="mr-1 h-3.5 w-3.5" />Edit Topics
                   </Button>
                 </div>
               ) : (
@@ -197,10 +197,10 @@ export const AiQuestionsPanel: React.FC<{
                   )}
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" disabled={savingTopics || !draft || draft.kept.length === 0} onClick={() => draft && void saveTopics(draft.kept)}>
-                      {savingTopics && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}Save topics
+                      {savingTopics && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}Save Topics
                     </Button>
                     <Button size="sm" variant="outline" disabled={savingTopics} onClick={() => void saveTopics([])}>
-                      Use tracked keywords
+                      Use Tracked Keywords
                     </Button>
                     <Button size="sm" variant="ghost" disabled={savingTopics} onClick={() => setTopicDraft(null)}><X />Cancel</Button>
                   </div>
@@ -236,11 +236,11 @@ export const AiQuestionsPanel: React.FC<{
                     ? 'The questions in this market are unknown, not zero. The line above says what failed.'
                     : 'No AI answer in this market has a question containing these topics. Try shorter head terms.'}
                 action={topicDraft === null
-                  ? <Button size="sm" variant="outline" onClick={() => setTopicDraft((market?.topics ?? []).join(', '))}>Edit topics</Button>
+                  ? <Button size="sm" variant="outline" onClick={() => setTopicDraft((market?.topics ?? []).join(', '))}>Edit Topics</Button>
                   : undefined}
               />
             ) : marketShown.length === 0 ? (
-              <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear filters</Button>} />
+              <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear Filters</Button>} />
             ) : (
               <div className="table-scroll">
                 <table className="w-full text-sm">
@@ -271,7 +271,7 @@ export const AiQuestionsPanel: React.FC<{
                               )}
                               {r.answer && (
                                 <button type="button" className="mt-0.5 text-xs text-primary hover:underline" onClick={() => setOpenAnswer(openAnswer === key ? null : key)}>
-                                  {openAnswer === key ? 'Hide answer' : 'Show answer'}
+                                  {openAnswer === key ? 'Hide Answer' : 'Show Answer'}
                                 </button>
                               )}
                             </td>
@@ -330,7 +330,7 @@ export const AiQuestionsPanel: React.FC<{
                   : 'The last fetch found no AI answer citing this site. The per-platform line above says why.'}
               />
             ) : citedShown.length === 0 ? (
-              <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear filters</Button>} />
+              <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear Filters</Button>} />
             ) : (
               <div className="table-scroll">
                 <table className="w-full text-sm">
@@ -355,7 +355,7 @@ export const AiQuestionsPanel: React.FC<{
                               <p className="text-xs font-medium leading-snug text-foreground">{r.question}</p>
                               {r.answer && (
                                 <button type="button" className="mt-0.5 text-xs text-primary hover:underline" onClick={() => setOpenAnswer(openAnswer === key ? null : key)}>
-                                  {openAnswer === key ? 'Hide answer' : 'Show answer'}
+                                  {openAnswer === key ? 'Hide Answer' : 'Show Answer'}
                                 </button>
                               )}
                             </td>
@@ -396,7 +396,7 @@ export const AiQuestionsPanel: React.FC<{
           ) : searchRows.length === 0 ? (
             <HubEmptyState title="No question-shaped searches" description={`No query in ${report?.search.from ?? '—'} → ${report?.search.to ?? '—'} reads as a question (τι, πώς, ποιο, πόσο, what, how, which, best, vs, a "?", or five words or more).`} />
           ) : searchShown.length === 0 ? (
-            <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear filters</Button>} />
+            <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear Filters</Button>} />
           ) : (
             <>
               <p className="border-b border-hairline px-3 py-1.5 text-xs text-muted-foreground">
@@ -446,7 +446,7 @@ export const AiQuestionsPanel: React.FC<{
           ) : paaRows.length === 0 ? (
             <HubEmptyState title="No People Also Ask questions" description={`None of the ${report.paa.research_runs} research runs for this site returned a People Also Ask block.`} />
           ) : paaShown.length === 0 ? (
-            <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear filters</Button>} />
+            <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear Filters</Button>} />
           ) : (
             <>
               <p className="border-b border-hairline px-3 py-1.5 text-xs text-muted-foreground">
@@ -488,7 +488,7 @@ export const AiQuestionsPanel: React.FC<{
               description="Each new enquiry from your website form or page card is turned into the general question a buyer would ask an AI assistant, with nothing personal kept. They appear here within six hours of the enquiry."
             />
           ) : enquiryShown.length === 0 ? (
-            <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear filters</Button>} />
+            <HubEmptyState variant="filtered" title="No question matches" action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><FilterX />Clear Filters</Button>} />
           ) : (
             <>
               <p className="border-b border-hairline px-3 py-1.5 text-xs text-muted-foreground">

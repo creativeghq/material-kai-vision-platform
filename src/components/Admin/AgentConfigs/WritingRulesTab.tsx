@@ -308,7 +308,7 @@ export const WritingRulesTab: React.FC = () => {
               ))}
               <span className="text-xs text-muted-foreground">None ticked = every surface.</span>
               <Button size="sm" className="ml-auto" onClick={addTell} disabled={!newTell.phrase.trim()}>
-                <Plus className="mr-1 h-4 w-4" /> Add phrase
+                <Plus className="mr-1 h-4 w-4" /> Add Phrase
               </Button>
             </div>
           </FormSection>
@@ -328,7 +328,7 @@ export const WritingRulesTab: React.FC = () => {
             />
             {tellTable.rows.length === 0 ? (
               tellTable.activeFilterCount > 0 || tellTable.search
-                ? <HubEmptyState variant="filtered" title="No phrases match" action={<Button variant="outline" size="sm" onClick={tellTable.reset}>Clear filters</Button>} />
+                ? <HubEmptyState variant="filtered" title="No phrases match" action={<Button variant="outline" size="sm" onClick={tellTable.reset}>Clear Filters</Button>} />
                 : <HubEmptyState title="No phrases yet" description="Add the first one above." />
             ) : (
               <Table>
@@ -444,7 +444,7 @@ export const WritingRulesTab: React.FC = () => {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button onClick={saveRule} disabled={saving}>{saving ? 'Saving…' : 'Save rules'}</Button>
+            <Button onClick={saveRule} disabled={saving}>{saving ? 'Saving…' : 'Save Rules'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

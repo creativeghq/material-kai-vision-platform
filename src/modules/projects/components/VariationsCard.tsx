@@ -134,7 +134,7 @@ export const VariationsCard: React.FC<Props> = ({
             title="No variations yet"
             description="Record a change to the agreed scope — an extra the client asked for, or an uplift a subcontractor is claiming — and it flows into the cost report once approved."
             action={canEdit && workspaceId
-              ? <Button size="sm" onClick={() => setCreating('client')}><Plus className="h-3.5 w-3.5" /> Add a variation</Button>
+              ? <Button size="sm" onClick={() => setCreating('client')}><Plus className="h-3.5 w-3.5" /> Add a Variation</Button>
               : undefined}
           />
         ) : (

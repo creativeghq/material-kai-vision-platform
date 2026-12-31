@@ -178,7 +178,7 @@ function AddTaskDialog({ workspaceId, employees, onDone }: { workspaceId: string
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Add task</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Add Task</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Add Onboarding Task</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -191,7 +191,7 @@ function AddTaskDialog({ workspaceId, employees, onDone }: { workspaceId: string
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Add task</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Add Task</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

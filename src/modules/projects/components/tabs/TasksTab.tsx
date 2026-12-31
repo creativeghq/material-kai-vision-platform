@@ -204,7 +204,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({ projectId, isOwner = true, s
                 ? 'Track the work on this project — tasks can hang off a room, and each one can be shared with the client or kept internal.'
                 : 'Tasks appear here once the project owner marks them visible to you.'}
               action={isOwner ? (
-                <Button size="sm" onClick={() => titleRef.current?.focus()}><Plus className="h-4 w-4 mr-2" />Add a task</Button>
+                <Button size="sm" onClick={() => titleRef.current?.focus()}><Plus className="h-4 w-4 mr-2" />Add a Task</Button>
               ) : undefined}
             />
           </CardContent>

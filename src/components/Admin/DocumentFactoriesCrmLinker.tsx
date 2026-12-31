@@ -353,7 +353,7 @@ export const DocumentFactoriesCrmLinker: React.FC<DocumentFactoriesCrmLinkerProp
                     <HubEmptyState
                       variant="filtered"
                       title="No brands match these filters"
-                      action={<Button variant="outline" size="sm" onClick={factoryTable.reset}>Clear filters</Button>}
+                      action={<Button variant="outline" size="sm" onClick={factoryTable.reset}>Clear Filters</Button>}
                     />
                   </TableCell>
                 </TableRow>

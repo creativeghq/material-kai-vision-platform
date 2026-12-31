@@ -9,7 +9,7 @@ export const ProjectDescription: React.FC<{ text: string }> = ({ text }) => {
       <p className={open ? 'whitespace-pre-wrap' : 'line-clamp-3 whitespace-pre-wrap'}>{text}</p>
       {text.length > CLAMP_AT && (
         <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 text-sm text-primary hover:underline">
-          {open ? 'Show less' : 'Show more'}
+          {open ? 'Show Less' : 'Show More'}
         </button>
       )}
     </div>

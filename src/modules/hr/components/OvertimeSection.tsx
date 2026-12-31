@@ -150,7 +150,7 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
             />
           )}
           {entries.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={Timer} variant="filtered" title="No overtime matches your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
+            <EmptyState icon={Timer} variant="filtered" title="No overtime matches your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear Filters</Button>} />
           ) : entries.length === 0 ? (
             <EmptyState
               icon={Timer}
@@ -290,7 +290,7 @@ function OvertimeDialog({ workspaceId, employees, onDone }: { workspaceId: strin
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Log overtime</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Log Overtime</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Log Overtime</DialogTitle></DialogHeader>
         <div className="space-y-5">
@@ -327,7 +327,7 @@ function OvertimeDialog({ workspaceId, employees, onDone }: { workspaceId: strin
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Record overtime</Button>
+          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Record Overtime</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

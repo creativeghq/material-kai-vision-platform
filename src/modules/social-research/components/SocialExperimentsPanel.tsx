@@ -92,7 +92,7 @@ export const SocialExperimentsPanel: React.FC = () => {
     else if (!r.readings_taken.length) toast({ title: 'Nothing new to read', description: 'Readings are taken 1, 6, 24 and 48 hours after each variant is published.' });
   }, 'Figures not read');
 
-  const newButton = <Button size="sm" onClick={() => void openCreate()}><Plus className="mr-1.5 h-3.5 w-3.5" /> New test</Button>;
+  const newButton = <Button size="sm" onClick={() => void openCreate()}><Plus className="mr-1.5 h-3.5 w-3.5" /> New Test</Button>;
   const canCreate = draft.name.trim() && draft.post_a_id && draft.post_b_id && draft.post_a_id !== draft.post_b_id;
 
   return (
@@ -195,7 +195,7 @@ export const SocialExperimentsPanel: React.FC = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreating(false)}><X />Cancel</Button>
             <Button onClick={create} disabled={!canCreate || busy !== null}>
-              {busy === 'create' && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}{busy !== 'create' && <FlaskConical />} Create test
+              {busy === 'create' && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}{busy !== 'create' && <FlaskConical />} Create Test
             </Button>
           </DialogFooter>
         </DialogContent>

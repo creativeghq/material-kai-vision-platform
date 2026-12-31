@@ -155,7 +155,7 @@ export const CreditNoteDraftPage: React.FC = () => {
         <>
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil className="mr-1.5 h-4 w-4" />Edit</Button>
           <Button size="sm" onClick={() => void issue()} disabled={!!busy}>
-            {busy === 'issue' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <FileMinus className="mr-1.5 h-4 w-4" />}Issue &amp; send to myDATA
+            {busy === 'issue' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <FileMinus className="mr-1.5 h-4 w-4" />}Issue &amp; Send to myDATA
           </Button>
           <Button variant="ghost" size="icon" aria-label="Delete draft" onClick={() => void remove()} disabled={!!busy}><Trash2 className="h-4 w-4" /></Button>
         </>
@@ -184,7 +184,7 @@ export const CreditNoteDraftPage: React.FC = () => {
         A draft is not a document yet: it has no number, does not reduce what the customer owes and is not in any report.
         Issuing numbers it and nets it against the invoice.
       </p>
-      <LinesCard lines={draft.lines} currency={currency} action={<Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit draft</Button>} />
+      <LinesCard lines={draft.lines} currency={currency} action={<Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit Draft</Button>} />
     </HubRecordPage>
   );
 };
@@ -239,7 +239,7 @@ export const CreditNoteDetailPage: React.FC = () => {
             {busy === 'pdf' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <FileText className="mr-1.5 h-4 w-4" />}PDF
           </Button>
           {!cn.goods_returned_at && (
-            <Button variant="outline" size="sm" onClick={() => setReceiving(true)}><PackageCheck className="mr-1.5 h-4 w-4" />Receive returned goods</Button>
+            <Button variant="outline" size="sm" onClick={() => setReceiving(true)}><PackageCheck className="mr-1.5 h-4 w-4" />Receive Returned Goods</Button>
           )}
         </>
       }

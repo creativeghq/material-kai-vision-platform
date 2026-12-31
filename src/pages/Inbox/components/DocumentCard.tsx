@@ -98,7 +98,7 @@ export const DocumentCard: React.FC<DocumentActionsInput & { onOpen?: () => void
           ))}
           {lines.length > LINES_SHOWN && (
             <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setAllLines((v) => !v)}>
-              {allLines ? 'Show fewer lines' : `Show all ${lines.length} lines`}
+              {allLines ? 'Show Fewer Lines' : `Show All ${lines.length} Lines`}
             </Button>
           )}
         </div>
@@ -115,14 +115,14 @@ export const DocumentCard: React.FC<DocumentActionsInput & { onOpen?: () => void
           <Button size="sm" onClick={() => { void a.pay(); }} disabled={a.loading}><Wallet className="w-3.5 h-3.5 mr-1.5" />Pay</Button>
         )}
         {finance && bookable && !ctx?.bill && (
-          <Button size="sm" variant="secondary" onClick={() => { void a.addExpense(); }} disabled={a.loading}><ReceiptText className="w-3.5 h-3.5 mr-1.5" />Add as expense</Button>
+          <Button size="sm" variant="secondary" onClick={() => { void a.addExpense(); }} disabled={a.loading}><ReceiptText className="w-3.5 h-3.5 mr-1.5" />Add as Expense</Button>
         )}
         {finance && orderable && (
           <Button size="sm" variant={bookable ? 'outline' : 'default'} onClick={() => { void a.createOrder(orderType); }} disabled={a.loading}>
-            {orderType === 'sales' ? <ShoppingCart className="w-3.5 h-3.5 mr-1.5" /> : <PackagePlus className="w-3.5 h-3.5 mr-1.5" />}Create order
+            {orderType === 'sales' ? <ShoppingCart className="w-3.5 h-3.5 mr-1.5" /> : <PackagePlus className="w-3.5 h-3.5 mr-1.5" />}Create Order
           </Button>
         )}
-        {onOpen && !a.scope && <Button size="sm" variant="outline" onClick={onOpen}>Open file</Button>}
+        {onOpen && !a.scope && <Button size="sm" variant="outline" onClick={onOpen}>Open File</Button>}
         {a.scope && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -131,12 +131,12 @@ export const DocumentCard: React.FC<DocumentActionsInput & { onOpen?: () => void
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
-              {onOpen && <DropdownMenuItem onSelect={onOpen}>Open file</DropdownMenuItem>}
+              {onOpen && <DropdownMenuItem onSelect={onOpen}>Open File</DropdownMenuItem>}
               <DocumentActionItems a={a} kind={d.kind} /></DropdownMenuContent>
           </DropdownMenu>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-          {ctx?.bill && <button type="button" className="hover:text-foreground hover:underline" onClick={() => a.openBill(ctx.bill!.id)}>In your expenses</button>}
+          {ctx?.bill && <button type="button" className="hover:text-foreground hover:underline" onClick={() => a.openBill(ctx.bill!.id)}>In Your Expenses</button>}
           {!ctx?.bill && ctx?.inbound?.status === 'new' && <span>Also received through myDATA</span>}
           {ctx?.order && <Link to={`/finance/orders/${ctx.order.id}`} className="hover:text-foreground hover:underline">Order {ctx.order.order_number ?? ''}</Link>}
           {checkFailed && <span>Could not check your books</span>}

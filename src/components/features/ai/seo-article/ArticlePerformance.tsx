@@ -99,7 +99,7 @@ export function ArticlePerformance({
               aria-label="Published URL"
             />
             <Button size="sm" onClick={save} disabled={saving || !url.trim()}>
-              {saving ? 'Saving…' : 'Watch this page'}
+              {saving ? 'Saving…' : 'Watch This Page'}
             </Button>
           </div>
         )}

@@ -258,7 +258,7 @@ export const ChatStartersTab: React.FC = () => {
               </SelectContent>
             </Select>
             <Button onClick={() => setCreating(emptyStarter(filterAgent))}>
-              <Plus className="h-4 w-4 mr-2" />New starter
+              <Plus className="h-4 w-4 mr-2" />New Starter
             </Button>
           </>
         }
@@ -273,7 +273,7 @@ export const ChatStartersTab: React.FC = () => {
             icon={ListChecks}
             title="No starters yet"
             description="The suggested prompts an agent offers before anyone has typed anything — grouped per agent, so each one opens with its own."
-            action={<Button size="sm" onClick={() => setCreating(emptyStarter(filterAgent))}><Plus className="h-4 w-4 mr-2" />New starter</Button>}
+            action={<Button size="sm" onClick={() => setCreating(emptyStarter(filterAgent))}><Plus className="h-4 w-4 mr-2" />New Starter</Button>}
           />
         </div>
       ) : Object.keys(grouped).length === 0 ? (
@@ -286,7 +286,7 @@ export const ChatStartersTab: React.FC = () => {
             variant="filtered"
             title="No starters for this agent"
             description={`${rows.length} ${rows.length === 1 ? 'starter exists' : 'starters exist'}, but none are assigned to the agent you picked.`}
-            action={<Button size="sm" variant="outline" onClick={() => setFilterAgent('all')}>Show all agents</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => setFilterAgent('all')}>Show All Agents</Button>}
           />
         </div>
       ) : (
@@ -397,7 +397,7 @@ export const ChatStartersTab: React.FC = () => {
               Deactivate
             </Button>
             <Button variant="destructive" onClick={() => void handleDelete(true)} disabled={removing || !deleteReason.trim()}>
-              <Trash2 className="h-4 w-4 mr-2" />Delete permanently
+              <Trash2 className="h-4 w-4 mr-2" />Delete Permanently
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -584,7 +584,7 @@ function StarterFormDialog({ form, setForm, isNew, saving, changeReason, setChan
               </div>
             )}
             <Button size="sm" variant="outline" onClick={addVar}>
-              <Plus className="h-3 w-3 mr-1" />Add variable
+              <Plus className="h-3 w-3 mr-1" />Add Variable
             </Button>
           </FormSection>
 

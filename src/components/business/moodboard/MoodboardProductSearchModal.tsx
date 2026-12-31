@@ -161,7 +161,7 @@ export const MoodboardProductSearchModal: React.FC<MoodboardProductSearchModalPr
             title="Search with the KAI agent — added products return to this moodboard"
           >
             <Sparkles className="h-4 w-4" />
-            Advanced search
+            Advanced Search
           </Button>
         </div>
 
@@ -181,7 +181,7 @@ export const MoodboardProductSearchModal: React.FC<MoodboardProductSearchModalPr
               <p className="text-sm mb-3"><NoneYet>No products found for "{query}"</NoneYet></p>
               <Button variant="outline" className="gap-1.5" onClick={handleAdvancedSearch}>
                 <Sparkles className="h-4 w-4" />
-                Try advanced search
+                Try Advanced Search
               </Button>
             </div>
           ) : (

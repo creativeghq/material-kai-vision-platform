@@ -82,7 +82,7 @@ export const AssigneePicker: React.FC<{
       <DropdownMenuContent align="end" className="w-60">
         {myUserId && assignedUserId !== myUserId && (
           <DropdownMenuItem onSelect={() => { void pick(myUserId); }}>
-            <UserCheck className="w-4 h-4 mr-2" /> Assign to me
+            <UserCheck className="w-4 h-4 mr-2" /> Assign to Me
           </DropdownMenuItem>
         )}
         {assignedUserId && (
@@ -96,7 +96,7 @@ export const AssigneePicker: React.FC<{
           {teammates.map((t) => (
             <DropdownMenuItem key={t.user_id} onSelect={() => { void pick(t.user_id); }}>
               <UserAvatar userId={t.user_id} name={t.label} avatarUrl={t.avatarUrl} className="h-5 w-5 mr-2" />
-              <span className="flex-1 truncate">{t.label}{t.user_id === myUserId ? ' (you)' : ''}</span>
+              <span className="flex-1 truncate">{t.label}{t.user_id === myUserId ? ' (You)' : ''}</span>
               {t.user_id === assignedUserId && <Check className="w-3.5 h-3.5 text-primary" />}
             </DropdownMenuItem>
           ))}

@@ -187,11 +187,11 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
             <>
               <Button onClick={handleStartCampaign} disabled={actionLoading}>
                 <Play className="h-4 w-4 mr-2" />
-                Start campaign
+                Start Campaign
               </Button>
               <Button variant="outline" onClick={() => setShowTestDialog(true)} disabled={actionLoading}>
                 <Mail className="h-4 w-4 mr-2" />
-                Send test
+                Send Test
               </Button>
             </>
           )}
@@ -213,7 +213,7 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
           {['draft', 'scheduled', 'sending', 'paused'].includes(campaign.status) && (
             <Button variant="destructive" onClick={handleCancelCampaign} disabled={actionLoading}>
               <Trash2 className="h-4 w-4 mr-2" />
-              Cancel campaign
+              Cancel Campaign
             </Button>
           )}
         </div>

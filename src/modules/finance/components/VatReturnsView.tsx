@@ -127,7 +127,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
           icon={Landmark}
           title="Could not read the VAT returns"
           description={error}
-          action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => void load()}>Try Again</Button>}
         />
       ) : data && !data.source.connected ? (
         <HubEmptyState
@@ -266,7 +266,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
                             <TableCell className="whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
                               {canOperateFinance && p.source !== 'open' && hasFigures && (
                                 <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setFiling(p)}>
-                                  {p.source === 'filed' ? 'Edit return' : 'Record return'}
+                                  {p.source === 'filed' ? 'Edit Return' : 'Record Return'}
                                 </Button>
                               )}
                               {canOperateFinance && p.source === 'filed' && (p.remaining ?? 0) > 0 && (
@@ -505,7 +505,7 @@ const VatPeriodDetailPanel: React.FC<{
             <p className="text-xs text-muted-foreground">
               <NoneYet>No filed return is recorded for {vatPeriodLabel(period.period_start, months)}. The result shown is AADE&apos;s pre-fill.</NoneYet>
             </p>
-            {canOperate && <Button size="sm" variant="outline" onClick={onRecord}>Record return</Button>}
+            {canOperate && <Button size="sm" variant="outline" onClick={onRecord}>Record Return</Button>}
           </div>
         )}
 

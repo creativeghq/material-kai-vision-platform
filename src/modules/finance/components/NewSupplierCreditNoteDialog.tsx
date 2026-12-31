@@ -241,7 +241,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold leading-none text-foreground">Lines</span>
-              <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addLine}><Plus className="h-3.5 w-3.5 mr-1" /> Add line</Button>
+              <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addLine}><Plus className="h-3.5 w-3.5 mr-1" /> Add Line</Button>
             </div>
             <div className="rounded-md border border-hairline">
               <div className="grid grid-cols-[1fr_60px_84px_88px_84px_28px] gap-2 bg-muted/40 px-2 py-1.5 text-xs font-medium text-muted-foreground">

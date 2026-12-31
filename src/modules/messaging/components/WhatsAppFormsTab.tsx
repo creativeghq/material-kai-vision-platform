@@ -47,7 +47,7 @@ type Draft = {
 const NO_MAPPING = '__none__';
 
 const blankDraft = (channelId: string): Draft => ({
-  name: '', purpose: 'order', intro: '', cta: 'Open form', submitLabel: 'Send', channelId,
+  name: '', purpose: 'order', intro: '', cta: 'Open Form', submitLabel: 'Send', channelId,
   fields: [{ key: 'name', label: 'Your Name', kind: 'text', required: true }],
 });
 
@@ -159,7 +159,7 @@ export const WhatsAppFormsTab: React.FC = () => {
             </CardDescription>
           </div>
           <Button onClick={() => setDraft(blankDraft(channels[0]?.id ?? ''))} disabled={!channels.length}>
-            <Plus className="h-4 w-4 mr-1" /> New form
+            <Plus className="h-4 w-4 mr-1" /> New Form
           </Button>
         </CardHeader>
         <CardContent>
@@ -175,8 +175,8 @@ export const WhatsAppFormsTab: React.FC = () => {
                 ? 'Build an order, booking or lead form and send it from any WhatsApp conversation.'
                 : 'Forms are sent from a WhatsApp number on this workspace.'}
               action={channels.length
-                ? <Button onClick={() => setDraft(blankDraft(channels[0].id))}><Plus className="h-4 w-4 mr-1" /> New form</Button>
-                : <Button variant="outline" asChild><Link to="/profile?tab=social-accounts&section=wa-numbers">Get a number</Link></Button>}
+                ? <Button onClick={() => setDraft(blankDraft(channels[0].id))}><Plus className="h-4 w-4 mr-1" /> New Form</Button>
+                : <Button variant="outline" asChild><Link to="/profile?tab=social-accounts&section=wa-numbers">Get a Number</Link></Button>}
             />
           ) : (
             <Table>
@@ -216,7 +216,7 @@ export const WhatsAppFormsTab: React.FC = () => {
                           {busy === `publish:${f.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 mr-1" />} Publish
                         </Button>
                       )}
-                      {f.status !== 'draft' && <Button size="sm" variant="outline" onClick={() => edit(f, true)}>New version</Button>}
+                      {f.status !== 'draft' && <Button size="sm" variant="outline" onClick={() => edit(f, true)}>New Version</Button>}
                       {f.status !== 'deprecated' && (
                         <Button size="sm" variant="ghost" className="ml-1" onClick={() => void retire(f)} disabled={busy === `retire:${f.id}`}
                           title={f.status === 'draft' ? 'Delete draft' : 'Retire: customers can no longer open it'}>
@@ -351,7 +351,7 @@ export const WhatsAppFormsTab: React.FC = () => {
               ))}
               {draft.fields.length < WHATSAPP_FORM_LIMITS.fields && (
                 <Button size="sm" variant="outline" onClick={() => setDraft({ ...draft, fields: [...draft.fields, { key: '', label: '', kind: 'text', required: false }] })}>
-                  <Plus className="h-4 w-4 mr-1" /> Add field
+                  <Plus className="h-4 w-4 mr-1" /> Add Field
                 </Button>
               )}
             </div>
@@ -362,7 +362,7 @@ export const WhatsAppFormsTab: React.FC = () => {
             <DialogFooter>
               <Button variant="outline" onClick={() => setDraft(null)}><X />Cancel</Button>
               <Button onClick={() => void save()} disabled={busy === 'save' || problems.length > 0}>
-                {busy === 'save' && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Save draft
+                {busy === 'save' && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Save Draft
               </Button>
             </DialogFooter>
           </DialogContent>

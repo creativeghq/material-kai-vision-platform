@@ -21,7 +21,7 @@ export interface FiscalRecord {
 export function fiscalLinks(r: FiscalRecord): { label: string; href: string }[] {
   return [
     r.fiscal_aade_qr_url ? { label: 'Verify on AADE', href: r.fiscal_aade_qr_url } : null,
-    r.fiscal_qr_url ? { label: 'View online (provider copy)', href: r.fiscal_qr_url } : null,
+    r.fiscal_qr_url ? { label: 'View Online (Provider Copy)', href: r.fiscal_qr_url } : null,
   ].filter(Boolean) as { label: string; href: string }[];
 }
 
@@ -85,7 +85,7 @@ export const FiscalRecordPanel: React.FC<{
           {!held && onSend && (
             <Button size="sm" onClick={onSend} disabled={sending} className="justify-start">
               {sending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
-              {record.fiscal_status ? 'Retry sending to myDATA' : 'Send to myDATA'}
+              {record.fiscal_status ? 'Retry Sending to myDATA' : 'Send to myDATA'}
             </Button>
           )}
         </div>

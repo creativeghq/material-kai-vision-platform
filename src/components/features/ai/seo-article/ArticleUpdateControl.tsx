@@ -70,7 +70,7 @@ export function ArticleUpdateControl({ articleId, onChanged, children }: {
         title="Checks prices, sizes and dates against the linked pages; free when nothing is out of date."
       >
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-        {busy ? 'Reviewing' : 'Update article'}
+        {busy ? 'Reviewing' : 'Update Article'}
       </Button>
       {children}
       <span className="ml-auto flex items-center gap-2 text-[11px] text-muted-foreground">

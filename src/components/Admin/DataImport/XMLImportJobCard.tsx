@@ -206,7 +206,7 @@ export const XMLImportJobCard: React.FC<XMLImportJobCardProps> = ({
               className="flex-1"
             >
               <Eye className="h-4 w-4 mr-2" />
-              View details
+              View Details
             </Button>
           )}
 
@@ -226,7 +226,7 @@ export const XMLImportJobCard: React.FC<XMLImportJobCardProps> = ({
           {onSchedule && job.import_type === 'xml' && (
             <Button variant="outline" size="sm" onClick={() => onSchedule(job.id)}>
               <Calendar className="h-4 w-4 mr-2" />
-              {job.is_scheduled ? 'Edit schedule' : 'Schedule'}
+              {job.is_scheduled ? 'Edit Schedule' : 'Schedule'}
             </Button>
           )}
 

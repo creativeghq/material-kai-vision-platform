@@ -151,7 +151,7 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
             title="No custom rules yet"
             action={(
               <Button size="sm" variant="outline" onClick={() => { setType('cash_payment'); pctRef.current?.focus(); }}>
-                <Percent className="mr-1.5 h-4 w-4" />Add a paid upfront discount
+                <Percent className="mr-1.5 h-4 w-4" />Add a Paid Upfront Discount
               </Button>
             )}
           />
@@ -235,7 +235,7 @@ export const CustomPricingRulesCard: React.FC<{ workspaceId: string }> = ({ work
             <Input ref={pctRef} id={`${uid}-pct`} className="h-8 w-20 text-xs" type="text" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="0" />
           </div>
           <Button size="sm" variant="outline" onClick={add} disabled={busy || (NEEDS_CATEGORY.has(type) && !cat)}>
-            {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />}Add rule
+            {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />}Add Rule
           </Button>
         </div>
       </CardContent>

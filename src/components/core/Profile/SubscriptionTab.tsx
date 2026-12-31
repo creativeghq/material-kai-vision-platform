@@ -323,7 +323,7 @@ export const SubscriptionTab: React.FC = () => {
                 ))}
               </ul></>}
               {plan?.contact_sales && tier.id !== currentTier && (
-                <Button onClick={() => setSelfHostingOpen(true)} className="self-start"><Mail />Request self hosting</Button>
+                <Button onClick={() => setSelfHostingOpen(true)} className="self-start"><Mail />Request Self Hosting</Button>
               )}
               {tier.id !== currentTier && tier.id !== 'free' && plan && !plan.contact_sales && (
                 <Button
@@ -388,7 +388,7 @@ export const SubscriptionTab: React.FC = () => {
             <CardTitle className="flex items-center gap-2"><Key className="h-4 w-4 text-primary" />API Keys</CardTitle>
             {hasSubscription && (
               <Button size="sm" variant="outline" onClick={() => setShowNewKeyForm((v) => !v)}>
-                <Plus className="h-3.5 w-3.5" />Generate key
+                <Plus className="h-3.5 w-3.5" />Generate Key
               </Button>
             )}
           </div>

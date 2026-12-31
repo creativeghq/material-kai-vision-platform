@@ -424,7 +424,7 @@ export class MaterialKaiConfigurator extends HTMLElement {
     const cta = document.createElement('button');
     cta.className = 'go';
     cta.type = 'button';
-    cta.textContent = 'Request a quote';
+    cta.textContent = 'Request a Quote';
     cta.addEventListener('click', () => {
       // The event fires either way, so a merchant who wired their own handler keeps working
       // exactly as before; the built-in form is for the many who will not wire anything.
@@ -510,7 +510,7 @@ export class MaterialKaiConfigurator extends HTMLElement {
         this.formError = failure;
         err.textContent = failure;
         if (!err.isConnected) form.insertBefore(err, send);
-        send.textContent = 'Send my configuration';
+        send.textContent = 'Send My Configuration';
         send.disabled = false;
       }
     });

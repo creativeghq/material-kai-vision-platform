@@ -125,7 +125,7 @@ export default function NotificationsPage() {
             actions={(
               <Button variant="outline" size="sm" onClick={markAllRead}>
                 <CheckCheck className="h-3.5 w-3.5 mr-1.5" />
-                Mark all read
+                Mark All Read
               </Button>
             )}
           />
@@ -135,7 +135,7 @@ export default function NotificationsPage() {
               icon={AlertTriangle}
               title="Could not load your notifications"
               description="This is a loading problem. It does not mean you have none."
-              action={<Button variant="outline" onClick={reload}><RefreshCw />Try again</Button>}
+              action={<Button variant="outline" onClick={reload}><RefreshCw />Try Again</Button>}
             />
           ) : loading ? (
             <div className="py-12 text-center text-xs text-muted-foreground">Loading…</div>
@@ -146,7 +146,7 @@ export default function NotificationsPage() {
                 icon={Bell}
                 title="Nothing unread"
                 description="You have read every notification."
-                action={<Button variant="outline" onClick={() => changeView('all')}>Show all</Button>}
+                action={<Button variant="outline" onClick={() => changeView('all')}>Show All</Button>}
               />
             ) : (
               <HubEmptyState
@@ -199,7 +199,7 @@ export default function NotificationsPage() {
             <div className="flex items-center justify-between gap-3 border-t border-hairline bg-surface-sunken px-4 py-2">
               <span className="text-xs text-muted-foreground tabular-nums">Showing {rows.length} of {total}</span>
               {rows.length < total && (
-                <Button variant="outline" size="sm" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Show more</Button>
+                <Button variant="outline" size="sm" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Show More</Button>
               )}
             </div>
           )}

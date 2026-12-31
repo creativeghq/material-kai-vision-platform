@@ -434,7 +434,7 @@ export const InvoiceDetailsTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
             label="Loading Place"
             htmlFor="ni-ship-from-street"
             className="sm:col-span-2"
-            hint={<button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline" onClick={useHqAddress}><MapPin className="h-3 w-3" /> Use HQ details</button>}
+            hint={<button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline" onClick={useHqAddress}><MapPin className="h-3 w-3" /> Use HQ Details</button>}
           >
             <ShipAddressFields idPrefix="ni-ship-from" value={fromAddr} onChange={setFromAddr} />
           </FormField>
@@ -442,7 +442,7 @@ export const InvoiceDetailsTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
             label="Delivery Place"
             htmlFor="ni-ship-to-street"
             className="sm:col-span-2"
-            hint={<button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline disabled:opacity-40" disabled={!customerAddr} onClick={useCustomerDelivery}><MapPin className="h-3 w-3" /> Customer delivery address</button>}
+            hint={<button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline disabled:opacity-40" disabled={!customerAddr} onClick={useCustomerDelivery}><MapPin className="h-3 w-3" /> Customer Delivery Address</button>}
           >
             <ShipAddressFields idPrefix="ni-ship-to" value={toAddr} onChange={setToAddr} />
           </FormField>

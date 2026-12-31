@@ -262,7 +262,7 @@ export const SendToCustomersModal: React.FC<Props> = ({ open, onClose, catalog, 
               <Button variant="ghost" onClick={onClose} disabled={sending}><X />Cancel</Button>
               <Button onClick={handleSend} disabled={sending || !canSend}>
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                Send to {recipients.length} recipient{recipients.length === 1 ? '' : 's'}
+                Send to {recipients.length} Recipient{recipients.length === 1 ? '' : 's'}
               </Button>
             </DialogFooter>
           </>

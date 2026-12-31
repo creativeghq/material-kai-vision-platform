@@ -114,16 +114,16 @@ export const MovementsSection: React.FC<{ workspaceId: string }> = ({ workspaceI
         </>}
         actions={hasMore && (
           <Button size="sm" variant="outline" disabled={loadingMore} onClick={() => void loadOlder()}>
-            {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : <History className="h-4 w-4" />}Load older
+            {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : <History className="h-4 w-4" />}Load Older
           </Button>
         )}
         empty={dated ? {
           icon: ArrowLeftRight, title: 'No movements in these dates', description: 'Clear the dates to see every movement.',
-          action: <Button size="sm" variant="outline" onClick={() => { setFrom(''); setTo(''); }}><X className="h-4 w-4" />Clear dates</Button>,
+          action: <Button size="sm" variant="outline" onClick={() => { setFrom(''); setTo(''); }}><X className="h-4 w-4" />Clear Dates</Button>,
         } : {
           icon: ArrowLeftRight, title: 'No stock movements yet',
           description: 'A movement is written each time stock is received, issued, transferred or corrected by a count.',
-          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=inventory"><Boxes className="h-4 w-4" />Open inventory</Link></Button>,
+          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=inventory"><Boxes className="h-4 w-4" />Open Inventory</Link></Button>,
         }}
       />
     </div>

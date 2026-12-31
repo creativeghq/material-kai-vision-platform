@@ -57,7 +57,7 @@ export const HubComposer: React.FC<{ h: Hub }> = ({ h }) => {
               onClick={() => setPinnedMaterials([])}
               className="text-xs text-muted-foreground hover:text-destructive underline"
             >
-              Clear all
+              Clear All
             </button>
           </div>
           {/* Generate with pinned materials action */}
@@ -68,7 +68,7 @@ export const HubComposer: React.FC<{ h: Hub }> = ({ h }) => {
               title="Generate a design using all pinned catalog materials"
             >
               <Sparkles className="w-3 h-3" />
-              Generate with these materials
+              Generate with These Materials
             </button>
             <button
               onClick={() => setInput('Create a materials selection board showcasing all my pinned materials in a professional layout.')}

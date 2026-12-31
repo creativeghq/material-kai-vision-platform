@@ -347,16 +347,16 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                 title="Filter quote requests"
               />
               <HubMoreMenu label="Settings" icon={Settings} size="default">
-                <DropdownMenuItem onSelect={() => setShowTimelinePanel(true)}><ListChecks />Global timeline elements</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setShowUpsellsPanel(true)}><Gift />Global upsells elements</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => navigate('/quotes/settings/status-tags')}><Tag />Status tags</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setShowSettingsPanel(true)}><Settings />Quote settings</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setShowTimelinePanel(true)}><ListChecks />Global Timeline Elements</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setShowUpsellsPanel(true)}><Gift />Global Upsells Elements</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => navigate('/quotes/settings/status-tags')}><Tag />Status Tags</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setShowSettingsPanel(true)}><Settings />Quote Settings</DropdownMenuItem>
               </HubMoreMenu>
               <Button
                 onClick={openCreateForRequester}
               >
                 <UserPlus className="h-4 w-4" />
-                Create quote for user
+                Create Quote for User
               </Button>
         </div>
 
@@ -395,14 +395,14 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
                         variant="filtered"
                         icon={FileText}
                         title="No quote requests match these filters"
-                        action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear filters</Button>}
+                        action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear Filters</Button>}
                       />
                     ) : (
                       <HubEmptyState
                         icon={FileText}
                         title="No quote requests yet"
                         description="Specifications sent from your website land here. You can also start a quote on a customer's behalf."
-                        action={<Button size="sm" onClick={openCreateForRequester}><UserPlus className="h-4 w-4" /> Create quote for user</Button>}
+                        action={<Button size="sm" onClick={openCreateForRequester}><UserPlus className="h-4 w-4" /> Create Quote for User</Button>}
                       />
                     )}
                   </TableCell>

@@ -189,7 +189,7 @@ export const PurchaseItemsTab: React.FC<{
           </Select>
           <Button size="sm" variant="outline" onClick={generateSheet} disabled={generatingSheet || rows.length === 0}>
             {generatingSheet ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <FileDown className="h-3.5 w-3.5 mr-1" />}
-            Generate sheet
+            Generate Sheet
           </Button>
           {picked.length > 0 && <span className="text-sm tabular-nums">{picked.length} selected · {pickedSummary}</span>}
           {/* The thing the PDF could never be: a row the platform can count as committed cost,
@@ -200,7 +200,7 @@ export const PurchaseItemsTab: React.FC<{
             Raise PO{selected.size > 0 ? ` (${selected.size})` : ''}
           </Button>}
           <Button size="sm" onClick={() => setDialogItem('new')}>
-            <Plus /> Add item
+            <Plus /> Add Item
           </Button>
         </div>
       </div>
@@ -211,7 +211,7 @@ export const PurchaseItemsTab: React.FC<{
             icon={Hammer}
             title="No purchase items yet"
             description="Add a door or window with its measurements — link a catalog product for a real photo, or generate one from the spec."
-            action={<Button size="sm" onClick={() => setDialogItem('new')}><Plus /> Add item</Button>}
+            action={<Button size="sm" onClick={() => setDialogItem('new')}><Plus /> Add Item</Button>}
           />
         </Card>
       ) : (

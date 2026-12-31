@@ -328,7 +328,7 @@ const ClipInput: React.FC<{ value: string; onChange: (v: string) => void }> = ({
       {value && <video src={value} controls className="max-h-40 rounded-sm border border-hairline" />}
       {input}
       <Button type="button" size="sm" variant="outline" disabled={busy} onClick={pick}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{value ? 'Choose another clip' : 'Choose a clip'}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{value ? 'Choose Another Clip' : 'Choose a Clip'}
       </Button>
     </div>
   );

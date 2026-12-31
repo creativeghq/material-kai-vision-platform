@@ -51,7 +51,7 @@ export const ArticleSourcesPanel: React.FC<{ ledger: CitableSourcesLedger | null
         {excluded.length > 0 && (
           <div>
             <Button variant="ghost" size="sm" className="px-0" onClick={() => setShowExcluded((v) => !v)}>
-              {showExcluded ? 'Hide' : 'Show'} {excluded.length} excluded site{excluded.length === 1 ? '' : 's'}
+              {showExcluded ? 'Hide' : 'Show'} {excluded.length} Excluded Site{excluded.length === 1 ? '' : 's'}
             </Button>
             {showExcluded && (
               <ul className="mt-1 space-y-1.5">

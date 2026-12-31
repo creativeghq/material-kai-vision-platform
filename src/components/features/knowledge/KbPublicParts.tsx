@@ -13,7 +13,7 @@ export const KbPublicBar: React.FC<{ crumbs: PageHeaderCrumb[] }> = ({ crumbs })
       <div className="flex shrink-0 items-center gap-1">
         {!crumbs.some((c) => c.label === 'Brands') && <Button asChild variant="ghost" size="sm"><Link to="/brands"><Tag />Brands</Link></Button>}
         <Button asChild variant="outline" size="sm">
-          <Link to="/" aria-label="Back to platform"><LayoutDashboard /><span className="hidden sm:inline">Back to platform</span></Link>
+          <Link to="/" aria-label="Back to platform"><LayoutDashboard /><span className="hidden sm:inline">Back to Platform</span></Link>
         </Button>
       </div>
     </div>

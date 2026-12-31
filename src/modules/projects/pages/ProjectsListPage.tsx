@@ -329,15 +329,15 @@ export const ProjectsListPage: React.FC = () => {
           <>
             <Button variant="outline" onClick={() => navigate('/projects/my-tasks')}>
               <ListTodo className="h-4 w-4" />
-              My tasks
+              My Tasks
             </Button>
             {can('projects.use') && <Button variant="outline" onClick={() => { setFromDrawings(true); setShowCreate(true); }}>
               <ScanLine className="h-4 w-4" />
-              Start from drawings
+              Start from Drawings
             </Button>}
             {can('projects.use') && <Button onClick={() => { setFromDrawings(false); setShowCreate(true); }}>
               <Plus className="h-4 w-4" />
-              New project
+              New Project
             </Button>}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
@@ -357,7 +357,7 @@ export const ProjectsListPage: React.FC = () => {
                 {activeWorkspaceId && can('workspace.manage') && (
                   <DropdownMenuItem onSelect={() => setManagingFields(true)}>
                     <ListPlus className="mr-2 h-4 w-4" />
-                    Custom fields
+                    Custom Fields
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -434,7 +434,7 @@ export const ProjectsListPage: React.FC = () => {
                 icon={FolderKanban}
                 title="No projects match your filters"
                 description="Widen the search or clear a filter to see the rest."
-                action={<Button variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear filters</Button>}
+                action={<Button variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear Filters</Button>}
               />
             ) : (
               <HubEmptyState
@@ -444,7 +444,7 @@ export const ProjectsListPage: React.FC = () => {
                 action={can('projects.use') && (
                   <Button onClick={() => setShowCreate(true)}>
                     <Plus className="h-4 w-4" />
-                    New project
+                    New Project
                   </Button>
                 )}
               />
@@ -474,7 +474,7 @@ export const ProjectsListPage: React.FC = () => {
                 className="hover:text-foreground hover:underline"
                 onClick={() => setFilterValues({ ...filterValues, archived: undefined })}
               >
-                Archived projects are hidden — show them
+                Archived Projects Are Hidden — Show Them
               </button>
             )}
           </div>

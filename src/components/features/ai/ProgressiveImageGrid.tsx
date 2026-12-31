@@ -1497,7 +1497,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                       onClick={handleRegenerate}
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Try again
+                      Try Again
                     </Button>
                   </div>
                 ) : modalSegmentsLoaded && modalSegments.length === 0 ? (
@@ -1535,7 +1535,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                           onClick={handleRegenerate}
                         >
                           <RotateCcw className="w-3 h-3" />
-                          Try again
+                          Try Again
                         </Button>
                       </div>
                     )}
@@ -1837,7 +1837,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
               }}
             >
               <Paintbrush className="w-3.5 h-3.5 mr-1.5" />
-              Pick material →
+              Pick Material →
             </Button>
           </div>
         </DialogContent>

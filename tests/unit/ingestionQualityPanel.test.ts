@@ -25,16 +25,16 @@ describe('ingestion audit list', () => {
     expect(html).toContain('Failed');
     expect(html).toContain('50%');
     expect(html).toContain('—');
-    expect(html).toContain('Mark clean');
+    expect(html).toContain('Mark Clean');
   });
   it('shows a row marked clean as Clean, without the button', () => {
     const html = render([row({ acknowledged_at: '2026-10-31T10:00:00Z' })], () => undefined);
     expect(html).toContain('>Clean<');
     expect(html).toContain('Marked clean');
-    expect(html).not.toContain('>Mark clean<');
+    expect(html).not.toContain('>Mark Clean<');
   });
   it('does not offer mark clean on a passed audit', () => {
-    expect(render([row({ status: 'passed', findings: [] })], () => undefined)).not.toContain('>Mark clean<');
+    expect(render([row({ status: 'passed', findings: [] })], () => undefined)).not.toContain('>Mark Clean<');
   });
   it('labels an info finding as Info, not as a warning', () => {
     const html = renderToStaticMarkup(createElement(IngestionAuditList, {

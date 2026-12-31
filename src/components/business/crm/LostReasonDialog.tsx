@@ -34,7 +34,7 @@ export const LostReasonDialog: React.FC<{
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}><X />Cancel</Button>
-          <Button onClick={confirm}>{initialReason !== undefined ? 'Save' : 'Mark lost'}</Button>
+          <Button onClick={confirm}>{initialReason !== undefined ? 'Save' : 'Mark Lost'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

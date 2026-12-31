@@ -160,7 +160,7 @@ export const IntrastatObligationCard: React.FC<Props> = ({
               />
             </div>
             <Button size="sm" onClick={save} disabled={busy}>
-              <Save className="mr-1 h-3 w-3" /> Record threshold
+              <Save className="mr-1 h-3 w-3" /> Record Threshold
             </Button>
             <p className="w-full text-xs text-muted-foreground">{THRESHOLD_SOURCE_NOTE}</p>
           </div>

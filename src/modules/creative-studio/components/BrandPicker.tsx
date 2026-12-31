@@ -38,7 +38,7 @@ export const BrandPicker: React.FC<{
           <SelectContent>{sites.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
         </Select>
       ) : <span>{current?.name ?? 'Company'}</span>}
-      <Button asChild size="sm" variant="outline"><Link to={brandPageUrl(current?.id)}><Palette className="h-4 w-4" />Edit brand</Link></Button>
+      <Button asChild size="sm" variant="outline"><Link to={brandPageUrl(current?.id)}><Palette className="h-4 w-4" />Edit Brand</Link></Button>
     </div>
   );
 };

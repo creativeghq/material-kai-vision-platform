@@ -225,7 +225,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
                       />
                       <Button size="sm" onClick={add} disabled={busy || !adding.trim()}>
                         {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1 h-3.5 w-3.5" />}
-                        Add competitor
+                        Add Competitor
                       </Button>
                     </div>
                   )}
@@ -307,7 +307,7 @@ export const WebsiteCompetitorsPanel: React.FC<{ website: UserWebsite }> = ({ we
                 icon={SearchX}
                 title="No tracked domains match these filters"
                 description={`All ${rows.length} domains are still tracked; the search or a filter is hiding them.`}
-                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear Filters</Button>}
               />
             ) : (
             <ul className="space-y-1.5">

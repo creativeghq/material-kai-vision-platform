@@ -150,7 +150,7 @@ export const BusinessDetailsPanel: React.FC<Props> = (_props) => {
 
         <div className="flex justify-end pt-2">
           <Button onClick={handleSave} disabled={saving || !fields.business_name.trim()}>
-            {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</> : <><Save className="h-4 w-4 mr-2" />Save business details</>}
+            {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</> : <><Save className="h-4 w-4 mr-2" />Save Business Details</>}
           </Button>
         </div>
       </CardContent>

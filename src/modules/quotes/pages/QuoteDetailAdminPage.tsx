@@ -811,11 +811,11 @@ export const QuoteDetailPage: React.FC = () => {
         <Button size="sm" onClick={handleCreateOrder} disabled={creatingOrder || !allItemsHavePrices} title={unpricedReason}>
           {creatingOrder
             ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating...</>
-            : <><Package className="h-4 w-4" /> Create order</>}
+            : <><Package className="h-4 w-4" /> Create Order</>}
         </Button>
       )}
       {quoteDocs.order
-        ? <Button asChild size="sm"><Link to={`${FINANCE_BASE}/orders/${quoteDocs.order.id}`}><Package className="h-4 w-4" /> Open order {quoteDocs.order.order_number}</Link></Button>
+        ? <Button asChild size="sm"><Link to={`${FINANCE_BASE}/orders/${quoteDocs.order.id}`}><Package className="h-4 w-4" /> Open Order {quoteDocs.order.order_number}</Link></Button>
         : <IssueInvoiceButton quoteId={quote.id} quoteStatus={quote.status} />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -828,7 +828,7 @@ export const QuoteDetailPage: React.FC = () => {
             <Download className="mr-2 h-4 w-4" /> Download PDF
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void copyShareLink()}>
-            <Link2 className="mr-2 h-4 w-4" /> Copy share link
+            <Link2 className="mr-2 h-4 w-4" /> Copy Share Link
           </DropdownMenuItem>
           {quote.workspace_id && (
             <QuoteTagSubmenu quoteId={quote.id} workspaceId={quote.workspace_id} value={quote.status_tag_id ?? null} onChanged={loadQuoteDetails} />
@@ -836,21 +836,21 @@ export const QuoteDetailPage: React.FC = () => {
           {(canRevise || canAmend || procurement) && <DropdownMenuSeparator />}
           {canAmend && (
             <DropdownMenuItem onSelect={() => void startAmendment()} disabled={addingAmendment}>
-              <Plus className="mr-2 h-4 w-4" /> Add amendment
+              <Plus className="mr-2 h-4 w-4" /> Add Amendment
             </DropdownMenuItem>
           )}
           {canRevise && (
             <DropdownMenuItem onSelect={() => void issueRevision()}>
-              <FilePlus2 className="mr-2 h-4 w-4" /> Issue revision
+              <FilePlus2 className="mr-2 h-4 w-4" /> Issue Revision
             </DropdownMenuItem>
           )}
           {procurement && (
             <>
               <DropdownMenuItem onSelect={() => setClientQuoteOpen(true)}>
-                <FilePlus2 className="mr-2 h-4 w-4" /> Generate for end user
+                <FilePlus2 className="mr-2 h-4 w-4" /> Generate for End User
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void submitToParent()}>
-                <Send className="mr-2 h-4 w-4" /> Submit to parent
+                <Send className="mr-2 h-4 w-4" /> Submit to Parent
               </DropdownMenuItem>
             </>
           )}
@@ -1067,7 +1067,7 @@ export const QuoteDetailPage: React.FC = () => {
                 {canAmend && (
                   <Button size="sm" variant="secondary" onClick={() => void startAmendment()} disabled={addingAmendment}>
                     {addingAmendment ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                    Add amendment
+                    Add Amendment
                   </Button>
                 )}
               </div>
@@ -1139,7 +1139,7 @@ export const QuoteDetailPage: React.FC = () => {
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => void handleFindBuyPrices()} disabled={findingBuy}>
                       {findingBuy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                      Find buy prices
+                      Find Buy Prices
                     </Button>
                     <span className="text-xs text-muted-foreground">
                       Matches each line against your supplier price lists. Nothing is saved until you press Use this price.
@@ -1429,7 +1429,7 @@ export const QuoteDetailPage: React.FC = () => {
                 </label>
                 <Button onClick={handleAddUpsellFromDropdown} disabled={!selectedUpsellId || addingUpsell}>
                   {addingUpsell ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                  Add extra
+                  Add Extra
                 </Button>
                 {selectedUpsellId === NEW_EXTRA && (
                   <span className="text-xs text-muted-foreground">It is also saved to your extras list for the next quote.</span>
@@ -1456,7 +1456,7 @@ export const QuoteDetailPage: React.FC = () => {
                   title="No extras on this quote"
                   description="Installation, delivery or any service charged on top of the lines."
                   action={linesLocked ? undefined : (
-                    <Button size="sm" variant="outline" onClick={() => setSelectedUpsellId(NEW_EXTRA)}>New extra</Button>
+                    <Button size="sm" variant="outline" onClick={() => setSelectedUpsellId(NEW_EXTRA)}>New Extra</Button>
                   )}
                 />
               ) : (
@@ -1657,7 +1657,7 @@ export const QuoteDetailPage: React.FC = () => {
                                   disabled={updatingTimelineStep === item.id}
                                   onClick={() => void handleUpdateTimelineStatus(item.id, 'skipped')}>
                                   <SkipForward className="h-4 w-4" />
-                                  Skip step
+                                  Skip Step
                                 </Button>
                               </div>
                             ) : (

@@ -120,7 +120,7 @@ describe('marking complete keeps the date it was late against', () => {
 describe('a walk-away is recorded where it happens', () => {
   it('the counter can capture it from the shift bar', () => {
     expect(pos).toContain('LostSaleDialog');
-    expect(pos).toMatch(/Asked for something we had not got/);
+    expect(pos).toMatch(/Asked for Something We Had Not Got/);
   });
 
   it('the dialog says why ten seconds is worth it', () => {

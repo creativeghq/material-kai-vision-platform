@@ -146,9 +146,9 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
             <FilterBar groups={filterGroups} values={filterValues} onChange={setFilterValues} previewCount={previewCount} title="Filter expense cards" />
           )}
           {canReview && (
-            <Button variant="outline" onClick={() => setRequestOpen(true)}><UserPlus className="h-4 w-4 mr-1" /> Request from teammate</Button>
+            <Button variant="outline" onClick={() => setRequestOpen(true)}><UserPlus className="h-4 w-4 mr-1" /> Request from Teammate</Button>
           )}
-          <Button onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> New card</Button>
+          <Button onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> New Card</Button>
         </>}
       />
 
@@ -158,7 +158,7 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
               <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
             ) : failed ? (
               <HubEmptyState variant="error" title="Could not load expense cards" description="This is a loading problem. It does not mean there are none."
-                action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
+                action={<Button size="sm" variant="outline" onClick={() => void load()}>Try Again</Button>} />
             ) : reports.length === 0 ? (
               <div className="p-8 text-center text-sm text-muted-foreground"><NoneYet>No trip cards yet.</NoneYet></div>
             ) : reportsView.length === 0 ? (
@@ -490,7 +490,7 @@ const TripCardDetail: React.FC<{
                 <Button size="sm" variant="secondary" disabled={busy || !!scanning} onClick={() => scanInput.current?.click()}>
                   {scanning
                     ? <><Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> Reading {scanning.done}/{scanning.total}</>
-                    : <><ScanLine className="h-3.5 w-3.5 mr-1" /> Scan receipts</>}
+                    : <><ScanLine className="h-3.5 w-3.5 mr-1" /> Scan Receipts</>}
                 </Button>
               </>
             )}
@@ -499,15 +499,15 @@ const TripCardDetail: React.FC<{
               <Button size="sm" disabled={busy} onClick={submit}><Send className="h-3.5 w-3.5 mr-1" /> Submit</Button>
             )}
             <HubMoreMenu busy={busy}>
-              {canEditItems && travelAvailable && <DropdownMenuItem onSelect={() => setFlightOpen(true)}><Plane />Add a flight</DropdownMenuItem>}
+              {canEditItems && travelAvailable && <DropdownMenuItem onSelect={() => setFlightOpen(true)}><Plane />Add a Flight</DropdownMenuItem>}
               {canReview && billableEligible.length > 0 && (
                 <DropdownMenuItem disabled={busy} onSelect={() => void billToClient()} title="Create a draft customer invoice from the approved billable expenses">
-                  <FileText />Bill to client ({billableEligible.length})
+                  <FileText />Bill to Client ({billableEligible.length})
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem disabled={busy} onSelect={() => void downloadPdf()}><FileText />Download PDF</DropdownMenuItem>
               {isOwner && isDraft && (
-                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void deleteCard()}><Trash2 />Delete card</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void deleteCard()}><Trash2 />Delete Card</DropdownMenuItem>
               )}
             </HubMoreMenu>
           </div>
@@ -549,9 +549,9 @@ const TripCardDetail: React.FC<{
             action={canEditItems ? (
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button size="sm" disabled={!!scanning} onClick={() => scanInput.current?.click()}>
-                  <ScanLine className="h-3.5 w-3.5 mr-1" /> Scan receipts
+                  <ScanLine className="h-3.5 w-3.5 mr-1" /> Scan Receipts
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Add by hand</Button>
+                <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Add by Hand</Button>
               </div>
             ) : undefined}
           />
@@ -647,7 +647,7 @@ const TripCardDetail: React.FC<{
                   <TableCell className="text-right">
                     {isOwner && it.commitment === 'planned' && it.approval_status === 'approved' ? (
                       <Button size="sm" variant="outline" className="h-7" disabled={busy} onClick={() => setBooking(bookingTarget(it))}>
-                        <BadgeCheck className="h-3.5 w-3.5 mr-1" /> Booked it
+                        <BadgeCheck className="h-3.5 w-3.5 mr-1" /> Booked It
                       </Button>
                     ) : canReviewNow ? (
                       <div className="flex justify-end gap-1">

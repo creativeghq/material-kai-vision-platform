@@ -87,7 +87,7 @@ export const ShowControls: React.FC<{ onShow(): void }> = ({ onShow }) => {
   return (
     <button type="button" onClick={onShow} aria-keyshortcuts="H"
       className={cn('pointer-events-auto absolute bottom-3 right-3 flex h-9 items-center gap-2 rounded-sm border border-hairline bg-card px-3 text-xs text-foreground shadow-overlay transition-opacity duration-500 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none', faded && 'opacity-0')}>
-      <Eye className="h-4 w-4" />Show controls
+      <Eye className="h-4 w-4" />Show Controls
     </button>
   );
 };

@@ -50,14 +50,14 @@ describe('connecting a Viber phone', () => {
     await act(async () => { root!.render(createElement(MemoryRouter, null, createElement(ViberInbox, { mode: 'viber', setMode: () => undefined }))); });
     await flush();
 
-    await click(button('Connect a phone'));
+    await click(button('Connect a Phone'));
     const dialog = () => document.querySelector('[role="dialog"]')!;
     expect(dialog().textContent).toContain('Notification Received');
     expect(dialog().textContent).toContain('x-viber-key');
     expect(dialog().textContent).not.toContain(KEY);
-    await click(button('Connect a phone', dialog()));
+    await click(button('Connect a Phone', dialog()));
     expect(dialog().textContent).toContain(KEY);
-    expect(button('Copy guide', dialog())).toBeTruthy();
+    expect(button('Copy Guide', dialog())).toBeTruthy();
 
     await click(button('Close', dialog()));
     expect(document.querySelector('[role="dialog"]')).toBeNull();

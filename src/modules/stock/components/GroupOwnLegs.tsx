@@ -65,12 +65,12 @@ export const GroupOwnLegs: React.FC<{
       <div className="grid grid-cols-1 gap-2">
         {loadable.length > 0 && (
           <Button variant="outline" className="h-14 text-base" onClick={() => open('load')}>
-            <Truck className="h-5 w-5" />All loaded ({loadable.length})
+            <Truck className="h-5 w-5" />All Loaded ({loadable.length})
           </Button>
         )}
         {deliverable.length > 0 && (
           <Button variant="outline" className="h-14 text-base" onClick={() => open('deliver')}>
-            <PackageCheck className="h-5 w-5" />All delivered ({deliverable.length})
+            <PackageCheck className="h-5 w-5" />All Delivered ({deliverable.length})
           </Button>
         )}
       </div>

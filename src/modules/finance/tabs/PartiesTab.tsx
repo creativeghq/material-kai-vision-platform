@@ -319,11 +319,11 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
             <UnlinkedInboundIssuersCard issuers={unlinked} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm"><Upload className="h-3.5 w-3.5" />Import opening balances <ChevronDown className="ml-1 h-3.5 w-3.5" /></Button>
+                <Button variant="outline" size="sm"><Upload className="h-3.5 w-3.5" />Import Opening Balances <ChevronDown className="ml-1 h-3.5 w-3.5" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setImportSide('supplier')}>Supplier balances (CSV)</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setImportSide('customer')}>Customer balances (CSV)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setImportSide('supplier')}>Supplier Balances (CSV)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setImportSide('customer')}>Customer Balances (CSV)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </>
@@ -344,11 +344,11 @@ export const PartiesTab: React.FC<Props> = ({ workspaceId, statementsEnabled, au
           ) : filtered.length === 0 ? (
             rows.length > 0 || Object.values(filterValues).some((v) => v != null && v !== '' && !(Array.isArray(v) && v.length === 0)) ? (
               <HubEmptyState variant="filtered" icon={Users} title="No parties match these filters"
-                action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}>Clear filters</Button>} />
+                action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}>Clear Filters</Button>} />
             ) : (
               <HubEmptyState icon={Users} title="No customers or suppliers yet"
                 description="Parties appear once a CRM company or contact is a customer or supplier, or has a document."
-                action={<Button asChild size="sm"><Link to="/crm?new=company">Add company</Link></Button>} />
+                action={<Button asChild size="sm"><Link to="/crm?new=company">Add Company</Link></Button>} />
             )
           ) : (
             <>
@@ -783,7 +783,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
     <div className="space-y-4">
       <div>
         <Button variant="ghost" size="sm" className="-ml-2 mb-2" onClick={() => onClose(ledgerKey > 0 || reloadKey > 0)}>
-          <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> All parties
+          <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> All Parties
         </Button>
         <div className="space-y-1">
           <div className="flex items-start justify-between gap-4">
@@ -819,7 +819,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                     onSelect={() => { void statement.emailStatement(); }}
                     title={statementsEnabled ? undefined : 'Statements disabled in Settings'}
                   >
-                    <Mail className="mr-2 h-3.5 w-3.5" /> Email statement
+                    <Mail className="mr-2 h-3.5 w-3.5" /> Email Statement
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={busyStatement || !statementsEnabled}
@@ -829,24 +829,24 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                     <Download className="mr-2 h-3.5 w-3.5" /> Download PDF
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={busyStatement} onSelect={() => { void statement.shareStatement(false); }}>
-                    <Copy className="mr-2 h-3.5 w-3.5" /> {statement.copied ? 'Link copied' : 'Copy share link'}
+                    <Copy className="mr-2 h-3.5 w-3.5" /> {statement.copied ? 'Link Copied' : 'Copy Share Link'}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={busyStatement}
                     onSelect={() => { void statement.shareStatement(true); }}
                     className="text-destructive focus:text-destructive"
                   >
-                    <RotateCcw className="mr-2 h-3.5 w-3.5" /> Revoke &amp; re-issue link
+                    <RotateCcw className="mr-2 h-3.5 w-3.5" /> Revoke &amp; Re-Issue Link
                   </DropdownMenuItem>
 
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>Ledger</DropdownMenuLabel>
                   <DropdownMenuItem onSelect={printLedger}>
-                    <Printer className="mr-2 h-3.5 w-3.5" /> Print ledger
+                    <Printer className="mr-2 h-3.5 w-3.5" /> Print Ledger
                   </DropdownMenuItem>
                   {credit > 0 && (
                     <DropdownMenuItem onSelect={() => setReleaseOpen(true)}>
-                      <Coins className="mr-2 h-3.5 w-3.5" /> Release credit ({formatMoney(credit)})
+                      <Coins className="mr-2 h-3.5 w-3.5" /> Release Credit ({formatMoney(credit)})
                     </DropdownMenuItem>
                   )}
 
@@ -861,7 +861,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                       onSelect={() => { setResearchParty(party.party_id); void research.run(); }}
                       title="Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)"
                     >
-                      <RefreshCw className="mr-2 h-3.5 w-3.5" /> {researchHere && research.busy ? 'Researching…' : 'Refresh research'}
+                      <RefreshCw className="mr-2 h-3.5 w-3.5" /> {researchHere && research.busy ? 'Researching…' : 'Refresh Research'}
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>

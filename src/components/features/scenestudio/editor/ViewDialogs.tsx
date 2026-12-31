@@ -32,7 +32,7 @@ export const ViewDialogs: React.FC<{ views: SceneView[]; tour: Views; stage: Sta
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setViewDialog(null)}>Cancel</Button>
-            <Button disabled={!newView.name.trim()} onClick={() => void saveView()}>Save view</Button>
+            <Button disabled={!newView.name.trim()} onClick={() => void saveView()}>Save View</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -54,14 +54,14 @@ export const ViewDialogs: React.FC<{ views: SceneView[]; tour: Views; stage: Sta
                 </div>
                 <div className="flex items-center gap-1 pl-6">
                   <Input aria-label="Caption" className="h-8" maxLength={280} placeholder="Caption" defaultValue={v.caption ?? ''} onBlur={(e) => { if ((e.target.value.trim() || null) !== v.caption) void editView(v.id, { caption: e.target.value }); }} />
-                  <Button size="sm" variant="outline" className="h-8 shrink-0 text-xs" disabled={stage.planView} onClick={() => { const pose = stage.canvasRef.current?.pose(); if (pose) void editView(v.id, { camera: pose }); }}>Use current view</Button>
+                  <Button size="sm" variant="outline" className="h-8 shrink-0 text-xs" disabled={stage.planView} onClick={() => { const pose = stage.canvasRef.current?.pose(); if (pose) void editView(v.id, { camera: pose }); }}>Use Current View</Button>
                 </div>
                 <ViewPanoramaRow view={v} panoramas={panoramas} disabled={unavailable} />
               </div>
             ))}
           </div>
           <DialogFooter>
-            {panoramas.staleCount > 1 && <Button variant="outline" disabled={unavailable || !!panoramas.busy} onClick={panoramas.renderStale}>Render {panoramas.staleCount} 360° views</Button>}
+            {panoramas.staleCount > 1 && <Button variant="outline" disabled={unavailable || !!panoramas.busy} onClick={panoramas.renderStale}>Render {panoramas.staleCount} 360° Views</Button>}
             <Button variant="outline" onClick={() => setViewDialog(null)}>Done</Button>
           </DialogFooter>
         </DialogContent>

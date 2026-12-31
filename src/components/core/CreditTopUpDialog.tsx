@@ -139,10 +139,10 @@ export const CreditTopUpDialog: React.FC<{
               See all packages <ExternalLink className="h-3 w-3" />
             </Link>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={onClose} disabled={busy}>Not now</Button>
+              <Button variant="outline" size="sm" onClick={onClose} disabled={busy}>Not Now</Button>
               <Button size="sm" onClick={buy} disabled={busy}>
                 {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ShoppingCart className="mr-1 h-4 w-4" />}
-                Buy {formatNumber(quote.credits)} credits
+                Buy {formatNumber(quote.credits)} Credits
               </Button>
             </div>
           </div>

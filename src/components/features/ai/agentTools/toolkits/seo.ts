@@ -56,7 +56,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'seo_site_report', fixedArgs: { kind: 'search_queries' } },
       },
       {
-        label: 'Research a keyword', description: 'Full SERP + AI Overview snapshot', icon: 'Search',
+        label: 'Research a Keyword', description: 'Full SERP + AI Overview snapshot', icon: 'Search',
         prompt: 'Research the keyword "home renovation cost" in the UK. Walk me through the SERP findings.',
         done: 'I\'ve captured the SERP and AI Overview for that keyword.',
         promptTemplate: 'Research the keyword "{{keyword}}" in {{country}}. Walk me through the SERP findings.',
@@ -78,7 +78,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Suggest keywords', description: 'Phrase-match expansion with volume', icon: 'ListChecks',
+        label: 'Suggest Keywords', description: 'Phrase-match expansion with volume', icon: 'ListChecks',
         prompt: 'Expand a seed phrase into 30 keyword suggestions with volume + competition.',
         done: 'I\'ve expanded that seed into keyword suggestions with volume.',
         promptTemplate: 'Expand the seed phrase "{{seed}}" into {{count}} keyword suggestions with volume + competition.',
@@ -105,7 +105,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Snapshot a domain', description: 'Keyword count, page-one rankings, traffic', icon: 'Globe',
+        label: 'Snapshot a Domain', description: 'Keyword count, page-one rankings, traffic', icon: 'Globe',
         prompt: 'Give me an SEO snapshot for a domain.',
         done: 'I\'ve taken an SEO snapshot of that domain.',
         promptTemplate: 'Give me an SEO snapshot for {{domain}}.',
@@ -115,7 +115,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Find content gaps', description: 'Keywords competitor ranks for that we don\'t', icon: 'Search',
+        label: 'Find Content Gaps', description: 'Keywords competitor ranks for that we don\'t', icon: 'Search',
         prompt: 'Find SEO keyword gaps between two domains.',
         done: 'I\'ve found the keywords they rank for and you don\'t.',
         promptTemplate: 'Find SEO keyword gaps where {{competitor}} ranks but {{your_domain}} does not.',
@@ -126,7 +126,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'List ranked keywords', description: 'What does a domain rank for', icon: 'ListChecks',
+        label: 'List Ranked Keywords', description: 'What does a domain rank for', icon: 'ListChecks',
         prompt: 'List every keyword a domain currently ranks for, with positions + traffic share.',
         done: 'I\'ve listed what that domain currently ranks for.',
         promptTemplate: 'List every keyword {{domain}} currently ranks for in {{country}}, with positions + traffic share.',
@@ -186,7 +186,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Crawl a site', description: 'OnPage crawl up to 1000 pages', icon: 'FileSearch',
+        label: 'Crawl a Site', description: 'OnPage crawl up to 1000 pages', icon: 'FileSearch',
         prompt: 'Kick off a full OnPage crawl for a domain.',
         done: 'I\'ve started the crawl — findings land as it works through the pages.',
         promptTemplate: 'Kick off a full OnPage crawl for {{domain}} (up to {{max_pages}} pages).',
@@ -207,7 +207,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'LLM mentions', description: 'What LLMs cite for a keyword', icon: 'Bot',
+        label: 'LLM Mentions', description: 'What LLMs cite for a keyword', icon: 'Bot',
         prompt: 'Find what pages LLMs cite when answering questions about a keyword.',
         done: 'I\'ve found what the LLMs cite on that topic.',
         promptTemplate: 'Find what pages LLMs cite when answering questions about "{{keyword}}".',
@@ -319,7 +319,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['seo_page_review', 'seo_audit_url', 'seo_score_url'],
     quick_starts: [
       {
-        label: 'Review a page', description: 'Proposed title, description, H1, gaps and links', icon: 'FileSearch',
+        label: 'Review a Page', description: 'Proposed title, description, H1, gaps and links', icon: 'FileSearch',
         prompt: 'Review one page of my website and propose what to change.',
         done: 'I\'ve reviewed the page. The proposals are saved under Website → Site health → Pages.',
         promptTemplate: 'Review the page {{url}} and propose what to change.',
@@ -346,7 +346,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Propose a brand change',
+        label: 'Propose a Brand Change',
         description: 'Suggest an edit to positioning or voice; an admin approves it',
         icon: 'Bot',
         prompt: 'I want to propose a change to our brand profile.',
@@ -399,7 +399,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Generate full article',
+        label: 'Generate Full Article',
         description: 'Research, read our pages on the topic, plan, write, editor review, then an analysis report',
         prompt: 'Generate a complete SEO article.',
         icon: 'Newspaper',

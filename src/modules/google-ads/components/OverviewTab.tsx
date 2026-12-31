@@ -117,7 +117,7 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
               icon={Megaphone}
               title="No campaigns in this account"
               description="A campaign groups the keywords, ads and daily budget for one goal. Draft one here and launch it paused."
-              action={<Button onClick={() => ctx.goToTab('drafts')}><Plus /> New campaign draft</Button>}
+              action={<Button onClick={() => ctx.goToTab('drafts')}><Plus /> New Campaign Draft</Button>}
             />
           ) : (
             <Table>
@@ -156,7 +156,7 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
                           row.status === 'ENABLED'
                             ? { label: 'Pause', onSelect: () => setPendingStatus({ row, next: 'PAUSED' }) }
                             : { label: 'Enable', onSelect: () => setPendingStatus({ row, next: 'ENABLED' }) },
-                          { label: 'Edit daily budget', onSelect: () => { setBudgetRow(row); setBudgetValue(row.daily_budget); } },
+                          { label: 'Edit Daily Budget', onSelect: () => { setBudgetRow(row); setBudgetValue(row.daily_budget); } },
                           { label: 'Remove', onSelect: () => setPendingStatus({ row, next: 'REMOVED' }), destructive: true },
                         ]}
                       />
@@ -173,7 +173,7 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
         open={!!pendingStatus}
         onOpenChange={(open) => { if (!open) setPendingStatus(null); }}
         title={pendingStatus?.next === 'ENABLED' ? 'Enable this campaign?' : pendingStatus?.next === 'PAUSED' ? 'Pause this campaign?' : 'Remove this campaign?'}
-        confirmLabel={pendingStatus?.next === 'ENABLED' ? 'Enable campaign' : pendingStatus?.next === 'PAUSED' ? 'Pause campaign' : 'Remove campaign'}
+        confirmLabel={pendingStatus?.next === 'ENABLED' ? 'Enable Campaign' : pendingStatus?.next === 'PAUSED' ? 'Pause Campaign' : 'Remove Campaign'}
         destructive={pendingStatus?.next === 'REMOVED'}
         busy={busy}
         onConfirm={() => { void applyStatus(); }}
@@ -207,7 +207,7 @@ export const GoogleAdsOverviewTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ c
           </FormField>
           <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => setBudgetRow(null)}><X />Cancel</Button>
-            <Button disabled={busy || !budgetValue || budgetValue <= 0} onClick={() => { void applyBudget(); }}>Save budget</Button>
+            <Button disabled={busy || !budgetValue || budgetValue <= 0} onClick={() => { void applyBudget(); }}>Save Budget</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

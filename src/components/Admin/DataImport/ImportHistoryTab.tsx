@@ -217,7 +217,7 @@ const ImportHistoryTab: React.FC = () => {
         icon={FileText}
         title="No import history yet"
         description="PDF and XML import jobs appear here once you start one."
-        action={<Button size="sm" variant="outline" onClick={() => navigate('/admin/data-import')}>Start an import</Button>}
+        action={<Button size="sm" variant="outline" onClick={() => navigate('/admin/data-import')}>Start an Import</Button>}
       />
     );
   }

@@ -78,7 +78,7 @@ export const ProofOfDeliveryForm: React.FC<{
           onChange={(e) => { changed(); const picked = [...(e.target.files ?? [])]; setFiles((f) => [...f, ...picked].slice(0, 12)); e.target.value = ''; }}
         />
         <Button type="button" variant="outline" className="h-12 w-full" onClick={() => input.current?.click()}>
-          <Camera className="h-4 w-4" /> {files.length ? `${files.length} photo${files.length === 1 ? '' : 's'} · add more` : 'Take a photo'}
+          <Camera className="h-4 w-4" /> {files.length ? `${files.length} Photo${files.length === 1 ? '' : 's'} · Add More` : 'Take a Photo'}
         </Button>
         {missingPhoto && <p className="text-xs text-destructive">A short or damaged delivery needs a photo.</p>}
       </div>
@@ -89,7 +89,7 @@ export const ProofOfDeliveryForm: React.FC<{
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" className="h-12" disabled={busy} onClick={onDone}><ArrowRight className="h-4 w-4" />Skip</Button>
         <Button type="button" className="h-12" disabled={busy || empty || missingPhoto} onClick={() => void save()}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save proof
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Save Proof
         </Button>
       </div>
     </div>

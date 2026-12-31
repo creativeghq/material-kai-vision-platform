@@ -622,7 +622,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 </SelectContent>
               </Select>
             )}
-            <Button size="sm" variant="outline" onClick={matchNow} disabled={busy}><Link2 className="h-3.5 w-3.5" />Match now</Button>
+            <Button size="sm" variant="outline" onClick={matchNow} disabled={busy}><Link2 className="h-3.5 w-3.5" />Match Now</Button>
             <Button size="sm" variant="outline" onClick={syncNow} disabled={busy}>
               <RefreshCw className="mr-1 h-3.5 w-3.5" />Sync
             </Button>
@@ -638,7 +638,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         {focusTx && (
           <div className="flex items-center justify-between gap-2 border-b border-hairline bg-surface-sunken px-5 py-2 text-xs text-muted-foreground">
             <span>Showing the transaction from your notification.</span>
-            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={clearFocus}>Show all transactions</Button>
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={clearFocus}>Show All Transactions</Button>
           </div>
         )}
         {loading ? (
@@ -646,7 +646,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         ) : rows.length === 0 ? (
           Object.keys(filters).length > 0 ? (
             <HubEmptyState variant="filtered" icon={Landmark} title="No transactions match" description="Your search or filters excluded every line."
-              action={<Button variant="outline" onClick={() => setFilters({})}><X />Clear filters</Button>} />
+              action={<Button variant="outline" onClick={() => setFilters({})}><X />Clear Filters</Button>} />
           ) : (
             <HubEmptyState icon={Landmark} title="No transactions yet" description="Lines appear here once an account syncs or a statement is imported."
               action={<Button variant="outline" onClick={syncNow} disabled={busy}><RefreshCw />Sync</Button>} />
@@ -733,7 +733,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                         return h.candidates > 1 ? (
                           <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy}
                             onClick={() => { setPicking({ row: r, kind: 'plan' }); setPickQuery(''); }}>
-                            {h.candidates} plans match
+                            {h.candidates} Plans Match
                           </Button>
                         ) : (
                           <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy}
@@ -749,7 +749,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                           <Button size="sm" variant="outline" className="h-7 max-w-44 truncate text-xs" disabled={busy}
                             title={[doc.issuer_name, doc.doc_number, doc.issue_date].filter(Boolean).join(' · ')}
                             onClick={() => payDocument(r, { ...doc, currency: r.currency })}>
-                            Book {doc.issuer_name ?? doc.doc_number ?? 'document'}
+                            Book {doc.issuer_name ?? doc.doc_number ?? 'Document'}
                           </Button>
                         );
                       })()}

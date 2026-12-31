@@ -54,7 +54,7 @@ export const NeedsYouTab: React.FC = () => {
               <Button size="sm" variant="outline" onClick={() => answer(n, 'accept')}><Check /> {d.yes}</Button>
               <Button size="sm" variant="outline" onClick={() => answer(n, 'reject')}><X /> {d.no}</Button>
             </>
-          ) : <Button size="sm" variant="outline" onClick={() => answer(n, 'done')}><CheckCheck /> Seen to</Button>}
+          ) : <Button size="sm" variant="outline" onClick={() => answer(n, 'done')}><CheckCheck /> Seen To</Button>}
         </div>
       );
     } },

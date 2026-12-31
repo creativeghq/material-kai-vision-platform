@@ -47,7 +47,7 @@ const ModelCard: React.FC<{ selected: SceneObject; models: ObjectModels }> = ({ 
             <p className="flex items-center gap-1.5"><BoxIcon className="h-3.5 w-3.5" />The 3D model is previewed in the new materials.</p>
             <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={making3d === selected.id} onClick={() => void make3d(selected)}>
               {making3d === selected.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BoxIcon className="h-3.5 w-3.5" />}
-              Make 3D in these materials{creditsLabel(credits3d.standard)}
+              Make 3D in These Materials{creditsLabel(credits3d.standard)}
             </Button>
             <p className="text-muted-foreground">The preview re-tints the model; this remakes it photo-real in {describeFinishes(selected) || 'its original finish'}, once, then keeps it for every room.</p>
             {premium}
@@ -58,7 +58,7 @@ const ModelCard: React.FC<{ selected: SceneObject; models: ObjectModels }> = ({ 
             {selected.model_quality?.colour?.warning && <p className="text-[hsl(var(--accent-text))]">{selected.model_quality.colour.warning} It could not be brought close to the photo it was made from.</p>}
             {twinsOf(selected).some((t) => t.model_storage_path !== selected.model_storage_path && !inProgress(t)) && (
               <Button size="sm" variant="outline" className="w-full gap-1.5" onClick={() => void shareModel(selected)}>
-                <BoxIcon className="h-3.5 w-3.5" />Use this model for the other {count(twinsOf(selected).length, selected.label.toLowerCase())}
+                <BoxIcon className="h-3.5 w-3.5" />Use This Model for the Other {count(twinsOf(selected).length, selected.label)}
               </Button>
             )}
             {selected.model_error && <p className="text-destructive">The last attempt did not work and was refunded: {selected.model_error} The earlier model is kept.</p>}
@@ -119,7 +119,7 @@ export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneD
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-foreground text-xs">Label in 3D</span>
           <Button size="sm" variant={selected.callout ? 'secondary' : 'outline'} className="h-7 text-xs" onClick={() => void setCallout(selected, !selected.callout, selected.callout_note ?? null)}>
-            {selected.callout ? 'Shown' : 'Show label'}
+            {selected.callout ? 'Shown' : 'Show Label'}
           </Button>
         </div>
         <div className="space-y-1">

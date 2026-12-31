@@ -29,7 +29,7 @@ export const HubQueueButton: React.FC<{
       <Button size="sm" variant="outline" aria-haspopup="dialog" onClick={() => setOpenKey(key)}>
         {count === null ? <AlertTriangle /> : <Icon className={count > 0 ? 'text-[hsl(var(--accent-text))]' : undefined} />}
         {label}
-        <span className="tabular-nums">({count ?? 'unknown'})</span>
+        <span className="tabular-nums">({count ?? 'Unknown'})</span>
       </Button>
       <Dialog open={openKey === key} onOpenChange={(v) => setOpenKey(v ? key : null)}>
         <DialogContent className="max-w-5xl">

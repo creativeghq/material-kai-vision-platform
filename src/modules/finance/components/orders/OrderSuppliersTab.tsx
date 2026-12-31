@@ -27,7 +27,7 @@ export const OrderSuppliersTab: React.FC<{ d: OrderDetail; order: Order }> = ({ 
               What an operator actually wants at this point is to book the cost — the same
               expense form the per-supplier Pay button opens, with nothing pre-filled. */}
           <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
-            <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Add supplier cost
+            <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Add Supplier Cost
           </Button>
         </div>
         {supExposureFailed && (

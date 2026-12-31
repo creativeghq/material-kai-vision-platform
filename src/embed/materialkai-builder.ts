@@ -213,7 +213,7 @@ export class MaterialKaiBuilder extends HTMLElement {
     row.className = 'row';
     const go = document.createElement('button');
     go.className = 'go';
-    go.textContent = 'Request a quote';
+    go.textContent = 'Request a Quote';
     go.addEventListener('click', () => {
       this.result = { match_kind: 'none', spec_facets: 0, product: null, near_matches: [] };
       this.stage = 2;
@@ -732,12 +732,12 @@ export class MaterialKaiBuilder extends HTMLElement {
 
     const go = document.createElement('button');
     go.className = 'go';
-    go.textContent = 'Request a quote';
+    go.textContent = 'Request a Quote';
     const fail = (message: string) => {
       err.textContent = message;
       err.hidden = false;
       go.disabled = false;
-      go.textContent = 'Request a quote';
+      go.textContent = 'Request a Quote';
       // A Turnstile token is single-use: once spent on a rejected request it can never succeed, so
       // a retry without a reset is guaranteed to fail a second time for a different reason.
       this.turnstileToken = '';
@@ -765,7 +765,7 @@ export class MaterialKaiBuilder extends HTMLElement {
     row.className = 'row';
     const back = document.createElement('button');
     back.className = 'ghost';
-    back.textContent = 'Change my choices';
+    back.textContent = 'Change My Choices';
     back.addEventListener('click', () => {
       this.stage = 1;
       this.result = null;

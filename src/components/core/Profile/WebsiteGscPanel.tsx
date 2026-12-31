@@ -235,7 +235,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
         </CardHeader>
         <CardContent className="space-y-2">
           {!props ? (
-            <Button variant="outline" onClick={pickProperties}>Load my properties</Button>
+            <Button variant="outline" onClick={pickProperties}>Load My Properties</Button>
           ) : props.length === 0 ? (
             <Empty text="This Google account has no Search Console properties. Add and verify your site in Search Console first, then reload." />
           ) : (
@@ -317,7 +317,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
               {syncing ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1" />}Sync
             </Button>
             <Button variant="outline" size="sm" onClick={connect} disabled={connecting} title="Re-consent with Google to grant the access new features need (sitemap submission, Merchant Center)">
-              {connecting ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <ShieldCheck className="w-4 h-4 mr-1" />}Update Google access
+              {connecting ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <ShieldCheck className="w-4 h-4 mr-1" />}Update Google Access
             </Button>
             <Button variant="ghost" size="icon" title="Disconnect" className="text-destructive hover:text-destructive" onClick={disconnect}><Unplug className="w-4 h-4" /></Button>
           </div>
@@ -513,7 +513,7 @@ export const WebsiteGscPanel: React.FC<{ website: UserWebsite }> = ({ website })
                   description={activePage
                     ? 'Search Console reported no query traffic to this page in this window, or the search excludes it.'
                     : 'Search Console has rows in this window — the filters are excluding them.'}
-                  action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear filters</Button>}
+                  action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear Filters</Button>}
                 />
               )}
               <TablePagination
@@ -637,7 +637,7 @@ function GscDrillDialog({
         {byPage && drill && (
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => onFilterQueriesByPage(drill.value)}>
-              Filter Queries by this page
+              Filter Queries by This Page
             </Button>
           </DialogFooter>
         )}

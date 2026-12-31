@@ -188,7 +188,7 @@ export const ConversationManagerModal: React.FC<ConversationManagerModalProps> =
                 icon={MessageSquare}
                 title="No conversations match your search"
                 description="Try a shorter phrase, or clear the search to see everything."
-                action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>}
+                action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear Search</Button>}
               />
             ) : (
               <HubEmptyState
@@ -332,7 +332,7 @@ export const ConversationManagerModal: React.FC<ConversationManagerModalProps> =
             className="ml-auto gap-2"
           >
             <Plus className="h-4 w-4" />
-            New conversation
+            New Conversation
           </Button>
         </div>
       </DialogContent>

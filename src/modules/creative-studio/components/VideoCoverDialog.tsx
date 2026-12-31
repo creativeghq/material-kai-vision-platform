@@ -45,7 +45,7 @@ export const VideoCoverDialog: React.FC<{ asset: CreativeAssetView; onClose: () 
         <p className="text-xs text-muted-foreground tabular-nums">{at.toFixed(1)} of {length.toFixed(1)} seconds. No credits.</p>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}><X />Cancel</Button>
-          <Button onClick={() => void save()} disabled={busy || !length}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}Use this picture</Button>
+          <Button onClick={() => void save()} disabled={busy || !length}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}Use This Picture</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

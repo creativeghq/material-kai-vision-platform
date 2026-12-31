@@ -105,6 +105,6 @@ describe('a bank notification opens its own line', () => {
   it('the feed narrows to the linked line and offers the way back', () => {
     expect(FEED).toMatch(/searchParams\.get\('tx'\)/);
     expect(FEED).toMatch(/if \(focusTx\) query = query\.eq\('id', focusTx\)/);
-    expect(FEED).toMatch(/Show all transactions/);
+    expect(FEED).toMatch(/Show All Transactions/);
   });
 });

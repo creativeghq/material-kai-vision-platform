@@ -9,7 +9,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
     icon: 'FileText',
     tool_ids: ['search_workspace_docs', 'manage_docs', 'document_templates'],
     quick_starts: [
-      { label: 'Search docs', description: 'Find something in your docs', prompt: 'Search my workspace documents for…', icon: 'Search' },
+      { label: 'Search Docs', description: 'Find something in your docs', prompt: 'Search my workspace documents for…', icon: 'Search' },
       {
         label: 'Our Templates', description: 'List the audit and document templates we keep', icon: 'ListChecks',
         prompt: 'List the document templates we keep in Audits & Templates, with what each one is for.',
@@ -17,11 +17,11 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'document_templates', fixedArgs: { action: 'list' } },
       },
       {
-        label: 'Fill in a template', description: 'Generate a document from one of our templates', icon: 'FileText',
+        label: 'Fill in a Template', description: 'Generate a document from one of our templates', icon: 'FileText',
         prompt: 'Generate a document from one of our Audits & Templates templates — show me the list first, then fill the one I pick.',
       },
       {
-        label: 'Write a doc', description: 'Draft a new internal doc', icon: 'Plus',
+        label: 'Write a Doc', description: 'Draft a new internal doc', icon: 'Plus',
         prompt: 'Write a workspace doc about…',
         done: 'I\'ve drafted that doc for you.',
         promptTemplate: 'Write a workspace doc titled "{{title}}".',
@@ -57,7 +57,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_messaging', fixedArgs: { action: 'list_channels' } },
       },
       {
-        label: 'Send a message', description: 'Send a WhatsApp to a customer', icon: 'Send',
+        label: 'Send a Message', description: 'Send a WhatsApp to a customer', icon: 'Send',
         prompt: 'Send a WhatsApp message — ask me for the number and the text.',
         done: 'I\'ve sent that WhatsApp message.',
         promptTemplate: 'Send a WhatsApp to {{to}}: {{content}}',
@@ -130,7 +130,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
       },
       { label: 'Refresh from ΑΑΔΕ', description: 'Update an existing company from ΑΑΔΕ', prompt: 'Refresh a company\'s details from ΑΑΔΕ — I\'ll tell you which one.', icon: 'RefreshCw' },
       {
-        label: 'Add a contact', description: 'Add a person to the CRM', icon: 'UserPlus',
+        label: 'Add a Contact', description: 'Add a person to the CRM', icon: 'UserPlus',
         prompt: 'Add a new contact to the CRM — I\'ll give you their details.',
         done: 'I\'ve added that person to your CRM.',
         promptTemplate: 'Add {{name}} to the CRM.',
@@ -143,7 +143,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Log an activity', description: 'Record a note/call on a contact', icon: 'Pencil',
+        label: 'Log an Activity', description: 'Record a note/call on a contact', icon: 'Pencil',
         prompt: 'Log an activity on a contact — e.g. that I called them.',
         done: 'I\'ve logged that activity against the contact.',
         promptTemplate: 'Log a {{kind}} on {{contact_query}}: {{note}}',
@@ -240,9 +240,9 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
     quick_starts: [
       // Drafting needs a template_id + category_ids that only `list_templates` and the
       // CRM categories can supply, so it stays a prompt.
-      { label: 'Draft a campaign', description: 'Compose a draft campaign to a CRM audience', prompt: 'Draft an email campaign — show me my templates and audience categories first.', icon: 'Plus' },
+      { label: 'Draft a Campaign', description: 'Compose a draft campaign to a CRM audience', prompt: 'Draft an email campaign — show me my templates and audience categories first.', icon: 'Plus' },
       {
-        label: 'Write campaign copy', description: 'Subject options, preview text and a body outline', icon: 'Pencil',
+        label: 'Write Campaign Copy', description: 'Subject options, preview text and a body outline', icon: 'Pencil',
         prompt: 'Write the copy for an email campaign.',
         done: 'I\'ve drafted three subject lines, the preview text and a body outline, each checked against the email writing rules.',
         run: { tool: 'manage_email_campaign', fixedArgs: { action: 'write_copy' } },
@@ -252,7 +252,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Check before sending', description: 'Template, links, subject, sender and reply-to',
+        label: 'Check Before Sending', description: 'Template, links, subject, sender and reply-to',
         prompt: 'Check my draft email campaign before I send it — list my campaigns first so I can pick one.', icon: 'BadgeCheck',
       },
       {
@@ -278,7 +278,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['track_job_search', 'list_my_job_searches', 'find_jobs', 'get_job_digest_preview', 'manage_job_sites'],
     quick_starts: [
       {
-        label: 'Track a job search', description: 'Start a background search with a daily digest', icon: 'Plus',
+        label: 'Track a Job Search', description: 'Start a background search with a daily digest', icon: 'Plus',
         prompt: 'Track a new job search for me.',
         promptTemplate: 'Track a job search for "{{keywords}}"{{remote}} and send me a daily digest. Confirm the scope before saving.',
         form: [
@@ -333,13 +333,13 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_signal', fixedArgs: { action: 'list' } },
       },
       {
-        label: 'New matches', description: 'What your signals found', icon: 'Building2',
+        label: 'New Matches', description: 'What your signals found', icon: 'Building2',
         prompt: 'Show the new matches on my signals.',
         done: 'Here is what your signals found lately.',
         run: { tool: 'manage_signal', fixedArgs: { action: 'matches' } },
       },
       {
-        label: 'Save a signal', description: 'Watch the market continuously', icon: 'Plus',
+        label: 'Save a Signal', description: 'Watch the market continuously', icon: 'Plus',
         prompt: 'Save a new standing signal for me.',
         done: 'Your signal is saved and will be checked every hour.',
         autoFields: true,
@@ -439,7 +439,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_custom_fields', fixedArgs: { action: 'list_fields' } },
       },
       {
-        label: 'Find by a field', description: 'Records with a given value', icon: 'Search',
+        label: 'Find by a Field', description: 'Records with a given value', icon: 'Search',
         prompt: 'Find records by one of my custom fields.',
         promptTemplate: 'Find the records where {{criteria}}. Use my custom fields.',
         form: [
@@ -447,7 +447,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Add a field', description: 'A new field on a record type', icon: 'Plus',
+        label: 'Add a Field', description: 'A new field on a record type', icon: 'Plus',
         prompt: 'Add a new custom field for me.',
         promptTemplate: 'Add a custom field: {{field}}. Confirm the record type, field type and options with me first.',
         form: [

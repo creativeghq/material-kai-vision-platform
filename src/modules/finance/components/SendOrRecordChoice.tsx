@@ -220,7 +220,7 @@ export const SendOrRecordChoice: React.FC<Props> = ({
                     {verifying
                       ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                       : <ShieldCheck className="mr-1 h-3.5 w-3.5" />}
-                    Verify the holder name
+                    Verify the Holder Name
                   </Button>
                 </div>
               )}

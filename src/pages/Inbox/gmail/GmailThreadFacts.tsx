@@ -84,7 +84,7 @@ export const GmailThreadFacts: React.FC<{ g: GmailMailboxState; threadId: string
             {meta.contact_suggested ? (
               <Button size="sm" variant="outline" className="h-7 w-full text-xs" disabled={busy}
                 onClick={() => run(() => gmailApi.linkContact({ account_id: account.id, thread_id: threadId, contact_id: meta.contact!.id, subject, sender: sender?.address ?? undefined }), 'Linked to the contact')}>
-                Link this conversation
+                Link This Conversation
               </Button>
             ) : (
               <Button size="sm" variant="ghost" className="h-7 w-full text-xs" disabled={busy}
@@ -133,15 +133,15 @@ export const GmailThreadFacts: React.FC<{ g: GmailMailboxState; threadId: string
         <DropdownMenuContent align="end" className="w-60">
           {[3, 7].map((days) => (
             <DropdownMenuItem key={days} onSelect={() => run(() => gmailApi.remind({ account_id: account.id, thread_id: threadId, at: at(days, 9).toISOString(), if_no_reply: true, subject }), `I will remind you in ${days} days if they have not replied`)}>
-              If no reply in {days === 7 ? 'a week' : `${days} days`}
+              If No Reply in {days === 7 ? 'a Week' : `${days} Days`}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuItem onSelect={() => run(() => gmailApi.remind({ account_id: account.id, thread_id: threadId, at: at(1, 9).toISOString(), subject }), 'Reminder set for tomorrow morning')}>Tomorrow morning</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setTimeout(() => setRemindOpen(true), 0)}>Pick a date and a note…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => run(() => gmailApi.remind({ account_id: account.id, thread_id: threadId, at: at(1, 9).toISOString(), subject }), 'Reminder set for tomorrow morning')}>Tomorrow Morning</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setTimeout(() => setRemindOpen(true), 0)}>Pick a Date and a Note…</DropdownMenuItem>
           {meta.remind_at && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => run(() => gmailApi.remind({ account_id: account.id, thread_id: threadId, at: null }), 'Reminder removed')}>Remove the reminder</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => run(() => gmailApi.remind({ account_id: account.id, thread_id: threadId, at: null }), 'Reminder removed')}>Remove the Reminder</DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>

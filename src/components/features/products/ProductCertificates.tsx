@@ -116,7 +116,7 @@ export function ProductCertificates({
         {canEdit && (
           <Button variant="outline" size="sm" onClick={() => openDraft(emptyDraft())}>
             <Plus className="h-4 w-4" />
-            <span className="ml-2">Add certificate</span>
+            <span className="ml-2">Add Certificate</span>
           </Button>
         )}
       </div>
@@ -130,7 +130,7 @@ export function ProductCertificates({
             ? (
               <Button variant="outline" size="sm" onClick={() => openDraft(emptyDraft())}>
                 <Plus className="h-4 w-4" />
-                <span className="ml-2">Add certificate</span>
+                <span className="ml-2">Add Certificate</span>
               </Button>
             )
             : undefined}

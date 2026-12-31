@@ -97,16 +97,16 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
   const actions = readOnly ? undefined : (
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" className="gap-2" onClick={() => setPickerOpen(true)}>
-        <BookOpen className="h-4 w-4" /> Link from knowledge base
+        <BookOpen className="h-4 w-4" /> Link from Knowledge Base
       </Button>
       <Button size="sm" variant="outline" className="gap-2" disabled={busy === 'upload'} onClick={() => fileInput.current?.click()}>
-        {busy === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload file
+        {busy === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload File
       </Button>
       <input ref={fileInput} type="file" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
       {canSetDefaults && (
         <>
           <Button size="sm" variant="outline" className="gap-2" disabled={busy === 'upload-default'} onClick={() => defaultInput.current?.click()}>
-            {busy === 'upload-default' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload for every quote
+            {busy === 'upload-default' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload for Every Quote
           </Button>
           <input ref={defaultInput} type="file" className="hidden" onChange={(e) => onDefaultFile(e.target.files?.[0])} />
         </>
@@ -185,7 +185,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                           <DropdownMenuItem disabled={!!busy} onSelect={() => void open(d, true)}><Download />Download</DropdownMenuItem>
                           {d.kb_slug && (
                             <DropdownMenuItem onSelect={() => window.open(`/knowledge-base/${encodeURIComponent(d.kb_slug!)}`, '_blank', 'noopener')}>
-                              <BookOpen />{d.kb_public ? 'Open the knowledge base page' : 'Open the knowledge base page (not public)'}
+                              <BookOpen />{d.kb_public ? 'Open the Knowledge Base Page' : 'Open the Knowledge Base Page (Not Public)'}
                             </DropdownMenuItem>
                           )}
                           {d.kb_doc_id && canSetDefaults && (
@@ -194,7 +194,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                               onSelect={() => void run(`def-${id}`, 'Could not change the workspace default', () =>
                                 QuoteDocumentsService.setWorkspaceDefault(workspaceId, d.kb_doc_id!, d.source !== 'default'))}
                             >
-                              <FileText />{d.source === 'default' ? 'Stop adding to every quote' : 'Add to every quote'}
+                              <FileText />{d.source === 'default' ? 'Stop Adding to Every Quote' : 'Add to Every Quote'}
                             </DropdownMenuItem>
                           )}
                           {d.source === 'default' && !d.kb_doc_id && d.storage_object_path && canSetDefaults && (
@@ -203,7 +203,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                               onSelect={() => void run(`def-${id}`, 'Could not change the workspace default', () =>
                                 QuoteDocumentsService.removeWorkspaceDefaultFile(workspaceId, d.storage_object_path))}
                             >
-                              <FileText />Stop adding to every quote
+                              <FileText />Stop Adding to Every Quote
                             </DropdownMenuItem>
                           )}
                           {d.quote_document_id && !readOnly && (
@@ -211,7 +211,7 @@ export const QuoteDocumentsPanel: React.FC<Props> = ({ quoteId, workspaceId, rea
                               className="text-destructive focus:text-destructive" disabled={!!busy}
                               onSelect={() => { if (confirm('Remove this document from the quote?')) void run(`rm-${id}`, 'Could not remove the document', () => QuoteDocumentsService.remove(d)); }}
                             >
-                              <Trash2 />Remove from this quote
+                              <Trash2 />Remove from This Quote
                             </DropdownMenuItem>
                           )}
                         </HubMoreMenu>
@@ -278,7 +278,7 @@ const KbDocPicker: React.FC<{
               variant={q.trim() ? 'filtered' : 'empty'}
               title={q.trim() ? 'No document matches' : 'No documents to link'}
               description={q.trim() ? 'Try another word.' : 'Published knowledge base documents appear here.'}
-              action={q.trim() ? <Button size="sm" variant="outline" onClick={() => setQ('')}>Clear search</Button> : undefined}
+              action={q.trim() ? <Button size="sm" variant="outline" onClick={() => setQ('')}>Clear Search</Button> : undefined}
             />
           ) : shown.map((d) => (
             <button key={d.id} type="button" className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-surface-sunken" onClick={() => onPick(d)}>

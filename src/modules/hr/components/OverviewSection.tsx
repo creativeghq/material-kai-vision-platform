@@ -77,7 +77,7 @@ export function OverviewSection({ workspaceId, canManage, active, onTab }: { wor
   if (!core) {
     return (
       <div className="page-head page-gutter pb-8 pt-7">
-        <EmptyState title="HR could not be loaded" hint="The figures are unknown, not zero." action={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>} />
+        <EmptyState title="HR could not be loaded" hint="The figures are unknown, not zero." action={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try Again</Button>} />
       </div>
     );
   }

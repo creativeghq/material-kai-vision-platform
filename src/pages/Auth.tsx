@@ -269,7 +269,7 @@ export const Auth: React.FC = () => {
                 disabled={isLoading || !newPassword || newPassword !== confirmPassword}
               >
                 {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                Update password
+                Update Password
               </Button>
             </form>
           ) : showForgotPassword ? (
@@ -288,7 +288,7 @@ export const Auth: React.FC = () => {
               </div>
               <Button type="submit" className="w-full h-11 text-base" disabled={isLoading}>
                 {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                Send reset link
+                Send Reset Link
               </Button>
               <div className="text-center text-sm pt-2">
                 <button
@@ -395,7 +395,7 @@ export const Auth: React.FC = () => {
                       onClick={() => handleTabChange('signup')}
                       className="text-foreground underline hover:text-primary font-medium"
                     >
-                      Sign up
+                      Sign Up
                     </button>
                   </div>
                 </form>
@@ -511,7 +511,7 @@ export const Auth: React.FC = () => {
                     onClick={() => setActiveTab('signin')}
                     className="text-foreground underline hover:text-primary font-medium"
                   >
-                    Sign in
+                    Sign In
                   </button>
                 </div>
               </form>

@@ -25,7 +25,7 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
         // Deliberately NOT a `run:` quick-start. `create` needs a structured
         // `actions: [{action_type, config}]` array and a `trigger_type` drawn from the
         // tenant-safe vocabulary — neither is expressible as free text.
-        label: 'Create a flow', description: 'Trigger → action automation', icon: 'Plus',
+        label: 'Create a Flow', description: 'Trigger → action automation', icon: 'Plus',
         prompt: 'Create a new flow.',
         promptTemplate: 'Create a flow named "{{name}}" that runs when {{trigger}} and then {{what_it_does}}.',
         form: [
@@ -39,7 +39,7 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
         // "flow_id is required to toggle a flow" for anything else, which is exactly
         // what this quick-start used to send it, every time. Resolving a name to an id
         // needs a list first, so it goes through the agent.
-        label: 'Pause a flow', description: 'Turn an automation off', icon: 'CalendarOff',
+        label: 'Pause a Flow', description: 'Turn an automation off', icon: 'CalendarOff',
         prompt: 'Pause one of my flows.',
         promptTemplate: 'Pause the flow "{{name}}".',
         form: [
@@ -64,7 +64,7 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_social', fixedArgs: { action: 'list_accounts' } },
       },
       {
-        label: 'Write a post', description: 'Three drafts in your voice, checked against the channel rules', icon: 'Pencil',
+        label: 'Write a Post', description: 'Three drafts in your voice, checked against the channel rules', icon: 'Pencil',
         prompt: 'Write a social post for my connected accounts.',
         promptTemplate: 'Write a {{format}} post about: {{topic}}. List my connected accounts first, draft it for the right one, and show every variant with its warnings. Do not publish.',
         form: [
@@ -80,11 +80,11 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Plan my week', description: 'A week of post angles from your mix, articles and proof', icon: 'CalendarPlus',
+        label: 'Plan My Week', description: 'A week of post angles from your mix, articles and proof', icon: 'CalendarPlus',
         prompt: 'Plan my social posts for next week. Get the planning inputs first, propose the week, and save it only when I agree.',
       },
       {
-        label: 'What is working', description: 'Each post against your own median, by hook type', icon: 'Gauge',
+        label: 'What Is Working', description: 'Each post against your own median, by hook type', icon: 'Gauge',
         prompt: 'What is working on my social accounts?',
         done: 'Here is how each post did against your own usual, and which hook types are pulling their weight.',
         run: { tool: 'manage_social', fixedArgs: { action: 'audit' } },
@@ -96,7 +96,7 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_social', fixedArgs: { action: 'repurpose' } },
       },
       {
-        label: 'Publish a post', description: 'Post now to a connected account', icon: 'Megaphone',
+        label: 'Publish a Post', description: 'Post now to a connected account', icon: 'Megaphone',
         prompt: 'Publish a social post.',
         done: 'I\'ve published that post.',
         promptTemplate: 'Publish this post: {{content}}',
@@ -222,7 +222,7 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['field_review_queue', 'field_review_apply'],
     quick_starts: [
       {
-        label: 'Review the field roles', description: 'Work through what is waiting', icon: 'BadgeCheck',
+        label: 'Review the Field Roles', description: 'Work through what is waiting', icon: 'BadgeCheck',
         prompt: 'Work through the Field Roles review queue: decide what the evidence supports and tell me what you left for me.',
         done: 'I\'ve worked through the Field Roles queue.',
       },
@@ -287,7 +287,7 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['review_solution', 'track_tech_radar', 'list_tech_radar', 'update_finding'],
     quick_starts: [
       {
-        label: 'Browse the radar', description: 'Current tracked findings', icon: 'Radar',
+        label: 'Browse the Radar', description: 'Current tracked findings', icon: 'Radar',
         prompt: 'Show me the tech radar.',
         done: 'I\'ve pulled up what\'s currently on the radar.',
         run: { tool: 'list_tech_radar' },
@@ -297,7 +297,7 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
         autoFields: true,
       },
       {
-        label: 'Review a solution', description: 'Assess it against our stack', icon: 'BadgeCheck',
+        label: 'Review a Solution', description: 'Assess it against our stack', icon: 'BadgeCheck',
         prompt: 'Review a solution against our stack.',
         done: 'I\'ve assessed it against our current stack.',
         promptTemplate: 'Review "{{solution}}" against our current stack and tell me if we should adopt it.',
@@ -309,7 +309,7 @@ export const GROWTH_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Track an entry', description: 'Add something to the radar', icon: 'Plus',
+        label: 'Track an Entry', description: 'Add something to the radar', icon: 'Plus',
         prompt: 'Track something on the tech radar.',
         done: 'I\'ve added it to the tech radar.',
         promptTemplate: 'Track "{{solution}}" on the tech radar.',

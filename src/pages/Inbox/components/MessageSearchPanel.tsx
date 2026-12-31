@@ -172,7 +172,7 @@ export const MessageSearchPanel: React.FC<{
           ) : rows.length === 0 ? (
             <HubEmptyState variant="filtered" icon={Search} title="No messages match"
               description="Try fewer words, another channel, or a wider date range."
-              action={<Button size="sm" variant="outline" onClick={() => { setQ(''); setChannels([]); setDirection(null); setFrom(''); setTo(''); setLabelIds([]); setFiles(false); }}>Clear filters</Button>} />
+              action={<Button size="sm" variant="outline" onClick={() => { setQ(''); setChannels([]); setDirection(null); setFrom(''); setTo(''); setLabelIds([]); setFiles(false); }}>Clear Filters</Button>} />
           ) : (
             <div className="table-scroll">
               <table className="w-full text-sm">
@@ -214,7 +214,7 @@ export const MessageSearchPanel: React.FC<{
               {cursor && (
                 <div className="flex justify-center py-3 border-t border-hairline">
                   <Button size="sm" variant="outline" onClick={() => { void more(); }} disabled={busy === 'more'}>
-                    {busy === 'more' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}Load more
+                    {busy === 'more' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}Load More
                   </Button>
                 </div>
               )}

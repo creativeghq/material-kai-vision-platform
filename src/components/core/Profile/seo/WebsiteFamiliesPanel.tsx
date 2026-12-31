@@ -115,7 +115,7 @@ export function FamilyReportView({ report, onOpenRules }: { report: FamilyReport
         icon={Layers}
         title="No page families yet"
         description="Group this site's pages (product types, articles, locations) to see search, indexing and leads per group."
-        action={onOpenRules ? <Button size="sm" onClick={onOpenRules}>Set up families</Button> : undefined}
+        action={onOpenRules ? <Button size="sm" onClick={onOpenRules}>Set up Families</Button> : undefined}
       />
     );
   }
@@ -319,7 +319,7 @@ export const FamiliesOverviewCard: React.FC<{ websiteId: string; onOpen: (view: 
       title="Page Families"
       actions={(
         <Button variant="outline" size="sm" onClick={() => onOpen(report.has_families ? 'report' : 'rules')}>
-          <ArrowRight className="h-4 w-4" />{report.has_families ? 'Open report' : 'Set up families'}
+          <ArrowRight className="h-4 w-4" />{report.has_families ? 'Open Report' : 'Set up Families'}
         </Button>
       )}
     >
@@ -383,7 +383,7 @@ export const WebsiteFamiliesPanel: React.FC<{ websiteId: string; onOpenRules: ()
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <HubSegmented value={days} onChange={setDays} options={WINDOWS} aria-label="Period" />
-        <Button size="sm" variant="outline" onClick={onOpenRules}>Edit families</Button>
+        <Button size="sm" variant="outline" onClick={onOpenRules}>Edit Families</Button>
       </div>
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Building the report…</div>

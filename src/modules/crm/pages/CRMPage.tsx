@@ -524,15 +524,15 @@ export const CRMManagement: React.FC = () => {
    * is_client / is_supplier — all of which are already offered.
    */
   const contactBulkActions: BulkSelectAction[] = [
-    { key: 'company', label: 'Assign company', placeholder: 'Pick a company', options: companyIdOptions },
-    { key: 'status', label: 'Set status', placeholder: 'Pick a status', options: STATUS_OPTIONS },
-    { key: 'category', label: 'Add to category', placeholder: 'Pick a category', options: assignableCategoryOptions },
+    { key: 'company', label: 'Assign Company', placeholder: 'Pick a company', options: companyIdOptions },
+    { key: 'status', label: 'Set Status', placeholder: 'Pick a status', options: STATUS_OPTIONS },
+    { key: 'category', label: 'Add to Category', placeholder: 'Pick a category', options: assignableCategoryOptions },
   ];
   // No "Set status" either: crm_companies has no status column, so the PATCH dropped it at the
   // writable-columns allowlist and the bar still toasted "Updated N" — a button that reported
   // success and changed nothing. Same reason the status FILTER isn't offered.
   const companyBulkActions: BulkSelectAction[] = [
-    { key: 'category', label: 'Add to category', placeholder: 'Pick a category', options: assignableCategoryOptions },
+    { key: 'category', label: 'Add to Category', placeholder: 'Pick a category', options: assignableCategoryOptions },
   ];
 
   const handleDeleteContact = async (contactId: string) => {
@@ -612,7 +612,7 @@ export const CRMManagement: React.FC = () => {
                   {contactCf.picker}
                   <FindDuplicatesButton recordType="contact" onMerged={() => void loadContacts()} />
                   <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
-                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add contact</Button>
+                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add Contact</Button>
                 </div>
                 {filterError && (
                   <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -680,8 +680,8 @@ export const CRMManagement: React.FC = () => {
                               ? 'Contacts are filtered on the server, so this is the whole matching set — widen the filter to see more.'
                               : 'A contact is a person you deal with. Add one directly, or let an inbound lead, quote request or imported list create them for you.'}
                             action={Object.keys(contactValues).length
-                              ? <Button size="sm" variant="outline" onClick={() => onContactFilters({})}><FilterX />Clear filters</Button>
-                              : <Button size="sm" onClick={() => setShowAddParty(true)}><Plus /> Add contact</Button>}
+                              ? <Button size="sm" variant="outline" onClick={() => onContactFilters({})}><FilterX />Clear Filters</Button>
+                              : <Button size="sm" onClick={() => setShowAddParty(true)}><Plus /> Add Contact</Button>}
                           />
                         </TableCell></TableRow>
                       ) : contacts.map((contact) => (
@@ -732,7 +732,7 @@ export const CRMManagement: React.FC = () => {
                   {companyCf.picker}
                   <FindDuplicatesButton recordType="company" onMerged={() => void loadCompanies()} />
                   <WorkspaceQuotaBadge table="crm_contacts" quotaKey="max_contacts" label="contacts" />
-                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add company</Button>
+                  <Button size="sm" onClick={() => setShowAddParty(true)}><Plus className="h-4 w-4" />Add Company</Button>
                 </div>
                 {filterError && (
                   <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -749,7 +749,7 @@ export const CRMManagement: React.FC = () => {
                     onClear={() => setSelCompanies(new Set())}
                   >
                     <Button variant="outline" size="sm" disabled={bulkBusy} onClick={() => void findLogos()}>
-                      <ImageIcon className="mr-1 h-4 w-4" /> Find logos
+                      <ImageIcon className="mr-1 h-4 w-4" /> Find Logos
                     </Button>
                     <MergeSelectedButton recordType="company" rows={companies.filter((c) => selCompanies.has(c.id))}
                       onMerged={() => { setSelCompanies(new Set()); void loadCompanies(); }} />
@@ -803,8 +803,8 @@ export const CRMManagement: React.FC = () => {
                               ? 'Companies are filtered on the server, so this is the whole matching set — widen the filter to see more.'
                               : 'A company is the business behind your contacts — the party a quote, an order or an invoice is actually addressed to.'}
                             action={Object.keys(companyValues).length
-                              ? <Button size="sm" variant="outline" onClick={() => onCompanyFilters({})}><FilterX />Clear filters</Button>
-                              : <Button size="sm" onClick={() => setShowAddParty(true)}><Plus /> Add company</Button>}
+                              ? <Button size="sm" variant="outline" onClick={() => onCompanyFilters({})}><FilterX />Clear Filters</Button>
+                              : <Button size="sm" onClick={() => setShowAddParty(true)}><Plus /> Add Company</Button>}
                           />
                         </TableCell></TableRow>
                       ) : companies.map((company) => (

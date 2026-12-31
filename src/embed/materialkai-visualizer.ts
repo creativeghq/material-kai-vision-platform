@@ -534,13 +534,13 @@ export class MaterialKaiVisualizer extends HTMLElement {
     const share = document.createElement('button');
     share.type = 'button';
     share.className = 'act';
-    share.textContent = 'Copy link';
+    share.textContent = 'Copy Link';
     share.addEventListener('click', () => {
       const write = navigator.clipboard?.writeText(this.shareLink()) ?? Promise.reject(new Error('no clipboard'));
       void write.then(
         () => { share.textContent = 'Copied'; this.report('embed_visualizer_share'); },
-        () => { share.textContent = 'Could not copy'; },
-      ).then(() => window.setTimeout(() => { share.textContent = 'Copy link'; }, 1600));
+        () => { share.textContent = 'Could Not Copy'; },
+      ).then(() => window.setTimeout(() => { share.textContent = 'Copy Link'; }, 1600));
     });
     actions.append(share);
 
@@ -548,7 +548,7 @@ export class MaterialKaiVisualizer extends HTMLElement {
     const ask = document.createElement('button');
     ask.type = 'button';
     ask.className = 'go';
-    ask.textContent = 'Request a quote';
+    ask.textContent = 'Request a Quote';
     ask.hidden = this.asking || this.sent;
     ask.addEventListener('click', () => {
       this.asking = true;
@@ -652,7 +652,7 @@ export class MaterialKaiVisualizer extends HTMLElement {
     const send = document.createElement('button');
     send.type = 'button';
     send.className = 'go';
-    send.textContent = 'Send request';
+    send.textContent = 'Send Request';
     send.addEventListener('click', () => void this.submitQuote());
     form.append(send);
     this.formSendEl = send;
@@ -669,7 +669,7 @@ export class MaterialKaiVisualizer extends HTMLElement {
     this.sending = sending;
     if (this.formSendEl) {
       this.formSendEl.disabled = sending;
-      this.formSendEl.textContent = sending ? 'Sending…' : 'Send request';
+      this.formSendEl.textContent = sending ? 'Sending…' : 'Send Request';
     }
   }
 

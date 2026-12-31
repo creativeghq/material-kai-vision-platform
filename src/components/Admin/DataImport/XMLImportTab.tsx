@@ -280,7 +280,7 @@ const XMLImportTab: React.FC = () => {
                 {!selectedFile && (
                   <Button variant="outline" className="mt-2">
                     <Upload className="h-4 w-4 mr-2" />
-                    Select file
+                    Select File
                   </Button>
                 )}
               </label>
@@ -377,7 +377,7 @@ const XMLImportTab: React.FC = () => {
                 className="text-success hover:text-success/80 p-0 h-auto"
                 onClick={() => setShowMappingModal(true)}
               >
-                Click here to review and confirm mappings
+                Click Here to Review and Confirm Mappings
               </Button>
             </AlertDescription>
           </Alert>

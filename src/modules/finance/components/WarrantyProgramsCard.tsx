@@ -69,7 +69,7 @@ export const WarrantyProgramsCard: React.FC<Props> = ({ workspaceId, company }) 
   };
 
   const create = editable
-    ? <Button size="sm" onClick={() => setEditing('new')}><Plus className="mr-1 h-3.5 w-3.5" /> Add program</Button>
+    ? <Button size="sm" onClick={() => setEditing('new')}><Plus className="mr-1 h-3.5 w-3.5" /> Add Program</Button>
     : undefined;
 
   return (
@@ -90,7 +90,7 @@ export const WarrantyProgramsCard: React.FC<Props> = ({ workspaceId, company }) 
             variant="error"
             title="The warranty programs could not be read"
             description={failed}
-            action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => void load()}>Try Again</Button>}
           />
         ) : !programs ? (
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>

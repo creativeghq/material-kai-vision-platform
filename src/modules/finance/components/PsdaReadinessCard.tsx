@@ -120,12 +120,12 @@ export const PsdaReadinessCard: React.FC<{ workspaceId: string }> = ({ workspace
 
             {route.status === 'provider_cannot_carry' && (
               <Button size="sm" variant="outline" onClick={switchToDirect} disabled={busy}>
-                Send legs directly to myDATA
+                Send Legs Directly to myDATA
               </Button>
             )}
             {route.status === 'credentials_missing' && (
               <Button size="sm" variant="outline" asChild>
-                <Link to="/profile?tab=keys">Add the myDATA keys</Link>
+                <Link to="/profile?tab=keys">Add the myDATA Keys</Link>
               </Button>
             )}
           </div>

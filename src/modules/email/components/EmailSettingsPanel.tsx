@@ -27,7 +27,7 @@ export const EmailSettingsPanel: React.FC<Props> = (_props) => {
                 {saving ? (
                   <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</>
                 ) : (
-                  <><Save className="h-4 w-4 mr-2" />Save settings</>
+                  <><Save className="h-4 w-4 mr-2" />Save Settings</>
                 )}
               </Button>
             </div>

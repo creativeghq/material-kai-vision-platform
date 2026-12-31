@@ -175,7 +175,7 @@ const PublicInboxThreadPage: React.FC = () => {
           <div className="text-xs text-muted-foreground">{status}</div>
         </div>
         <Button variant="outline" size="sm" onClick={() => setShowConvert(true)}>
-          <UserPlus className="w-4 h-4 mr-1" /> Create account
+          <UserPlus className="w-4 h-4 mr-1" /> Create Account
         </Button>
       </header>
 
@@ -233,9 +233,9 @@ const PublicInboxThreadPage: React.FC = () => {
           />
           {verifyError && <p className="text-sm text-[hsl(var(--text-failed))]">{verifyError}</p>}
           <DialogFooter>
-            <Button variant="ghost" onClick={startVerification} disabled={verifyBusy}>Send a new code</Button>
+            <Button variant="ghost" onClick={startVerification} disabled={verifyBusy}>Send a New Code</Button>
             <Button onClick={submitCode} disabled={verifyBusy || code.length !== 6}>
-              {verifyBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm and reply'}
+              {verifyBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm and Reply'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -249,9 +249,9 @@ const PublicInboxThreadPage: React.FC = () => {
             Your messages here will be linked to your new account.
           </p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowConvert(false)}>Not now</Button>
+            <Button variant="outline" onClick={() => setShowConvert(false)}>Not Now</Button>
             <Button onClick={() => navigate(`/auth?mode=signup&inbox_token=${encodeURIComponent(token)}&redirect=/inbox`)}>
-              Create free account
+              Create Free Account
             </Button>
           </DialogFooter>
         </DialogContent>

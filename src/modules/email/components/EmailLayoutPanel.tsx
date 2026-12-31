@@ -223,11 +223,11 @@ export const EmailLayoutPanel: React.FC = () => {
                   disabled={!defaultLayout}
                 >
                   <Download className="h-3.5 w-3.5 mr-1.5" />
-                  Start from the default
+                  Start from the Default
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => setLayout('')} disabled={!isCustom}>
                   <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                  Back to the default
+                  Back to the Default
                 </Button>
               </div>
             </div>
@@ -260,7 +260,7 @@ export const EmailLayoutPanel: React.FC = () => {
             <Button onClick={() => void save()} disabled={saving || missingSlot}>
               {saving
                 ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving...</>
-                : <><Save className="h-4 w-4 mr-2" />Save layout</>}
+                : <><Save className="h-4 w-4 mr-2" />Save Layout</>}
             </Button>
           </div>
         </CardContent>

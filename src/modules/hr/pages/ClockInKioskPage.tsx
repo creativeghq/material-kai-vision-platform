@@ -131,9 +131,9 @@ export default function ClockInKioskPage() {
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button onClick={() => doClock(emp.clocked_in ? 'departure' : 'arrival')} disabled={busy}
               variant={emp.clocked_in ? 'destructive' : 'default'} className="w-full h-16 text-lg">
-              {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : emp.clocked_in ? <><LogOut className="h-6 w-6" />Clock out</> : <><LogIn className="h-6 w-6" />Clock in</>}
+              {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : emp.clocked_in ? <><LogOut className="h-6 w-6" />Clock Out</> : <><LogIn className="h-6 w-6" />Clock In</>}
             </Button>
-            <button onClick={reset} className="text-xs text-muted-foreground underline">Not you? Start over</button>
+            <button onClick={reset} className="text-xs text-muted-foreground underline">Not You? Start Over</button>
           </div>
         )}
 

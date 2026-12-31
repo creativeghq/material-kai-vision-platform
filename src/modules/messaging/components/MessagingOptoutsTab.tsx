@@ -112,7 +112,7 @@ export const MessagingOptoutsTab: React.FC = () => {
         actions={
           <Button onClick={() => setShowAddModal(true)}>
             <Plus className="h-4 w-4 mr-2" />
-            Add Opt-out
+            Add Opt-Out
           </Button>
         }
       />
@@ -339,7 +339,7 @@ const AddOptoutModal: React.FC<AddOptoutModalProps> = ({ workspaceId, defaultCha
               <X />Cancel
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? 'Adding...' : 'Add Opt-out'}
+              {saving ? 'Adding...' : 'Add Opt-Out'}
             </Button>
           </DialogFooter>
         </form>

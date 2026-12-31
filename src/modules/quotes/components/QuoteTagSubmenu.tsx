@@ -49,7 +49,7 @@ export const QuoteTagSubmenu: React.FC<{
           {tags.map((tag) => <DropdownMenuRadioItem key={tag.id} value={tag.id}>{tag.name}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild><Link to="/quotes/settings/status-tags">Manage tags</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/quotes/settings/status-tags">Manage Tags</Link></DropdownMenuItem>
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );

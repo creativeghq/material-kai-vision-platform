@@ -94,7 +94,7 @@ export const PublicProfilePage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 text-center px-4">
         <h2 className="text-xl font-semibold">The profile could not be loaded</h2>
-        <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw />Try again</Button>
+        <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw />Try Again</Button>
       </div>
     );
   }
@@ -106,7 +106,7 @@ export const PublicProfilePage: React.FC = () => {
         <h2 className="text-xl font-semibold">Profile not found</h2>
         <p className="text-muted-foreground max-w-xs">This profile is either private or doesn't exist.</p>
         <Button asChild variant="outline">
-          <Link to="/">Go home</Link>
+          <Link to="/">Go Home</Link>
         </Button>
       </div>
     );
@@ -179,7 +179,7 @@ export const PublicProfilePage: React.FC = () => {
                 )}
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
-                <Button onClick={() => openHireModal()}><Mail />Hire me</Button>
+                <Button onClick={() => openHireModal()}><Mail />Hire Me</Button>
                 <FollowButton
                   targetUserId={profile.user_id}
                   currentUserId={user?.id}
@@ -363,7 +363,7 @@ export const PublicProfilePage: React.FC = () => {
                           onClick={() => setExpandedComments(expandedComments === mb.id ? null : mb.id)}
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
-                          {expandedComments === mb.id ? 'Hide comments' : 'Comments'}
+                          {expandedComments === mb.id ? 'Hide Comments' : 'Comments'}
                         </button>
                         {expandedComments === mb.id && (
                           <MoodboardComments moodboardId={mb.id} currentUserId={user?.id} />

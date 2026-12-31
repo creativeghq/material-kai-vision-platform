@@ -49,7 +49,7 @@ export const FactoryPriceListsCard: React.FC<{ workspaceId: string }> = ({ works
           {missing > 0 && (
             <Button size="sm" variant={missingOnly ? 'secondary' : 'outline'} aria-pressed={missingOnly}
               onClick={() => { setMissingOnly((v) => !v); setPage(1); }}>
-              {missing} without a discount
+              {missing} without a Discount
             </Button>
           )}
         </div>
@@ -57,12 +57,12 @@ export const FactoryPriceListsCard: React.FC<{ workspaceId: string }> = ({ works
       <CardContent className="p-0">
         {failed ? (
           <HubEmptyState variant="error" title="The price lists could not be read"
-            action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => void load()}>Try Again</Button>} />
         ) : !rows ? (
           <div className="flex justify-center py-8"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
         ) : shown.length === 0 ? (
           <HubEmptyState variant="filtered" title="No supplier matches"
-            action={<Button size="sm" variant="outline" onClick={() => { setSearch(''); setMissingOnly(false); }}>Clear filters</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => { setSearch(''); setMissingOnly(false); }}>Clear Filters</Button>} />
         ) : (
           <>
             <Table>

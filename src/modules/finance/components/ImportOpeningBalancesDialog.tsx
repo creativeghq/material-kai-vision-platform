@@ -176,11 +176,11 @@ export const ImportOpeningBalancesDialog: React.FC<{
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
           {!preview || preview.some((r) => r.status === 'saved') ? (
             <Button disabled={busy || rows.length === 0} onClick={() => { void run(false); }}>
-              {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Check rows
+              {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Check Rows
             </Button>
           ) : (
             <Button disabled={busy || ready === 0} onClick={() => { void run(true); }}>
-              {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Save {ready} ready {ready === 1 ? 'row' : 'rows'}
+              {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Save {ready} Ready {ready === 1 ? 'Row' : 'Rows'}
             </Button>
           )}
         </DialogFooter>

@@ -230,10 +230,10 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
 
   const startHold = () => { setHoldForm({ name: '', quantity: '', expiresOn: localISODateOffset(14) }); setForm('hold'); };
   const startJob = () => { setJobForm({ input: '', output: '', cost: '' }); setForm('job'); };
-  const holdButton = <Button size="sm" variant="outline" disabled={busy} onClick={startHold}><Lock className="h-4 w-4" />Place a hold</Button>;
-  const jobButton = <Button size="sm" variant="outline" disabled={busy} onClick={startJob}><Plus className="h-4 w-4" />Processing job</Button>;
-  const lineButton = <Button size="sm" variant="outline" disabled={busy} onClick={() => setForm('line')}><Plus className="h-4 w-4" />Commit a quantity</Button>;
-  const contractButton = <Button size="sm" disabled={busy} onClick={() => setForm('contract')}><Plus className="h-4 w-4" />Forward contract</Button>;
+  const holdButton = <Button size="sm" variant="outline" disabled={busy} onClick={startHold}><Lock className="h-4 w-4" />Place a Hold</Button>;
+  const jobButton = <Button size="sm" variant="outline" disabled={busy} onClick={startJob}><Plus className="h-4 w-4" />Processing Job</Button>;
+  const lineButton = <Button size="sm" variant="outline" disabled={busy} onClick={() => setForm('line')}><Plus className="h-4 w-4" />Commit a Quantity</Button>;
+  const contractButton = <Button size="sm" disabled={busy} onClick={() => setForm('contract')}><Plus className="h-4 w-4" />Forward Contract</Button>;
 
   const lineColumns: HubColumn<BlanketLine>[] = [
     { id: 'item', header: 'Committed Item', cell: (l) => l.description },
@@ -311,7 +311,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
         <HubEmptyState
           variant="error" title="This could not be loaded"
           description="This could not be read just now. That is not a statement that nothing is committed or held."
-          action={<Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Try again</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Try Again</Button>}
         />
       </div>
     );
@@ -412,7 +412,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
             rows={score.rows} rowId={(r) => r.supplier_company_id} columns={scoreColumns} fields={SCORE_FIELDS} noun="suppliers" loading={loading}
             empty={{
               icon: Gauge, title: 'No supplier to score yet', description: 'A supplier is scored from purchase orders that were received.',
-              action: <Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Check again</Button>,
+              action: <Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Check Again</Button>,
             }}
           />
         </HubSection>
@@ -438,7 +438,7 @@ export const VerticalGapsPanel: React.FC<{ workspaceId: string }> = ({ workspace
               value={priceFile.text} onChange={(e) => setPriceFile((p) => ({ ...p, text: e.target.value }))}
             />
           </FormField>
-          <Button variant="outline" disabled={busy || !priceFile.supplierId || !priceFile.text.trim()} onClick={applyPrices}><Check className="h-4 w-4" />Apply prices only</Button>
+          <Button variant="outline" disabled={busy || !priceFile.supplierId || !priceFile.text.trim()} onClick={applyPrices}><Check className="h-4 w-4" />Apply Prices Only</Button>
         </div>
       </HubSection>
 

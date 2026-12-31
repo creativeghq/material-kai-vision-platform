@@ -117,7 +117,7 @@ export const OrderShipmentsCard: React.FC<{
             icon={Truck}
             title="Nothing has shipped yet"
             description="Record the carrier and tracking number when the goods leave, so the customer can follow the parcel and you can see what is still out."
-            action={readOnly ? undefined : <Button size="sm" onClick={() => setAdding(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Add a shipment</Button>}
+            action={readOnly ? undefined : <Button size="sm" onClick={() => setAdding(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Add a Shipment</Button>}
           />
         ) : rows.map((s) => {
           const url = trackingUrlFor(s.carrier_code, s.tracking_number, s.tracking_url);

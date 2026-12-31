@@ -125,7 +125,7 @@ export const OutreachComposer: React.FC<{
               <span className="text-muted-foreground">If no reply in</span>
               {FIRST_OPTIONS.map((d) => (
                 <Button key={d} type="button" size="sm" variant={firstDays === d ? 'secondary' : 'outline'} className="h-6 px-2 text-xs" onClick={() => setFirstDays(d)}>
-                  {d === 1 ? '1 day' : d === 7 ? 'a week' : d === 14 ? '2 weeks' : `${d} days`}
+                  {d === 1 ? '1 Day' : d === 7 ? 'a Week' : d === 14 ? '2 Weeks' : `${d} Days`}
                 </Button>
               ))}
               <Input type="datetime-local" aria-label="Or Pick a Date and Time" className="h-6 text-xs w-44" value={custom} min={toLocalInputValue(new Date())}
@@ -146,7 +146,7 @@ export const OutreachComposer: React.FC<{
       ))}
       {steps.length < MAX_OUTREACH_STEPS && (
         <button type="button" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setSteps((cur) => [...cur, { body: '', gap: NEXT_GAP[Math.min(cur.length, NEXT_GAP.length - 1)] }])}>
-          <Plus className="w-3.5 h-3.5" />Add another follow-up if they still do not reply
+          <Plus className="w-3.5 h-3.5" />Add Another Follow-Up if They Still Do Not Reply
         </button>
       )}
 

@@ -193,7 +193,7 @@ export const BlueprintLibraryPage: React.FC = () => {
         icon={LayoutTemplate}
         title="No blueprints yet"
         description="A blueprint turns a room into a priced plan — zones, module rows and rate tables, so a kitchen quote is derived rather than typed."
-        action={<Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Add new</Button>}
+        action={<Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Add New</Button>}
       />
     </div>
   );
@@ -211,7 +211,7 @@ export const BlueprintLibraryPage: React.FC = () => {
         <div className="flex shrink-0 items-center gap-2 pt-1">
           {selected.is_platform_starter ? (
             <Button variant="secondary" size="sm" disabled={busy} onClick={() => duplicateStarter(selected)}>
-              <Copy className="h-4 w-4" />Copy to my library
+              <Copy className="h-4 w-4" />Copy to My Library
             </Button>
           ) : (
             <Button size="sm" onClick={() => navigate(`/blueprints/${selected.id}`)}>
@@ -244,7 +244,7 @@ export const BlueprintLibraryPage: React.FC = () => {
         actions={
           <>
             <Button variant="outline" onClick={() => navigate('/projects')}><ChevronLeft className="h-4 w-4" />Projects</Button>
-            <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Add new</Button>
+            <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Add New</Button>
           </>
         }
       />

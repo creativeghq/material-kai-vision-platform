@@ -77,7 +77,7 @@ const InTheBank: React.FC<{ money: MoneyPosition | null; loading: boolean }> = (
           ]} />
           {(ar?.mixed || ap?.mixed) && <p className="text-sm text-muted-foreground">Some of this is in another currency.</p>}
           {ar && ar.creditHeld > 0 && <p className="text-sm text-muted-foreground">You also hold {whole(ar.creditHeld, ar.currency)} of customers’ money on account.</p>}
-          <Button asChild variant="outline"><Link to={financeTabUrl(FINANCE_TAB.planning)}><ChartLine className="h-4 w-4" />See what is coming</Link></Button>
+          <Button asChild variant="outline"><Link to={financeTabUrl(FINANCE_TAB.planning)}><ChartLine className="h-4 w-4" />See What Is Coming</Link></Button>
         </div>
       )}
     </HubSection>
@@ -186,7 +186,7 @@ const Insights: React.FC = () => {
             icon={Lightbulb}
             title="Nothing to point out right now"
             description="Ask JARVIS to compare specs across brands, or prepare a quote from your catalogue."
-            action={<Button variant="outline" onClick={() => void load(true)}><RefreshCw className="h-4 w-4" />Look again</Button>}
+            action={<Button variant="outline" onClick={() => void load(true)}><RefreshCw className="h-4 w-4" />Look Again</Button>}
           />
         </div>
       ) : (

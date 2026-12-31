@@ -238,7 +238,7 @@ export function GenerationProviderHealth() {
             {p.verdict.tone === 'critical' && BILLING_URL[p.provider] && (
               <Button asChild size="sm" className="mt-3">
                 <a href={BILLING_URL[p.provider]} target="_blank" rel="noopener noreferrer">
-                  Add funds at {p.provider}
+                  Add Funds at {p.provider}
                   <ExternalLink className="ml-2 h-3.5 w-3.5" />
                 </a>
               </Button>

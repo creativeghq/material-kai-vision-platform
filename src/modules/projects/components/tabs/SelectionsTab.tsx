@@ -152,7 +152,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
 
   const addButton = (
     <Button size="sm" onClick={() => setAddOpen(true)} disabled={!workspaceId}>
-      <Plus /> Add selection
+      <Plus /> Add Selection
     </Button>
   );
 
@@ -304,7 +304,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                           ? <Badge variant="success">Change Order Raised</Badge>
                           : (
                             <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={busy === l.id} onClick={() => void bill(l)}>
-                              <Receipt className="mr-1 h-3 w-3" /> Bill overage
+                              <Receipt className="mr-1 h-3 w-3" /> Bill Overage
                             </Button>
                           ))}
                         <Button
@@ -419,7 +419,7 @@ export const SelectionsTab: React.FC<Props> = ({ projectId, workspaceId, currenc
                   onChange={(e) => setAllowance((a) => ({ ...a, amount: e.target.value }))} />
               </FormField>
               <Button size="sm" variant="outline" onClick={() => void addAllowance()} disabled={busy !== null || !allowance.label.trim() || !workspaceId}>
-                <Plus /> Add allowance
+                <Plus /> Add Allowance
               </Button>
             </div>
           </CardContent>
@@ -556,8 +556,8 @@ const AddSelectionDialog: React.FC<{
         <div className="space-y-4">
           <FormSection title="What They Picked">
             <div className="flex gap-2">
-              <Button size="sm" variant={mode === 'catalog' ? 'secondary' : 'outline'} className="flex-1" onClick={() => setMode('catalog')}>From catalogue</Button>
-              <Button size="sm" variant={mode === 'custom' ? 'secondary' : 'outline'} className="flex-1" onClick={() => { setMode('custom'); choose(null); }}>Custom item</Button>
+              <Button size="sm" variant={mode === 'catalog' ? 'secondary' : 'outline'} className="flex-1" onClick={() => setMode('catalog')}>From Catalogue</Button>
+              <Button size="sm" variant={mode === 'custom' ? 'secondary' : 'outline'} className="flex-1" onClick={() => { setMode('custom'); choose(null); }}>Custom Item</Button>
             </div>
             {mode === 'catalog' && (picked ? (
               <div className="flex items-center justify-between rounded-sm border border-hairline p-2">
@@ -636,7 +636,7 @@ const AddSelectionDialog: React.FC<{
 
         <DialogFooter>
           <Button variant="outline" onClick={close} disabled={busy}><X />Cancel</Button>
-          <Button onClick={() => void add()} disabled={busy}>{busy && <Loader2 className="animate-spin" />} Add selection</Button>
+          <Button onClick={() => void add()} disabled={busy}>{busy && <Loader2 className="animate-spin" />} Add Selection</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

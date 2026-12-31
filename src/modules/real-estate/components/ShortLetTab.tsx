@@ -81,7 +81,7 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
           <CardTitle className="flex items-center gap-2.5"><CalendarDays className="h-5 w-5 text-[hsl(var(--accent-text))]" />Bookings</CardTitle>
           {canManage && !draft && (
             <Button size="sm" variant="outline" onClick={() => setDraft({ check_in: '', check_out: '', guest_name: '', nightly_rate: '', channel: 'direct' })}>
-              <Plus className="h-4 w-4" />Add booking
+              <Plus className="h-4 w-4" />Add Booking
             </Button>
           )}
         </CardHeader>
@@ -179,7 +179,7 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
                 {icalToken ? icalFeedUrl(icalToken) : 'Not shared yet'}
               </code>
               {icalToken && <Button size="sm" variant="ghost" onClick={() => { void navigator.clipboard.writeText(icalFeedUrl(icalToken)); toast({ title: 'Calendar URL copied' }); }}><Copy className="h-4 w-4" />Copy</Button>}
-              <Button size="sm" variant="outline" onClick={() => rotateToken(false)}><RefreshCw className="h-4 w-4" />{icalToken ? 'Rotate' : 'Create link'}</Button>
+              <Button size="sm" variant="outline" onClick={() => rotateToken(false)}><RefreshCw className="h-4 w-4" />{icalToken ? 'Rotate' : 'Create Link'}</Button>
               {icalToken && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => rotateToken(true)}><Ban className="h-4 w-4" />Revoke</Button>}
             </div>
             <p className="text-sm text-muted-foreground">The feed publishes blocked nights only — never a guest name, contact detail or price.</p>

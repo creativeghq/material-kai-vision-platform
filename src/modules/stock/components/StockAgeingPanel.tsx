@@ -120,7 +120,7 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
           note: !loading && !failed && position ? (
             <span className={provisionIsIncomplete(position) ? 'text-[hsl(var(--accent-text))]' : undefined}>{position.reason}</span>
           ) : undefined,
-          action: noPolicy ? <Button size="sm" onClick={() => setPolicyOpen(true)}><CalendarClock className="h-4 w-4" />Set a provision policy</Button> : undefined,
+          action: noPolicy ? <Button size="sm" onClick={() => setPolicyOpen(true)}><CalendarClock className="h-4 w-4" />Set a Provision Policy</Button> : undefined,
         }}
         figures={[
           { label: 'Stock Value', value: known && position.value != null ? formatMoney(position.value) : '—' },
@@ -136,7 +136,7 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
         empty={{
           icon: Hourglass, title: 'Nothing on the shelves to age',
           description: 'Each lot shows here with the time since it last sold, once stock has been received.',
-          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=inventory"><Boxes className="h-4 w-4" />Open inventory</Link></Button>,
+          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=inventory"><Boxes className="h-4 w-4" />Open Inventory</Link></Button>,
         }}
         note={bands.length > 0 ? `Policy: ${bands.map((b) => `${b.days_from} to ${b.days_to ?? 'more'} days ${b.percent}%`).join(', ')}.` : undefined}
       />
@@ -156,7 +156,7 @@ export const StockAgeingPanel: React.FC<{ workspaceId: string }> = ({ workspaceI
           </FormGrid>
           <DialogFooter>
             <Button onClick={adoptPolicy} disabled={busy}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Put in force
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Put in Force
             </Button>
           </DialogFooter>
         </DialogContent>

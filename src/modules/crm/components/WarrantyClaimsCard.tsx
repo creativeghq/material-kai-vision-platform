@@ -145,7 +145,7 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId?: str
         description={<>Our workmanship, a failed product, or a change of mind — three different money outcomes. {RETROSPECTIVE_ATTACH}</>}
         action={!formOpen && !loading && !failed && claims.length > 0 && (
           <Button size="sm" variant="outline" onClick={openForm}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> Raise a claim
+            <Plus className="mr-1 h-3.5 w-3.5" /> Raise a Claim
           </Button>
         )}
       />
@@ -195,7 +195,7 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId?: str
               </div>
             )}
             <Button size="sm" onClick={create} disabled={busy || !draft.description.trim()}>
-              <Plus className="mr-1 h-3.5 w-3.5" /> Raise a claim
+              <Plus className="mr-1 h-3.5 w-3.5" /> Raise a Claim
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}><X />Cancel</Button>
           </WorkPanelForm>
@@ -208,7 +208,7 @@ export const WarrantyClaimsCard: React.FC<{ workspaceId: string; companyId?: str
             description="A post-install defect is one of three things, and today it lives in WhatsApp. Raising it here is what tells them apart later."
             action={(
               <Button size="sm" onClick={openForm}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> Raise a claim
+                <Plus className="mr-1 h-3.5 w-3.5" /> Raise a Claim
               </Button>
             )}
           />

@@ -120,7 +120,7 @@ export const QuoteShareButton: React.FC<Props> = ({ quoteId, enabled, token, onC
               </code>
               <div className="flex items-center gap-2">
                 <Button size="sm" className="gap-1 flex-1" onClick={copy}>
-                  <Copy className="h-3.5 w-3.5" /> Copy link
+                  <Copy className="h-3.5 w-3.5" /> Copy Link
                 </Button>
                 <Button
                   variant="ghost"

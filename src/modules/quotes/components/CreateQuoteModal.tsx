@@ -196,7 +196,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
             disabled={processing}
             onClick={() => setTemplatePickerOpen(true)}
           >
-            <Layers className="h-4 w-4" /> Start from a template
+            <Layers className="h-4 w-4" /> Start from a Template
           </Button>
 
           <div>

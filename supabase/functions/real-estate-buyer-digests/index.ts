@@ -77,7 +77,7 @@ serve(withApiLogging('real-estate-buyer-digests', async (req) => {
       <h2 style="margin:0 0 4px">${fresh.length} new propert${fresh.length === 1 ? 'y' : 'ies'} for you</h2>
       <p style="color:#666;font-size:14px;margin:0 0 12px">Matching ${escapeHtml(r.label || 'your saved search')}.</p>
       <table style="width:100%;border-collapse:collapse">${items}</table>
-      <p style="margin:18px 0"><a href="${portal}" style="background:#b0106a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:14px">View all your matches</a></p>
+      <p style="margin:18px 0"><a href="${portal}" style="background:#b0106a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:14px">View All Your Matches</a></p>
       <p style="color:#999;font-size:12px">You're receiving this because your agent set up a property search for you.</p>
     </div>`;
 

@@ -104,21 +104,21 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
-          <Button onClick={p.onEdit}><Pencil />Edit profile</Button>
+          <Button onClick={p.onEdit}><Pencil />Edit Profile</Button>
           {p.isPublic && (
             <>
               <Button variant="outline" asChild>
-                <Link to={`/u/${p.userId}`} target="_blank" rel="noopener noreferrer"><ExternalLink />View public page</Link>
+                <Link to={`/u/${p.userId}`} target="_blank" rel="noopener noreferrer"><ExternalLink />View Public Page</Link>
               </Button>
             </>
           )}
           {p.isPublic ? (
             <HubMoreMenu size="default">
-              <DropdownMenuItem onSelect={p.onCopyLink}>{p.copied ? <Check /> : <Copy />}{p.copied ? 'Copied' : 'Copy link'}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => p.onTogglePublic(false)}><EyeOff />Hide page</DropdownMenuItem>
+              <DropdownMenuItem onSelect={p.onCopyLink}>{p.copied ? <Check /> : <Copy />}{p.copied ? 'Copied' : 'Copy Link'}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => p.onTogglePublic(false)}><EyeOff />Hide Page</DropdownMenuItem>
             </HubMoreMenu>
           ) : (
-            <Button variant="outline" onClick={() => p.onTogglePublic(true)}><Eye />Show page</Button>
+            <Button variant="outline" onClick={() => p.onTogglePublic(true)}><Eye />Show Page</Button>
           )}
           <span aria-live="polite" className="ml-2 inline-flex items-center gap-2 text-sm text-muted-foreground">
             <span aria-hidden="true" className={`h-2 w-2 rounded-[2px] ${p.isPublic ? 'bg-[hsl(var(--accent-text))]' : 'bg-[hsl(var(--track))]'}`} />

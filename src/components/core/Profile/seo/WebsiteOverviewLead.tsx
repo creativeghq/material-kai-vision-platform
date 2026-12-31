@@ -49,7 +49,7 @@ export const AiNamedNotice: React.FC<{ ai: AiVisibility | null; error?: string; 
         ? `Named you in ${mentioned.toLocaleString('en-US')} of ${answered.toLocaleString('en-US')} answers`
         : presentation.placeholder || 'No answers yet'}
       className={className}
-      action={onOpen && <Button variant="outline" size="sm" className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={onOpen}><ArrowRight className="h-4 w-4" />Full report</Button>}
+      action={onOpen && <Button variant="outline" size="sm" className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={onOpen}><ArrowRight className="h-4 w-4" />Full Report</Button>}
     >
       {answered > 0 ? (
         <>
@@ -85,7 +85,7 @@ export const SearchesThatFindYou: React.FC<{ read: LeadRead<GscSummary>; onOpen?
   const rows = (read.data?.top_queries ?? []).slice(0, 8);
   const status = read.error ? 'collector_failed' : read.data?.status ?? (read.data ? 'ok' : 'not_collected');
   const p = statusPresentation(status);
-  const open = onOpen && <Button variant="outline" size="sm" onClick={onOpen}><Search className="h-4 w-4" />All searches</Button>;
+  const open = onOpen && <Button variant="outline" size="sm" onClick={onOpen}><Search className="h-4 w-4" />All Searches</Button>;
   return (
     <HubSection icon={Search} title="Searches That Find You" actions={rows.length > 0 && open}>
       {read.loading ? (

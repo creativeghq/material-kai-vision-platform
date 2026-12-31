@@ -135,7 +135,7 @@ export const WorkspaceCreditsCard: React.FC<{ workspaceId: string }> = ({ worksp
                 </span>
                 <Button size="sm" onClick={fund} disabled={funding}>
                   {funding ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShoppingCart className="h-4 w-4 mr-2" />}
-                  Fund pool
+                  Fund Pool
                 </Button>
               </div>
             </div>

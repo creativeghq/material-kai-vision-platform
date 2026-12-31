@@ -36,8 +36,8 @@ export const StoreyStrip: React.FC<{
       >{l.name}</Button>
     ))}
     <Button size="sm" variant="ghost" className="h-7 shrink-0 gap-1 px-2.5 text-xs" disabled={disabled} onClick={onAdd}><Plus className="h-3.5 w-3.5" />Storey</Button>
-    <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" disabled={disabled} onClick={onEdit}>Edit storeys</Button>
-    <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" disabled={disabled || levels.length < 2} title={levels.length < 2 ? 'Add a storey first' : undefined} onClick={onAddStairs}>Add stairs</Button>
+    <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" disabled={disabled} onClick={onEdit}>Edit Storeys</Button>
+    <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" disabled={disabled || levels.length < 2} title={levels.length < 2 ? 'Add a storey first' : undefined} onClick={onAddStairs}>Add Stairs</Button>
   </>
 );
 
@@ -122,8 +122,8 @@ export const StoreysDialog: React.FC<{
             <DialogDescription>Its spaces, walls and everything placed on it go too, and so do the stairs that lead to it. The storeys above keep their height.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(null)}>Keep it</Button>
-            <Button variant="destructive" onClick={() => { const l = confirm; setConfirm(null); if (l) void onDeleteLevel(l.level_index); }}>Delete storey</Button>
+            <Button variant="outline" onClick={() => setConfirm(null)}>Keep It</Button>
+            <Button variant="destructive" onClick={() => { const l = confirm; setConfirm(null); if (l) void onDeleteLevel(l.level_index); }}>Delete Storey</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

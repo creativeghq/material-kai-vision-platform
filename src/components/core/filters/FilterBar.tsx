@@ -145,7 +145,7 @@ export const FilterChips: React.FC<{
           className="h-6 px-2 text-[11px] text-muted-foreground"
           onClick={() => onChange(keepKey ? { [keepKey]: values[keepKey] } : {})}
         >
-          Clear all
+          Clear All
         </Button>
       )}
     </div>

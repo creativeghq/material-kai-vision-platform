@@ -102,7 +102,7 @@ export const RefreshResearchButton: React.FC<Props> = ({ companyId, workspaceId,
           title="Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5 mr-1.5" />}
-          {busy ? 'Researching…' : 'Refresh research'}
+          {busy ? 'Researching…' : 'Refresh Research'}
         </Button>
         {status && <span className="text-xs text-muted-foreground">{status}</span>}
       </div>

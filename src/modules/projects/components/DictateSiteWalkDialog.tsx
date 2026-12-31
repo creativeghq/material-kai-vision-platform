@@ -202,7 +202,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
                 <span className="text-xs text-muted-foreground">Greek or English; transcribed when you stop.</span>
               )}
               {voice.isSupported && !recorder.isRecording && !transcribing && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setPreferRecording(false)}>Live captions instead</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setPreferRecording(false)}>Live Captions Instead</Button>
               )}
             </div>
             ) : (
@@ -214,7 +214,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
                 disabled={!voice.isSupported || reading}
               >
                 {voice.isRecording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                {voice.isRecording ? 'Stop' : 'Start talking'}
+                {voice.isRecording ? 'Stop' : 'Start Talking'}
               </Button>
               <select
                 className="h-9 rounded-sm border border-hairline bg-background px-2 text-sm"
@@ -229,7 +229,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
                 <span className="text-xs text-muted-foreground">Listening…</span>
               )}
               {recorder.isSupported && !voice.isRecording && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setPreferRecording(true)}>Record instead (better for Greek)</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setPreferRecording(true)}>Record Instead (Better for Greek)</Button>
               )}
             </div>
             )}
@@ -256,7 +256,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
               <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
               <Button size="sm" onClick={() => void read()} disabled={reading || transcribing || recorder.isRecording || !typed.trim()}>
                 {reading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                Read it
+                Read It
               </Button>
             </div>
           </div>
@@ -340,7 +340,7 @@ export const DictateSiteWalkDialog: React.FC<Props> = ({ projectId, onClose, onS
               </Button>
               <Button size="sm" onClick={() => void save()} disabled={saving}>
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                Create records
+                Create Records
               </Button>
             </div>
           </div>

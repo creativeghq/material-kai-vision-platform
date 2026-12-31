@@ -33,7 +33,7 @@ export const LoadState: React.FC<{ error: string | null; title: string; unknown:
 
 export const NoMatches: React.FC<{ noun: string; onReset: () => void }> = ({ noun, onReset }) => (
   <HubEmptyState variant="filtered" title={`No ${noun} match your filters`} description="Widen the search or clear a filter to see the rest."
-    action={<Button variant="outline" onClick={onReset}><X className="h-4 w-4" />Clear filters</Button>} />
+    action={<Button variant="outline" onClick={onReset}><X className="h-4 w-4" />Clear Filters</Button>} />
 );
 
 /** Filters, then one open table: the body of every Real Estate list. */

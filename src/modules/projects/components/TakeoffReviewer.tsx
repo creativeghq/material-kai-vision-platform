@@ -408,7 +408,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
           {rev.takeoff_status === 'done' && rev.takeoff_error && <p className="text-xs text-primary">{rev.takeoff_error}</p>}
           <Button size="sm" disabled={busy || toQuote.length === 0} onClick={() => setQuoteOpen(true)}
             title={toQuote.length === 0 ? 'Tick confirmed rows that are not on a quote yet' : undefined}>
-            <ListPlus className="h-3.5 w-3.5" /> Add {toQuote.length || ''} to quote
+            <ListPlus className="h-3.5 w-3.5" /> Add {toQuote.length || ''} to Quote
           </Button>
         </CardHeader>
         <CardContent className="max-h-[70vh] overflow-y-auto p-0">
@@ -488,7 +488,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
                             {m.source_ref && <span className="block truncate text-muted-foreground" title={m.source_ref}>{m.source_ref}</span>}
                             {outline != null && (
                               <span className="flex items-center gap-1 text-primary">
-                                <AlertTriangle className="h-3 w-3" /> Outline measures {outline} m², printed {m.value} m²
+                                <AlertTriangle className="h-3 w-3" /> Outline Measures {outline} m², Printed {m.value} m²
                               </span>
                             )}
                           </button>
@@ -552,7 +552,7 @@ export const TakeoffReviewer: React.FC<Props> = ({ revisionId, projectId, label,
           </FormGrid>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCalibrating(null)}><X />Cancel</Button>
-            <Button onClick={applyCalibration} disabled={busy || !known.trim()}>Set scale</Button>
+            <Button onClick={applyCalibration} disabled={busy || !known.trim()}>Set Scale</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -608,7 +608,7 @@ const AddToQuoteDialog: React.FC<{
       toast({
         title: 'Added to the quote',
         description: 'The quantity comes from these confirmed measurements. Set the rate on the quote\'s Pricing tab.',
-        action: <ToastAction altText="Open the quote" onClick={() => navigate(quoteUrl(res.quote_id))}>Open the quote</ToastAction>,
+        action: <ToastAction altText="Open the quote" onClick={() => navigate(quoteUrl(res.quote_id))}>Open the Quote</ToastAction>,
       });
       onSent();
     } catch (e) {
@@ -651,7 +651,7 @@ const AddToQuoteDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button disabled={busy || quotes === null || units.length !== 1 || (target === 'new' && !description.trim())} onClick={() => void send()}>
-            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Add to quote
+            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Add to Quote
           </Button>
         </DialogFooter>
         </ModuleTabGate>

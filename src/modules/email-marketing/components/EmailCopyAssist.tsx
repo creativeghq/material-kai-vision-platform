@@ -62,7 +62,7 @@ export const EmailCopyAssist: React.FC<{
       </div>
       <Button variant="outline" onClick={() => void writeWithAi()} disabled={aiBusy}>
         {aiBusy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
-        {aiDraft ? 'Write again' : 'Write copy'}
+        {aiDraft ? 'Write Again' : 'Write Copy'}
       </Button>
       {aiDraft && (
         <div className="space-y-3 rounded-sm border border-hairline bg-surface-sunken p-3 text-sm">

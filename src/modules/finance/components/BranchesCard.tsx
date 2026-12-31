@@ -60,7 +60,7 @@ export const BranchesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Establishments</CardTitle>
         <Button size="sm" variant="outline" onClick={() => setAdding((v) => !v)}>
-          <Plus className="h-3.5 w-3.5 mr-1" /> Add establishment
+          <Plus className="h-3.5 w-3.5 mr-1" /> Add Establishment
         </Button>
       </CardHeader>
       <CardContent className="space-y-3">

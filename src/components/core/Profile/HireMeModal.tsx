@@ -187,9 +187,9 @@ export const HireMeModal: React.FC<HireMeModalProps> = ({
                   </p>
                 </div>
                 <Button className="mt-2" onClick={() => { window.location.href = order.pay_url; }}>
-                  <CreditCard className="h-4 w-4" />Pay {formatMoney(order.total, order.currency)} now
+                  <CreditCard className="h-4 w-4" />Pay {formatMoney(order.total, order.currency)} Now
                 </Button>
-                <Button variant="ghost" size="sm" onClick={handleClose}>Pay later</Button>
+                <Button variant="ghost" size="sm" onClick={handleClose}>Pay Later</Button>
               </>
             ) : (
               <>
@@ -329,7 +329,7 @@ export const HireMeModal: React.FC<HireMeModalProps> = ({
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                {allPriced ? 'Send & get pay link' : 'Send Message'}
+                {allPriced ? 'Send & Get Pay Link' : 'Send Message'}
               </Button>
             </div>
           </form>

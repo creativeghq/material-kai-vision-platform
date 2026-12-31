@@ -232,7 +232,7 @@ const CasesTab: React.FC<{
               variant={filter === 'active' ? 'empty' : 'filtered'}
               title={filter === 'escalated' ? 'Nothing is waiting on you' : 'No open cases'}
               description={filter === 'escalated' ? 'Every verified case has been handled.' : 'The checks report nothing broken right now.'}
-              action={filter !== 'active' ? <Button variant="outline" size="sm" onClick={() => onFilter('active')}>Show active cases</Button> : undefined}
+              action={filter !== 'active' ? <Button variant="outline" size="sm" onClick={() => onFilter('active')}>Show Active Cases</Button> : undefined}
             />
           ) : (
             <Table>
@@ -450,7 +450,7 @@ const CaseSheet: React.FC<{
               )}
               {!['resolved', 'dismissed'].includes(c.status) && (
                 <>
-                  <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void onAction(c.id, 'resolve')}>Mark resolved</Button>
+                  <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void onAction(c.id, 'resolve')}>Mark Resolved</Button>
                   <Button size="sm" variant="outline" disabled={!!busy} className="gap-1.5" onClick={() => setVoiding(true)}><Ban className="h-3.5 w-3.5" aria-hidden="true" /> Void</Button>
                 </>
               )}

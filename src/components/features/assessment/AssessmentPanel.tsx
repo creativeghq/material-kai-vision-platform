@@ -287,7 +287,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
         variant="error"
         icon={Gauge}
         title="The assessment could not be loaded"
-        action={<Button variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>}
+        action={<Button variant="outline" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try Again</Button>}
       />
     );
   }
@@ -325,7 +325,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
             {runButton}
             <Button variant="outline" onClick={() => void load()} disabled={running}>
               <RefreshCw className="h-4 w-4" />
-              Refresh signals
+              Refresh Signals
             </Button>
             <p className="min-w-0 flex-1 basis-80 text-sm text-muted-foreground">
               The scores come from your data and cost nothing. An assessment adds the written verdict and the ranked plan: one AI turn, charged in credits.
@@ -410,7 +410,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
                             {a.state === 'open' && subject === 'project' && (
                               <Button variant="outline" size="sm" disabled={busyAction === a.id} onClick={() => void addAsTask(a)}>
                                 <ListPlus className="mr-1.5 h-3.5 w-3.5" />
-                                Add as task
+                                Add as Task
                               </Button>
                             )}
                             <Button
@@ -452,7 +452,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
         actions={(
           <Button variant="ghost" size="sm" onClick={() => setShowAll((v) => !v)}>
             {showAll ? <ListFilter className="h-4 w-4" /> : <List className="h-4 w-4" />}
-            {showAll ? 'Only what matters' : 'Show all'}
+            {showAll ? 'Only What Matters' : 'Show All'}
           </Button>
         )}
       >

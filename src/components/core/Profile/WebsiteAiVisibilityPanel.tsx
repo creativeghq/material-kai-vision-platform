@@ -84,19 +84,19 @@ function MonitoringBanner({
             {needsOwnBrand && (
               <Button size="sm" variant="outline" disabled={!!busy} onClick={onTrack}>
                 {busy === 'track' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1 h-3.5 w-3.5" />}
-                Track this site&rsquo;s brand
+                Track This site&rsquo;s Brand
               </Button>
             )}
             {state.own_brand_subject_id && state.own_brand_inactive && (
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => onTurnOn(state.own_brand_subject_id!)}>
                 {busy === 'on' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Power className="mr-1 h-3.5 w-3.5" />}
-                Switch {state.own_brand_label} back on
+                Switch {state.own_brand_label} Back On
               </Button>
             )}
             {state.own_brand_subject_id && !state.own_brand_inactive && (
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => onRun(state.own_brand_subject_id!)}>
                 {busy === 'run' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1 h-3.5 w-3.5" />}
-                Run probes now
+                Run Probes Now
               </Button>
             )}
             {canTurnOn && !state.own_brand_subject_id && (
@@ -487,7 +487,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setEditing(false)}><X />Cancel</Button>
-          <Button onClick={saveEditor} disabled={saving}>{saving ? 'Saving…' : 'Save questions'}</Button>
+          <Button onClick={saveEditor} disabled={saving}>{saving ? 'Saving…' : 'Save Questions'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -637,12 +637,12 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                     setOpenQuestion(anyOpen ? {} : Object.fromEntries(all.map((q) => [`${q.subject}:${q.template_key}`, true])));
                   }}
                 >
-                  {(answers?.questions ?? []).some((q) => openQuestion[`${q.subject}:${q.template_key}`]) ? 'Collapse all' : 'Expand all'}
+                  {(answers?.questions ?? []).some((q) => openQuestion[`${q.subject}:${q.template_key}`]) ? 'Collapse All' : 'Expand All'}
                 </Button>
               )}
               {state?.own_brand_subject_id && (
                 <Button size="sm" variant="outline" onClick={() => void openEditor()}>
-                  Edit questions
+                  Edit Questions
                 </Button>
               )}
             </div>
@@ -720,7 +720,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                           <span className="truncate text-xs text-muted-foreground">On {assignedPages.get(questionNorm(q.prompt_text))}</span>
                         ) : (
                           <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => putOnPage(q.prompt_text, 'probe')}>
-                            <FilePlus2 className="mr-1 h-3.5 w-3.5" />Put on a page
+                            <FilePlus2 className="mr-1 h-3.5 w-3.5" />Put on a Page
                           </Button>
                         )}
                       </div>
@@ -761,7 +761,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                                   className="ml-auto shrink-0 text-xs text-primary hover:underline"
                                   onClick={() => setOpenAnswer((s) => ({ ...s, [key]: !open }))}
                                 >
-                                  {open ? 'Hide answer' : 'Show answer'}
+                                  {open ? 'Hide Answer' : 'Show Answer'}
                                 </button>
                               )}
                             </div>
@@ -831,7 +831,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
               state && !state.own_brand_tracked && !state.own_brand_subject_id ? (
                 <Button size="sm" disabled={!!busy} onClick={trackOwnBrand}>
                   {busy === 'track' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1 h-3.5 w-3.5" />}
-                  Track this site&rsquo;s brand
+                  Track This site&rsquo;s Brand
                 </Button>
               ) : undefined
             }
@@ -872,7 +872,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
             {state?.own_brand_subject_id && !state.own_brand_inactive && (
               <Button size="sm" variant="secondary" className="shrink-0" disabled={!!busy} onClick={() => runNow(state.own_brand_subject_id!)}>
                 {busy === 'run' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1 h-3.5 w-3.5" />}
-                Run probes now
+                Run Probes Now
               </Button>
             )}
           </div>

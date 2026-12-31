@@ -63,7 +63,7 @@ export const QuestionPagesPanel: React.FC<{
             maxLength={300}
           />
           <Button type="submit" variant="outline" disabled={!canAdd} className="shrink-0">
-            <Plus className="mr-1 h-3.5 w-3.5" />Choose a page
+            <Plus className="mr-1 h-3.5 w-3.5" />Choose a Page
           </Button>
         </form>
 
@@ -74,7 +74,7 @@ export const QuestionPagesPanel: React.FC<{
             variant="empty"
             title="No question is assigned to a page yet"
             description="Find the questions people ask, then send each one to the page that should answer it."
-            action={<Button size="sm" onClick={onFindQuestions}>Find questions</Button>}
+            action={<Button size="sm" onClick={onFindQuestions}>Find Questions</Button>}
           />
         ) : (
           <ul className="divide-y divide-hairline rounded-sm border border-hairline">

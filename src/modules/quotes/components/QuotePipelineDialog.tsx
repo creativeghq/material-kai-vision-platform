@@ -134,10 +134,10 @@ export const QuotePipelineDialog: React.FC<{
         </DialogHeader>
         <div className="flex gap-2" role="group" aria-label="New or existing deal">
           <Button size="sm" variant={tab === 'new' ? 'secondary' : 'outline'} aria-pressed={tab === 'new'} onClick={() => setTab('new')}>
-            Create a new deal
+            Create a New Deal
           </Button>
           <Button size="sm" variant={tab === 'existing' ? 'secondary' : 'outline'} aria-pressed={tab === 'existing'} onClick={() => setTab('existing')}>
-            Attach to an existing deal
+            Attach to an Existing Deal
           </Button>
         </div>
         {tab === 'new' ? (
@@ -170,7 +170,7 @@ export const QuotePipelineDialog: React.FC<{
               <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
               <Button onClick={() => void createDeal()} disabled={busy || !typeId || !stageKey}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                Create deal
+                Create Deal
               </Button>
             </DialogFooter>
           </div>
@@ -186,13 +186,13 @@ export const QuotePipelineDialog: React.FC<{
                   <HubEmptyState
                     variant="filtered"
                     title="No deal matches that title"
-                    action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>}
+                    action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear Search</Button>}
                   />
                 ) : (
                   <HubEmptyState
                     icon={Workflow}
                     title="No deals yet"
-                    action={<Button size="sm" onClick={() => setTab('new')}>Create a deal</Button>}
+                    action={<Button size="sm" onClick={() => setTab('new')}>Create a Deal</Button>}
                   />
                 )
               ) : results.map((r) => (
@@ -256,7 +256,7 @@ export const QuoteDealLink: React.FC<{ quote: PipelineQuote; editable: boolean; 
           )}
         </>
       ) : editable ? (
-        <button type="button" className="text-sm text-primary hover:underline" onClick={() => setOpen(true)}>Add to pipeline</button>
+        <button type="button" className="text-sm text-primary hover:underline" onClick={() => setOpen(true)}>Add to Pipeline</button>
       ) : (
         <span className="text-muted-foreground">—</span>
       )}

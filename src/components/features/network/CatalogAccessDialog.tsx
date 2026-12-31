@@ -129,7 +129,7 @@ export const CatalogAccessDialog: React.FC<{
             ))}
             {options && (
               <Button type="button" size="sm" variant="outline" onClick={() => setRules((prev) => [...prev, EMPTY])}>
-                <Plus className="h-4 w-4" />Add line
+                <Plus className="h-4 w-4" />Add Line
               </Button>
             )}
             {options && complete.length < rules.length && (

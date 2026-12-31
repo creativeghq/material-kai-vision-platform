@@ -146,7 +146,7 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
               </div>
             )}
             {shown && !shown.used && option?.model && onNoModel && (
-              <Button size="sm" variant="ghost" className="h-7 w-full text-xs" onClick={onNoModel}>Make it 3D instead</Button>
+              <Button size="sm" variant="ghost" className="h-7 w-full text-xs" onClick={onNoModel}>Make It 3D Instead</Button>
             )}
           </>
         )}

@@ -138,7 +138,7 @@ const ConfirmProofDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button onClick={() => void submit()} disabled={busy || amount == null || amount <= 0 || !paidOn}>
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Record payment
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Record Payment
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -228,14 +228,14 @@ export const PaymentProofsCard: React.FC<{
                       <>
                         {outstanding > 0.005 && (
                           <Button variant="secondary" size="sm" disabled={busy} onClick={() => setConfirming(p)}>
-                            Confirm payment
+                            Confirm Payment
                           </Button>
                         )}
                         {(p.ai_status !== 'pending' || Date.now() - new Date(p.created_at).getTime() > 3 * 60_000) && (
                           <Button variant="ghost" size="sm" disabled={busy}
                             onClick={() => void run(p, () => financeService.recheckPaymentProof(p.id), 'Could not check the receipt')}>
                             {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
-                            Check again
+                            Check Again
                           </Button>
                         )}
                         <Button variant="ghost" size="sm" disabled={busy}

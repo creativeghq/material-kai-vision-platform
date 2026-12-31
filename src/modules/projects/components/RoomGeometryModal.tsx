@@ -170,7 +170,7 @@ export const RoomGeometryModal: React.FC<RoomGeometryModalProps> = ({
                 {!readOnly && (
                   <Button size="sm" variant="outline" className="gap-2" onClick={() => fileRef.current?.click()} disabled={uploading}>
                     {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                    {planUrl ? 'Replace' : 'Upload plan'}
+                    {planUrl ? 'Replace' : 'Upload Plan'}
                   </Button>
                 )}
                 {planUrl && !readOnly && (

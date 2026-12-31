@@ -117,7 +117,7 @@ export const LostSaleDialog: React.FC<{
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button onClick={save} disabled={busy || !description.trim()}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            Record it
+            Record It
           </Button>
         </DialogFooter>
       </DialogContent>

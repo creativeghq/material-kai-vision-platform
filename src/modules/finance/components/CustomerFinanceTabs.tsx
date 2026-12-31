@@ -155,7 +155,7 @@ export const PartyAccountSummary: React.FC<{
     help: 'Their money we hold, not matched to any order, invoice or bill.',
     note: !showCredit ? 'Every euro of theirs is matched' : creditReleasable === false ? 'Held against their open invoices' : undefined,
     action: showCredit && creditReleasable !== false && onReleaseCredit
-      ? <Button size="sm" variant="outline" onClick={onReleaseCredit} title="Keep it as income instead of holding it."><Coins />Release to income</Button>
+      ? <Button size="sm" variant="outline" onClick={onReleaseCredit} title="Keep it as income instead of holding it."><Coins />Release to Income</Button>
       : undefined,
   }] : [];
 
@@ -198,7 +198,7 @@ export const PartyAccountSummary: React.FC<{
       help: 'Margin you have taken as profit on this party\'s orders, and what is still on them. Taking it does not move cash and is not counted as income twice.',
       note: profitPosition.available > 0.005 ? `${formatMoney(profitPosition.available, profitPosition.currency)} left to take` : 'All of it is taken',
       action: onAllocateProfit && profitPosition.available > 0.005
-        ? <Button size="sm" variant="outline" onClick={onAllocateProfit}><Coins />Allocate as profit</Button>
+        ? <Button size="sm" variant="outline" onClick={onAllocateProfit}><Coins />Allocate as Profit</Button>
         : undefined,
     }] : []),
   ] : [];
@@ -351,7 +351,7 @@ export const CustomerAccountOverview: React.FC<Target & { isSupplier?: boolean; 
         title="Account Overview"
         actions={<>
           {ledgerHref && (
-            <Button asChild size="sm" variant="ghost"><Link to={ledgerHref}><FileText className="h-3.5 w-3.5 mr-2" /> View ledger in finance</Link></Button>
+            <Button asChild size="sm" variant="ghost"><Link to={ledgerHref}><FileText className="h-3.5 w-3.5 mr-2" /> View Ledger in Finance</Link></Button>
           )}
           {partyId && (
             <StatementActions
@@ -485,13 +485,13 @@ export const PartyPaymentsCard: React.FC<Target & { roles?: { customer?: boolean
             {/* Money OUT to this party (pay a supplier) is a cost → the expense flow (bill + payment). */}
             {showSupplierActions && (
               <Button size="sm" variant="outline" onClick={() => setExpenseOpen(true)}>
-                <ShoppingBag className="h-3.5 w-3.5 mr-1" /> Add expense
+                <ShoppingBag className="h-3.5 w-3.5 mr-1" /> Add Expense
               </Button>
             )}
             {/* Money IN from a customer — hidden on a pure supplier where it doesn't apply. */}
             {showCustomerActions && (
               <Button size="sm" variant="outline" onClick={() => setPayOpen(true)}>
-                <Plus className="h-3.5 w-3.5 mr-1" /> Record payment
+                <Plus className="h-3.5 w-3.5 mr-1" /> Record Payment
               </Button>
             )}
           </div>
@@ -506,7 +506,7 @@ export const PartyPaymentsCard: React.FC<Target & { roles?: { customer?: boolean
             title="No payments recorded yet"
             description="Money that has actually moved with this party. You can record it here against the party as a whole, or against a specific order from the order itself."
             action={showCustomerActions ? (
-              <Button size="sm" onClick={() => setPayOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Record payment</Button>
+              <Button size="sm" onClick={() => setPayOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Record Payment</Button>
             ) : undefined}
           />
         ) : (
@@ -539,7 +539,7 @@ export const PartyPaymentsCard: React.FC<Target & { roles?: { customer?: boolean
             <HubEmptyState
               variant="filtered"
               title="No payments match"
-              action={<Button size="sm" variant="outline" onClick={t.reset}>Clear filters</Button>}
+              action={<Button size="sm" variant="outline" onClick={t.reset}>Clear Filters</Button>}
             />
           ) : (
           <div className="table-scroll">

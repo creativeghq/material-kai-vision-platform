@@ -31,11 +31,11 @@ import {
 import { nextEventsFor, type DeliveryEventTypeName } from '@/modules/finance/deliveryLifecycleRules';
 
 const EVENT_LABEL: Record<DeliveryEventTypeName, string> = {
-  RegisterTransfer: 'Start / tranship',
-  RegisterTransferReturn: 'Return leg',
-  ConfirmOutcome: 'Declare outcome',
-  Rejection: 'Recipient rejects',
-  ConfirmReturn: 'Confirm the return',
+  RegisterTransfer: 'Start / Tranship',
+  RegisterTransferReturn: 'Return Leg',
+  ConfirmOutcome: 'Declare Outcome',
+  Rejection: 'Recipient Rejects',
+  ConfirmReturn: 'Confirm the Return',
 };
 
 const EVENT_ICON: Record<DeliveryEventTypeName, React.ElementType> = {
@@ -245,7 +245,7 @@ export const MovementLifecycleDialog: React.FC<{
                 {aadeState && <span className="text-xs text-muted-foreground">AADE says <strong>{aadeState}</strong></span>}
                 <Button size="sm" variant="ghost" disabled={filing !== null} onClick={() => void readAadeStatus()}>
                   {filing === 'status' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
-                  AADE status
+                  AADE Status
                 </Button>
               </span>
             </div>
@@ -285,7 +285,7 @@ export const MovementLifecycleDialog: React.FC<{
                 title="No legs recorded"
                 description="From 1 January 2027 loading, transhipment and receipt are each filings in their own right, with their own MARK."
                 action={offered.length > 0
-                  ? <Button size="sm" onClick={() => setAdding(offered[0])}>Record {EVENT_LABEL[offered[0]].toLowerCase()}</Button>
+                  ? <Button size="sm" onClick={() => setAdding(offered[0])}>Record {EVENT_LABEL[offered[0]]}</Button>
                   : undefined}
               />
             ) : (
@@ -314,7 +314,7 @@ export const MovementLifecycleDialog: React.FC<{
                       {e.id === nextToFile && (
                         <Button size="sm" variant="outline" disabled={filing !== null} onClick={() => void transmit(e.id)}>
                           {filing === e.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
-                          {state === 'refused' ? 'File again' : 'File with AADE'}
+                          {state === 'refused' ? 'File Again' : 'File with AADE'}
                         </Button>
                       )}
                       {e.mark && <span className="basis-full text-xs tabular-nums text-muted-foreground">MARK {e.mark}</span>}
@@ -386,7 +386,7 @@ export const MovementLifecycleDialog: React.FC<{
                 <div className="flex justify-end gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setAdding(null)}>Cancel</Button>
                   <Button size="sm" onClick={() => void record()} disabled={busy}>
-                    {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Record & file with AADE'}
+                    {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Record & File with AADE'}
                   </Button>
                 </div>
               </div>

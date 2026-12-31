@@ -104,7 +104,7 @@ export const BookingWidget: React.FC<{
     return (
       <div className="flex items-center justify-between gap-3 text-sm">
         <span>Sign in to see free times and book.</span>
-        <Button asChild size="sm"><Link to="/auth">Sign in</Link></Button>
+        <Button asChild size="sm"><Link to="/auth">Sign In</Link></Button>
       </div>
     );
   }

@@ -117,7 +117,7 @@ export const LeadDetailPage: React.FC = () => {
       <div className="mx-auto max-w-md px-4 py-24 text-center">
         <h1 className="font-sans text-lg">Lead not found</h1>
         <p className="mt-1 text-sm text-muted-foreground">It may have been deleted.</p>
-        <Button variant="ghost" className="mt-4" onClick={() => navigate(crmTabUrl(CRM_TAB.leads))}>Back to leads</Button>
+        <Button variant="ghost" className="mt-4" onClick={() => navigate(crmTabUrl(CRM_TAB.leads))}>Back to Leads</Button>
       </div>
     );
   }
@@ -207,7 +207,7 @@ export const LeadDetailPage: React.FC = () => {
       actions={
         <>
           {!converted && (
-            <Button size="sm" onClick={() => setConverting(lead)}><ArrowRightCircle className="mr-1.5 h-4 w-4" />Convert to contact</Button>
+            <Button size="sm" onClick={() => setConverting(lead)}><ArrowRightCircle className="mr-1.5 h-4 w-4" />Convert to Contact</Button>
           )}
           {emailInInbox && (
             <Button size="sm" variant="outline" onClick={emailInInbox}><Mail className="h-4 w-4" />Email</Button>
@@ -217,7 +217,7 @@ export const LeadDetailPage: React.FC = () => {
           )}
           <HubMoreMenu>
             {!converted && <DropdownMenuItem onSelect={() => setEditForm(leadToForm(lead))}><Pencil />Edit</DropdownMenuItem>}
-            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove()}><Trash2 />Delete lead</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove()}><Trash2 />Delete Lead</DropdownMenuItem>
           </HubMoreMenu>
         </>
       }
@@ -311,7 +311,7 @@ export const LeadDetailPage: React.FC = () => {
                 <p className="text-[11px] text-muted-foreground">They sent no message. This is the subject they wrote, which is all they asked.</p>
               </div>
             )
-            : <HubEmptyState icon={FileText} title="No request recorded" description="Add what they asked for." action={!converted ? <Button size="sm" variant="outline" onClick={() => setEditForm(leadToForm(lead))}>Edit lead</Button> : undefined} />}
+            : <HubEmptyState icon={FileText} title="No request recorded" description="Add what they asked for." action={!converted ? <Button size="sm" variant="outline" onClick={() => setEditForm(leadToForm(lead))}>Edit Lead</Button> : undefined} />}
         </CardContent>
       </Card>
 
@@ -343,7 +343,7 @@ export const LeadDetailPage: React.FC = () => {
                   <span className="inline-flex items-center gap-2">
                     {lead.lost_reason ?? <span className="text-muted-foreground">—</span>}
                     <button type="button" className="text-xs text-primary hover:underline" disabled={busy} onClick={() => setLosing('edit')}>
-                      {lead.lost_reason ? 'Change' : 'Add reason'}
+                      {lead.lost_reason ? 'Change' : 'Add Reason'}
                     </button>
                   </span>
                 </HubProperty>
@@ -422,10 +422,10 @@ export const LeadDetailPage: React.FC = () => {
           {!converted && (
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Button size="sm" onClick={() => void createQuote()} disabled={busy}>
-                <Plus className="mr-1.5 h-4 w-4" />New quote
+                <Plus className="mr-1.5 h-4 w-4" />New Quote
               </Button>
               <Button size="sm" variant="outline" onClick={() => void openPicker()} disabled={busy}>
-                <Link2 className="mr-1.5 h-4 w-4" />Link existing
+                <Link2 className="mr-1.5 h-4 w-4" />Link Existing
               </Button>
             </div>
           )}
@@ -436,7 +436,7 @@ export const LeadDetailPage: React.FC = () => {
             action={!converted && synced ? (
               <Button size="sm" variant="ghost" disabled={busy}
                 onClick={() => void run(() => crmLeadsService.setAutoTracking(lead.id, !lead.auto_tracking), 'Could not change syncing')}>
-                {lead.auto_tracking ? 'Stop syncing' : 'Resume syncing'}
+                {lead.auto_tracking ? 'Stop Syncing' : 'Resume Syncing'}
               </Button>
             ) : undefined}
           >

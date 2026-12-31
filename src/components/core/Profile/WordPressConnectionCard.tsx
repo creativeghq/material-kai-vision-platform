@@ -103,7 +103,7 @@ export const WordPressConnectionCard: React.FC<{ workspaceId: string }> = ({ wor
             </div>
             <div className="sm:col-span-3">
               <Button onClick={() => void connect()} disabled={busy || !form.site_url || !form.username || !form.application_password}>
-                {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Verify and connect
+                {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Verify and Connect
               </Button>
             </div>
           </div>

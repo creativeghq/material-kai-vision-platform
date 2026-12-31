@@ -226,7 +226,7 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
           )}
           <Button size="sm" variant={running ? 'ghost' : 'outline'} onClick={start} disabled={!!busy || running}>
             {busy === 'start' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <PlayCircle className="mr-1 h-4 w-4" />}
-            {report?.crawl_count ? 'Crawl again' : 'Crawl the site'}
+            {report?.crawl_count ? 'Crawl Again' : 'Crawl the Site'}
           </Button>
         </div>
       </CardHeader>
@@ -255,7 +255,7 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
             variant="empty"
             title="This site has never been crawled"
             description="A crawl reads every page it can reach and reports the problems a homepage check cannot see."
-            action={<Button size="sm" onClick={start} disabled={!!busy}>Crawl the site</Button>}
+            action={<Button size="sm" onClick={start} disabled={!!busy}>Crawl the Site</Button>}
           />
         ) : (
           <>
@@ -341,7 +341,7 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
                                 className="mt-1.5 text-xs text-primary hover:underline"
                                 onClick={() => setExpanded((e) => ({ ...e, [g.issue_type]: !open }))}
                               >
-                                {open ? 'Show fewer' : `Show all ${rows.length}${g.count > rows.length ? ` of ${g.count}` : ''}`}
+                                {open ? 'Show Fewer' : `Show All ${rows.length}${g.count > rows.length ? ` of ${g.count}` : ''}`}
                               </button>
                             )}
                             {open && g.count > rows.length && (

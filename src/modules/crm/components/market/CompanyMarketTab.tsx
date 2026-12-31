@@ -155,7 +155,7 @@ const CompetitorsCard: React.FC<CompanyMarketTabProps> = ({ workspaceId, company
           </div>
           <Button size="sm" variant="outline" onClick={runDiscovery} disabled={discovering || !canDiscover}>
             {discovering ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1.5" />}
-            Discover competitors
+            Discover Competitors
           </Button>
         </div>
       </CardHeader>
@@ -458,7 +458,7 @@ const FinancialSnapshotCard: React.FC<CompanyMarketTabProps> = ({ workspaceId, c
           </div>
           <Button asChild size="sm" variant="outline">
             <Link to={`/finance?tab=parties&party=company:${companyId}`}>
-              Open ledger <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+              Open Ledger <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
             </Link>
           </Button>
         </div>
@@ -994,7 +994,7 @@ const ProductPriceIntelCard: React.FC<CompanyMarketTabProps> = ({ companyId, wor
                     <div className="flex items-center gap-2 shrink-0">
                       <Button size="sm" variant="outline" onClick={() => checkMarket(p)} disabled={mk?.loading}>
                         {mk?.loading ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Gauge className="h-3.5 w-3.5 mr-1.5" />}
-                        Check market
+                        Check Market
                       </Button>
                       <Button
                         size="sm"

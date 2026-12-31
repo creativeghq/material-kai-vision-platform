@@ -185,7 +185,7 @@ export const SecretsManagerCard: React.FC<Props> = ({ scope, title, description,
             <Button onClick={handleSaveAll} disabled={savingAll}>
               {savingAll
                 ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Saving…</>
-                : <><Save className="h-4 w-4 mr-1" /> Save {dirtyKeys.length} change{dirtyKeys.length === 1 ? '' : 's'}</>}
+                : <><Save className="h-4 w-4 mr-1" /> Save {dirtyKeys.length} Change{dirtyKeys.length === 1 ? '' : 's'}</>}
             </Button>
           </div>
         )}

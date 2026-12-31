@@ -74,7 +74,7 @@ export const ArticleVersionHistory: React.FC<{ articleId: string; onRestored: ()
                 <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>Back</Button>
                 <span className="text-sm text-muted-foreground">{formatDate(preview.created_at)} {formatTime(preview.created_at)}</span>
                 <Button size="sm" className="ml-auto gap-1.5" onClick={() => void restore(preview)} disabled={busy === preview.id}>
-                  {busy === preview.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />} Restore this version
+                  {busy === preview.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />} Restore This Version
                 </Button>
               </div>
               <pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-sm border border-hairline bg-surface-sunken p-3 text-xs">{preview.markdown}</pre>

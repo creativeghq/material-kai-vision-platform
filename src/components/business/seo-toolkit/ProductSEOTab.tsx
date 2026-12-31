@@ -148,7 +148,7 @@ const ProductSEOTab: React.FC<Props> = ({ productId, productName, manufacturer, 
               disabled={refreshing}
               className="text-xs">
               <RefreshCw className={`h-3 w-3 mr-1 ${refreshing ? 'animate-spin' : ''}`} />
-              {research ? 'Refresh' : 'Run audit'}
+              {research ? 'Refresh' : 'Run Audit'}
             </Button>
           </>
         )}

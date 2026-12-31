@@ -251,7 +251,7 @@ export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRa
         {data?.tracked ? (
           <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={checking}>
             {checking ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1 h-4 w-4" />}
-            Re-read now
+            Re-Read Now
           </Button>
         ) : null}
       </CardHeader>
@@ -277,7 +277,7 @@ export const WebsiteSerpFeaturesPanel: React.FC<{ website: UserWebsite; onOpenRa
               variant="empty"
               title="Could not load SERP features"
               description={error}
-              action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>}
             />
           </div>
         ) : !data || data.status === 'not_collected' ? (

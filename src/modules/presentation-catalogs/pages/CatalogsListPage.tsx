@@ -86,7 +86,7 @@ export const CatalogsListPage: React.FC = () => {
               <Upload className="mr-2 h-4 w-4" /> Source PDFs
             </Button>
             <Button onClick={() => setShowCreate(true)}>
-              <Plus className="mr-2 h-4 w-4" /> New catalog
+              <Plus className="mr-2 h-4 w-4" /> New Catalog
             </Button>
           </div>
         }
@@ -136,8 +136,8 @@ export const CatalogsListPage: React.FC = () => {
           description="Upload manufacturer PDFs first, then start a new catalog and let the KAI agent build it for you."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" />New catalog</Button>
-              <Button variant="outline" onClick={() => navigate('/catalogs/sources')}><Upload className="h-4 w-4" />Upload source PDFs</Button>
+              <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" />New Catalog</Button>
+              <Button variant="outline" onClick={() => navigate('/catalogs/sources')}><Upload className="h-4 w-4" />Upload Source PDFs</Button>
             </div>
           }
         />
@@ -168,9 +168,9 @@ export const CatalogsListPage: React.FC = () => {
                       <Eye className="h-4 w-4" />Open
                     </Button>
                     <HubMoreMenu compact label="More Actions">
-                      <DropdownMenuItem onSelect={() => void handleOpenAgent(c)}><MessageSquare />Work on it with the agent</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void handleOpenAgent(c)}><MessageSquare />Work on It with the Agent</DropdownMenuItem>
                       {c.status === 'published' && catalogsService.publicPathFor(c.public_handle ?? null, c.slug) && (
-                        <DropdownMenuItem onSelect={() => window.open(catalogsService.publicPathFor(c.public_handle ?? null, c.slug)!, '_blank')}><ExternalLink />Open public page</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => window.open(catalogsService.publicPathFor(c.public_handle ?? null, c.slug)!, '_blank')}><ExternalLink />Open Public Page</DropdownMenuItem>
                       )}
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void handleDelete(c.id)}><Trash2 />Delete</DropdownMenuItem>
                     </HubMoreMenu>

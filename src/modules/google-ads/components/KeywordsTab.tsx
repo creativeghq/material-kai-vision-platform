@@ -57,7 +57,7 @@ export const KeywordsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => 
             icon={KeyRound}
             title="No keywords in this window"
             description="Keywords are the searches a campaign bids on. They arrive with the first campaign launched from a draft."
-            action={<Button onClick={() => ctx.goToTab('drafts')}><Plus /> New campaign draft</Button>}
+            action={<Button onClick={() => ctx.goToTab('drafts')}><Plus /> New Campaign Draft</Button>}
           />
         ) : (
           <Table>
@@ -108,7 +108,7 @@ export const KeywordsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => 
         open={!!pending}
         onOpenChange={(open) => { if (!open) setPending(null); }}
         title={pending ? `${VERB[pending.next]} this keyword?` : ''}
-        confirmLabel={pending ? `${VERB[pending.next]} keyword` : ''}
+        confirmLabel={pending ? `${VERB[pending.next]} Keyword` : ''}
         destructive={pending?.next === 'REMOVED'}
         busy={busy}
         onConfirm={() => { void apply(); }}

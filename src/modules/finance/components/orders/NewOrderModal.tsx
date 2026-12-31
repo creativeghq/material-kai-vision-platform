@@ -839,7 +839,7 @@ export const NewOrderModal: React.FC<{
               <span className="text-xs font-medium">Prices</span>
               <div className="flex items-center gap-1">
                 <Button type="button" size="sm" variant={pricingMode === 'today' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => applyPricingMode('today')}>Today’s</Button>
-                <Button type="button" size="sm" variant={pricingMode === 'original' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => applyPricingMode('original')}>As originally ordered</Button>
+                <Button type="button" size="sm" variant={pricingMode === 'original' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => applyPricingMode('original')}>As Originally Ordered</Button>
               </div>
               <span className="text-xs text-muted-foreground">
                 {countOf(repricedLines.length, 'line')} priced differently today
@@ -854,7 +854,7 @@ export const NewOrderModal: React.FC<{
                   was not on the supplier's document and does not belong on this order. */}
               {!locked && (
                 <div className="flex justify-end">
-                  <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addLine}><Plus className="h-3.5 w-3.5 mr-1" /> New product</Button>
+                  <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addLine}><Plus className="h-3.5 w-3.5 mr-1" /> New Product</Button>
                 </div>
               )}
             <div className="rounded-md border border-hairline overflow-x-auto">
@@ -1150,7 +1150,7 @@ export const NewOrderModal: React.FC<{
               Unless this is a cost of an order that already exists — then the button must not
               promise an order it is deliberately not going to create. */}
           <Button onClick={() => save(preset.draft ? 'draft' : 'confirmed')} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} {attachingToOrder ? 'Add to the order' : preset.draft ? (isSales ? 'Save pre-order' : 'Save as draft') : 'Create order'}
+            {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} {attachingToOrder ? 'Add to the Order' : preset.draft ? (isSales ? 'Save Pre-Order' : 'Save as Draft') : 'Create Order'}
           </Button>
         </DialogFooter>
       </DialogContent>

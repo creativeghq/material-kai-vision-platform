@@ -93,7 +93,7 @@ export const SceneQuote: React.FC<{
               icon={Package}
               title="No products in this room"
               description="Lay a product on a floor or wall, or place one, and it is counted here."
-              action={<Button size="sm" variant="outline" onClick={onAddProduct}>Add a product</Button>}
+              action={<Button size="sm" variant="outline" onClick={onAddProduct}>Add a Product</Button>}
             />
           )}
           {rows && rows.length > 0 && (

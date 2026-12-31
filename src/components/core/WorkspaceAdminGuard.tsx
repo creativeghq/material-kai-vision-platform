@@ -37,7 +37,7 @@ export const WorkspaceAdminGuard: React.FC<{ children: React.ReactNode; fallback
           </CardHeader>
           <CardContent>
             <Button variant="outline" className="w-full" onClick={() => navigate(fallbackPath)}>
-              <ArrowLeft className="w-4 h-4 mr-2" /> Go back
+              <ArrowLeft className="w-4 h-4 mr-2" /> Go Back
             </Button>
           </CardContent>
         </Card>

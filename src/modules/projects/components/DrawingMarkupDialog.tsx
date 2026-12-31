@@ -333,7 +333,7 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
                 tool === 'calibrate' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Ruler className="h-3.5 w-3.5" /> Set scale
+              <Ruler className="h-3.5 w-3.5" /> Set Scale
             </button>
             <div className="ml-auto flex items-center gap-2">
               {/* A MIS-calibrated sheet is worse than an uncalibrated one: every measurement on it
@@ -342,7 +342,7 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
                   some other number. */}
               {factor != null && (
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => void clearScale()}>
-                  Clear scale
+                  Clear Scale
                 </Button>
               )}
               <Button size="sm" variant="outline" disabled={busy || loading} onClick={() => void exportPdf()}>
@@ -430,7 +430,7 @@ export const DrawingMarkupDialog: React.FC<Props> = ({
                 value={knownUnit} onChange={(e) => setKnownUnit(e.target.value)}
               />
             </div>
-            <Button size="sm" disabled={busy} onClick={() => void applyCalibration()}>Set scale</Button>
+            <Button size="sm" disabled={busy} onClick={() => void applyCalibration()}>Set Scale</Button>
             <Button size="sm" variant="ghost" onClick={() => setCalibrating(null)}><X />Cancel</Button>
           </div>
         )}

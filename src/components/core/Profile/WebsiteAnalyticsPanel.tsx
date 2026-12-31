@@ -160,7 +160,7 @@ export const WebsiteAnalyticsPanel: React.FC<{ website: UserWebsite }> = ({ webs
         {summary?.status === 'needs_reauth' && (
           <Button size="sm" variant="outline" onClick={reconnect} disabled={!!busy}>
             {busy === 'reauth' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <KeyRound className="mr-1 h-4 w-4" />}
-            Reconnect Google to include Analytics
+            Reconnect Google to Include Analytics
           </Button>
         )}
 
@@ -169,7 +169,7 @@ export const WebsiteAnalyticsPanel: React.FC<{ website: UserWebsite }> = ({ webs
             {props === null ? (
               <Button size="sm" variant="outline" onClick={pickProperties} disabled={!!busy}>
                 {busy === 'list' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
-                {summary?.property_id ? 'Change Analytics property' : 'Choose an Analytics property'}
+                {summary?.property_id ? 'Change Analytics Property' : 'Choose an Analytics Property'}
               </Button>
             ) : props.length === 0 ? (
               <p className="text-xs text-muted-foreground">

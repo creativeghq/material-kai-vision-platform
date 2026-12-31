@@ -79,7 +79,7 @@ export const WebsitesTab: React.FC = () => {
   if (brand === 'company') {
     return (
       <div className="space-y-3">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/profile?tab=websites')}><ArrowLeft className="h-4 w-4" />All websites</Button>
+        <Button variant="ghost" size="sm" onClick={() => navigate('/profile?tab=websites')}><ArrowLeft className="h-4 w-4" />All Websites</Button>
         <WebsiteBrandProfilePanel websiteId={null} />
       </div>
     );

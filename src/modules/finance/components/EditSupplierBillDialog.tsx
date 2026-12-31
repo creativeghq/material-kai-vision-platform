@@ -314,7 +314,7 @@ export const EditSupplierBillDialog: React.FC<{
                 <Button type="button" size="sm" variant={receiptName ? 'ghost' : 'outline'} disabled={receiptBusy}
                   onClick={() => receiptInput.current?.click()}>
                   {receiptBusy ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Paperclip className="h-3.5 w-3.5 mr-1" />}
-                  {receiptName ? 'Replace' : 'Attach a receipt'}
+                  {receiptName ? 'Replace' : 'Attach a Receipt'}
                 </Button>
               </div>
             </FormField>

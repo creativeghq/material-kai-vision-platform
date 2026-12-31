@@ -275,7 +275,7 @@ export const PublicBidPage: React.FC = () => {
       <div className="flex justify-end pt-2">
         <Button onClick={() => void submit()} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Send my prices
+          Send My Prices
         </Button>
       </div>
     </div>

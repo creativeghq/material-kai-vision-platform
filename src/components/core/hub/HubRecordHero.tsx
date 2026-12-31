@@ -61,7 +61,7 @@ export const HubRecordHero: React.FC<HubRecordHeroProps> = ({
                 onClick={() => setExpanded((v) => !v)}
                 className="mt-1 text-xs font-semibold text-white/80 underline-offset-2 hover:text-white hover:underline"
               >
-                {expanded ? 'Show less' : 'Show more'}
+                {expanded ? 'Show Less' : 'Show More'}
               </button>
             )}
           </div>

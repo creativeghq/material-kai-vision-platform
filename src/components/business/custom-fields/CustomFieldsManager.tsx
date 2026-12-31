@@ -135,8 +135,8 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
             )}
             {canManage && (
               <>
-                <Button variant="outline" size="sm" onClick={() => openGroup(null)}><FolderPlus className="mr-1 h-4 w-4" /> New group</Button>
-                <Button size="sm" onClick={() => openNewField(null)}><Plus className="mr-1 h-4 w-4" /> New field</Button>
+                <Button variant="outline" size="sm" onClick={() => openGroup(null)}><FolderPlus className="mr-1 h-4 w-4" /> New Group</Button>
+                <Button size="sm" onClick={() => openNewField(null)}><Plus className="mr-1 h-4 w-4" /> New Field</Button>
               </>
             )}
           </div>
@@ -145,7 +145,7 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
           {(failed || capsFailed) && (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline px-4 py-3 text-sm">
               <span>{failed ? 'The custom fields could not be read just now.' : 'Your permission to change fields could not be checked just now.'}</span>
-              <Button size="sm" variant="outline" onClick={() => { void refresh(); void loadCaps(); }}><RefreshCw />Try again</Button>
+              <Button size="sm" variant="outline" onClick={() => { void refresh(); void loadCaps(); }}><RefreshCw />Try Again</Button>
             </div>
           )}
           {failed ? null : loading ? (
@@ -153,7 +153,7 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
           ) : definitions.length === 0 && activeGroups.length === 0 ? (
             <HubEmptyState icon={SlidersHorizontal} title="No custom fields yet"
               description={`Add the facts your team tracks that ${CUSTOM_FIELD_MODULE_LABELS[module]} does not have a field for.`}
-              action={canManage ? <Button size="sm" onClick={() => openNewField(null)}><Plus className="mr-1 h-4 w-4" /> New field</Button> : undefined} />
+              action={canManage ? <Button size="sm" onClick={() => openNewField(null)}><Plus className="mr-1 h-4 w-4" /> New Field</Button> : undefined} />
           ) : sections.map((s) => {
             if (!s.group && s.fields.length === 0 && activeGroups.length > 0 && !dragId) return null;
             return (

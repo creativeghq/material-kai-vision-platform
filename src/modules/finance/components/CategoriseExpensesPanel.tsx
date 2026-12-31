@@ -300,8 +300,8 @@ export const CategoriseExpensesPanel: React.FC<{
             )}
             <Button variant={data ? 'outline' : 'secondary'} size="sm" onClick={() => void suggest()} disabled={loading}>
               {data
-                ? <><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />Re-run</>
-                : <><Sparkles className="h-3.5 w-3.5" />Suggest categories</>}
+                ? <><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />Re-Run</>
+                : <><Sparkles className="h-3.5 w-3.5" />Suggest Categories</>}
             </Button>
           </>
         )}
@@ -373,7 +373,7 @@ export const CategoriseExpensesPanel: React.FC<{
                   <tr>
                     <td colSpan={6} className="px-3 py-6 text-center text-sm text-muted-foreground">
                       No supplier matches these filters.{' '}
-                      <Button variant="link" size="sm" className="h-auto p-0" onClick={t.reset}>Clear filters</Button>
+                      <Button variant="link" size="sm" className="h-auto p-0" onClick={t.reset}>Clear Filters</Button>
                     </td>
                   </tr>
                 )}

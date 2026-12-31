@@ -232,8 +232,8 @@ export const InboundAttachDialog: React.FC<{
                 title={query ? 'No payment matches that search' : 'No unassigned payments in this currency'}
                 description={query ? undefined : 'Payments appear here once the bank feed has them, or after you record one.'}
                 action={query
-                  ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>
-                  : <Button asChild size="sm" variant="outline"><Link to={`${financeBase}?tab=payments`}>Open payments</Link></Button>}
+                  ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear Search</Button>
+                  : <Button asChild size="sm" variant="outline"><Link to={`${financeBase}?tab=payments`}>Open Payments</Link></Button>}
               />
             )}
           </div>)}
@@ -280,8 +280,8 @@ export const InboundAttachDialog: React.FC<{
                 title={query ? 'No order matches that search' : 'No open purchase orders to attach'}
                 description={query ? undefined : 'A purchase order appears here once it is confirmed.'}
                 action={query
-                  ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>
-                  : <Button asChild size="sm" variant="outline"><Link to={`${financeBase}?tab=doc_orders`}>Open orders</Link></Button>}
+                  ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear Search</Button>
+                  : <Button asChild size="sm" variant="outline"><Link to={`${financeBase}?tab=doc_orders`}>Open Orders</Link></Button>}
               />
             )}
           </div>)}
@@ -309,7 +309,7 @@ export const InboundAttachDialog: React.FC<{
                 variant="filtered"
                 title="No other document found"
                 description="Search by number, MARK or issuer to look beyond this supplier."
-                action={query ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button> : undefined}
+                action={query ? <Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear Search</Button> : undefined}
               />
             )}
           </div>)}

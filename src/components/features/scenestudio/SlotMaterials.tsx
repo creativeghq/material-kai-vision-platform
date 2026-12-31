@@ -173,7 +173,7 @@ export const SlotMaterials: React.FC<{
                     <div className="flex flex-wrap gap-1.5">
                       {DECOR_SLOTS.has(slot) && picking !== 'decor' && (
                         <Button size="sm" variant="outline" className="flex-1 gap-1.5" onClick={() => setPicking('decor')}>
-                          <Layers className="h-3.5 w-3.5" />{row?.decor_code ? 'Another board decor' : 'Board decor'}
+                          <Layers className="h-3.5 w-3.5" />{row?.decor_code ? 'Another Board Decor' : 'Board Decor'}
                         </Button>
                       )}
                       {row && (
@@ -218,7 +218,7 @@ export const SlotMaterials: React.FC<{
                       : !product.albedoUrl) && (
                       <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={makingTexture} onClick={() => onMakeTexture(product, row.colour_hex)}>
                         {makingTexture ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                        {makingTexture ? 'Making the Texture…' : 'Make a Clean Texture (6 credits)'}
+                        {makingTexture ? 'Making the Texture…' : 'Make a Clean Texture (6 Credits)'}
                       </Button>
                     )}
                   </TabsContent>

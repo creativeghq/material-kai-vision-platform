@@ -33,12 +33,12 @@ export function ApplicableFixes({ state, applyingAnchor, onApply, canRevert, onR
               which is what makes "your analysis is stale" an answer rather than a dead end. */}
           <Button size="sm" variant="outline" onClick={onReanalyze} disabled={reanalyzing} className="gap-1.5">
             {reanalyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-            {reanalyzing ? 'Analysing' : 'Re-analyse'}
+            {reanalyzing ? 'Analysing' : 'Re-Analyse'}
           </Button>
           {canRevert && (
             <Button size="sm" variant="outline" onClick={onRevert} className="gap-1.5">
               <Undo2 className="h-3.5 w-3.5" />
-              Revert last
+              Revert Last
             </Button>
           )}
         </div>
@@ -69,7 +69,7 @@ export function ApplicableFixes({ state, applyingAnchor, onApply, canRevert, onR
                   className="shrink-0 gap-1.5"
                 >
                   {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-                  {busy ? 'Preparing' : 'Preview fix'}
+                  {busy ? 'Preparing' : 'Preview Fix'}
                 </Button>
               </div>
             );

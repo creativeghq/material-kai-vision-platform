@@ -19,6 +19,6 @@ export const INBOX_CARD_MAX = 10;
 
 /** The button under a card, in the chat, the email and the WhatsApp card alike. ≤ 20 chars (Meta). */
 export const INBOX_CARD_BUTTON_LABEL: Record<InboxCardKind, string> = {
-  product: 'View product',
-  service: 'View service',
+  product: 'View Product',
+  service: 'View Service',
 };

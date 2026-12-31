@@ -87,7 +87,7 @@ export const PricingSection: React.FC = () => {
             The plans could not be loaded just now.
           </p>
           <Button asChild size="sm" variant="outline" className="mt-3 gap-2"><Link to="/auth?mode=signup">
-              Create a free account <ArrowRight className="h-4 w-4" />
+              Create a Free Account <ArrowRight className="h-4 w-4" />
             </Link></Button>
         </div>
       )}
@@ -147,10 +147,10 @@ export const PricingSection: React.FC = () => {
 
                     <div className="pt-5">
                       {p.contact_sales ? (
-                        <Button asChild variant="outline" className="w-full"><a href="mailto:support@materialshub.gr?subject=Self-hosting">Talk to us</a></Button>
+                        <Button asChild variant="outline" className="w-full"><a href="mailto:support@materialshub.gr?subject=Self-hosting">Talk to Us</a></Button>
                       ) : (
                         <Button asChild variant={paid ? 'default' : 'outline'} className="w-full gap-2"><Link to="/auth?mode=signup">
-                            {paid ? 'Start on Pro' : 'Start free'}
+                            {paid ? 'Start on Pro' : 'Start Free'}
                             <ArrowRight className="h-4 w-4" />
                           </Link></Button>
                       )}

@@ -213,7 +213,7 @@ export const ReviewsSection: React.FC<{
           icon={AlertTriangle}
           title="Reviews could not be loaded"
           description={loadError}
-          action={<Button variant="outline" onClick={load}><RefreshCw />Try again</Button>}
+          action={<Button variant="outline" onClick={load}><RefreshCw />Try Again</Button>}
         />
       </section>
     );
@@ -246,7 +246,7 @@ export const ReviewsSection: React.FC<{
               <Button variant="outline" asChild className="gap-2">
                 <Link to="/profile?tab=profile">
                   <ExternalLink className="h-3.5 w-3.5" />
-                  Profile visibility
+                  Profile Visibility
                 </Link>
               </Button>
             )}
@@ -264,12 +264,12 @@ export const ReviewsSection: React.FC<{
                 <Button variant="outline" asChild className="gap-2">
                   <Link to={`/u/${profileUserId}`} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-3.5 w-3.5" />
-                    Preview my profile
+                    Preview My Profile
                   </Link>
                 </Button>
                 <Button variant="outline" onClick={copyProfileLink} className="gap-2">
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copied ? 'Copied!' : 'Copy link'}
+                  {copied ? 'Copied!' : 'Copy Link'}
                 </Button>
               </>
             )}
@@ -281,7 +281,7 @@ export const ReviewsSection: React.FC<{
             description={`Nobody has reviewed this professional here yet. Sign in to be the first.${elsewhere}`}
             action={(
               <Button variant="outline" asChild>
-                <Link to="/auth">Sign in to review</Link>
+                <Link to="/auth">Sign in to Review</Link>
               </Button>
             )}
           />
@@ -376,9 +376,9 @@ export const ReviewsSection: React.FC<{
               onClick={() => setShowAll((v) => !v)}
             >
               {showAll ? (
-                <><ChevronUp className="h-4 w-4" /> Show fewer</>
+                <><ChevronUp className="h-4 w-4" /> Show Fewer</>
               ) : (
-                <><ChevronDown className="h-4 w-4" /> Show all {reviews.length} reviews</>
+                <><ChevronDown className="h-4 w-4" /> Show All {reviews.length} Reviews</>
               )}
             </button>
           )}
@@ -477,7 +477,7 @@ function ReviewCard({
               className="text-xs text-primary hover:underline mt-1"
               onClick={() => setReplyOpen(true)}
             >
-              Edit reply
+              Edit Reply
             </button>
           )}
         </div>
@@ -489,7 +489,7 @@ function ReviewCard({
           className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
           onClick={() => setReplyOpen(true)}
         >
-          <MessageSquare className="h-3.5 w-3.5" /> Reply to this review
+          <MessageSquare className="h-3.5 w-3.5" /> Reply to This Review
         </button>
       )}
 

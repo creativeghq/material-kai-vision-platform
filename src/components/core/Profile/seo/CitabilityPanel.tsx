@@ -95,7 +95,7 @@ const QuestionRow: React.FC<{
           )}
           <Button size="sm" variant="outline" disabled={busy} onClick={onAnalyse}>
             {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FileSearch className="mr-1 h-3.5 w-3.5" />}
-            {page ? 'Re-read page' : 'Find the page'}
+            {page ? 'Re-Read Page' : 'Find the Page'}
           </Button>
         </div>
       </div>
@@ -112,7 +112,7 @@ const QuestionRow: React.FC<{
                     </a>
                     <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" disabled={comparing !== null} onClick={() => onCompare(u)}>
                       {comparing === u ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <GitCompare className="mr-1 h-3 w-3" />}
-                      Compare with yours
+                      Compare with Yours
                     </Button>
                   </div>
                   {comparisons[u] && <ComparisonBlock c={comparisons[u]} />}

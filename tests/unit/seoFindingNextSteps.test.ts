@@ -14,7 +14,7 @@ describe('every finding gets a next step (#475 Phase 4)', () => {
     const svc = strippedSource('src/services/userWebsitesService.ts');
     expect(svc).toContain("'set_cannibalisation_main_page'");
     expect(svc).toMatch(/action: 'refresh', article_id: articleId, reason/);
-    expect(strippedSource('src/components/core/Profile/WebsiteCannibalisationPanel.tsx')).toContain('Make this the main page');
+    expect(strippedSource('src/components/core/Profile/WebsiteCannibalisationPanel.tsx')).toContain('Make This the Main Page');
   });
 
   it('a site-health issue hands the website, page and issue code to the agent', () => {

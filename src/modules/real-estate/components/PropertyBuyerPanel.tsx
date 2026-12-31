@@ -84,7 +84,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
             <p className="mt-0.5 text-xs text-muted-foreground">Every property this person owns or is selling. Add as many as they have.</p>
           </div>
           <Button size="sm" variant="outline" onClick={() => openNew()} disabled={!ws}>
-            <Plus className="h-4 w-4" />Add property
+            <Plus className="h-4 w-4" />Add Property
           </Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -93,7 +93,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
               icon={Home}
               title="No properties on this record yet"
               description="Add one and it becomes a full listing — priced, photographed, publishable, and able to take offers."
-              action={<Button size="sm" onClick={() => openNew()} disabled={!ws}><Plus className="h-4 w-4" />Add property</Button>}
+              action={<Button size="sm" onClick={() => openNew()} disabled={!ws}><Plus className="h-4 w-4" />Add Property</Button>}
             />
           ) : (
             <div className="table-scroll">
@@ -164,7 +164,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
                           address: ext.owned_property_address ?? '',
                           price: ext.owned_property_value != null ? Number(ext.owned_property_value) : null,
                         })}>
-                        Create listing
+                        Create Listing
                       </Button>
                     </td>
                   </tr>
@@ -194,7 +194,7 @@ export const PropertyBuyerPanel: React.FC<{ contactId: string; workspaceId: stri
             try { const s = await scoreLead(ws, contactId); setScore(s); toast({ title: `Lead scored ${s.lead_score}/100`, description: `${s.rationale ?? ''} · ${countOf(s.credits, 'credit')}` }); }
             catch (e) { toast({ title: 'Scoring failed', description: (e as Error).message, variant: 'destructive' }); }
             finally { setScoring(false); }
-          }}><Sparkles className="h-4 w-4" />{scoring ? 'Scoring…' : 'AI score'}</Button>
+          }}><Sparkles className="h-4 w-4" />{scoring ? 'Scoring…' : 'AI Score'}</Button>
           <Button size="sm" variant="outline" onClick={saveExt} disabled={savingExt}><Save className="h-4 w-4" />Save</Button>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -264,7 +264,7 @@ const NewSearchForm: React.FC<{ ws: string | null; contactId: string; onSaved: (
         <Input type="number" placeholder="Min beds" value={f.beds ?? ''} onChange={(e) => set('beds', e.target.value)} />
         <Input type="number" placeholder="Min baths" value={f.baths ?? ''} onChange={(e) => set('baths', e.target.value)} />
         <Input placeholder="Features (comma)" className="sm:col-span-3" value={f.features ?? ''} onChange={(e) => set('features', e.target.value)} />
-        <Button size="sm" onClick={save} disabled={saving}><Plus className="h-4 w-4" />Add search</Button>
+        <Button size="sm" onClick={save} disabled={saving}><Plus className="h-4 w-4" />Add Search</Button>
       </div>
     </div>
   );

@@ -182,7 +182,7 @@ export const AddIssuerToCrmDialog: React.FC<{
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
             <Button onClick={save} disabled={saving || checking}>
-              {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Adding…</> : <><Building2 className="h-4 w-4 mr-2" /> Add supplier</>}
+              {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Adding…</> : <><Building2 className="h-4 w-4 mr-2" /> Add Supplier</>}
             </Button>
           </DialogFooter>
         )}

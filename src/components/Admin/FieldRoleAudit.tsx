@@ -240,7 +240,7 @@ export const FieldRoleAudit: React.FC = () => {
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => { void load(); }}>Refresh</Button>
             <Button size="sm" onClick={askJarvis} disabled={asking}>
-              {asking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Ask JARVIS to review
+              {asking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Ask JARVIS to Review
             </Button>
           </div>
         </div>
@@ -303,7 +303,7 @@ export const FieldRoleAudit: React.FC = () => {
               <HubEmptyState
                 variant="filtered"
                 title="No field matches that filter"
-                action={<Button variant="outline" size="sm" onClick={t.reset}>Clear filters</Button>}
+                action={<Button variant="outline" size="sm" onClick={t.reset}>Clear Filters</Button>}
               />
             ) : (
               <Table>
@@ -380,7 +380,7 @@ export const FieldRoleAudit: React.FC = () => {
                               className="h-7 text-xs"
                               onClick={() => setMerging({ field_name: r.field_name, display_name: r.display_name, destination: r.destination, products: r.products })}
                             >
-                              Merge into…
+                              Merge Into…
                             </Button>
                           </div>
                         </TableCell>

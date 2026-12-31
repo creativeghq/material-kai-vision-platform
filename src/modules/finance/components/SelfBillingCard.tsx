@@ -175,7 +175,7 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
 
   const addButton = (
     <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
-      <Plus className="mr-1.5 h-3.5 w-3.5" /> Authorize a supplier
+      <Plus className="mr-1.5 h-3.5 w-3.5" /> Authorize a Supplier
     </Button>
   );
 
@@ -269,7 +269,7 @@ export const SelfBillingCard: React.FC<{ workspaceId: string }> = ({ workspaceId
                               size="sm" variant="ghost" disabled={busy}
                               onClick={() => void setActive(r, !r.is_active)}
                             >
-                              {r.is_active ? 'Revoke' : 'Re-authorize'}
+                              {r.is_active ? 'Revoke' : 'Re-Authorize'}
                             </Button>
                           </TableCell>
                         </TableRow>

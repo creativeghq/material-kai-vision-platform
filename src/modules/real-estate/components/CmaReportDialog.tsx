@@ -63,7 +63,7 @@ export const CmaReportDialog: React.FC<{ ws: string; propertyId?: string; open: 
             </div>
             <div><Label htmlFor={`${uid}-town`} className="text-xs">Town</Label><Input id={`${uid}-town`} value={f.town} onChange={(e) => setF((p) => ({ ...p, town: e.target.value }))} placeholder="e.g. Athens" /></div>
             <div><Label htmlFor={`${uid}-area`} className="text-xs">Area m²</Label><Input id={`${uid}-area`} type="number" value={f.area} onChange={(e) => setF((p) => ({ ...p, area: e.target.value }))} /></div>
-            <div className="col-span-3"><Button disabled={loading} onClick={() => run({ property_type: f.property_type, town: f.town || undefined, area: f.area ? Number(f.area) : undefined })}><LineChart className="h-4 w-4" />Generate report</Button></div>
+            <div className="col-span-3"><Button disabled={loading} onClick={() => run({ property_type: f.property_type, town: f.town || undefined, area: f.area ? Number(f.area) : undefined })}><LineChart className="h-4 w-4" />Generate Report</Button></div>
           </div>
         )}
 

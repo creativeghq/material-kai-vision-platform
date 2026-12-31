@@ -211,14 +211,14 @@ export const InboundMatchReviewDialog: React.FC<{
           {!readOnly && (
             <>
               <Button variant="secondary" onClick={() => void rule(false)} disabled={busy || !self}>
-                Not a match
+                Not a Match
               </Button>
               <Button
                 onClick={() => void rule(true)}
                 disabled={busy || !self || !other || noteTakenBy.length > 0}
                 title={noteTakenBy.length > 0 ? 'This delivery note is already linked to another invoice. Unlink it there first.' : undefined}
               >
-                {noteTakenBy.length > 0 ? `Already on ${documentLabel(noteTakenBy[0])}` : 'Link them'}
+                {noteTakenBy.length > 0 ? `Already on ${documentLabel(noteTakenBy[0])}` : 'Link Them'}
               </Button>
             </>
           )}

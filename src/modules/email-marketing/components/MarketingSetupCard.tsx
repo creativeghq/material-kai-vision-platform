@@ -145,7 +145,7 @@ export const MarketingSetupCard: React.FC<{
             {canManage ? (
               <Button asChild size="sm" variant={byokReady ? 'outline' : 'default'}>
                 <Link to={EMAIL_SENDER_SETTINGS_PATH}>
-                  {ownSender ? 'Manage email sender' : `Set up your ${PN} account`}
+                  {ownSender ? 'Manage Email Sender' : `Set up Your ${PN} Account`}
                   <ExternalLink className="h-3.5 w-3.5 ml-2" />
                 </Link>
               </Button>
@@ -163,7 +163,7 @@ export const MarketingSetupCard: React.FC<{
               <div className="flex items-center gap-2">
                 <Input id={`${uid}-test-to`} value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="you@example.com" type="email" className="flex-1" />
                 <Button size="sm" variant="outline" onClick={sendTest} disabled={testing} className="shrink-0">
-                  {testing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />} Send test
+                  {testing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />} Send Test
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">Goes out through the sender shown above — the same path a campaign takes.</p>

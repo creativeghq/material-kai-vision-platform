@@ -170,7 +170,7 @@ export const ListingPerformancePanel: React.FC<{ ws: string | null; propertyId: 
             </div>
             {canManage && vendor.vendor?.email && (
               <Button size="sm" variant="outline" disabled={sending} onClick={sendReport}>
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Send now
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Send Now
               </Button>
             )}
           </div>

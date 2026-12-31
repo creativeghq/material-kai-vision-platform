@@ -264,7 +264,7 @@ export default function GuideDetailPage() {
   if (missing) {
     return (
       <div className="min-h-screen bg-background p-6">
-        <HubEmptyState icon={BookOpen} title="Guide not found" description="It may have been deleted, or it belongs to another workspace." action={<Button asChild variant="outline"><Link to="/guides">All guides</Link></Button>} />
+        <HubEmptyState icon={BookOpen} title="Guide not found" description="It may have been deleted, or it belongs to another workspace." action={<Button asChild variant="outline"><Link to="/guides">All Guides</Link></Button>} />
       </div>
     );
   }
@@ -295,11 +295,11 @@ export default function GuideDetailPage() {
         )}
         <div className="flex flex-col gap-2">
           {g && (
-            <Button asChild className="gap-1.5"><Link to={`/guides/${row.id}/play`}><Play className="h-4 w-4" />Open the guide</Link></Button>
+            <Button asChild className="gap-1.5"><Link to={`/guides/${row.id}/play`}><Play className="h-4 w-4" />Open the Guide</Link></Button>
           )}
           {(row.status !== 'extracting' || stale) && row.page_count > 0 && (
             <Button variant="outline" className="gap-1.5" onClick={() => (g && !stale ? setConfirmReread(true) : reread())}>
-              <RotateCcw className="h-4 w-4" />Read the manual again
+              <RotateCcw className="h-4 w-4" />Read the Manual Again
             </Button>
           )}
           <Button variant="ghost" className="gap-1.5 text-destructive" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4" />Delete</Button>
@@ -325,7 +325,7 @@ export default function GuideDetailPage() {
       <Card>
         <CardContent className="space-y-3 p-6">
           <p className="flex gap-2 text-sm text-destructive"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{row.error || 'Reading the manual failed.'}</p>
-          {row.page_count > 0 && <Button variant="outline" onClick={reread} className="gap-1.5"><RotateCcw className="h-4 w-4" />Try again</Button>}
+          {row.page_count > 0 && <Button variant="outline" onClick={reread} className="gap-1.5"><RotateCcw className="h-4 w-4" />Try Again</Button>}
         </CardContent>
       </Card>
     );
@@ -335,7 +335,7 @@ export default function GuideDetailPage() {
         icon={BookOpen}
         title="This manual has not been read yet"
         description="Read it to turn its pages into the parts and the steps."
-        action={row.page_count > 0 ? <Button onClick={reread}>Read the manual</Button> : undefined}
+        action={row.page_count > 0 ? <Button onClick={reread}>Read the Manual</Button> : undefined}
       />
     );
   } else {
@@ -365,7 +365,7 @@ export default function GuideDetailPage() {
       breadcrumbs={[{ label: 'Installation Guides', to: '/guides' }, { label: g?.title || row.title }]}
       actions={g ? (
         <div className="flex gap-2">
-          <Button variant="outline" disabled={!dirty || saving} onClick={() => save()}><Save />Save changes</Button>
+          <Button variant="outline" disabled={!dirty || saving} onClick={() => save()}><Save />Save Changes</Button>
           {row.status !== 'published' ? (
             <Button disabled={saving} onClick={() => save('published')}>Publish</Button>
           ) : (
@@ -384,7 +384,7 @@ export default function GuideDetailPage() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={reread}>Read it again</AlertDialogAction>
+              <AlertDialogAction onClick={reread}>Read It Again</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

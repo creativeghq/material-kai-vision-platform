@@ -76,7 +76,7 @@ export const QuoteEmailButton: React.FC<Props> = ({ quoteId, defaultEmail, onSen
     <>
       <Button variant="outline" size="sm" className="gap-2" onClick={() => setOpen(true)}>
         <Mail className="h-4 w-4" />
-        Email quote
+        Email Quote
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>

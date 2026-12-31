@@ -235,7 +235,7 @@ export const ChannelIdentityPanel: React.FC<{
           <>
             <Button size="sm" variant="secondary" className="w-full" onClick={() => setIdentifying(true)}>
               <Building2 className="w-3.5 h-3.5 mr-1.5" />
-              Find the business
+              Find the Business
             </Button>
             <p className="text-[11px] text-muted-foreground">
               Searches the web from their name{phone ? ', number' : ''} and what they have written here,
@@ -264,7 +264,7 @@ export const ChannelIdentityPanel: React.FC<{
                 {linking
                   ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
                   : <UserPlus className="w-3.5 h-3.5 mr-1.5" />}
-                Add {waStr('name') || (waNameIsJustTheNumber ? 'this number' : waName)} to CRM
+                Add {waStr('name') || (waNameIsJustTheNumber ? 'This Number' : waName)} to CRM
               </Button>
             )}
             {/* Filing the person is the smaller half. This is the one that puts the conversation
@@ -272,7 +272,7 @@ export const ChannelIdentityPanel: React.FC<{
             {isMember && (
               <Button size="sm" className="w-full" onClick={() => setPromoting(true)}>
                 <Briefcase className="w-3.5 h-3.5 mr-1.5" />
-                Open a deal from this
+                Open a Deal from This
               </Button>
             )}
             {wa && (
@@ -291,7 +291,7 @@ export const ChannelIdentityPanel: React.FC<{
             </p>
             <Button asChild size="sm" variant="secondary" className="w-full">
               <a href={`/crm/contacts/${contact.id}`}>
-                <UserIcon className="w-3.5 h-3.5 mr-1.5" />Complete this contact
+                <UserIcon className="w-3.5 h-3.5 mr-1.5" />Complete This Contact
               </a>
             </Button>
           </>
@@ -303,7 +303,7 @@ export const ChannelIdentityPanel: React.FC<{
             {isMember && (
               <Button size="sm" className="w-full mt-1" onClick={() => setPromoting(true)}>
                 <Briefcase className="w-3.5 h-3.5 mr-1.5" />
-                Open a deal from this
+                Open a Deal from This
               </Button>
             )}
             <Button asChild size="sm" variant="outline" className="w-full mt-1">

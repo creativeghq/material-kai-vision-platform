@@ -146,7 +146,7 @@ export const MessagingCampaignsTab: React.FC = () => {
           actions={
             <Button onClick={() => setCreating(true)} disabled={!activeWorkspaceId}>
               <Plus className="h-4 w-4 mr-2" />
-              Create campaign
+              Create Campaign
             </Button>
           }
         />
@@ -162,7 +162,7 @@ export const MessagingCampaignsTab: React.FC = () => {
             icon={Send}
             title="No WhatsApp campaigns yet"
             description="Send an approved template to a segment: people with an inbox label, a CRM category or tag, or everyone who has messaged you on WhatsApp."
-            action={<Button size="sm" onClick={() => setCreating(true)} disabled={!activeWorkspaceId}>Create campaign</Button>}
+            action={<Button size="sm" onClick={() => setCreating(true)} disabled={!activeWorkspaceId}>Create Campaign</Button>}
           />
         </div>
       ) : (

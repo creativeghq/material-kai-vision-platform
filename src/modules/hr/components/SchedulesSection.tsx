@@ -119,7 +119,7 @@ export function SchedulesSection({ workspaceId, canManage }: { workspaceId: stri
             />
           )}
           {schedules.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={CalendarClock} variant="filtered" title="No schedules match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
+            <EmptyState icon={CalendarClock} variant="filtered" title="No schedules match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear Filters</Button>} />
           ) : schedules.length === 0 ? (
             <EmptyState
               icon={CalendarClock}
@@ -254,7 +254,7 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
       <DialogTrigger asChild>
         {existing
           ? <Button size="sm" variant="ghost" title="Edit"><Pencil className="h-4 w-4" /></Button>
-          : <Button size="sm"><Plus className="h-4 w-4" />New schedule</Button>}
+          : <Button size="sm"><Plus className="h-4 w-4" />New Schedule</Button>}
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>{existing ? 'Edit Work Schedule' : 'New Work Schedule'}</DialogTitle></DialogHeader>
@@ -284,7 +284,7 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
           <div className="flex items-center justify-between pt-1">
             <span className="text-sm font-semibold leading-none text-foreground">Weekly Pattern</span>
             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={copyFromEmployee}>
-              <Copy className="h-3.5 w-3.5" />Copy contract hours
+              <Copy className="h-3.5 w-3.5" />Copy Contract Hours
             </Button>
           </div>
           <div className="rounded-lg border border-hairline divide-y divide-hairline">
@@ -313,7 +313,7 @@ function ScheduleDialog({ workspaceId, employees, existing, onDone }: {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{existing ? 'Save changes' : 'Create schedule'}</Button>
+          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{existing ? 'Save Changes' : 'Create Schedule'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

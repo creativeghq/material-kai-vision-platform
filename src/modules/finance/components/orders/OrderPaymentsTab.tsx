@@ -33,7 +33,7 @@ export const OrderPaymentsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
             {order.order_type === 'purchase'
               ? <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" />
               : <ArrowDownLeft className="h-3 w-3 mr-1 text-foreground" />}
-            Record payment
+            Record Payment
           </Button>
         </div>
         <p className="px-3 py-2 text-xs text-muted-foreground">
@@ -49,7 +49,7 @@ export const OrderPaymentsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
             {order.order_type === 'purchase'
               ? <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" />
               : <ArrowDownLeft className="h-3 w-3 mr-1 text-foreground" />}
-            Record payment
+            Record Payment
           </Button>
         </div>
         {/* Credit re-homed onto this order from an on-account payment — no fresh cash, so
@@ -123,7 +123,7 @@ export const OrderPaymentsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
                 } finally { setSaving(false); }
               }}
             >
-              Re-allow
+              Re-Allow
             </button>
           </div>
         ))}

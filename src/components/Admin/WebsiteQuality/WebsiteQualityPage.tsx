@@ -133,7 +133,7 @@ const FactoriesTab: React.FC<{ factories: FactoryRow[]; cases: QualityCase[]; lo
         onSortChange={table.setSort}
         loading={loading}
         empty={filterCount > 0
-          ? <HubEmptyState variant="filtered" title="No factory matches these filters" action={<Button variant="outline" size="sm" onClick={clear}><X /> Clear filters</Button>} />
+          ? <HubEmptyState variant="filtered" title="No factory matches these filters" action={<Button variant="outline" size="sm" onClick={clear}><X /> Clear Filters</Button>} />
           : <HubEmptyState icon={Factory} title="No scores yet" description="The website has not sent a report. The first one fills this list." />}
         footer={!loading && <span>{table.rows.length} of {countOf(factories.length, 'factory', 'factories')}</span>}
       />
@@ -175,7 +175,7 @@ const CasesTab: React.FC<{ cases: QualityCase[]; loading: boolean }> = ({ cases,
       <HubDataTable
         rows={table.rows} columns={columns} rowId={(c) => c.key} sort={table.sort} onSortChange={table.setSort} loading={loading}
         empty={table.activeFilterCount > 0
-          ? <HubEmptyState variant="filtered" title="No problem matches these filters" action={<Button variant="outline" size="sm" onClick={table.reset}><X /> Clear filters</Button>} />
+          ? <HubEmptyState variant="filtered" title="No problem matches these filters" action={<Button variant="outline" size="sm" onClick={table.reset}><X /> Clear Filters</Button>} />
           : <HubEmptyState icon={ClipboardList} title="No problems listed yet" description="The website sends the list with its first report." />}
       />
     </div>

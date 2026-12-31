@@ -189,7 +189,7 @@ export const AddPartyModal: React.FC<{
               ))}
               {scoped && (
                 <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setShowAllKinds(true)}>
-                  Show all types
+                  Show All Types
                 </Button>
               )}
             </div>

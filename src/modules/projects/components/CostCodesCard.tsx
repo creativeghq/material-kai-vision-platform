@@ -124,7 +124,7 @@ export const CostCodesCard: React.FC<{
             icon={Target}
             title="No costs or budgets yet"
             description="Set a budget, or tag bills, orders and time with a cost code, and it appears here."
-            action={<Button size="sm" onClick={() => setEditing(OVERALL_BUDGET)}>Set budget</Button>}
+            action={<Button size="sm" onClick={() => setEditing(OVERALL_BUDGET)}>Set Budget</Button>}
           />
         ) : (
           <div className="table-scroll">

@@ -1006,7 +1006,7 @@ export const RecordPaymentDialog: React.FC<{
           <Button onClick={save} disabled={busy}>
             {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
             {sendState.intent === 'send'
-              ? (sendState.sendMode === 'draft' ? 'Create draft' : 'Send payment')
+              ? (sendState.sendMode === 'draft' ? 'Create Draft' : 'Send Payment')
               : 'Save'}
           </Button>
         </DialogFooter>

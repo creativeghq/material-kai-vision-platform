@@ -47,7 +47,7 @@ describe('an old invoice is an archive, not a delivery', () => {
     // This was the other way round, on the reasoning that refusing a real delivery is the worse
     // failure. It is not. Understated stock is found the moment somebody looks for it; invented
     // stock flows through valuation and COGS until the annual count, and this is the BULK path —
-    // "Add all 431 queued lines" is exactly where a convenient default does the damage. Absent a
+    // "Add all 431 Queued Lines" is exactly where a convenient default does the damage. Absent a
     // date we know nothing, so the answer is the one that cannot invent inventory; the operator
     // still overrides it explicitly and the confirmation names the mode.
     expect(autoStockMode(null, '2026-09-13')).toBe('catalog_only');
@@ -78,7 +78,7 @@ describe('an old invoice is an archive, not a delivery', () => {
 
 describe('the confirmation names the mode', () => {
   it('three modes, three different sentences', () => {
-    // "Add all 431 queued lines" reads identically whether or not it is about to invent a year of
+    // "Add all 431 Queued Lines" reads identically whether or not it is about to invent a year of
     // inventory. That is the failure this text exists to prevent.
     const a = bulkConfirmText(431, 'Main', 'catalog_only');
     const b = bulkConfirmText(431, 'Main', 'catalog_and_stock');
@@ -93,7 +93,7 @@ describe('the confirmation names the mode', () => {
   it('the card uses it for both bulk paths', () => {
     expect(card).toContain('bulkConfirmText');
     expect(card).toContain('stockOverrideFor');
-    expect(card).not.toMatch(/Add all \$\{g\.line_count\} queued line/);
+    expect(card).not.toMatch(/Add All \$\{g\.line_count\} Queued Line/);
   });
 });
 

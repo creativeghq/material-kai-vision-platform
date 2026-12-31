@@ -55,8 +55,8 @@ describe('formatMoney is declared once', () => {
   it('expresses the real variations as options rather than new implementations', () => {
     // The copies differed in exactly two ways beyond locale — how many decimals, and what a null
     // renders as. Both are options, so a caller never needs to reach for Intl again.
-    expect(formatMoney(1234.5, 'EUR', { decimals: 0 })).toContain('1,234');
-    expect(formatMoney(1234.5, 'EUR', { decimals: 0 })).not.toContain('.50');
+    expect(formatMoney(1234.5, 'EUR', { decimals: 0 })).toContain('1,234.50');
+    expect(formatMoney(1234, 'EUR', { decimals: 0 })).not.toContain('.');
     expect(formatMoney(null, 'EUR', { fallback: 'On request' })).toBe('On request');
     expect(formatMoney(null, 'EUR', { fallback: '' })).toBe('');
   });

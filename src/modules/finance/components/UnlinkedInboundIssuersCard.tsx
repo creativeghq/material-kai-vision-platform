@@ -71,7 +71,7 @@ export const UnlinkedInboundIssuersCard: React.FC<{ issuers: UnlinkedInboundIssu
                   <td className="px-4 py-3 text-right">
                     <Button asChild size="sm" variant="ghost">
                       <Link to={i.matching_companies > 1 ? '/crm?tab=companies' : '/crm?new=company'}>
-                        {i.matching_companies > 1 ? 'Review in CRM' : 'Add company'}
+                        {i.matching_companies > 1 ? 'Review in CRM' : 'Add Company'}
                       </Link>
                     </Button>
                   </td>

@@ -197,7 +197,7 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
               Upload PDF
             </Button>
             <Button variant="outline" onClick={() => setShowLibrary((v) => !v)}>
-              <Library className="mr-2 h-4 w-4" /> {showLibrary ? 'Hide library' : 'Attach existing'}
+              <Library className="mr-2 h-4 w-4" /> {showLibrary ? 'Hide Library' : 'Attach Existing'}
             </Button>
           </div>
 
@@ -246,10 +246,10 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" disabled={busyId === s.id} onClick={() => handleTranslate(s.id, false)}>
-                  <Wand2 className="mr-2 h-3 w-3" /> Translate whole PDF
+                  <Wand2 className="mr-2 h-3 w-3" /> Translate Whole PDF
                 </Button>
                 <Button size="sm" variant="ghost" disabled={busyId === s.id} onClick={() => handleTranslate(s.id, true)}>
-                  Translate (keep page layout)
+                  Translate (Keep Page Layout)
                 </Button>
               </div>
             </div>
@@ -294,7 +294,7 @@ export const CatalogSourcesPanel: React.FC<Props> = ({ catalog, onChanged }) => 
                   <Label htmlFor={`${uid}-section-title`} className="text-xs">Add to section</Label>
                   <Input id={`${uid}-section-title`} value={sectionTitle} onChange={(e) => setSectionTitle(e.target.value)} className="max-w-xs h-8" />
                   <Button size="sm" className="ml-auto" onClick={handleAddSelected} disabled={!Object.values(selected).some(Boolean)}>
-                    <Check className="mr-2 h-3 w-3" /> Add selected ({Object.values(selected).filter(Boolean).length})
+                    <Check className="mr-2 h-3 w-3" /> Add Selected ({Object.values(selected).filter(Boolean).length})
                   </Button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">

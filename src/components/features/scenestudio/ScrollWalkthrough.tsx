@@ -284,7 +284,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
     return (
       <div className="relative">
         {hero && <img src={hero.image_url} alt={`The design of ${data.name}`} className="w-full rounded-sm border border-hairline" />}
-        <Button ref={trigger} size="sm" variant="outline" className={hero ? 'absolute right-4 top-4 shadow-overlay' : ''} onClick={explore.start}><Footprints className="h-4 w-4" />Walk around</Button>
+        <Button ref={trigger} size="sm" variant="outline" className={hero ? 'absolute right-4 top-4 shadow-overlay' : ''} onClick={explore.start}><Footprints className="h-4 w-4" />Walk Around</Button>
       </div>
     );
   }
@@ -358,7 +358,7 @@ export const ScrollWalkthrough: React.FC<{ data: WalkthroughPayload; onSendChoic
                 className="absolute inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-6 sm:mx-auto sm:max-w-3xl" />
               <ModelCredits objects={data.objects} className="absolute left-4 top-4 max-h-[40vh] max-w-xs overflow-y-auto rounded-sm bg-card px-2 py-1" />
               <Button ref={trigger} size="sm" variant="secondary" className="absolute right-4 top-4 gap-1.5 bg-card shadow-overlay" onClick={explore.start}>
-                <Footprints className="h-4 w-4" />Walk around
+                <Footprints className="h-4 w-4" />Walk Around
               </Button>
             </>
           )}

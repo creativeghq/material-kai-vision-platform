@@ -48,7 +48,7 @@ export const OrderDetailDialog: React.FC<OrderDetailProps> = (props) => {
             {draftDiffers && draftInvoice && (
               <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-primary/40 bg-[hsl(var(--accent-soft))] px-3 py-2 text-xs">
                 <span>The draft invoice says {formatMoney(Number(draftInvoice.total), draftInvoice.currency)} and this order says {formatMoney(Number(order.total), order.currency)}.</span>
-                {draftIsFree && <Button size="sm" variant="outline" disabled={saving} onClick={() => void updateDraftFromOrder()}><RotateCcw className="h-4 w-4" /> Update the draft from this order</Button>}
+                {draftIsFree && <Button size="sm" variant="outline" disabled={saving} onClick={() => void updateDraftFromOrder()}><RotateCcw className="h-4 w-4" /> Update the Draft from This Order</Button>}
               </div>
             )}
             <CustomFieldsGateNotice recordType="order" recordId={order.id} watch={order.status} />

@@ -149,7 +149,7 @@ export function ErganiSection({ workspaceId, canManage }: { workspaceId: string 
         actions={canManage && configured ? (
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={testConnection} disabled={testing}>
-              {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}Test connection
+              {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}Test Connection
             </Button>
             <NewSubmissionDialog workspaceId={workspaceId!} onDone={load} />
           </div>
@@ -189,7 +189,7 @@ export function ErganiSection({ workspaceId, canManage }: { workspaceId: string 
             />
           )}
           {subs.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={FileText} variant="filtered" title="No submissions match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
+            <EmptyState icon={FileText} variant="filtered" title="No submissions match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear Filters</Button>} />
           ) : subs.length === 0 ? (
             <EmptyState
               icon={FileText}
@@ -292,7 +292,7 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Send className="h-4 w-4" />New submission</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Send className="h-4 w-4" />New Submission</Button></DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>New Ergani Submission</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -310,7 +310,7 @@ function NewSubmissionDialog({ workspaceId, onDone }: { workspaceId: string; onD
               </Select>
             </div>
             <Button variant="outline" onClick={loadSchema} disabled={!code || loadingSchema}>
-              {loadingSchema ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Load schema
+              {loadingSchema ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Load Schema
             </Button>
           </div>
           <div className="space-y-1">

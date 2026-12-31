@@ -110,7 +110,7 @@ export const ApplicationsCard: React.FC<Props> = ({ projectId, workspaceId, curr
         {isOwner && workspaceId && (
           <div className="flex shrink-0 items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => setEditingTerms(true)} disabled={busy}>
-              <Percent className="h-3.5 w-3.5" /> Retention terms
+              <Percent className="h-3.5 w-3.5" /> Retention Terms
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setCreating(true)} disabled={busy}>
               <Plus className="h-3.5 w-3.5" /> Application
@@ -130,7 +130,7 @@ export const ApplicationsCard: React.FC<Props> = ({ projectId, workspaceId, curr
             title="No applications yet"
             description="Raise a valuation for the work done to date. Retention is deducted automatically and the amount due is worked out from what has already been certified."
             action={isOwner && workspaceId
-              ? <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-3.5 w-3.5" /> Raise one</Button>
+              ? <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-3.5 w-3.5" /> Raise One</Button>
               : undefined}
           />
         ) : (
@@ -268,7 +268,7 @@ export const ApplicationsCard: React.FC<Props> = ({ projectId, workspaceId, curr
                 onClick={() => void act('Could not set up the releases',
                   () => applicationsService.createStandardTranches(projectId, workspaceId))}
               >
-                <Plus className="h-3.5 w-3.5" /> Set up the two standard releases
+                <Plus className="h-3.5 w-3.5" /> Set up the Two Standard Releases
               </Button>
             )}
           </div>

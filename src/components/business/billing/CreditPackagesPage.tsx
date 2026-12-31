@@ -206,7 +206,7 @@ export const CreditPackagesPage: React.FC = () => {
         <HubEmptyState
           icon={Coins}
           title="No credit packages available"
-          action={<Button variant="outline" onClick={() => void loadData()}><RefreshCw />Try again</Button>}
+          action={<Button variant="outline" onClick={() => void loadData()}><RefreshCw />Try Again</Button>}
         />
       )}
       </div>

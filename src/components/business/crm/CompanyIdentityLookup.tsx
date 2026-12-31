@@ -246,7 +246,7 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
           />
           <Button type="button" variant="outline" onClick={() => void (noRegistry ? runWebSearch() : runLookup())} disabled={disabled || busy} className="shrink-0">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : noRegistry ? <Search className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
-            <span className="ml-1">{noRegistry ? 'Search web' : value.countryCode === 'EL' ? 'ΑΑΔΕ' : 'VIES'}</span>
+            <span className="ml-1">{noRegistry ? 'Search Web' : value.countryCode === 'EL' ? 'ΑΑΔΕ' : 'VIES'}</span>
           </Button>
         </div>
         {busy && (
@@ -282,7 +282,7 @@ export const CompanyIdentityLookup: React.FC<Props> = ({
         )}
         {!showManual && !value.verified && (
           <button type="button" className="mt-1 block text-xs text-[hsl(var(--accent-text))] hover:underline" onClick={() => setManualOpen(true)}>
-            Enter the address manually
+            Enter the Address Manually
           </button>
         )}
       </div>

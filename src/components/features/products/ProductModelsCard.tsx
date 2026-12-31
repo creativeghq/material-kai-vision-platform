@@ -57,7 +57,7 @@ export const ProductModelsCard: React.FC<ProductModelsCardProps> = ({ table }) =
             variant="filtered"
             icon={Search}
             title={`No model matches “${query}”`}
-            action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>}
+            action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear Search</Button>}
           />
         ) : (
           <>
@@ -85,7 +85,7 @@ export const ProductModelsCard: React.FC<ProductModelsCardProps> = ({ table }) =
             </Table>
             {!filtering && rows.length > FOLDED_ROWS && (
               <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={() => setExpanded(e => !e)}>
-                {expanded ? 'Show fewer' : `Show all ${rows.length} models`}
+                {expanded ? 'Show Fewer' : `Show All ${rows.length} Models`}
               </Button>
             )}
           </>

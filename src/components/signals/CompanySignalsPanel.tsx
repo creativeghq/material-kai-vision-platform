@@ -120,7 +120,7 @@ export function CompanySignalsPanel({ website }: { website: string | null | unde
           <div className="flex flex-wrap items-center gap-2">
             {safeHref(profile?.careers_url, '') ? (
               <Button asChild variant="outline" size="sm">
-                <a href={safeHref(profile?.careers_url, '')} target="_blank" rel="noopener noreferrer">Careers page <ExternalLink className="ml-1 h-3 w-3" /></a>
+                <a href={safeHref(profile?.careers_url, '')} target="_blank" rel="noopener noreferrer">Careers Page <ExternalLink className="ml-1 h-3 w-3" /></a>
               </Button>
             ) : null}
             {data.boards.map((b) => (

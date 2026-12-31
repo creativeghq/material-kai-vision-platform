@@ -142,7 +142,7 @@ export function QuoteCanvasCard({ data }: { data: QuoteCanvasData }) {
             </Button>
             <Button size="sm" variant="ghost" className="gap-2" onClick={() => window.open(pdf_url, '_blank')}>
               <ExternalLink className="h-4 w-4" />
-              Open in new tab
+              Open in New Tab
             </Button>
           </>
         )}
@@ -153,7 +153,7 @@ export function QuoteCanvasCard({ data }: { data: QuoteCanvasData }) {
           onClick={() => window.open(buildPageUrl('quote', quote_id) ?? `/quotes/${quote_id}`, '_blank')}
         >
           <ClipboardList className="h-4 w-4" />
-          Open in quotes
+          Open in Quotes
         </Button>
       </div>
     </Card>

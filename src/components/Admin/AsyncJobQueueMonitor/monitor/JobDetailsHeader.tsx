@@ -228,7 +228,7 @@ export const JobDetailsHeader: React.FC<{ h: JobMonitor }> = ({ h }) => {
                     className="hover:underline flex items-center gap-1"
                   >
                     <Copy className="h-3 w-3" />
-                    Copy Job ID for logs
+                    Copy Job ID for Logs
                   </button>
                 </div>
               </div>
@@ -273,7 +273,7 @@ export const JobDetailsHeader: React.FC<{ h: JobMonitor }> = ({ h }) => {
                     onClick={() => handleContinueJob(selectedJob.id)}
                   >
                     <Play className="h-4 w-4 mr-2" />
-                    Continue job
+                    Continue Job
                   </Button>
                   <Button
                     size="sm"
@@ -281,7 +281,7 @@ export const JobDetailsHeader: React.FC<{ h: JobMonitor }> = ({ h }) => {
                     onClick={() => handleFailJob(selectedJob.id)}
                   >
                     <XCircle className="h-4 w-4 mr-2" />
-                    Mark as failed
+                    Mark as Failed
                   </Button>
                   <button
                     onClick={() => {

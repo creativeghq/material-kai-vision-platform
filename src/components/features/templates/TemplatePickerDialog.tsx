@@ -144,7 +144,7 @@ export const TemplatePickerDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button variant="ghost" onClick={() => { onOpenChange(false); navigate('/templates'); }}>
-            Manage templates
+            Manage Templates
           </Button>
         </DialogFooter>
       </DialogContent>

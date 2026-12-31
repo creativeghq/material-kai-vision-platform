@@ -257,7 +257,7 @@ const InvoiceDetailPage: React.FC = () => {
       )}
       {isActionable && Number(invoice.amount_due) > 0.005 && (
         <Button size="sm" onClick={() => setPaymentDialogOpen(true)}>
-          <Plus className="mr-1.5 h-4 w-4" /> Record payment
+          <Plus className="mr-1.5 h-4 w-4" /> Record Payment
         </Button>
       )}
       <InvoiceActionsMenu
@@ -269,7 +269,7 @@ const InvoiceDetailPage: React.FC = () => {
         onChanged={() => void load()}
         record={{
           leadingItems: editVerdict?.editable
-            ? <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil className="mr-2 h-4 w-4" /> Edit invoice</DropdownMenuItem>
+            ? <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil className="mr-2 h-4 w-4" /> Edit Invoice</DropdownMenuItem>
             : null,
           onRecordPayment: isActionable ? () => setPaymentDialogOpen(true) : undefined,
           onIssueCreditNote: isActionable ? () => setCreditNoteDialogOpen(true) : undefined,
@@ -452,7 +452,7 @@ const InvoiceDetailPage: React.FC = () => {
             </div>
           </div>
           {editVerdict?.editable && (
-            <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}><Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit invoice</Button>
+            <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}><Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit Invoice</Button>
           )}
         </div>
       )}
@@ -493,7 +493,7 @@ const InvoiceDetailPage: React.FC = () => {
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b border-hairline py-3">
           <CardTitle>Payments</CardTitle>
           {isActionable && Number(invoice.amount_due) > 0.005 && (
-            <Button size="sm" variant="outline" onClick={() => setPaymentDialogOpen(true)}><Plus className="mr-1.5 h-3.5 w-3.5" /> Record payment</Button>
+            <Button size="sm" variant="outline" onClick={() => setPaymentDialogOpen(true)}><Plus className="mr-1.5 h-3.5 w-3.5" /> Record Payment</Button>
           )}
         </CardHeader>
         <CardContent className="p-0">

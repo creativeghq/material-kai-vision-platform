@@ -207,13 +207,13 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
   // side of the same capability, so it hangs off that tile rather than off Social Media, where it
   // was the only way in and pointed away from the page.
   'mention-monitoring': [
-    { label: 'Ask the agent', to: '/agent-hub?capability=mention-monitoring', icon: Radar },
+    { label: 'Ask the Agent', to: '/agent-hub?capability=mention-monitoring', icon: Radar },
   ],
   // SEO & Content (agent app, seo-toolkit). One tile for both research and article writing —
   // Content Writer merged in here as a section instead of a separate tile.
   seo: [
     { label: 'Keyword Research', to: '/agent-hub?capability=seo-research', icon: Search },
-    { label: 'Write an article', to: '/agent-hub?capability=seo-article', icon: PenTool },
+    { label: 'Write an Article', to: '/agent-hub?capability=seo-article', icon: PenTool },
   ],
   // SEO Module (nav id 'seo-websites', /profile?tab=websites). The tile itself is the connected
   // WEBSITES surface — free, ungated. These chips are the rest of Edith's SEO bench: six toolkit
@@ -224,13 +224,13 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
   'seo-websites': [
     { label: 'Connected Websites', to: '/profile?tab=websites', icon: Globe },
     { label: 'Keyword Research', to: '/agent-hub?capability=seo-research', icon: Search, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
-    { label: 'Write an article', to: '/agent-hub?capability=seo-article', icon: PenTool, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
+    { label: 'Write an Article', to: '/agent-hub?capability=seo-article', icon: PenTool, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Domain Intel', to: '/agent-hub?capability=seo-domain', icon: Globe, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Backlinks', to: '/agent-hub?capability=seo-backlinks', icon: Link2, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Content & Tech', to: '/agent-hub?capability=seo-content', icon: FileSearch, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Beyond Google', to: '/agent-hub?capability=seo-multi-engine', icon: Layers, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Full Site Audit', to: '/agent-hub?capability=seo-composite', icon: BadgeCheck, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
-    { label: 'AI visibility', to: '/agent-hub?capability=ai-visibility', icon: Bot, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
+    { label: 'AI Visibility', to: '/agent-hub?capability=ai-visibility', icon: Bot, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Google Ads', to: '/google-ads', icon: Megaphone, moduleSlug: 'google-ads', requireAnyCapability: ['marketing.seo'] },
     { label: 'Showroom Scenes', to: '/showroom-scenes', icon: Images, moduleSlug: 'showroom-scenes', requireAnyCapability: ['moodboards.use'] },
   ],
@@ -245,15 +245,15 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
   // (honored by pages/AgentHub.tsx independently of ?capability=). Labels after the colon MUST match
   // the toolkit quick_start `label` verbatim; the display label here is ours (image-neutral wording).
   'image-studio': [
-    { label: 'Edit an image', to: '/agent-hub?capability=image-studio&generation_mode=image-edit&quickstart=generation:Edit%20a%20photo', icon: Wand2 },
-    { label: 'Re-light an image', to: '/agent-hub?capability=image-studio&quickstart=generation:Re-light%20a%20room', icon: Lightbulb },
+    { label: 'Edit an Image', to: '/agent-hub?capability=image-studio&generation_mode=image-edit&quickstart=generation:Edit%20a%20Photo', icon: Wand2 },
+    { label: 'Re-Light an Image', to: '/agent-hub?capability=image-studio&quickstart=generation:Re-Light%20a%20Room', icon: Lightbulb },
   ],
   // Automations: the page IS the editor (list + visual builder). The agent chips are the other way in.
   automations: [
     { label: 'Your Automations', to: '/automations', icon: Workflow },
     { label: 'Platform Notifications', to: '/automations#platform-defaults', icon: Bell },
     { label: 'My Flows (Agent)', to: '/agent-hub?capability=flow&quickstart=flows-toolkit:My%20Flows', icon: ListChecks },
-    { label: 'Pause a flow', to: '/agent-hub?capability=flow&quickstart=flows-toolkit:Pause%20a%20flow', icon: PauseCircle },
+    { label: 'Pause a Flow', to: '/agent-hub?capability=flow&quickstart=flows-toolkit:Pause%20a%20Flow', icon: PauseCircle },
   ],
   // Headquarters: DERIVED from ADMIN_NAV, grouped as the HQ sidebar groups it. Overview is "Open".
   'operator-hq': ADMIN_NAV.flatMap((g) => g.items
@@ -393,11 +393,11 @@ export const LAUNCHER_ACTIONS: Record<string, LauncherSection[]> = {
   // an agent deep-link into the flows-toolkit "Create a flow" quick-start, which opens a real
   // guided form (name / trigger / action) and then runs manage_flows. Wired, not inert.
   automations: [
-    { label: 'New automation', to: '/automations?new=automation', icon: Workflow },
-    { label: 'Create with AI', to: '/agent-hub?capability=flow&quickstart=flows-toolkit:Create%20a%20flow', icon: Workflow },
+    { label: 'New Automation', to: '/automations?new=automation', icon: Workflow },
+    { label: 'Create with AI', to: '/agent-hub?capability=flow&quickstart=flows-toolkit:Create%20a%20Flow', icon: Workflow },
   ],
   docs: [
-    { label: 'New doc', to: '/docs?new=doc', icon: FilePlus },
+    { label: 'New Doc', to: '/docs?new=doc', icon: FilePlus },
   ],
 };
 
@@ -417,7 +417,7 @@ export const LAUNCHER_HUB_SHORTCUTS: Record<HubId, LauncherSection[]> = {
   // price from, a saved starting point, and their own trip card.
   sales: [
     // /discover is wrapped in <CapabilityGuard anyOf={PRODUCT_BROWSE_ANY}> — carry the same gate.
-    { label: 'Find materials', to: '/discover?tab=products', icon: Search, requireAnyCapability: PRODUCT_BROWSE_ANY },
+    { label: 'Find Materials', to: '/discover?tab=products', icon: Search, requireAnyCapability: PRODUCT_BROWSE_ANY },
     { label: 'Quote Templates', to: '/templates?type=quote', icon: FilePlus },
     { label: 'My Trip Expenses', to: '/trip-expenses', icon: Plane },
   ],
@@ -452,7 +452,7 @@ export const LAUNCHER_HUB_SHORTCUTS: Record<HubId, LauncherSection[]> = {
   ],
   // Catalogue import runs in the agent (the Data Import page left the HQ menu for that reason).
   operator: [
-    { label: 'Ingest a Catalogue', to: '/agent-hub?quickstart=catalog-ingestion:Ingest%20a%20catalogue', icon: Bot },
+    { label: 'Ingest a Catalogue', to: '/agent-hub?quickstart=catalog-ingestion:Ingest%20a%20Catalogue', icon: Bot },
     { label: 'Ingestion Status', to: '/agent-hub?quickstart=catalog-ingestion:Ingestion%20Status', icon: Activity },
   ],
 };

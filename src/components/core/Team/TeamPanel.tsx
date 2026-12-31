@@ -201,7 +201,7 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string; 
               icon={Users}
               title="No members yet"
               description="A member is someone with a seat in this workspace. Invite them by email, or hand out a one-time link — their role decides which portal they land on."
-              action={<Button size="sm" onClick={generateLink} disabled={!!busy}><Link2 /> Generate an invite link</Button>}
+              action={<Button size="sm" onClick={generateLink} disabled={!!busy}><Link2 /> Generate an Invite Link</Button>}
             />
           ) : (
             <div className="divide-y divide-border/40">
@@ -320,11 +320,11 @@ export const TeamPanel: React.FC<{ workspaceId: string; workspaceName?: string; 
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={sendEmailInvite} disabled={!!busy || !email.trim()}>
               {busy === 'invite-email' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              Send invitation
+              Send Invitation
             </Button>
             <Button size="sm" variant="outline" onClick={generateLink} disabled={!!busy}>
               {busy === 'invite-link' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
-              Generate link instead
+              Generate Link Instead
             </Button>
           </div>
 

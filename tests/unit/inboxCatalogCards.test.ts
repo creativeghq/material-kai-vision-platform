@@ -75,7 +75,7 @@ describe('WhatsApp gets an interactive card per product, not a pasted URL and no
     expect(m.interactive?.type).toBe('cta_url');
     expect((m.interactive as any).header).toEqual({ type: 'image', image: { link: 'https://cdn.example.com/oak.jpg' } });
     expect((m.interactive as any).action.parameters.url).toBe(card().url);
-    expect((m.interactive as any).action.parameters.display_text).toBe('View product');
+    expect((m.interactive as any).action.parameters.display_text).toBe('View Product');
     // The member's words are the body, above the card's own facts, with their line breaks.
     expect((m.interactive as any).body.text).toMatch(/^Have a look at this one\.\n\nOak decking 28×145\n€54\.50 \/ m² incl\. VAT/);
     expect(m.message).toBeUndefined();
@@ -157,7 +157,7 @@ describe('the email table escapes everything and links only to http(s)', () => {
   it('prints the same price line the card shows, and a button per linked card', () => {
     const html = buildEmailCardsHtml([card()]);
     expect(html).toContain('€54.50 / m² incl. VAT');
-    expect(html).toContain('View product');
+    expect(html).toContain('View Product');
     expect(html).toContain('Products we suggest');
     expect(buildEmailCardsHtml([card({ kind: 'service' })])).toContain('Services we suggest');
   });

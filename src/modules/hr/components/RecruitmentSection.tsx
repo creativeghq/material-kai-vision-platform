@@ -96,7 +96,7 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
           <div className="flex items-center gap-2">
             {careersUrl && (
               <Button variant="outline" size="sm" onClick={() => window.open(careersUrl, '_blank')} title={careersUrl}>
-                <ExternalLink className="h-4 w-4" />Careers page
+                <ExternalLink className="h-4 w-4" />Careers Page
               </Button>
             )}
             {canManage && <JobDialog workspaceId={workspaceId} departments={departments} onDone={load} scope={newJobScope} />}
@@ -146,10 +146,10 @@ export function RecruitmentSection({ workspaceId, canManage }: { workspaceId: st
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   {posFilter !== 'all' && (
-                    <Button size="sm" variant="outline" onClick={() => setPosFilter('all')}>Show all positions</Button>
+                    <Button size="sm" variant="outline" onClick={() => setPosFilter('all')}>Show All Positions</Button>
                   )}
                   {activeCount > 0 && (
-                    <Button size="sm" variant="outline" onClick={resetFilters}><X className="h-4 w-4" />Clear filters</Button>
+                    <Button size="sm" variant="outline" onClick={resetFilters}><X className="h-4 w-4" />Clear Filters</Button>
                   )}
                 </div>
               }
@@ -232,7 +232,7 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
             <AddApplicantDialog workspaceId={workspaceId} postingId={posting.id} onDone={load} />
             <HubMoreMenu busy={busyPosting}>
               {careersSlug && posting.status === 'open' && (
-                <DropdownMenuItem onSelect={() => window.open(`${window.location.origin}/careers/${careersSlug}/${posting.slug || posting.id}`, '_blank')}><ExternalLink />View public page</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => window.open(`${window.location.origin}/careers/${careersSlug}/${posting.slug || posting.id}`, '_blank')}><ExternalLink />View Public Page</DropdownMenuItem>
               )}
               <DropdownMenuItem disabled={busyPosting} onSelect={() => void toggleStatus()}>
                 {posting.status === 'closed' ? <LockOpen /> : <Lock />}{posting.status === 'closed' ? 'Reopen' : 'Close'}
@@ -262,10 +262,10 @@ function ApplicationsPipeline({ workspaceId, posting, departments, canManage, ca
               <HubFilterSelect label="Stage" value={t.filters.stage ?? HUB_FILTER_ALL} options={t.filterOptions.stage} onChange={(v) => { t.setFilter('stage', v); setAppPage(1); }} />
               <HubResetFilters count={t.activeFilterCount} onReset={t.reset} />
             </>}
-            actions={<HubSortButton active={t.sort?.columnId === 'score' ? t.sort.direction : undefined} onClick={() => t.toggleSort('score')}>AI score</HubSortButton>}
+            actions={<HubSortButton active={t.sort?.columnId === 'score' ? t.sort.direction : undefined} onClick={() => t.toggleSort('score')}>AI Score</HubSortButton>}
           />
           {t.rows.length === 0 && (
-            <EmptyState icon={UserPlus} variant="filtered" title="No applicants match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-3.5 w-3.5" /> Clear filters</Button>} />
+            <EmptyState icon={UserPlus} variant="filtered" title="No applicants match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-3.5 w-3.5" /> Clear Filters</Button>} />
           )}
           <div className="grid gap-2">
             {paginate(t.rows, clampPage(appPage, t.rows.length)).map((a) => <ApplicantRow key={a.id} app={a} workspaceId={workspaceId} canManage={canManage} onChanged={load} />)}
@@ -348,7 +348,7 @@ function ApplicantRow({ app, workspaceId, canManage, onChanged }: { app: Applica
             {hasCv
               ? <Button variant="ghost" size="sm" className="h-8" disabled={busy === 'cv'} onClick={viewCv} title="View CV">{busy === 'cv' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}</Button>
               : <Button variant="ghost" size="sm" className="h-8" disabled={busy === 'cv'} onClick={() => fileRef.current?.click()} title="Upload CV (PDF)">{busy === 'cv' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}</Button>}
-            {hasCv && <Button variant="outline" size="sm" className="h-8" disabled={busy === 'ai'} onClick={screen} title="AI-screen this CV against the job">{busy === 'ai' ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Wand2 className="h-4 w-4" />AI screen</>}</Button>}
+            {hasCv && <Button variant="outline" size="sm" className="h-8" disabled={busy === 'ai'} onClick={screen} title="AI-screen this CV against the job">{busy === 'ai' ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Wand2 className="h-4 w-4" />AI Screen</>}</Button>}
           </>
         )}
 
@@ -388,7 +388,7 @@ function AddApplicantDialog({ workspaceId, postingId, onDone }: { workspaceId: s
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><UserPlus className="h-4 w-4" />Add applicant</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><UserPlus className="h-4 w-4" />Add Applicant</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Add Applicant</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -511,7 +511,7 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
       <DialogTrigger asChild>
         {isEdit
           ? <Button variant="outline" size="sm"><Pencil className="h-4 w-4" />Edit</Button>
-          : <Button size="sm"><Plus className="h-4 w-4" />New job</Button>}
+          : <Button size="sm"><Plus className="h-4 w-4" />New Job</Button>}
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{isEdit ? 'Edit job posting' : 'New job posting'}</DialogTitle></DialogHeader>
@@ -577,7 +577,7 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
             <div className="rounded-xl border border-hairline p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold leading-none text-foreground">Compensation by region <span className="text-muted-foreground font-normal">(optional)</span></span>
-                <Button size="sm" variant="outline" className="h-8" onClick={addComp}><Plus className="h-3.5 w-3.5" />Add region</Button>
+                <Button size="sm" variant="outline" className="h-8" onClick={addComp}><Plus className="h-3.5 w-3.5" />Add Region</Button>
               </div>
               {comp.length === 0 ? (
                 <p className="text-xs text-muted-foreground">Leave empty to show the single salary range above.</p>
@@ -621,11 +621,11 @@ function JobDialog({ workspaceId, departments, posting, onDone, scope }: { works
         <DialogFooter>
           {isEdit ? (
             <Button onClick={() => submit(posting!.status)} disabled={saving}>
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}Save changes
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}Save Changes
             </Button>
           ) : (
             <>
-              <Button variant="outline" onClick={() => submit('draft')} disabled={saving}>Save draft</Button>
+              <Button variant="outline" onClick={() => submit('draft')} disabled={saving}>Save Draft</Button>
               <Button onClick={() => submit('open')} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Publish</Button>
             </>
           )}

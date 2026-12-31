@@ -100,7 +100,7 @@ export const BrandLookFields: React.FC<{
             </FormField>
           ))}
         </FormGrid>
-        {logoUrl && <Button type="button" variant="outline" size="sm" onClick={() => void fromLogo()}><Pipette className="h-4 w-4" />Take the colours from the logo</Button>}
+        {logoUrl && <Button type="button" variant="outline" size="sm" onClick={() => void fromLogo()}><Pipette className="h-4 w-4" />Take the Colours from the Logo</Button>}
         <FormGrid>
           <FormField label="Font" optional hint={!look.font_family && company?.font_family ? `From the company: ${company.font_family}` : undefined}>
             <Select value={look.font_family ?? NO_FONT} onValueChange={(v) => onChange({ font_family: v === NO_FONT ? null : v })}>

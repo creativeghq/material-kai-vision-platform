@@ -170,7 +170,7 @@ export const NewThreadDialog: React.FC<{
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>Close</Button>
-              <Button onClick={() => createdThreadId && onCreated(createdThreadId)}>Open conversation</Button>
+              <Button onClick={() => createdThreadId && onCreated(createdThreadId)}>Open Conversation</Button>
             </DialogFooter>
           </>
         ) : (
@@ -215,7 +215,7 @@ export const NewThreadDialog: React.FC<{
                 <DialogFooter>
                   <Button variant="outline" onClick={onClose}>Cancel</Button>
                   <Button onClick={createTeam} disabled={busy || selected.length === 0}>
-                    {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Start conversation'}
+                    {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Start Conversation'}
                   </Button>
                 </DialogFooter>
               </>
@@ -267,7 +267,7 @@ export const NewThreadDialog: React.FC<{
                 <DialogFooter>
                   <Button variant="outline" onClick={onClose}>Cancel</Button>
                   <Button onClick={createCustomer} disabled={busy || !contactId}>
-                    {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Start conversation'}
+                    {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Start Conversation'}
                   </Button>
                 </DialogFooter>
               </>

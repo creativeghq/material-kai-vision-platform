@@ -43,8 +43,8 @@ export const GetStartedCard: React.FC<{
   const designStep = DESIGN_STEP[kind];
   const design = designStep && parts.has(designStep.tab) ? designStep : null;
   const steps: Step[] = [
-    { id: 'client', label: 'Add the client', done: setup.has_client, action: 'Add client', run: () => setPickingClient(true) },
-    ...(parts.has('rooms') ? [{ id: 'rooms', label: 'Add the rooms', done: setup.rooms > 0, action: 'Open Rooms', run: () => onOpenSection('rooms') }] : []),
+    { id: 'client', label: 'Add the Client', done: setup.has_client, action: 'Add Client', run: () => setPickingClient(true) },
+    ...(parts.has('rooms') ? [{ id: 'rooms', label: 'Add the Rooms', done: setup.rooms > 0, action: 'Open Rooms', run: () => onOpenSection('rooms') }] : []),
     ...(design ? [{
       id: 'design',
       label: design.label,
@@ -52,9 +52,9 @@ export const GetStartedCard: React.FC<{
       action: 'Open',
       run: () => onOpenSection(design.tab),
     }] : []),
-    ...(parts.has('quotes') ? [{ id: 'quote', label: 'Send the client a quote', done: setup.quotes > 0, action: 'Open Quotes', run: () => onOpenSection('quotes') }] : []),
-    ...(parts.has('tasks') ? [{ id: 'tasks', label: 'Plan the work', done: setup.tasks > 0, action: 'Open Tasks', run: () => onOpenSection('tasks') }] : []),
-    { id: 'invite', label: 'Invite the client to follow along', done: setup.collaborators > 0, action: 'Invite', run: onInvite },
+    ...(parts.has('quotes') ? [{ id: 'quote', label: 'Send the Client a Quote', done: setup.quotes > 0, action: 'Open Quotes', run: () => onOpenSection('quotes') }] : []),
+    ...(parts.has('tasks') ? [{ id: 'tasks', label: 'Plan the Work', done: setup.tasks > 0, action: 'Open Tasks', run: () => onOpenSection('tasks') }] : []),
+    { id: 'invite', label: 'Invite the Client to Follow Along', done: setup.collaborators > 0, action: 'Invite', run: onInvite },
   ];
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;

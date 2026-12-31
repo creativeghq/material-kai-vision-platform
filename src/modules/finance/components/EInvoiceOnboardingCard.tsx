@@ -403,7 +403,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
                   finally { setBusy(null); }
                 }}
               >
-                <History className="h-3.5 w-3.5 mr-1" /> What has happened so far
+                <History className="h-3.5 w-3.5 mr-1" /> What Has Happened So Far
               </Button>
             ) : history.length === 0 ? (
               <p className="text-xs text-muted-foreground">Novus has recorded no changes yet.</p>
@@ -433,7 +433,7 @@ export const EInvoiceOnboardingCard = forwardRef<EInvoiceOnboardingHandle, Props
               variant="ghost" size="sm" disabled={busy !== null}
               onClick={() => void run('cancel', () => einvoiceOnboardingService.cancel(workspaceId), 'Application cancelled')}
             >
-              Cancel the application
+              Cancel the Application
             </Button>
           </div>
         )}
@@ -500,18 +500,18 @@ const StepRow: React.FC<{
         <div className="flex flex-wrap items-center gap-2 mt-2">
           {onDownload && (
             <Button variant="outline" size="sm" onClick={onDownload} disabled={busy !== null}>
-              <Download className="h-3.5 w-3.5 mr-1" /> Download the contract
+              <Download className="h-3.5 w-3.5 mr-1" /> Download the Contract
             </Button>
           )}
           {onEmail && (
             <Button variant="outline" size="sm" onClick={onEmail} disabled={busy !== null}>
               {busy === 'email' ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Mail className="h-3.5 w-3.5 mr-1" />}
-              Email it to me
+              Email It to Me
             </Button>
           )}
           {onUpload && step.state !== 'done' && step.state !== 'not_applicable' && (
             <Button variant="outline" size="sm" onClick={onUpload} disabled={busy !== null}>
-              <Upload className="h-3.5 w-3.5 mr-1" /> Upload the signed PDF
+              <Upload className="h-3.5 w-3.5 mr-1" /> Upload the Signed PDF
             </Button>
           )}
           {step.ack_action && (
@@ -521,7 +521,7 @@ const StepRow: React.FC<{
             >
               {busy === `ack-${step.key}` ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
                 : <Check className="h-3.5 w-3.5 mr-1" />}
-              {acked ? 'Not done after all' : 'Mark done'}
+              {acked ? 'Not Done After All' : 'Mark Done'}
             </Button>
           )}
         </div>

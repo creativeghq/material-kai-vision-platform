@@ -188,7 +188,7 @@ export const ApplyForRoleCard: React.FC = () => {
             <Button variant="outline" onClick={() => setDialogRole(null)} disabled={submitting}><X />Cancel</Button>
             <Button onClick={submit} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              Submit application
+              Submit Application
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -231,7 +231,7 @@ const RoleApplyTile: React.FC<RoleApplyTileProps> = ({ icon, title, description,
             <p className="text-xs text-muted-foreground italic line-clamp-2">{rejected.admin_note}</p>
           )}
           <Button size="sm" variant="outline" onClick={onApply} disabled={disabled} className="self-start">
-            <Send className="h-3.5 w-3.5" />Re-apply
+            <Send className="h-3.5 w-3.5" />Re-Apply
           </Button>
         </div>
       ) : (

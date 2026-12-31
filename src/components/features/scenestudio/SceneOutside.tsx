@@ -26,8 +26,8 @@ export const OutsideStrip: React.FC<{ exterior: boolean; openRoof: boolean; hasR
   <>
     <span className="shrink-0 px-2 text-[11px] font-semibold text-muted-foreground">Outside</span>
     <Button size="sm" variant={exterior ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={disabled} title="The house from outside: whole walls and the roof on" onClick={() => onExterior(!exterior)}>Exterior</Button>
-    {exterior && hasRoof && <Button size="sm" variant={openRoof ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => onOpenRoof(!openRoof)}>Open roof</Button>}
-    <Button size="sm" variant="ghost" className="h-7 shrink-0 gap-1 px-2.5 text-xs" disabled={disabled} onClick={onEdit}><Trees className="h-3.5 w-3.5" />Roof &amp; garden</Button>
+    {exterior && hasRoof && <Button size="sm" variant={openRoof ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => onOpenRoof(!openRoof)}>Open Roof</Button>}
+    <Button size="sm" variant="ghost" className="h-7 shrink-0 gap-1 px-2.5 text-xs" disabled={disabled} onClick={onEdit}><Trees className="h-3.5 w-3.5" />Roof &amp; Garden</Button>
   </>
 );
 
@@ -52,10 +52,10 @@ const FinishRow: React.FC<{
           <ColourInput id={`${idPrefix}-colour`} value={colour} fallback={fallback} onChange={onColour} />
         </FormField>
         <FormField label="Product" htmlFor={`${idPrefix}-product`}>
-          <Button id={`${idPrefix}-product`} variant="outline" className="w-full justify-start truncate" onClick={() => setPicking((v) => !v)}>{product?.name ?? 'From your catalogue'}</Button>
+          <Button id={`${idPrefix}-product`} variant="outline" className="w-full justify-start truncate" onClick={() => setPicking((v) => !v)}>{product?.name ?? 'From Your Catalogue'}</Button>
         </FormField>
         <FormField label="Reset" htmlFor={`${idPrefix}-clear`}>
-          <Button id={`${idPrefix}-clear`} variant="ghost" className="w-full" disabled={!product && !colour} onClick={onClear}>Clear finish</Button>
+          <Button id={`${idPrefix}-clear`} variant="ghost" className="w-full" disabled={!product && !colour} onClick={onClear}>Clear Finish</Button>
         </FormField>
       </FormGrid>
       {picking && <ProductPicker workspaceId={workspaceId} title={pickerTitle} onCancel={() => setPicking(false)} onPick={(p) => { setPicking(false); onProduct(p); }} />}
@@ -174,11 +174,11 @@ export const OutsideDialog: React.FC<{
                 <Input id="site-margin" inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} />
               </FormField>
               <FormField label="Plot" htmlFor="site-draw">
-                <Button id="site-draw" variant="outline" className="w-full" disabled={!indoor.length} onClick={() => void onChanged(() => sceneStudioService.setSiteOutline(sceneId, plotAround(rooms, walls, mToMm(margin) ?? 5000)))}>{siteOutline ? 'Redraw plot' : 'Draw plot'}</Button>
+                <Button id="site-draw" variant="outline" className="w-full" disabled={!indoor.length} onClick={() => void onChanged(() => sceneStudioService.setSiteOutline(sceneId, plotAround(rooms, walls, mToMm(margin) ?? 5000)))}>{siteOutline ? 'Redraw Plot' : 'Draw Plot'}</Button>
               </FormField>
               {siteOutline && (
                 <FormField label="Remove" htmlFor="site-clear">
-                  <Button id="site-clear" variant="ghost" className="w-full" onClick={() => void onChanged(() => sceneStudioService.setSiteOutline(sceneId, null))}>Remove plot</Button>
+                  <Button id="site-clear" variant="ghost" className="w-full" onClick={() => void onChanged(() => sceneStudioService.setSiteOutline(sceneId, null))}>Remove Plot</Button>
                 </FormField>
               )}
             </FormGrid>
@@ -205,7 +205,7 @@ export const OutsideDialog: React.FC<{
             <Button variant="outline" size="sm" disabled={!indoor.length || !(mToMm(zone.depth) ?? 0)} onClick={() => {
               const taken = zones.filter((z) => z.name.startsWith(OUTDOOR_KIND_LABELS[zone.kind])).length;
               void onChanged(async () => { await sceneStudioService.addZone(sceneId, { kind: zone.kind, name: `${OUTDOOR_KIND_LABELS[zone.kind]}${taken ? ` ${taken + 1}` : ''}`, level_index: 0, outline: zoneBeside(rooms, walls, zone.side, mToMm(zone.depth) ?? 3000) ?? [] }); });
-            }}>Add zone</Button>
+            }}>Add Zone</Button>
             {zones.map((z) => (
               <div key={z.id} className="flex items-center gap-2 rounded-sm border border-hairline px-2 py-1.5 text-sm">
                 <span className="min-w-0 flex-1 truncate">{z.name}</span>
@@ -218,7 +218,7 @@ export const OutsideDialog: React.FC<{
             ))}
             {indoor.some((r) => /terrace|balcony|veranda|patio|βεράντα|μπαλκόνι|αυλή/i.test(r.name)) && (
               <p className="text-xs text-muted-foreground">Spaces named like a terrace or balcony are still counted as inside: {indoor.filter((r) => /terrace|balcony|veranda|patio|βεράντα|μπαλκόνι|αυλή/i.test(r.name)).map((r) => (
-                <Button key={r.id} variant="link" className="h-auto p-0 px-1 text-xs" onClick={() => void onChanged(() => sceneStudioService.setRoomOutdoor(r.id, 'terrace'))}>make {r.name} outside</Button>
+                <Button key={r.id} variant="link" className="h-auto p-0 px-1 text-xs" onClick={() => void onChanged(() => sceneStudioService.setRoomOutdoor(r.id, 'terrace'))}>Make {r.name} Outside</Button>
               ))}</p>
             )}
           </FormSection>
@@ -232,7 +232,7 @@ export const OutsideDialog: React.FC<{
                 </Select>
               </FormField>
               <FormField label="Around The Plot" htmlFor="fence-run">
-                <Button id="fence-run" variant="outline" className="w-full" disabled={!siteOutline || fenced} title={fenced ? 'One already runs around this plot; change or remove it below' : undefined} onClick={() => void onChanged(() => sceneStudioService.addBoundary(sceneId, fence, siteOutline!, 0, true))}>Run {WALL_KIND_LABELS[fence].toLowerCase()}</Button>
+                <Button id="fence-run" variant="outline" className="w-full" disabled={!siteOutline || fenced} title={fenced ? 'One already runs around this plot; change or remove it below' : undefined} onClick={() => void onChanged(() => sceneStudioService.addBoundary(sceneId, fence, siteOutline!, 0, true))}>Run {WALL_KIND_LABELS[fence]}</Button>
               </FormField>
             </FormGrid>
             {boundaries.map((w) => {

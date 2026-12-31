@@ -273,7 +273,7 @@ export const AppLauncher: React.FC = () => {
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground shrink-0"><Settings className="h-4 w-4" /></span> Settings
                 </button>
                 <button type="button" onClick={() => go('/profile?tab=modules')} className="mt-1.5 w-full flex items-center justify-center gap-2 rounded-xl bg-accent/60 px-3 py-2 text-sm text-foreground hover:bg-accent transition-colors">
-                  <LayoutGrid className="h-4 w-4" /> Browse all modules
+                  <LayoutGrid className="h-4 w-4" /> Browse All Modules
                 </button>
               </aside>
 

@@ -143,7 +143,7 @@ export const CompleteLinesDialog: React.FC<{
                 One line per row. Description, then quantity, then net — sizes, units and article codes are read out of the text.
               </p>
               <Button type="button" size="sm" variant="outline" onClick={applyPaste} disabled={!paste.trim()}>
-                <Wand2 className="h-3.5 w-3.5 mr-1.5" /> Read lines
+                <Wand2 className="h-3.5 w-3.5 mr-1.5" /> Read Lines
               </Button>
             </div>
           </div>
@@ -218,7 +218,7 @@ export const CompleteLinesDialog: React.FC<{
                 <tr>
                   <td colSpan={4} className="px-3 py-2">
                     <Button type="button" size="sm" variant="ghost" onClick={() => setRows((rs) => [...rs, blankLine()])}>
-                      <Plus className="h-3.5 w-3.5 mr-1.5" /> Add line
+                      <Plus className="h-3.5 w-3.5 mr-1.5" /> Add Line
                     </Button>
                   </td>
                   <td className="px-3 py-2 text-right text-xs tabular-nums font-semibold">
@@ -248,7 +248,7 @@ export const CompleteLinesDialog: React.FC<{
                 onClick={() => balanceOnto(rows.findIndex((r) => !isBlankLine(r)) >= 0 ? rows.length - 1 : 0)}
                 title="Put the outstanding difference on the last line"
               >
-                Balance the last line
+                Balance the Last Line
               </Button>
             )}
           </div>
@@ -258,7 +258,7 @@ export const CompleteLinesDialog: React.FC<{
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
           <Button onClick={save} disabled={!verdict.foots || saving}>
             {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-            Save detail
+            Save Detail
           </Button>
         </DialogFooter>
       </DialogContent>

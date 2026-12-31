@@ -744,7 +744,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
               onClick={() => receiptInput.current?.click()}>
               {scanning
                 ? <><Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> Reading…</>
-                : <><ScanLine className="h-3.5 w-3.5 mr-1" /> Scan a receipt</>}
+                : <><ScanLine className="h-3.5 w-3.5 mr-1" /> Scan a Receipt</>}
             </Button>
             {receipt ? (
               <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
@@ -828,17 +828,17 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
                         the create. Same control as CRM → Add company. */}
                     <Button type="button" size="sm" variant="outline" disabled={creatingContact} onClick={() => setCompanyDialogOpen(true)}>
                       <Plus className="h-3.5 w-3.5 mr-1" />
-                      Create company “{partySearch.trim()}”
+                      Create Company “{partySearch.trim()}”
                     </Button>
                     {/* The payee is a person, not a business — books the bill against the contact. */}
                     <Button type="button" size="sm" variant="outline" disabled={creatingContact} onClick={createContactParty}>
                       {creatingContact ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Plus className="h-3.5 w-3.5 mr-1" />}
-                      Create person “{partySearch.trim()}”
+                      Create Person “{partySearch.trim()}”
                     </Button>
                     {/* One-off payee: recorded as a free-text name on the bill, no CRM record. */}
                     <Button type="button" size="sm" variant="ghost"
                       onClick={() => { setParty({ type: 'adhoc', id: null, label: partySearch.trim() }); setPartySearch(''); setPartyOptions([]); }}>
-                      Use “{partySearch.trim()}” once <span className="ml-1 text-xs text-muted-foreground">not saved</span>
+                      Use “{partySearch.trim()}” Once <span className="ml-1 text-xs text-muted-foreground">Not Saved</span>
                     </Button>
                   </div>
                 )}
@@ -972,7 +972,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
         <DialogFooter>
           <Button variant="outline" onClick={() => { clearDraft(); onOpenChange(false); }} disabled={busy}>Cancel</Button>
           <Button onClick={handleSave} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : (paidNow ? 'Record & pay' : 'Record payable')}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : (paidNow ? 'Record & Pay' : 'Record Payable')}
           </Button>
         </DialogFooter>
       </DialogContent>

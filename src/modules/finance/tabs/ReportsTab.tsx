@@ -344,7 +344,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
             <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : failed ? (
             <HubEmptyState variant="error" title="The report could not be read" description="This is a loading problem. It does not mean there is nothing in the period."
-              action={<Button size="sm" variant="outline" onClick={runReport}><RefreshCw className="h-3.5 w-3.5" />Try again</Button>} />
+              action={<Button size="sm" variant="outline" onClick={runReport}><RefreshCw className="h-3.5 w-3.5" />Try Again</Button>} />
           ) : sorted.length === 0 ? (
             <div className="p-12 text-center text-sm text-muted-foreground"><NoneYet>No data for this report and period.</NoneYet></div>
           ) : (

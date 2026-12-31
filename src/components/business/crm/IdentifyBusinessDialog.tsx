@@ -460,11 +460,11 @@ export const IdentifyBusinessDialog: React.FC<Props> = ({
                 <div className="flex shrink-0 gap-1">
                   {duplicate.allowOverride && (
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => void createAndLink(true)}>
-                      Create anyway
+                      Create Anyway
                     </Button>
                   )}
                   <Button size="sm" variant="secondary" disabled={busy} onClick={useExisting}>
-                    <Link2 className="w-3.5 h-3.5 mr-1.5" />Link to it
+                    <Link2 className="w-3.5 h-3.5 mr-1.5" />Link to It
                   </Button>
                 </div>
               </div>
@@ -474,11 +474,11 @@ export const IdentifyBusinessDialog: React.FC<Props> = ({
 
         <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => void research()}>
-            <Search className="w-3.5 h-3.5 mr-1.5" />Search again
+            <Search className="w-3.5 h-3.5 mr-1.5" />Search Again
           </Button>
           <Button size="sm" disabled={busy || !!duplicate || !draft.name.trim()} onClick={() => void createAndLink()}>
             {saving ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Building2 className="w-3.5 h-3.5 mr-1.5" />}
-            Add as a business
+            Add as a Business
           </Button>
         </DialogFooter>
       </DialogContent>

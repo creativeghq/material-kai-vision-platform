@@ -245,12 +245,12 @@ const StepDetail: React.FC<{
         <div className="flex gap-1.5 pt-1">
           {(status === 'done' || status === 'failed' || status === 'skipped') && (
             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onAction(stepId, 'rerun')}>
-              <RefreshCw className="h-3 w-3 mr-1" /> Re-run
+              <RefreshCw className="h-3 w-3 mr-1" /> Re-Run
             </Button>
           )}
           {definition?.awaits_user_input && status !== 'running' && (
             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onAction(stepId, 'edit_input')}>
-              <PencilLine className="h-3 w-3 mr-1" /> Edit input
+              <PencilLine className="h-3 w-3 mr-1" /> Edit Input
             </Button>
           )}
           {definition?.skippable && (status === 'pending' || status === 'awaiting_input') && (

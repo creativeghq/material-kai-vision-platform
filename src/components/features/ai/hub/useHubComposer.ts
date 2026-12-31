@@ -65,7 +65,7 @@ export function useHubComposer(h: HubState & ReturnType<typeof useHubActions> & 
     if (initialImages?.length && attachedImages.length === 0) return; // wait for the seed
     deepLinkLaunched.current = true;
     const tk = TOOLKITS.find((t) => t.id === initialQuickStart.toolkitId);
-    const qs = tk?.quick_starts?.find((q) => q.label === initialQuickStart.label);
+    const qs = tk?.quick_starts?.find((q) => q.label.toLowerCase() === initialQuickStart.label.toLowerCase());
     if (tk && qs) {
       const seed: Record<string, string> = {
         ...(initialQuickStart.website ? { website_id: initialQuickStart.website } : {}),

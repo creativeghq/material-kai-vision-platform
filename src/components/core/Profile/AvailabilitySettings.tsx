@@ -362,7 +362,7 @@ function TimeRangeEditor({
         onClick={addRange}
         className="flex items-center gap-1.5 text-xs text-primary hover:underline"
       >
-        <Plus className="h-3.5 w-3.5" /> Add time window
+        <Plus className="h-3.5 w-3.5" /> Add Time Window
       </button>
 
       {ranges.length > 0 && (

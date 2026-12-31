@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { buttonCaseFixes, buttonFiles } from '../../scripts/lib/buttonCase.mjs';
 import { NAME_SITES, isNameLabel, toTitleCase } from '../../scripts/lib/labelCase.mjs';
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
@@ -46,6 +47,30 @@ describe('a name on screen is Title Case', () => {
         }
       }
     }
+    expect(offenders, offenders.join('\n')).toEqual([]);
+  }, 300_000);
+});
+
+describe('a button is Title Case', () => {
+  const said = (jsx: string) => buttonCaseFixes('x.tsx', `const x = ${jsx};`).map((f) => f.to.trim());
+
+  it('reads plain text, a choice, a filled-in value and an action object', () => {
+    expect(said('<Button>Save & issue</Button>')).toEqual(['Save & Issue']);
+    expect(said("<Button>{busy ? 'Saving' : 'Save all changes'}</Button>")).toEqual(['Save All Changes']);
+    expect(said('<Button>Import {n} listings</Button>')).toEqual(['Listings']);
+    expect(said("({ label: 'New order', onClick: go })")).toEqual(['New Order']);
+    expect(said('<Button>Terms &amp; notes</Button>')).toEqual(['Terms &amp; Notes']);
+  });
+
+  it('leaves a sentence, a note in a clickable row and a file type alone', () => {
+    expect(said('<Button>What needs me today?</Button>')).toEqual([]);
+    expect(said('<button>{name} out of stock</button>')).toEqual([]);
+    expect(said('<Button>Download .json</Button>')).toEqual([]);
+  });
+
+  it('holds for every button and menu action in src (fix: node scripts/button-case.mjs --write)', () => {
+    const offenders = buttonFiles('src').flatMap((file) => buttonCaseFixes(file, readFileSync(file, 'utf8'))
+      .map((f) => `${file}: "${f.from.trim()}" should be "${f.to.trim()}"`));
     expect(offenders, offenders.join('\n')).toEqual([]);
   }, 300_000);
 });

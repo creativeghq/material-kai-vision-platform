@@ -71,14 +71,14 @@ export const LibraryTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) =
           icon={Images}
           title="Nothing generated yet"
           description="Approve a campaign plan and what it makes lands here."
-          action={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Images className="h-4 w-4" />Plan a campaign</Link></Button>}
+          action={<Button asChild size="sm"><Link to={AGENT_PLAN_LINK}><Images className="h-4 w-4" />Plan a Campaign</Link></Button>}
         />
       ) : shown.length === 0 ? (
         <HubEmptyState
           icon={Images}
           variant="filtered"
           title={`No ${FILTERS.find((f) => f.id === filter)?.label.toLowerCase()} yet`}
-          action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show all</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show All</Button>}
         />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-4 px-6 pb-6 pt-4">

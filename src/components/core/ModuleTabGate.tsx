@@ -47,12 +47,12 @@ export const ModuleTabGate: React.FC<Props> = ({ moduleSlug, moduleName, blurb, 
         ) : (
           <Button size="sm" className="w-full" onClick={onRequest} disabled={busy !== null}>
             {busy === 'request' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-            Ask my workspace owner to enable it
+            Ask My Workspace Owner to Enable It
           </Button>
         )
       ) : (
         <Button asChild size="sm" className="w-full">
-          <a href="/billing/subscriptions"><Sparkles className="mr-2 h-4 w-4" /> See plans &amp; unlock</a>
+          <a href="/billing/subscriptions"><Sparkles className="mr-2 h-4 w-4" /> See Plans &amp; Unlock</a>
         </Button>
       )}
     </div>

@@ -317,7 +317,7 @@ export const SupplierProformaDialog: React.FC<{
             </table>
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <Button size="sm" variant="ghost" onClick={addLine}><Plus className="mr-1 h-3.5 w-3.5" /> Add line</Button>
+            <Button size="sm" variant="ghost" onClick={addLine}><Plus className="mr-1 h-3.5 w-3.5" /> Add Line</Button>
             <div className="flex items-center gap-3 text-sm tabular-nums">
               <span className="text-muted-foreground">Net {formatMoney(preview.net, salesOrder.currency)}</span>
               <span className="text-muted-foreground">VAT {formatMoney(preview.tax, salesOrder.currency)}</span>
@@ -330,7 +330,7 @@ export const SupplierProformaDialog: React.FC<{
           {problem && <span className="mr-auto text-xs text-muted-foreground">{problem}</span>}
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button onClick={save} disabled={busy || !!problem}>
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Record proforma
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Record Proforma
           </Button>
         </DialogFooter>
       </DialogContent>

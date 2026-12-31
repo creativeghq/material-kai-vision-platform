@@ -77,7 +77,7 @@ export const PresencePlanCard: React.FC<{ websiteId: string }> = ({ websiteId })
   const button = (
     <Button size="sm" onClick={() => void build()} disabled={busy || noKeywords}>
       {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Compass className="mr-1.5 h-3.5 w-3.5" />}
-      {plan ? 'Rebuild the plan' : 'Build the plan'}
+      {plan ? 'Rebuild the Plan' : 'Build the Plan'}
     </Button>
   );
 

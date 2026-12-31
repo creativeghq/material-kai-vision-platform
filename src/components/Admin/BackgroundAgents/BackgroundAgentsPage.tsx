@@ -419,7 +419,7 @@ export function BackgroundAgentsPage() {
           variant="filtered"
           title="No runs match"
           description="Adjust the filters, or trigger an agent to see its runs here."
-          action={statusFilter !== 'all' ? <Button variant="outline" size="sm" onClick={() => setStatusFilter('all')}><FilterX className="mr-1.5 h-4 w-4" />Show all runs</Button> : undefined}
+          action={statusFilter !== 'all' ? <Button variant="outline" size="sm" onClick={() => setStatusFilter('all')}><FilterX className="mr-1.5 h-4 w-4" />Show All Runs</Button> : undefined}
         />
       ) : (
         <div className="space-y-2">

@@ -169,11 +169,11 @@ export const ProductStrip: React.FC<ProductStripProps> = ({
           const img = primaryImage?.url;
           // The three generate actions need a picture; a product with none would hand the model an empty URL.
           const actions = [
-            onReplaceInImage && { label: 'Replace in image', icon: Replace, run: () => onReplaceInImage(product) },
-            onTestInRoom && img && { label: 'Test in a room', icon: Wand2, run: () => onTestInRoom({ id: product.id, name: product.name, imageUrl: img }) },
-            onPinMaterial && { label: 'Pin to design tray', icon: Pin, run: () => onPinMaterial({ id: product.id, name: product.name, imageUrl: img }) },
-            onGenerateVideo && img && { label: 'Generate video', icon: Video, run: () => onGenerateVideo(img) },
-            onUseIn3DScene && img && { label: 'Use in 3D scene', icon: Box, run: () => onUseIn3DScene(img, product.name) },
+            onReplaceInImage && { label: 'Replace in Image', icon: Replace, run: () => onReplaceInImage(product) },
+            onTestInRoom && img && { label: 'Test in a Room', icon: Wand2, run: () => onTestInRoom({ id: product.id, name: product.name, imageUrl: img }) },
+            onPinMaterial && { label: 'Pin to Design Tray', icon: Pin, run: () => onPinMaterial({ id: product.id, name: product.name, imageUrl: img }) },
+            onGenerateVideo && img && { label: 'Generate Video', icon: Video, run: () => onGenerateVideo(img) },
+            onUseIn3DScene && img && { label: 'Use in 3D Scene', icon: Box, run: () => onUseIn3DScene(img, product.name) },
           ].filter(Boolean) as Array<{ label: string; icon: React.ComponentType<{ className?: string }>; run: () => void }>;
           const detailLine = [facts.material, facts.finish].filter(Boolean).join(' · ');
 

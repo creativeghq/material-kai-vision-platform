@@ -124,7 +124,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
           </div>
           {!readOnly && (
             <Button variant="outline" size="sm" onClick={addZone}>
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add zone
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add Zone
             </Button>
           )}
         </div>
@@ -258,7 +258,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                             globals: [...(zone.globals ?? []), { key: uniqueKey('g_', (zone.globals ?? []).map((x) => x.key)), label: 'New setting', type: 'number', default: 0 }],
                           })}
                         >
-                          <Plus className="h-3 w-3 mr-1" /> Add setting
+                          <Plus className="h-3 w-3 mr-1" /> Add Setting
                         </Button>
                       )}
                     </div>
@@ -351,7 +351,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               modules: [...(zone.modules ?? []), { key: uniqueKey('m_', (zone.modules ?? []).map((x) => x.key)), label: 'New unit', default_width_cm: 60, price_mode: 'per_m' }],
                             })}
                           >
-                            <Plus className="h-3 w-3 mr-1" /> Add unit type
+                            <Plus className="h-3 w-3 mr-1" /> Add Unit Type
                           </Button>
                         )}
                       </div>
@@ -416,7 +416,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                                   options: [...(m.options ?? []), { key: uniqueKey('o_', (m.options ?? []).map((x) => x.key)), label: 'New choice', choices: [] }],
                                 })}
                               >
-                                <Plus className="h-3 w-3 mr-1" /> Add a per-unit choice
+                                <Plus className="h-3 w-3 mr-1" /> Add a per-Unit Choice
                               </Button>
                             )}
                           </div>
@@ -495,7 +495,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                               appliances: [...(zone.appliances ?? []), { key: uniqueKey('a_', (zone.appliances ?? []).map((x) => x.key)), label: 'New appliance' }],
                             })}
                           >
-                            <Plus className="h-3 w-3 mr-1" /> Add appliance
+                            <Plus className="h-3 w-3 mr-1" /> Add Appliance
                           </Button>
                         )}
                       </div>
@@ -566,7 +566,7 @@ export const CompositionEditor: React.FC<CompositionEditorProps> = ({
                                   placements: [...(a.placements ?? []), { value: uniqueKey('p', (a.placements ?? []).map((x) => x.value)), label: 'New position' }],
                                 })}
                               >
-                                <Plus className="h-3 w-3 mr-1" /> Add a position
+                                <Plus className="h-3 w-3 mr-1" /> Add a Position
                               </Button>
                             )}
                           </div>

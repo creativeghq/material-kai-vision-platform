@@ -598,7 +598,7 @@ export const AIModelPricingTab: React.FC = () => {
             title="No models match these filters"
             action={
               <Button variant="outline" size="sm" onClick={pricingTable.reset}>
-                Clear filters
+                Clear Filters
               </Button>
             }
           />
@@ -827,7 +827,7 @@ export const AIModelPricingTab: React.FC = () => {
                 disabled={syncing}
               >
                 <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
-                Sync now
+                Sync Now
               </Button>
               <Button
                 variant="outline"

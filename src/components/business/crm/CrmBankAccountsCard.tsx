@@ -332,7 +332,7 @@ export const CrmBankAccountsCard: React.FC<Props> = ({ workspaceId, companyId, c
             <div className="flex items-center gap-2 pt-0.5">
               <Button size="sm" variant="outline" type="button" onClick={verifyHolder} disabled={vopBusy}>
                 {vopBusy ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Check className="h-3 w-3 mr-1" />}
-                Verify holder
+                Verify Holder
               </Button>
               {vopWord}
             </div>
@@ -366,10 +366,10 @@ export const CrmBankAccountsCard: React.FC<Props> = ({ workspaceId, companyId, c
               <Button size="sm" variant="ghost" onClick={() => void readEinvoices()} disabled={readingEinvoices}
                 title="Read the IBANs and contact details printed on their e-invoices">
                 {readingEinvoices ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <ScanSearch className="h-3.5 w-3.5 mr-1" />}
-                Read their e-invoices
+                Read Their e-Invoices
               </Button>
             )}
-            <Button size="sm" variant="outline" onClick={startAdd}><Plus className="h-3.5 w-3.5 mr-1" />Add bank</Button>
+            <Button size="sm" variant="outline" onClick={startAdd}><Plus className="h-3.5 w-3.5 mr-1" />Add Bank</Button>
           </div>
         )}
       </CardHeader>
@@ -413,7 +413,7 @@ export const CrmBankAccountsCard: React.FC<Props> = ({ workspaceId, companyId, c
                 icon={Landmark}
                 title="No bank accounts yet"
                 description="This party's own accounts — the ones offered when you record a Bank Payment involving them. Separate from your own accounts in Finance → Settings."
-                action={<Button size="sm" onClick={startAdd}><Plus className="h-3.5 w-3.5 mr-1" />Add bank</Button>}
+                action={<Button size="sm" onClick={startAdd}><Plus className="h-3.5 w-3.5 mr-1" />Add Bank</Button>}
               />
             )}
 

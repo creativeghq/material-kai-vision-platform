@@ -65,12 +65,12 @@ export const StripeConfigPanel: React.FC<Props> = (_props) => {
         <CardContent className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
             <a href="https://dashboard.stripe.com/products" target="_blank" rel="noopener noreferrer">
-              Products & prices <ExternalLink className="h-3 w-3 ml-1" />
+              Products & Prices <ExternalLink className="h-3 w-3 ml-1" />
             </a>
           </Button>
           <Button asChild variant="outline" size="sm">
             <a href="https://dashboard.stripe.com/settings/account" target="_blank" rel="noopener noreferrer">
-              Account + statement descriptor <ExternalLink className="h-3 w-3 ml-1" />
+              Account + Statement Descriptor <ExternalLink className="h-3 w-3 ml-1" />
             </a>
           </Button>
           <Button asChild variant="outline" size="sm">
@@ -80,7 +80,7 @@ export const StripeConfigPanel: React.FC<Props> = (_props) => {
           </Button>
           <Button asChild variant="outline" size="sm">
             <a href="https://dashboard.stripe.com/settings/billing/portal" target="_blank" rel="noopener noreferrer">
-              Customer portal config <ExternalLink className="h-3 w-3 ml-1" />
+              Customer Portal Config <ExternalLink className="h-3 w-3 ml-1" />
             </a>
           </Button>
         </CardContent>

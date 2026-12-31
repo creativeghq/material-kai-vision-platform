@@ -182,7 +182,7 @@ function SeparationDialog({ workspaceId, employees, onDone }: { workspaceId: str
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Record departure</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Record Departure</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Record Departure</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -210,7 +210,7 @@ function SeparationDialog({ workspaceId, employees, onDone }: { workspaceId: str
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Record departure</Button>
+          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Record Departure</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

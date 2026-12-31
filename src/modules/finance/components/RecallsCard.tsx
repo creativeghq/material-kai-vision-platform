@@ -152,7 +152,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
           size="sm" variant="outline"
           onClick={() => { setEditing({ language_code: 'el', headline: RECALL_HEADLINE, batch_codes: [] }); setAffected(null); }}
         >
-          <Plus className="mr-2 h-3.5 w-3.5" /> New notice
+          <Plus className="mr-2 h-3.5 w-3.5" /> New Notice
         </Button>
       </CardHeader>
 
@@ -180,7 +180,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 size="sm"
                 onClick={() => setEditing({ language_code: 'el', headline: RECALL_HEADLINE, batch_codes: [] })}
               >
-                <Plus className="mr-2 h-3.5 w-3.5" /> New notice
+                <Plus className="mr-2 h-3.5 w-3.5" /> New Notice
               </Button>
             )}
           />
@@ -230,7 +230,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                         title={r.product_description ?? undefined}
                         onClick={() => { setEditing(r); setAffected(null); }}
                       >
-                        {r.product_description ?? 'Untitled notice'}
+                        {r.product_description ?? 'Untitled Notice'}
                       </button>
                     </TableCell>
                     <TableCell>
@@ -305,17 +305,17 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => save('draft')} disabled={saving}>
                 {saving ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-2 h-3.5 w-3.5" />}
-                Save draft
+                Save Draft
               </Button>
               <Button
                 size="sm" onClick={() => save('published')}
                 disabled={saving || missing.length > 0 || banned.length > 0}
               >
-                Publish notice
+                Publish Notice
               </Button>
               {editing.id && (
                 <Button size="sm" variant="outline" onClick={() => loadAffected(editing.id as string)}>
-                  <Users className="mr-2 h-3.5 w-3.5" /> Who bought it
+                  <Users className="mr-2 h-3.5 w-3.5" /> Who Bought It
                 </Button>
               )}
               {editing.public_token && editing.status === 'published' && (

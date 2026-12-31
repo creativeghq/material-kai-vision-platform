@@ -81,7 +81,7 @@ const Document: React.FC<{ workspaceId: string; id: string; query: string; onUse
         {error && <p className="p-3 text-sm text-destructive">{error}</p>}
         {!doc && !error && <Loader2 className="m-3 w-4 h-4 animate-spin text-muted-foreground" />}
         {shown.slice(0, MAX_LINES).map((l, i) => <Line key={i} line={l} terms={finding.length ? finding : searchWords(query)} onUse={onUse} />)}
-        {doc && shown.length === 0 && <HubEmptyState variant="filtered" title="No line matches that" action={<Button variant="outline" size="sm" onClick={() => setFind('')}>Clear search</Button>} />}
+        {doc && shown.length === 0 && <HubEmptyState variant="filtered" title="No line matches that" action={<Button variant="outline" size="sm" onClick={() => setFind('')}>Clear Search</Button>} />}
         {shown.length > MAX_LINES && <p className="p-3 text-xs text-muted-foreground">{shown.length - MAX_LINES} more lines. Search above to narrow them.</p>}
       </div>
     </>
@@ -205,10 +205,10 @@ export const QuickFillWindow: React.FC = () => {
         ))}
         {q.length >= 2 && !error && hits.length === 0 && (searching
           ? <p className="px-3 py-2 text-sm text-muted-foreground">Searching…</p>
-          : <HubEmptyState variant="filtered" title="Nothing found" description="Try fewer or different words." action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>} />)}
+          : <HubEmptyState variant="filtered" title="Nothing found" description="Try fewer or different words." action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear Search</Button>} />)}
         {q.length < 2 && found.length === 0 && (
           <HubEmptyState icon={TextCursorInput} title="Search, then click" description="Type to search your knowledge base, then click any line to fill it into the page. Texts you write often can be saved as templates."
-            action={<Button variant="outline" size="sm" onClick={() => setEditing({ body: field?.selection ?? '' })}>New template</Button>} />
+            action={<Button variant="outline" size="sm" onClick={() => setEditing({ body: field?.selection ?? '' })}>New Template</Button>} />
         )}
       </div>
     </>

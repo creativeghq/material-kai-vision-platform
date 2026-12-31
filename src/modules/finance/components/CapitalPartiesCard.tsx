@@ -87,7 +87,7 @@ export const CapitalPartiesCard: React.FC<{ workspaceId: string }> = ({ workspac
     setRows((r) => r.filter((x) => x.id !== id));
   };
 
-  const addButton = <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> Add counterparty</Button>;
+  const addButton = <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> Add Counterparty</Button>;
 
   return (
     <Card>

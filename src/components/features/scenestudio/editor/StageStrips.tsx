@@ -62,13 +62,13 @@ export const StageStrips: React.FC<{ data: SceneData; doc: SceneDocument; stage:
           {views.map((v) => (
             <Button key={v.id} size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" title={v.caption ?? undefined} onClick={() => { setTouring(false); setFocusRoomId(null); go((c) => c.flyTo(v.camera)); }}>{v.name}</Button>
           ))}
-          <Button size="sm" variant="ghost" className="h-7 shrink-0 gap-1 px-2.5 text-xs" disabled={walking || planView} onClick={() => { setNewView({ name: '', caption: '' }); setViewDialog('new'); }}><Camera className="h-3.5 w-3.5" />Save view</Button>
-          {views.length > 0 && <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setViewDialog('manage')}>Edit views</Button>}
+          <Button size="sm" variant="ghost" className="h-7 shrink-0 gap-1 px-2.5 text-xs" disabled={walking || planView} onClick={() => { setNewView({ name: '', caption: '' }); setViewDialog('new'); }}><Camera className="h-3.5 w-3.5" />Save View</Button>
+          {views.length > 0 && <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setViewDialog('manage')}>Edit Views</Button>}
           <span className="mx-1 h-5 w-px shrink-0 bg-hairline" />
-          <Button size="sm" variant={touring ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setTouring((t) => !t)}>{touring ? 'Stop tour' : 'Play tour'}</Button>
-          <Button size="sm" variant={autoRotate ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setAutoRotate((a) => !a)}>Auto-rotate</Button>
+          <Button size="sm" variant={touring ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setTouring((t) => !t)}>{touring ? 'Stop Tour' : 'Play Tour'}</Button>
+          <Button size="sm" variant={autoRotate ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" disabled={walking} onClick={() => setAutoRotate((a) => !a)}>Auto-Rotate</Button>
           <Button size="sm" variant={labels ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setLabels((l) => !l)}>Labels</Button>
-          <Button size="sm" variant={clean ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setClean((c) => !c)}>Clean view</Button>
+          <Button size="sm" variant={clean ? 'secondary' : 'ghost'} className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setClean((c) => !c)}>Clean View</Button>
           <span className="ml-auto hidden shrink-0 px-2 text-[11px] text-muted-foreground xl:inline">Drag to orbit · scroll to zoom · right-drag to pan</span>
         </div>
       )}

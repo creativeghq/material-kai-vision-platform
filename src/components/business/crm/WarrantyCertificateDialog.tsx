@@ -88,7 +88,7 @@ export const WarrantyCertificateDialog: React.FC<{
             icon={FileCheck2}
             title="No active warranty program"
             description="A program holds what a brand promises: the text, the years, who guarantees it and the logos."
-            action={<Button size="sm" asChild><Link to="/finance?tab=settings&section=catalogue&pane=warranties">Set up a program</Link></Button>}
+            action={<Button size="sm" asChild><Link to="/finance?tab=settings&section=catalogue&pane=warranties">Set up a Program</Link></Button>}
           />
         ) : (
           <>
@@ -119,7 +119,7 @@ export const WarrantyCertificateDialog: React.FC<{
             <DialogFooter>
               <Button variant="outline" onClick={onClose}><X />Cancel</Button>
               <Button disabled={saving || !form.program_id || !form.purchased_on || !form.issued_on} onClick={() => void issue()}>
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Issue certificate
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Issue Certificate
               </Button>
             </DialogFooter>
           </>

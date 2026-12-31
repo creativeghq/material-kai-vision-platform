@@ -135,7 +135,7 @@ const MyAadeModulePage: React.FC = () => {
               />
               <Button onClick={runLookup} disabled={loading}>
                 {loading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Search className="h-4 w-4 mr-1.5" />}
-                Look up
+                Look Up
               </Button>
             </div>
 

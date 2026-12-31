@@ -104,7 +104,7 @@ export const MovementsInTransitCard: React.FC<{ workspaceId: string }> = ({ work
         empty={{
           icon: Route, title: 'Nothing in transit',
           description: 'Every movement of the last 60 days is closed and filed, or none has been issued.',
-          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="h-4 w-4" />Open the scanner</Link></Button>,
+          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse/scan"><ScanLine className="h-4 w-4" />Open the Scanner</Link></Button>,
         }}
       />
       {open && (

@@ -19,7 +19,7 @@ export const PlanVideoDialog: React.FC<VideoAssetProps> = (props) => {
       photos={photos.slice(0, template.photos_max)} extras={cleanVideoExtras(asset.layout)}
       picker={{ choices: loaded.choices, shown: loaded.shown, upload: (file) => creativeStudioService.uploadVideoPhoto(workspaceId, file) }}
       initial={{ name: '', copy: cleanVideoCopy(asset.layout), settings: cleanVideoSettings(asset.layout, template.default_style, template.default_music), voice: cleanVideoVoice(asset.layout) }}
-      submitLabel="Make the video" onClose={onClose}
+      submitLabel="Make the Video" onClose={onClose}
       onSubmit={async ({ photos: chosen, ...draft }) => {
         const changed = JSON.stringify(chosen) !== JSON.stringify(photos.slice(0, template.photos_max));
         await creativeStudioService.renderVideo(asset.id, { ...draft, ...(changed ? { photos: chosen } : {}) });

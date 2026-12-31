@@ -149,7 +149,7 @@ function AddTaskDialog({ projects, defaultProjectId, threadId, onClose, onDone }
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} disabled={busy || !projectId || !title.trim()}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add task'}</Button>
+          <Button onClick={save} disabled={busy || !projectId || !title.trim()}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add Task'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -186,7 +186,7 @@ export const DetailsRailExtras: React.FC<{ thread: InboxThread; context: InboxTh
   return (
     <>
       <div className="px-5 py-3 border-b border-hairline flex flex-wrap gap-1.5">
-        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setOrderOpen(true)}><ShoppingCart className="w-3 h-3 mr-1" />New order</Button>
+        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setOrderOpen(true)}><ShoppingCart className="w-3 h-3 mr-1" />New Order</Button>
         <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setMeetingOpen(true)}><CalendarClock className="w-3 h-3 mr-1" />Meeting</Button>
         {projects.length > 0 && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setTaskFor(projects[0].id)}><ListTodo className="w-3 h-3 mr-1" />Task</Button>}
       </div>

@@ -135,7 +135,7 @@ export const TaskCalendar: React.FC<{
                       })}
                       className="text-xs text-muted-foreground hover:text-foreground"
                     >
-                      {expandedDays.has(iso) ? 'Show less' : `+${items.length - 3} more`}
+                      {expandedDays.has(iso) ? 'Show Less' : `+${items.length - 3} more`}
                     </button>
                   )}
                 </div>

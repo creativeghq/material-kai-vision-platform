@@ -134,7 +134,7 @@ export const SubjectLinkField: React.FC<{
             <ValueIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             {value
               ? <span className="truncate">{value.label}</span>
-              : <span className="text-muted-foreground">Not linked</span>}
+              : <span className="text-muted-foreground">Not Linked</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-80 p-0" align="start">

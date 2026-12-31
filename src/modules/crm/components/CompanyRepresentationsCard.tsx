@@ -97,7 +97,7 @@ function LastContactCell({ rep, last, onSaved, prefix }: {
           {prefix}{formatDate(last.at)}
           <span className="block text-[11px] text-muted-foreground">{SOURCE_LABEL[last.source] ?? last.source}</span>
         </>
-      ) : <span className="text-muted-foreground">{prefix ? `${prefix}—` : 'Set date'}</span>}
+      ) : <span className="text-muted-foreground">{prefix ? `${prefix}—` : 'Set Date'}</span>}
     </button>
   );
 }
@@ -348,12 +348,12 @@ export const CompanyRepresentationsCard: React.FC<{ companyId: string; workspace
               <CardTitle className="flex items-center gap-2"><Factory className="h-4 w-4" />Factories represented</CardTitle>
               <CardDescription>The factories this business sells for, and the person here to ask about each one.</CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => setAdding('principal')}><Plus className="mr-2 h-4 w-4" />Add factory</Button>
+            <Button variant="outline" size="sm" onClick={() => setAdding('principal')}><Plus className="mr-2 h-4 w-4" />Add Factory</Button>
           </CardHeader>
           <CardContent className="p-0">
             {represents.length === 0 ? (
               <HubEmptyState icon={Factory} title="No factories linked yet" description="Link each factory this agency represents, so its page shows who to call."
-                action={<Button size="sm" onClick={() => setAdding('principal')}><Plus className="mr-2 h-4 w-4" />Add factory</Button>} />
+                action={<Button size="sm" onClick={() => setAdding('principal')}><Plus className="mr-2 h-4 w-4" />Add Factory</Button>} />
             ) : (
               <Table>
                 <TableHeader>
@@ -397,12 +397,12 @@ export const CompanyRepresentationsCard: React.FC<{ companyId: string; workspace
               <CardTitle className="flex items-center gap-2"><Handshake className="h-4 w-4" />Represented by</CardTitle>
               <CardDescription>The agencies that sell this factory in Greece. Orders and prices go through them.</CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => setAdding('agent')}><Plus className="mr-2 h-4 w-4" />Add agency</Button>
+            <Button variant="outline" size="sm" onClick={() => setAdding('agent')}><Plus className="mr-2 h-4 w-4" />Add Agency</Button>
           </CardHeader>
           <CardContent className={representedBy.length ? 'space-y-3' : 'p-0'}>
             {representedBy.length === 0 ? (
               <HubEmptyState icon={Handshake} title="No agency linked" description="If a Greek agency sells this factory, link it so you know who to call."
-                action={<Button size="sm" onClick={() => setAdding('agent')}><Plus className="mr-2 h-4 w-4" />Add agency</Button>} />
+                action={<Button size="sm" onClick={() => setAdding('agent')}><Plus className="mr-2 h-4 w-4" />Add Agency</Button>} />
             ) : representedBy.map((r, i) => (
               <React.Fragment key={r.id}>
               {i === firstAlternative && (

@@ -88,7 +88,7 @@ export const MoodboardsTab: React.FC<MoodboardsTabProps> = ({ projectId, canCrea
         <DialogFooter>
           <Button variant="outline" onClick={() => setNaming(false)} disabled={creating}><X />Cancel</Button>
           <Button onClick={() => void handleCreate()} disabled={creating || !title.trim()}>
-            {creating && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Create and open
+            {creating && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Create and Open
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -112,7 +112,7 @@ export const MoodboardsTab: React.FC<MoodboardsTabProps> = ({ projectId, canCrea
           description="A moodboard collects the materials and references for a room; presentation sheets and the client view are built from it."
           action={canCreate ? (
             <>
-              <Button onClick={() => setNaming(true)}><Plus className="h-4 w-4 mr-1" /> New moodboard</Button>
+              <Button onClick={() => setNaming(true)}><Plus className="h-4 w-4 mr-1" /> New Moodboard</Button>
               <Button variant="outline" onClick={() => navigate('/moodboard')}>Go to Moodboards</Button>
             </>
           ) : undefined}
@@ -126,7 +126,7 @@ export const MoodboardsTab: React.FC<MoodboardsTabProps> = ({ projectId, canCrea
     <div className="space-y-3">
       {canCreate && (
         <div className="flex justify-end">
-          <Button size="sm" onClick={() => setNaming(true)}><Plus className="h-4 w-4 mr-1" /> New moodboard</Button>
+          <Button size="sm" onClick={() => setNaming(true)}><Plus className="h-4 w-4 mr-1" /> New Moodboard</Button>
         </div>
       )}
       {nameDialog}

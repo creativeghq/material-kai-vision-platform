@@ -74,9 +74,9 @@ export const CustomerHealthStrip: React.FC<{ companyId: string; onOpenAccount: (
           label="JARVIS noticed"
           title={noticed.detail}
           action={noticed.signal === 'billing'
-            ? <Button onClick={onOpenAccount}><Wallet className="h-4 w-4" />Open the account</Button>
+            ? <Button onClick={onOpenAccount}><Wallet className="h-4 w-4" />Open the Account</Button>
             : noticed.signal === 'responsiveness'
-              ? <Button onClick={() => navigate('/inbox')}><Clock className="h-4 w-4" />Open the inbox</Button>
+              ? <Button onClick={() => navigate('/inbox')}><Clock className="h-4 w-4" />Open the Inbox</Button>
               : undefined}
         />
       )}

@@ -163,7 +163,7 @@ export const TrackSubjectDialog: React.FC<Props> = ({ open, onClose, onCreated, 
           </Button>
           <Button onClick={() => void submit()} disabled={saving || !label.trim()}>
             {saving && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
-            Start tracking
+            Start Tracking
           </Button>
         </DialogFooter>
       </DialogContent>

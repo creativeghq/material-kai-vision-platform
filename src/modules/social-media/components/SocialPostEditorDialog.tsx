@@ -365,7 +365,7 @@ export const SocialPostEditorDialog: React.FC<{
                     onClick={() => void runSend('publish_now')}
                   >
                     {busy === 'publish' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                    Publish now
+                    Publish Now
                   </Button>
                 </div>
               )}

@@ -64,7 +64,7 @@ const Leaderboard: React.FC<{ title: string; rows: LlmLeader[]; empty: string; s
           </ol>
           {rows.length > 8 && (
             <button type="button" className="mt-1 text-xs text-primary hover:underline" onClick={() => setAll((v) => !v)}>
-              {all ? 'Show fewer' : `Show all ${rows.length}`}
+              {all ? 'Show Fewer' : `Show All ${rows.length}`}
             </button>
           )}
         </>
@@ -212,7 +212,7 @@ export const LlmMentionsPanel: React.FC<{
           </div>
           <Button size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={run}>
             {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
-            Read the corpus
+            Read the Corpus
           </Button>
         </div>
       </CardHeader>

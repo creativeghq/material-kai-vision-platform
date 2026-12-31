@@ -336,8 +336,8 @@ export const NewCreditNoteDialog: React.FC<{
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button variant="outline" onClick={() => void save('draft')} disabled={busy}>Save draft</Button>
-          <Button onClick={() => void save('issue')} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Issue &amp; send · {formatMoney(effectiveTotal, cur)}</Button>
+          <Button variant="outline" onClick={() => void save('draft')} disabled={busy}>Save Draft</Button>
+          <Button onClick={() => void save('issue')} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Issue &amp; Send · {formatMoney(effectiveTotal, cur)}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

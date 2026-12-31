@@ -84,7 +84,7 @@ export const DealDetailPage: React.FC = () => {
       <div className="mx-auto max-w-md py-24 text-center">
         <h1 className="font-display text-lg">Could not load this deal</h1>
         <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
-        <Button variant="outline" className="mt-4" onClick={() => void load()}><RefreshCw />Try again</Button>
+        <Button variant="outline" className="mt-4" onClick={() => void load()}><RefreshCw />Try Again</Button>
       </div>
     );
   }
@@ -97,7 +97,7 @@ export const DealDetailPage: React.FC = () => {
       <div className="mx-auto max-w-md py-24 text-center">
         <h1 className="font-display text-lg">Deal not found</h1>
         <p className="mt-1 text-sm text-muted-foreground">It may have been deleted, or belong to a listing you cannot see.</p>
-        <Button variant="ghost" className="mt-4" onClick={() => navigate('/crm?tab=pipeline')}>Back to the pipeline</Button>
+        <Button variant="ghost" className="mt-4" onClick={() => navigate('/crm?tab=pipeline')}>Back to the Pipeline</Button>
       </div>
     );
   }
@@ -129,14 +129,14 @@ export const DealDetailPage: React.FC = () => {
         <SelectContent>{stages.map((s) => <SelectItem key={s.id} value={s.key}>{s.label}</SelectItem>)}</SelectContent>
       </Select>
       {wonStage && (
-        <Button variant="outline" disabled={busy} onClick={() => void act(() => dealsService.moveToStage(deal.id, wonStage))}><Trophy />Mark won</Button>
+        <Button variant="outline" disabled={busy} onClick={() => void act(() => dealsService.moveToStage(deal.id, wonStage))}><Trophy />Mark Won</Button>
       )}
-      <Button variant="outline" disabled={busy} onClick={() => setLosing({ stage: null })}><XCircle />Mark lost</Button>
+      <Button variant="outline" disabled={busy} onClick={() => setLosing({ stage: null })}><XCircle />Mark Lost</Button>
     </>
   ) : (
     <>
       {deal.status === 'won' && !deal.project_id && canUseProjects && (
-        <Button disabled={busy} onClick={() => setCreatingProject(true)}><FolderKanban />Create project</Button>
+        <Button disabled={busy} onClick={() => setCreatingProject(true)}><FolderKanban />Create Project</Button>
       )}
       <Button variant="outline" disabled={busy} onClick={() => void act(() => dealsService.updateDeal(deal.id, { status: 'open', lost_reason: null }))}>
         <RotateCcw />Reopen

@@ -18,6 +18,7 @@ import type { RecordLinkAccess } from '@/hooks/useRecordLinkAccess';
 import { RecordPeekDialog } from './RecordPeekDialog';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { safeHref } from '@/utils/safeUrl';
+import { toTitleCase } from '@/utils/labelCase';
 import { BusinessPerformanceCard } from './BusinessPerformanceCard';
 import { resultTrend } from './resultFacts';
 
@@ -507,7 +508,7 @@ function RecordTable({ rows, columns, listKey }: { rows: any[]; columns: string[
           onClick={() => setShowAll(true)}
           className="text-[11px] font-medium text-primary hover:underline"
         >
-          Show all {rows.length} rows
+          Show All {rows.length} Rows
         </button>
       )}
     </div>
@@ -788,7 +789,7 @@ export const AgentResultCard: React.FC<{
               className="inline-flex items-center gap-1.5 rounded-sm border border-primary/40 px-3 py-1 text-xs text-foreground transition-colors hover:bg-primary/10"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add {addLabel}
+              Add {toTitleCase(addLabel)}
             </button>
           )}
           {pageUrl && (

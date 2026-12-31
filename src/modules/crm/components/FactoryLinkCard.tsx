@@ -99,7 +99,7 @@ export const FactoryLinkCard: React.FC<{
             onClick={() => toggle(suggestion)}
             className="text-xs text-primary hover:underline flex items-center gap-1"
           >
-            <Check className="h-3 w-3" /> Pin “{suggestion}” (matches this supplier's name)
+            <Check className="h-3 w-3" /> Pin “{suggestion}” (Matches This Supplier's Name)
           </button>
         )}
 
@@ -147,7 +147,7 @@ export const FactoryLinkCard: React.FC<{
           <Button asChild variant="outline" size="sm" className="w-full">
             <Link to={`/discover?tab=products&factory=${encodeURIComponent(selected[0])}`}>
               <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
-              View products in Discovery
+              View Products in Discovery
             </Link>
           </Button>
         )}

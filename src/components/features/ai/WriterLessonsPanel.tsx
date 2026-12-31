@@ -67,7 +67,7 @@ export function WriterLessonsPanel({ articleId, published = true }: { articleId:
   const readButton = (
     <Button size="sm" variant="outline" onClick={read} disabled={!!busy || !published} className="gap-1.5">
       {busy === 'read' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <GraduationCap className="h-3.5 w-3.5" />}
-      Learn from the published version
+      Learn from the Published Version
     </Button>
   );
   const proposed = (lessons ?? []).filter((l) => l.status === 'proposed');

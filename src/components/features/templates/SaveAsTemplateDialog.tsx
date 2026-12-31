@@ -155,7 +155,7 @@ export const SaveAsTemplateDialog: React.FC<{
           <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button disabled={busy || (targetId === NEW && !title.trim())} onClick={save}>
             {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-            {targetId === NEW ? 'Save template' : 'Update template'}
+            {targetId === NEW ? 'Save Template' : 'Update Template'}
           </Button>
         </DialogFooter>
       </DialogContent>

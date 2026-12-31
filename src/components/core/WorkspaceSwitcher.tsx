@@ -71,10 +71,10 @@ export const WorkspacesDialog: React.FC<{ open: boolean; onOpenChange: (v: boole
           {canManage && (
             <DialogFooter>
               <Button variant="outline" onClick={() => { onOpenChange(false); navigate('/network'); }}>
-                <Network className="h-4 w-4" />Manage network
+                <Network className="h-4 w-4" />Manage Network
               </Button>
               <Button onClick={() => { onOpenChange(false); setCreateOpen(true); }}>
-                <Plus className="h-4 w-4" />New workspace
+                <Plus className="h-4 w-4" />New Workspace
               </Button>
             </DialogFooter>
           )}

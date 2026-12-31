@@ -12,7 +12,7 @@ export const HubRecordMissing: React.FC<{ noun: string; backTo: string; backLabe
     title={`This ${noun} could not be opened`}
     description="It may have been deleted, it may belong to another workspace, or the connection failed. Nothing was changed."
     action={<>
-      <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Try again</Button>
+      <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Try Again</Button>
       <Button asChild variant="outline"><Link to={backTo}><ArrowLeft className="h-4 w-4" /> {backLabel}</Link></Button>
     </>}
   />

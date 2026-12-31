@@ -260,7 +260,7 @@ export const ImageEmbeddingsInspector: React.FC<ImageEmbeddingsInspectorProps> =
             ) : (
               <RefreshCw className="h-3 w-3 mr-1" />
             )}
-            Rebuild all
+            Rebuild All
           </Button>
         </CardHeader>
         <CardContent className="space-y-3">

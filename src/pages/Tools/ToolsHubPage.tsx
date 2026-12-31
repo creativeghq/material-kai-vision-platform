@@ -308,7 +308,7 @@ export default function ToolsHubPage() {
           <section className="flex flex-wrap items-center justify-between gap-5 border-t border-hairline pt-8">
             <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Carry an estimate straight into a real quote</h2>
             <Button asChild>
-              <Link to="/auth?mode=signup&redirect=/tools"><UserPlus className="h-4 w-4" /> Create free account</Link>
+              <Link to="/auth?mode=signup&redirect=/tools"><UserPlus className="h-4 w-4" /> Create Free Account</Link>
             </Button>
           </section>
         )}

@@ -127,7 +127,7 @@ export const SalesPage: React.FC = () => {
         actions={
           <Button onClick={() => setDialogOpen(true)} variant="outline" size="sm">
             <Plus className="h-4 w-4 mr-2" />
-            New order
+            New Order
           </Button>
         }
         figures={[
@@ -152,7 +152,7 @@ export const SalesPage: React.FC = () => {
                 <p className="text-sm mb-4"><NoneYet>No orders yet. Create one for a customer to get started.</NoneYet></p>
                 <Button onClick={() => setDialogOpen(true)}>
                   <Plus className="h-4 w-4 mr-2" />
-                  Create your first order
+                  Create Your First Order
                 </Button>
               </div>
             ) : (

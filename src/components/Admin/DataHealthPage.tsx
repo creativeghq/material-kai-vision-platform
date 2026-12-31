@@ -258,13 +258,13 @@ export default function DataHealthPage() {
             </div>
             <div className="flex flex-wrap gap-2 sm:shrink-0">
               <Button variant="outline" size="sm" onClick={() => runNow(false)} disabled={running}>
-                {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Run checks
+                {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Run Checks
               </Button>
               <Button size="sm" onClick={() => runNow(true)} disabled={running}>
-                <Wrench className="h-4 w-4 mr-1" /> Run + auto-heal
+                <Wrench className="h-4 w-4 mr-1" /> Run + Auto-Heal
               </Button>
               <Button variant="outline" size="sm" onClick={runKbEval} disabled={running} title="Scores the knowledge-base retriever against its golden questions. Uses Voyage embeddings.">
-                <RefreshCw className="h-4 w-4 mr-1" /> Run KB eval
+                <RefreshCw className="h-4 w-4 mr-1" /> Run KB Eval
               </Button>
             </div>
           </CardHeader>
@@ -342,7 +342,7 @@ export default function DataHealthPage() {
                             <HubEmptyState
                               variant="filtered"
                               title="No findings match these filters"
-                              action={<Button variant="outline" size="sm" onClick={findingTable.reset}>Clear filters</Button>}
+                              action={<Button variant="outline" size="sm" onClick={findingTable.reset}>Clear Filters</Button>}
                             />
                           </TableCell>
                         </TableRow>
@@ -426,7 +426,7 @@ export default function DataHealthPage() {
                             <HubEmptyState
                               variant="filtered"
                               title="No checks match these filters"
-                              action={<Button variant="outline" size="sm" onClick={checkTable.reset}>Clear filters</Button>}
+                              action={<Button variant="outline" size="sm" onClick={checkTable.reset}>Clear Filters</Button>}
                             />
                           ) : (
                             <HubEmptyState title="No checks registered" />

@@ -91,7 +91,7 @@ export function useCustomFieldColumns<T extends object>(recordType: CustomFieldR
           </DropdownMenuCheckboxItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={reset}>Reset to default</DropdownMenuItem>
+        <DropdownMenuItem onSelect={reset}>Reset to Default</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

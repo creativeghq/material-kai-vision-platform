@@ -415,7 +415,7 @@ export const NewDeliveryNoteDialog: React.FC<{
                 className="h-7 text-xs"
                 onClick={() => setPackagings((ps) => [...ps, { packagingType: 1, quantity: 1 }])}
               >
-                Add packaging
+                Add Packaging
               </Button>
             </div>
             {/* No empty-state copy: "Add packaging" sits in the header above and is the only
@@ -530,9 +530,9 @@ export const NewDeliveryNoteDialog: React.FC<{
         </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => submit(false)} disabled={busy || loadFailed}>{editing ? 'Save changes' : 'Save draft'}</Button>
+          <Button variant="outline" onClick={() => submit(false)} disabled={busy || loadFailed}>{editing ? 'Save Changes' : 'Save Draft'}</Button>
           <Button onClick={() => submit(true)} disabled={busy || loadFailed}>
-            {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} {editing ? 'Save, issue & send' : 'Issue & send'} to myDATA
+            {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} {editing ? 'Save, Issue & Send' : 'Issue & Send'} to myDATA
           </Button>
         </DialogFooter>
       </DialogContent>

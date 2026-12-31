@@ -152,10 +152,10 @@ export const LibrarySceneEditor: React.FC<Props> = ({ scene, workspaceId, existi
         {maskNote && <p className="text-[11px] text-muted-foreground">{maskNote}</p>}
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setPoints((p) => p.slice(0, -1))} disabled={points.length === 0 || saving}>
-            <Undo2 className="mr-1 h-3.5 w-3.5" />Undo corner
+            <Undo2 className="mr-1 h-3.5 w-3.5" />Undo Corner
           </Button>
           <Button size="sm" onClick={save} disabled={points.length !== 4 || saving}>
-            {saving ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Wand2 className="mr-1 h-3.5 w-3.5" />}Save surface
+            {saving ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Wand2 className="mr-1 h-3.5 w-3.5" />}Save Surface
           </Button>
         </div>
       </div>

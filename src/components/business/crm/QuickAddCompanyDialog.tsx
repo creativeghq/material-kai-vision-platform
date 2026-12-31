@@ -221,10 +221,10 @@ export const QuickAddCompanyDialog: React.FC<Props> = ({
               <span className="flex shrink-0 gap-1">
                 {duplicate.allowOverride && (
                   <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={() => void handleCreate(true)}>
-                    Create anyway
+                    Create Anyway
                   </Button>
                 )}
-                <Button type="button" size="sm" variant="outline" onClick={() => void adoptExisting()}>Use it</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => void adoptExisting()}>Use It</Button>
               </span>
             </div>
           )}
@@ -253,7 +253,7 @@ export const QuickAddCompanyDialog: React.FC<Props> = ({
               could win the debounce race and file the duplicate the probe was about to find. */}
           <Button type="button" onClick={() => void handleCreate()} disabled={saving || lookupBusy || probing || !draft.name.trim()}>
             {(saving || probing) && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-            Create business
+            Create Business
           </Button>
         </DialogFooter>
       </DialogContent>

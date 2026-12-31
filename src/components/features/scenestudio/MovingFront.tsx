@@ -43,7 +43,7 @@ export const FrontPin: React.FC<{ open: boolean; noun: string; onToggle(): void;
     className="flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-card px-2 py-1 text-[11px] font-semibold text-foreground shadow-overlay"
   >
     <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent-text))]" />
-    {open ? `Close ${noun.toLowerCase()}` : `Open ${noun.toLowerCase()}`}
+    {open ? `Close ${noun}` : `Open ${noun}`}
   </button>
 );
 

@@ -342,7 +342,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
       <p className="text-xs text-muted-foreground">
         {readiness ? `${readiness.publishedProducts} published in total. ` : ''}Showing up to 50 — search to find others. Published products are also listed in your online store — it is one switch for both.
         {mode === 'pick-optional' && options.productId && (
-          <> <button type="button" className="text-primary underline underline-offset-2" onClick={() => setOptions((o) => ({ ...o, productId: null }))}>Let the visitor choose instead</button></>
+          <> <button type="button" className="text-primary underline underline-offset-2" onClick={() => setOptions((o) => ({ ...o, productId: null }))}>Let the Visitor Choose Instead</button></>
         )}
       </p>
     </div>
@@ -411,7 +411,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
             onClick={() => setOptions((o) => ({ ...o, sceneId: null }))}
             className={`rounded-md border p-3 text-left text-sm ${!options.sceneId ? 'border-primary' : 'border-hairline'}`}
           >
-            Let the visitor choose
+            Let the Visitor Choose
             <span className="block text-xs text-muted-foreground">From every photo shared below</span>
           </button>
           {scenes.map((s) => {
@@ -533,7 +533,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
                 </p>
               </div>
               <Button size="sm" variant="outline" disabled={cutting || cutoutTargets.length === 0} onClick={() => void prepareCutouts()}>
-                {cutting && <Loader2 className="animate-spin" />}{cutting ? 'Making cut-outs…' : 'Prepare cut-outs'}
+                {cutting && <Loader2 className="animate-spin" />}{cutting ? 'Making Cut-Outs…' : 'Prepare Cut-Outs'}
               </Button>
             </div>
               </>
@@ -566,7 +566,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
               <p className="text-xs text-muted-foreground">
                 {options.productIds.length} picked.{' '}
                 <button type="button" className="text-primary underline underline-offset-2" onClick={() => setOptions((o) => ({ ...o, productIds: [] }))}>
-                  Offer all instead
+                  Offer All Instead
                 </button>
               </p>
             )}
@@ -731,7 +731,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline p-3 text-sm">
               <span className="text-muted-foreground">This key only runs on your own websites, so it cannot preview here.</span>
-              <Button size="sm" variant="outline" onClick={allowPreviewHere}>Allow preview here</Button>
+              <Button size="sm" variant="outline" onClick={allowPreviewHere}>Allow Preview Here</Button>
             </div>
           )}
         </div>
@@ -739,7 +739,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
           <Label htmlFor="embed-snippet">Code to paste into your website</Label>
           <Textarea id="embed-snippet" readOnly rows={4} value={snippet} className="font-mono text-xs" />
           <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" onClick={() => copySnippet(snippet)}><Copy />Copy code</Button>
+            <Button size="sm" onClick={() => copySnippet(snippet)}><Copy />Copy Code</Button>
             <a href="/documentation/api-embed.html#shopify" target="_blank" rel="noreferrer" className="text-xs text-primary underline underline-offset-2">
               Where to paste it on Shopify or WordPress
             </a>
@@ -822,10 +822,10 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
               {step === 'code' && creating ? 'Close' : <><ArrowLeft />Back</>}
             </Button>
           ) : <span />}
-          {step === 'content' && <Button onClick={goNextFromContent}>{creating ? 'Next' : 'Show code'}</Button>}
+          {step === 'content' && <Button onClick={goNextFromContent}>{creating ? 'Next' : 'Show Code'}</Button>}
           {step === 'site' && (
             <Button onClick={handleCreate} disabled={saving}>
-              {saving && <Loader2 className="animate-spin" />}Create widget
+              {saving && <Loader2 className="animate-spin" />}Create Widget
             </Button>
           )}
           {step === 'code' && !creating && <Button variant="outline" onClick={() => onOpenChange(false)}><Check />Done</Button>}

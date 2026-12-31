@@ -259,7 +259,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
         icon={Settings2}
         title="No deal types configured"
         description="A pipeline needs a deal type to define its stages — sales, real estate, construction. Add one and its board appears here."
-        action={canManageTypes ? <Button size="sm" onClick={() => setManagingTypes(true)}><Plus /> Add a deal type</Button> : undefined}
+        action={canManageTypes ? <Button size="sm" onClick={() => setManagingTypes(true)}><Plus /> Add a Deal Type</Button> : undefined}
       />
       {typeManager}
       </>
@@ -310,7 +310,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
               <Settings2 /> Types
             </Button>
           )}
-          {canManage && <Button size="sm" onClick={() => setCreating(true)}><Plus /> New deal</Button>}
+          {canManage && <Button size="sm" onClick={() => setCreating(true)}><Plus /> New Deal</Button>}
         </div>
       </div>
 
@@ -323,7 +323,7 @@ export const PipelineBoard: React.FC<Props> = ({ ws, canManage, lockedTypeKey, c
 
       {filtering && filter.filtered.length === 0 ? (
         <HubEmptyState variant="filtered" title="No deals match" description="Your search or filters excluded every deal."
-          action={<Button variant="outline" onClick={filter.reset}><X />Clear filters</Button>} />
+          action={<Button variant="outline" onClick={filter.reset}><X />Clear Filters</Button>} />
       ) : <DndContext
         sensors={sensors}
         // pointerWithin, not the default rectIntersection: the columns are tall and adjacent, so
@@ -529,16 +529,16 @@ const DealCard: React.FC<{
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button aria-label="More actions" size="sm" variant="ghost" className="h-6 w-6 p-0"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={onOpenPage}><ExternalLink className="mr-2 h-3.5 w-3.5" /> Open deal page</DropdownMenuItem>
+              <DropdownMenuItem onClick={onOpenPage}><ExternalLink className="mr-2 h-3.5 w-3.5" /> Open Deal Page</DropdownMenuItem>
               <DropdownMenuItem onClick={onEdit}><Pencil className="mr-2 h-3.5 w-3.5" /> Edit</DropdownMenuItem>
               {/* Which stage wins is the TYPE's data, not the string 'completed'. */}
               {wonStage && (
                 <DropdownMenuItem onClick={() => guard(() => dealsService.moveToStage(deal.id, wonStage))}>
-                  <Trophy className="mr-2 h-3.5 w-3.5" /> Mark won
+                  <Trophy className="mr-2 h-3.5 w-3.5" /> Mark Won
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={() => setLosing(true)}>
-                <XCircle className="mr-2 h-3.5 w-3.5" /> Mark lost
+                <XCircle className="mr-2 h-3.5 w-3.5" /> Mark Lost
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => { if (window.confirm(`Delete "${dealLabel(deal)}"? This cannot be undone.`)) void guard(() => dealsService.deleteDeal(deal.id)); }} className="text-destructive">
                 <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete

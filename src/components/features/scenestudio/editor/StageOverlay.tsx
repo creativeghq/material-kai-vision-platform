@@ -137,7 +137,7 @@ export const StageOverlay: React.FC<{
           <span className="pointer-events-auto ml-1.5 flex gap-1">
             {photographing
               ? <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={stopPhotographs}>Stop</Button>
-              : <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={photoSamples.n < 24} onClick={() => void takePhoto()}>Save picture</Button>}
+              : <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={photoSamples.n < 24} onClick={() => void takePhoto()}>Save Picture</Button>}
           </span>
         </div>
       )}

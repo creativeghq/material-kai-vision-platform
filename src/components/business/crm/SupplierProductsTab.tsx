@@ -181,7 +181,7 @@ export const SupplierProductsTab: React.FC<SupplierProductsTabProps> = ({
           <HubEmptyState
             variant="filtered"
             title="No products match these filters"
-            action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear Filters</Button>}
           />
         ) : filteredRows.length === 0 ? (
           <div className="p-12 text-center text-muted-foreground space-y-2">

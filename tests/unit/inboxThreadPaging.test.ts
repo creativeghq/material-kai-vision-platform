@@ -33,7 +33,7 @@ describe('the Inbox asks the server for those pages', () => {
     expect(ui).toMatch(/search: serverSearch/);
     expect(ui).toMatch(/label_ids: labelIds/);
     expect(ui).toMatch(/before: nextCursor/);
-    expect(ui).toContain('Load older conversations');
+    expect(ui).toContain('Load Older Conversations');
   });
 
   it('does not re-filter a server search result by subject, which would hide body matches', () => {

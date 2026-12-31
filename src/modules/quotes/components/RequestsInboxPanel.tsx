@@ -175,7 +175,7 @@ export const RequestsInboxPanel: React.FC = () => {
                       {(r.status === 'new' || r.status === 'in_review') && (
                         <>
                           <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => returnPriced(r)}>
-                            {busy === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="h-4 w-4" /> Return priced</>}
+                            {busy === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><CheckCircle2 className="h-4 w-4" /> Return Priced</>}
                           </Button>
                           <Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => escalate(r)} title="Escalate to your parent"><ArrowUpCircle className="h-4 w-4" /></Button>
                         </>
@@ -246,7 +246,7 @@ export const RequestsInboxPanel: React.FC = () => {
         <CardHeader className="border-b border-border/60 py-3"><CardTitle className="flex items-center gap-2"><Send className="h-4 w-4" /> Sent to Your Supplier Network</CardTitle></CardHeader>
         <CardContent className="p-0">
           {mine.length === 0 ? (
-            <HubEmptyState icon={Send} title="You haven’t submitted any procurement requests" description="Open a quote and send it to your parent workspace for pricing." action={<Button size="sm" variant="outline" onClick={() => navigate('/quotes')}><ArrowRight className="h-4 w-4" />My quotes</Button>} />
+            <HubEmptyState icon={Send} title="You haven’t submitted any procurement requests" description="Open a quote and send it to your parent workspace for pricing." action={<Button size="sm" variant="outline" onClick={() => navigate('/quotes')}><ArrowRight className="h-4 w-4" />My Quotes</Button>} />
           ) : (
             <div className="divide-y divide-border/40">
               {mine.map((r) => {
@@ -273,7 +273,7 @@ export const RequestsInboxPanel: React.FC = () => {
                             Save to catalog
                           </label>
                           <Button size="sm" disabled={busy === r.id} onClick={() => applyPrices(r)}>
-                            {busy === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Check className="h-4 w-4" />Apply to quote</>}
+                            {busy === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Check className="h-4 w-4" />Apply to Quote</>}
                           </Button>
                         </>
                       )}

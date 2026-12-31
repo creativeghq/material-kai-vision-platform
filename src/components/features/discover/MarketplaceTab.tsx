@@ -162,9 +162,9 @@ function ListingDetailModal({
           {ownListing ? (
             <span className="text-xs text-muted-foreground self-center">This is your own listing.</span>
           ) : !contactOpen ? (
-            <Button onClick={() => setContactOpen(true)}><Store className="h-4 w-4 mr-1" /> Contact seller</Button>
+            <Button onClick={() => setContactOpen(true)}><Store className="h-4 w-4 mr-1" /> Contact Seller</Button>
           ) : (
-            <Button onClick={sendInquiry} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send inquiry'}</Button>
+            <Button onClick={sendInquiry} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send Inquiry'}</Button>
           )}
         </DialogFooter>
       </DialogContent>
@@ -294,7 +294,7 @@ export const MarketplaceTab: React.FC = () => {
               <p className="text-xs text-muted-foreground">Get emailed when matching surplus is listed.</p>
             </div>
             <Button size="sm" className="w-full" disabled={!canAlert} onClick={createAlert}>
-              <Bell className="h-3.5 w-3.5 mr-1" /> Alert me for this search
+              <Bell className="h-3.5 w-3.5 mr-1" /> Alert Me for This Search
             </Button>
             {!canAlert && <p className="text-xs text-muted-foreground">Pick a category or type a keyword to save an alert.</p>}
             {wantLists.length > 0 && (

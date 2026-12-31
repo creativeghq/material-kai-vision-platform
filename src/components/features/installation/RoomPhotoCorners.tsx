@@ -71,7 +71,7 @@ export const RoomPhotoCorners: React.FC<Props> = ({ url, corners, onChange }) =>
         ))}
       </div>
       {corners.length > 0 && (
-        <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])}>Start the corners again</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])}>Start the Corners Again</Button>
       )}
     </div>
   );

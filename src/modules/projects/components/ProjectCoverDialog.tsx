@@ -193,7 +193,7 @@ export const ProjectCoverDialog: React.FC<ProjectCoverDialogProps> = ({
           </div>
           {currentCover.source === 'custom' && (
             <Button variant="ghost" size="sm" disabled={busy} onClick={useAutomatic}>
-              Use automatic
+              Use Automatic
             </Button>
           )}
         </div>
@@ -278,7 +278,7 @@ export const ProjectCoverDialog: React.FC<ProjectCoverDialogProps> = ({
               <div>
                 <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={busy}>
                   <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {pick?.kind === 'upload' ? 'Choose a different image' : 'Choose an image'}
+                  {pick?.kind === 'upload' ? 'Choose a Different Image' : 'Choose an Image'}
                 </Button>
                 <p className="mt-2 text-xs text-muted-foreground">PNG, JPG or WebP, up to 10 MB. Landscape (16:9) fits the card best.</p>
               </div>
@@ -298,7 +298,7 @@ export const ProjectCoverDialog: React.FC<ProjectCoverDialogProps> = ({
                 {generating
                   ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                   : <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />}
-                {generated ? 'Render again' : 'Render cover'}
+                {generated ? 'Render Again' : 'Render Cover'}
               </Button>
               <p className="text-xs text-muted-foreground">
                 Costs image-generation credits, the same as an interior render, and lands in your generation history.
@@ -319,7 +319,7 @@ export const ProjectCoverDialog: React.FC<ProjectCoverDialogProps> = ({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={save} disabled={!pick || busy}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-            Use this cover
+            Use This Cover
           </Button>
         </DialogFooter>
       </DialogContent>

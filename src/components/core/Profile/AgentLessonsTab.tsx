@@ -146,7 +146,7 @@ export const AgentLessonsTab: React.FC = () => {
 
   const addButton = canRetire ? (
     <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-      <Plus className="h-4 w-4" /> Add lesson
+      <Plus className="h-4 w-4" /> Add Lesson
     </Button>
   ) : null;
 
@@ -317,7 +317,7 @@ export const AgentLessonsTab: React.FC = () => {
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" disabled={busy} onClick={() => setAdding(false)}><X />Cancel</Button>
             <Button disabled={busy || newContent.trim().length < 12} onClick={() => void addLesson()}>
-              {busy ? 'Saving…' : 'Save lesson'}
+              {busy ? 'Saving…' : 'Save Lesson'}
             </Button>
           </div>
         </DialogContent>

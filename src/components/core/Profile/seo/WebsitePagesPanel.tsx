@@ -180,13 +180,13 @@ export const WebsitePagesPanel: React.FC<{ website: UserWebsite }> = ({ website 
                 <HubEmptyState
                   variant="filtered" title="No page matches"
                   description="Nothing on this site matches the search or filter."
-                  action={<Button size="sm" variant="outline" onClick={() => { setFilter('all'); setSearch(''); }}><FilterX />Clear filters</Button>}
+                  action={<Button size="sm" variant="outline" onClick={() => { setFilter('all'); setSearch(''); }}><FilterX />Clear Filters</Button>}
                 />
               ) : (
                 <HubEmptyState
                   icon={FileSearch} title="No pages yet"
                   description="The sitemap has not been read for this site. A crawl lists its pages and reads the ones Google shows."
-                  action={<Button size="sm" variant="outline" onClick={() => void userWebsitesService.crawl(website.id).then(load)}>Crawl now</Button>}
+                  action={<Button size="sm" variant="outline" onClick={() => void userWebsitesService.crawl(website.id).then(load)}>Crawl Now</Button>}
                 />
               )}
               footer={total > PAGE_SIZE ? (
@@ -310,7 +310,7 @@ const PageDrawer: React.FC<{ websiteId: string; pageId: string | null; onClose: 
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => void run('review')} disabled={!!busy || !p?.fetched_at}>
                 {busy === 'review' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1.5 h-3.5 w-3.5" />}
-                Review this page
+                Review This Page
               </Button>
               <Button size="sm" variant="outline" onClick={() => void run('audit')} disabled={!!busy}>
                 {busy === 'audit' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FileSearch className="mr-1.5 h-3.5 w-3.5" />}

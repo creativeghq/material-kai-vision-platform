@@ -141,7 +141,7 @@ export function StorageAuditPanel() {
               disabled={loading || running}
             >
               {running ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Dry run
+              Dry Run
             </Button>
             <Button
               variant="destructive"
@@ -153,7 +153,7 @@ export function StorageAuditPanel() {
               disabled={loading || running || totalOrphans === 0}
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Run cleanup
+              Run Cleanup
             </Button>
           </div>
         </div>

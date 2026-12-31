@@ -25,7 +25,7 @@ export const KeyNeededState: React.FC = () => (
     icon={KeyRound}
     title="Connect your ScrapeCreators key"
     description="Social Research reads public posts through your own ScrapeCreators account. There is no shared key."
-    action={<Button asChild size="sm"><Link to="/profile?tab=keys&section=social">Connect the key</Link></Button>}
+    action={<Button asChild size="sm"><Link to="/profile?tab=keys&section=social">Connect the Key</Link></Button>}
   />
 );
 
@@ -132,8 +132,8 @@ export const SocialResearchPanel: React.FC = () => {
           <KeyNeededState />
         ) : posts.length === 0 ? (
           savedOnly
-            ? <HubEmptyState variant="filtered" title="No saved posts" description="Save a post from a search to keep it here." action={<Button size="sm" variant="outline" onClick={() => setSavedOnly(false)}><List className="h-4 w-4" />Show all posts</Button>} />
-            : <HubEmptyState icon={Telescope} title="No research yet" description="Search a keyword to see what already works for it." action={<Button size="sm" onClick={() => document.getElementById('social-research-query')?.focus()}><Search className="h-4 w-4" />Search a keyword</Button>} />
+            ? <HubEmptyState variant="filtered" title="No saved posts" description="Save a post from a search to keep it here." action={<Button size="sm" variant="outline" onClick={() => setSavedOnly(false)}><List className="h-4 w-4" />Show All Posts</Button>} />
+            : <HubEmptyState icon={Telescope} title="No research yet" description="Search a keyword to see what already works for it." action={<Button size="sm" onClick={() => document.getElementById('social-research-query')?.focus()}><Search className="h-4 w-4" />Search a Keyword</Button>} />
         ) : (
           <Table>
             <TableHeader>

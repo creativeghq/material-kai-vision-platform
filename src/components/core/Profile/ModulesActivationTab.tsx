@@ -375,7 +375,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
         </Button>
       ) : (
         <Button size="sm" variant="outline" asChild>
-          <a href="/profile?tab=subscription">Upgrade plan</a>
+          <a href="/profile?tab=subscription">Upgrade Plan</a>
         </Button>
       );
     } else {
@@ -586,7 +586,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogCancel>Keep It</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 const target = confirmCancel;
@@ -594,7 +594,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
                 if (target) void handleDeactivate(target.row);
               }}
             >
-              Cancel subscription
+              Cancel Subscription
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

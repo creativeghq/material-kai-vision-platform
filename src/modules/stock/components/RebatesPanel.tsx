@@ -142,7 +142,7 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
     { id: 'settled', header: 'Settled', align: 'right', cell: (r) => r.claim?.settled_amount ?? <HubCellEmpty /> },
     { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (r) => (
       r.current && r.agreement && positions[r.agreement.id]?.status === 'accruing' && !r.claim ? (
-        <Button size="sm" variant="outline" onClick={() => r.agreement && raiseClaim(r.agreement)} disabled={busy}><Check className="h-4 w-4" />Raise the claim</Button>
+        <Button size="sm" variant="outline" onClick={() => r.agreement && raiseClaim(r.agreement)} disabled={busy}><Check className="h-4 w-4" />Raise the Claim</Button>
       ) : null) },
   ];
 
@@ -170,7 +170,7 @@ export const RebatesPanel: React.FC<{ workspaceId: string }> = ({ workspaceId })
         empty={{
           icon: BadgePercent, title: 'No rebate agreements',
           description: 'Until one exists, every purchased line reports its margin at list cost.',
-          action: <Button size="sm" variant="outline" asChild><Link to="/crm?tab=companies"><Building2 className="h-4 w-4" />Open suppliers</Link></Button>,
+          action: <Button size="sm" variant="outline" asChild><Link to="/crm?tab=companies"><Building2 className="h-4 w-4" />Open Suppliers</Link></Button>,
         }}
       />
     </div>

@@ -82,7 +82,7 @@ export function DocumentsSection({ workspaceId, canManage }: { workspaceId: stri
             />
           )}
           {docs.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={FolderOpen} variant="filtered" title="No documents match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
+            <EmptyState icon={FolderOpen} variant="filtered" title="No documents match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear Filters</Button>} />
           ) : docs.length === 0 ? (
             <EmptyState
               icon={FolderOpen}

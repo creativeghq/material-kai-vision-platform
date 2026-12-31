@@ -102,15 +102,15 @@ const EmailCodeForm: React.FC<{ email: string; setEmail: (v: string) => void; ws
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="w-full" disabled={busy || code.length < 6}>
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
-          Sign in
+          Sign In
         </Button>
         <div className="flex items-center justify-between text-sm">
           <button type="button" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
             onClick={() => { setStep('email'); setCode(''); setError(null); }}>
-            <ArrowLeft className="h-3.5 w-3.5" /> Different email
+            <ArrowLeft className="h-3.5 w-3.5" /> Different Email
           </button>
           <button type="button" className="text-primary hover:underline" disabled={busy} onClick={() => void sendCode()}>
-            Send a new code
+            Send a New Code
           </button>
         </div>
       </form>
@@ -125,7 +125,7 @@ const EmailCodeForm: React.FC<{ email: string; setEmail: (v: string) => void; ws
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button type="submit" className="w-full" disabled={busy || !email.trim()}>
         {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
-        Email me a code
+        Email Me a Code
       </Button>
     </form>
   );
@@ -188,12 +188,12 @@ const BusinessLoginForm: React.FC<{ email: string; setEmail: (v: string) => void
         </FormField>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="w-full" disabled={busy || !email.trim() || !password}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Sign in
+          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Sign In
         </Button>
         <div className="flex items-center justify-between text-sm">
           <a className="text-muted-foreground hover:text-foreground" href="/auth">Forgot password?</a>
           <button type="button" className="text-primary hover:underline" onClick={() => { setMode('create'); setError(null); }}>
-            Create a business login
+            Create a Business Login
           </button>
         </div>
       </form>
@@ -225,10 +225,10 @@ const BusinessLoginForm: React.FC<{ email: string; setEmail: (v: string) => void
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button type="submit" className="w-full"
         disabled={busy || !email.trim() || password.length < 8 || !business.name.trim() || !business.vat.trim()}>
-        {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Create business login
+        {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Create Business Login
       </Button>
       <button type="button" className="text-sm text-muted-foreground hover:text-foreground" onClick={() => { setMode('signin'); setError(null); }}>
-        I already have a login
+        I Already Have a Login
       </button>
     </form>
   );

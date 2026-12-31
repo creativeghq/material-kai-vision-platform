@@ -109,7 +109,7 @@ export default function TenantPortalPage() {
           <Input required placeholder="What's wrong? (e.g. boiler not heating)" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <Textarea rows={3} placeholder="Any detail that would help (optional)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           <Button type="submit" className="w-full" disabled={sending || !form.title.trim()}>
-            {sending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />} Report to my agent
+            {sending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />} Report to My Agent
           </Button>
           <p className="text-xs text-muted-foreground">Urgent safety issues — gas, electricity, flooding — should be phoned in, not reported here.</p>
         </form>

@@ -41,7 +41,7 @@ export const SendSplitButton: React.FC<{
           <DropdownMenuContent side="top" avoidCollisions align="end" className="w-64">
             {onSendAndClose && (
               <DropdownMenuItem onSelect={onSendAndClose}>
-                <CheckCheck className="w-4 h-4 mr-2" /> {label} and mark done
+                <CheckCheck className="w-4 h-4 mr-2" /> {label} and Mark Done
                 <DropdownMenuShortcut>{modKey}⇧↵</DropdownMenuShortcut>
               </DropdownMenuItem>
             )}
@@ -61,7 +61,7 @@ export const SendSplitButton: React.FC<{
                       </DropdownMenuItem>
                     ))}
                     <DropdownMenuItem onSelect={() => setCustomOpen(true)}>
-                      <CalendarClock className="w-4 h-4 mr-2" /> Pick a date and time…
+                      <CalendarClock className="w-4 h-4 mr-2" /> Pick a Date and Time…
                     </DropdownMenuItem>
                   </>
                 )}

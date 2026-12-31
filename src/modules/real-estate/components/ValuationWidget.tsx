@@ -1,4 +1,3 @@
-import { countOf } from '@/utils/countOf';
 import React, { useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { TrendingUp, CheckCircle2, Loader2, Calculator } from 'lucide-react';
@@ -46,7 +45,7 @@ export const ValuationWidget: React.FC<{ userId: string }> = ({ userId }) => {
           <div className="mt-2">
             <p className="text-sm text-muted-foreground">Indicative estimate for your property:</p>
             <p className="mt-1 text-[1.875rem] font-medium tracking-tight tabular-nums">{money(result.range_low, result.currency)} – {money(result.range_high, result.currency)}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Based on {countOf(result.comps_count, 'comparable listing')}. A precise valuation needs an agent visit.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Based on comparable listings. A precise valuation needs an agent visit.</p>
           </div>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">One of our agents will prepare a valuation for you and get in touch.</p>
@@ -62,7 +61,7 @@ export const ValuationWidget: React.FC<{ userId: string }> = ({ userId }) => {
         <h3 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Thinking of selling? Get a free valuation</h3>
       </div>
       {!open ? (
-        <Button className="mt-3" onClick={() => setOpen(true)}><Calculator className="h-4 w-4" />Value my property</Button>
+        <Button className="mt-3" onClick={() => setOpen(true)}><Calculator className="h-4 w-4" />Value My Property</Button>
       ) : (
         <form onSubmit={submit} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Input required placeholder="Your Name" value={f.name} onChange={(e) => set('name', e.target.value)} />
@@ -84,7 +83,7 @@ export const ValuationWidget: React.FC<{ userId: string }> = ({ userId }) => {
           </label>
           {err && <p className="col-span-full text-xs text-destructive">{err}</p>}
           <Button type="submit" className="col-span-full" disabled={state === 'sending'}>
-            {state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Get my estimate'}
+            {state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Get My Estimate'}
           </Button>
         </form>
       )}

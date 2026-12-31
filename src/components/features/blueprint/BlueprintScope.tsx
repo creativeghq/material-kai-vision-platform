@@ -137,7 +137,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
             <HubEmptyState
               title="No measurements yet"
               description="The dimensions a plan asks for — run length, ceiling height, wall depth. Task formulas read them by name."
-              action={!readOnly ? <Button size="sm" variant="outline" onClick={onAddDim}><Plus className="h-3.5 w-3.5 mr-1" /> Add measurement</Button> : undefined}
+              action={!readOnly ? <Button size="sm" variant="outline" onClick={onAddDim}><Plus className="h-3.5 w-3.5 mr-1" /> Add Measurement</Button> : undefined}
             />
           )}
         </div>
@@ -156,7 +156,7 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
             <div className="p-2 space-y-1.5">
               {tasksOf(sec.id).map((t) => <React.Fragment key={t.id}>{renderTask(t)}</React.Fragment>)}
               {!readOnly && (
-                <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={() => onAddTask?.(sec.id)}><Plus className="h-3 w-3 mr-1" /> Add task</Button>
+                <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={() => onAddTask?.(sec.id)}><Plus className="h-3 w-3 mr-1" /> Add Task</Button>
               )}
             </div>
           </div>
@@ -166,12 +166,12 @@ export const BlueprintScope: React.FC<BlueprintScopeProps> = ({
             <HubEmptyState
               title="No sections yet"
               description="A section groups the tasks of one stage — strip-out, first fix, tiling. Each task can price off a measurement above."
-              action={!readOnly ? <Button size="sm" variant="outline" onClick={onAddSection}><Plus className="h-3.5 w-3.5 mr-1" /> Add section</Button> : undefined}
+              action={!readOnly ? <Button size="sm" variant="outline" onClick={onAddSection}><Plus className="h-3.5 w-3.5 mr-1" /> Add Section</Button> : undefined}
             />
           </div>
         )}
         {!readOnly && (
-          <Button variant="outline" size="sm" onClick={onAddSection}><Plus className="h-3.5 w-3.5 mr-1" /> Add section</Button>
+          <Button variant="outline" size="sm" onClick={onAddSection}><Plus className="h-3.5 w-3.5 mr-1" /> Add Section</Button>
         )}
       </div>
     </fieldset>

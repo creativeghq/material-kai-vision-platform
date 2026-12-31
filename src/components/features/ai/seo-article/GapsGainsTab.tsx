@@ -132,12 +132,12 @@ export function GapsGainsTab({ data, labels, onAddToContent, onReanalyze }: {
             {allTopics.length === 0 ? (
               onReanalyze && (
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={onReanalyze}>
-                  <RefreshCw className="h-3.5 w-3.5" /> Re-analyse
+                  <RefreshCw className="h-3.5 w-3.5" /> Re-Analyse
                 </Button>
               )
             ) : (
               <Button size="sm" variant="outline" onClick={() => setFilter('all')}>
-                Show all {allTopics.length}
+                Show All {allTopics.length}
               </Button>
             )}
           </div>

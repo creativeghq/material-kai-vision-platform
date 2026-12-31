@@ -127,7 +127,7 @@ export function PayrollSection({ workspaceId, canManage }: { workspaceId: string
             />
           )}
           {runs.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={Wallet} variant="filtered" title="No payroll runs match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
+            <EmptyState icon={Wallet} variant="filtered" title="No payroll runs match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear Filters</Button>} />
           ) : runs.length === 0 ? (
             <EmptyState
               icon={Wallet}
@@ -260,8 +260,8 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
         {canManage && (
           <div className="flex items-center gap-2">
             {run.status === 'draft' && <Button size="sm" disabled={busy} onClick={() => setStatus('approved')}><CheckCircle2 className="h-4 w-4" />Approve</Button>}
-            {run.status === 'approved' && <Button size="sm" disabled={busy} onClick={() => setStatus('paid')}><Banknote className="h-4 w-4" />Mark paid</Button>}
-            {run.status !== 'draft' && !run.posted_finance_ref && <Button size="sm" variant="outline" disabled={busy} onClick={postFinance}><ArrowUpRight className="h-4 w-4" />Post to finance</Button>}
+            {run.status === 'approved' && <Button size="sm" disabled={busy} onClick={() => setStatus('paid')}><Banknote className="h-4 w-4" />Mark Paid</Button>}
+            {run.status !== 'draft' && !run.posted_finance_ref && <Button size="sm" variant="outline" disabled={busy} onClick={postFinance}><ArrowUpRight className="h-4 w-4" />Post to Finance</Button>}
             {run.posted_finance_ref && <Badge variant="outline" className="gap-1"><ArrowUpRight className="h-3 w-3" />In Finance</Badge>}
             {run.status !== 'draft' && <Button size="sm" variant="outline" disabled={busy} onClick={makePayslips}><FileText className="h-4 w-4" />Payslips</Button>}
           </div>
@@ -309,7 +309,7 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspace
         <CardContent className="p-0">
           {items.length > 8 && <HubToolbar search={it.search} onSearchChange={it.setSearch} searchPlaceholder="Search employees" />}
           {items.length === 0 ? <EmptyState title="No active employees to pay" /> : it.rows.length === 0 ? (
-            <EmptyState variant="filtered" title="No employees match your search" action={<Button size="sm" variant="outline" onClick={it.reset}><X className="h-4 w-4" />Clear filters</Button>} />
+            <EmptyState variant="filtered" title="No employees match your search" action={<Button size="sm" variant="outline" onClick={it.reset}><X className="h-4 w-4" />Clear Filters</Button>} />
           ) : (
             <Table>
               <TableHeader><TableRow>
@@ -388,7 +388,7 @@ function NewRunDialog({ workspaceId, onDone, onOpenSettings }: { workspaceId: st
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setProblems([]); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />New run</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />New Run</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>New Payroll Run</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -419,7 +419,7 @@ function OvertimeProblems({ problems, onOpenSettings }: { problems: OvertimePayP
           </li>
         ))}
       </ul>
-      {needsSettings && <Button size="sm" variant="outline" onClick={onOpenSettings}><Settings2 className="h-4 w-4" />Open payroll settings</Button>}
+      {needsSettings && <Button size="sm" variant="outline" onClick={onOpenSettings}><Settings2 className="h-4 w-4" />Open Payroll Settings</Button>}
     </div>
   );
 }
@@ -563,7 +563,7 @@ function PayrollSettingsDialog({ workspaceId, open, onOpenChange: setOpen }: { w
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
-          <Button onClick={save} disabled={saving || !s}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Save settings</Button>
+          <Button onClick={save} disabled={saving || !s}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Save Settings</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

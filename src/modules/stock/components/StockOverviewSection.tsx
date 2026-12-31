@@ -181,7 +181,7 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
             description={ov.pending_intake > 0
               ? 'They came in on supplier documents. Nothing enters stock until you approve it.'
               : 'Add a product with the quantity you hold, or import your opening stock.'}
-            action={<Button onClick={go('inventory')}><ArrowRight className="h-4 w-4" />Open inventory</Button>}
+            action={<Button onClick={go('inventory')}><ArrowRight className="h-4 w-4" />Open Inventory</Button>}
           />
         )}
       </div>
@@ -192,7 +192,7 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
             <HubSection
               icon={AlertTriangle}
               title="Low Stock"
-              actions={low.length > 0 && onNavigate ? <Button size="sm" variant="ghost" onClick={go('inventory')}><ArrowRight className="h-4 w-4" />Manage in inventory</Button> : undefined}
+              actions={low.length > 0 && onNavigate ? <Button size="sm" variant="ghost" onClick={go('inventory')}><ArrowRight className="h-4 w-4" />Manage in Inventory</Button> : undefined}
             >
               {failed.low ? (
                 <p className="text-sm text-destructive">The low-stock list could not be read ({failed.low}) — this is not a statement that nothing is low.</p>

@@ -334,7 +334,7 @@ const StartHerePage: React.FC = () => {
               <p className="text-sm text-muted-foreground">
                 There is nothing to walk through on this account yet.
               </p>
-              <Button onClick={() => navigate('/')}>Go to the dashboard</Button>
+              <Button onClick={() => navigate('/')}>Go to the Dashboard</Button>
             </CardContent>
           </Card>
         </div>
@@ -361,7 +361,7 @@ const StartHerePage: React.FC = () => {
             </div>
           </div>
           <Button variant="ghost" size="sm" onClick={dismiss} className="shrink-0">
-            <X className="h-4 w-4 mr-1" /> Skip for now
+            <X className="h-4 w-4 mr-1" /> Skip for Now
           </Button>
         </div>
 
@@ -427,12 +427,12 @@ const StartHerePage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   {sendsOnContinue && (
                     <Button variant="ghost" onClick={() => goTo(safeIndex + 1)} disabled={sending}>
-                      Skip this step
+                      Skip This Step
                     </Button>
                   )}
                   <Button onClick={() => void next()} disabled={sending}>
                     {sending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-                    {sendsOnContinue ? 'Send to Novus & continue' : 'Continue'}
+                    {sendsOnContinue ? 'Send to Novus & Continue' : 'Continue'}
                     {!sending && <ArrowRight className="h-4 w-4 ml-1" />}
                   </Button>
                 </div>
@@ -453,7 +453,7 @@ const StartHerePage: React.FC = () => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => void complete()}>Finish anyway</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => void complete()}>Finish Anyway</AlertDialogCancel>
             <AlertDialogAction onClick={() => goToStepId('einvoicing')}>Open e-Invoicing</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -91,7 +91,7 @@ export const TrackedCreatorsPanel: React.FC = () => {
         ) : creators.length === 0 ? (
           <HubEmptyState
             icon={Users} title="No creators tracked" description="Track a creator to read their recent posts and see which ones beat their usual numbers."
-            action={<Button size="sm" onClick={() => document.getElementById('social-research-handle')?.focus()}><UserPlus className="h-4 w-4" />Track a creator</Button>}
+            action={<Button size="sm" onClick={() => document.getElementById('social-research-handle')?.focus()}><UserPlus className="h-4 w-4" />Track a Creator</Button>}
           />
         ) : (
           <Table>

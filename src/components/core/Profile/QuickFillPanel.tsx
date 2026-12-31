@@ -36,7 +36,7 @@ export const QuickFillPanel: React.FC = () => {
               onClick={(e) => { e.preventDefault(); toast({ title: 'Drag it to your bookmarks bar', description: 'It works from there, on any website.' }); }}>
               Quick Fill
             </a>
-            <Button variant="outline" onClick={() => { void copy(); }}>Copy the address instead</Button>
+            <Button variant="outline" onClick={() => { void copy(); }}>Copy the Address Instead</Button>
           </div>
         </CardContent>
       </Card>

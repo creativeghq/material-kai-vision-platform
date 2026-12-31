@@ -780,9 +780,9 @@ const ContactRecord: React.FC = () => {
               title={primaryCompany?.id && !greekAfm(contact.vat_number, contact.country_code)
                 ? `Refresh ${primaryCompany.name} from ΑΑΔΕ + ΓΕΜΗ and re-run business research`
                 : 'Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)'}>
-              <RefreshCw />{researchBusy ? 'Researching…' : 'Refresh research'}
+              <RefreshCw />{researchBusy ? 'Researching…' : 'Refresh Research'}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setShowMerge(true)}><Merge />Merge a duplicate</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShowMerge(true)}><Merge />Merge a Duplicate</DropdownMenuItem>
           </HubMoreMenu>
           {researchStatus && <p className="w-full text-sm text-muted-foreground">{researchStatus}</p>}
         </>
@@ -803,10 +803,10 @@ const ContactRecord: React.FC = () => {
           </DialogHeader>
           <DialogFooter>
             {duplicateOf?.allowOverride && (
-              <Button variant="outline" disabled={saving} onClick={() => void handleSave(true)}>Create anyway</Button>
+              <Button variant="outline" disabled={saving} onClick={() => void handleSave(true)}>Create Anyway</Button>
             )}
             <Button onClick={() => { const target = duplicateOf; setDuplicateOf(null); if (target) navigate(`/crm/contacts/${target.id}`); }}>
-              Open existing contact
+              Open Existing Contact
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -948,7 +948,7 @@ const ContactRecord: React.FC = () => {
                                 />
                                 {!isNew && (
                                   <button type="button" onClick={createBusinessFromContact} disabled={creatingBusiness} className="text-xs text-primary hover:underline disabled:opacity-50">
-                                    {creatingBusiness ? 'Creating business…' : '+ Open a business from this contact'}
+                                    {creatingBusiness ? 'Creating Business…' : '+ Open a business from this contact'}
                                   </button>
                                 )}
                               </>
@@ -964,7 +964,7 @@ const ContactRecord: React.FC = () => {
                               : <span className="text-xs text-muted-foreground">Not scored</span>}
                             {contact.health_score != null && <Badge className={`${leadScoreTint(contact.health_score)} border-0`} title="Relationship health">Health {contact.health_score}</Badge>}
                             <Button variant="ghost" size="sm" className="ml-auto" disabled={scoringLead} onClick={runLeadScore}>
-                              <Sparkles className="mr-1 h-3.5 w-3.5" /> {scoringLead ? 'Scoring…' : 'AI score'}
+                              <Sparkles className="mr-1 h-3.5 w-3.5" /> {scoringLead ? 'Scoring…' : 'AI Score'}
                             </Button>
                           </div>
                         )}
@@ -1280,7 +1280,7 @@ const ContactRecord: React.FC = () => {
                           )}
                         </div>
                         <Button className="w-full shrink-0 sm:w-auto" onClick={() => navigate(`/crm/companies/${primaryCompany.id}`)}>
-                          Open company
+                          Open Company
                           <ArrowLeft className="ml-2 h-4 w-4 rotate-180" />
                         </Button>
                       </div>

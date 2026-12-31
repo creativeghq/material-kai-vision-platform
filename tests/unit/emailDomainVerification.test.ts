@@ -79,7 +79,7 @@ describe('#357 AE-11 — the screen distinguishes unknown from pending', () => {
   });
 
   it('the button asks rather than asserts, and says so', () => {
-    expect(tab).toContain('Check verification');
+    expect(tab).toContain('Check Verification');
     expect(tab, 'the assert-it-yourself button is back').not.toContain('Mark Verified');
     expect(tab).toMatch(/emailService\.verifyDomainWithProvider\(domain\)/);
   });

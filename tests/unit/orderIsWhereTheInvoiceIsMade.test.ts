@@ -9,7 +9,7 @@ describe('quote, then order, then invoice', () => {
   it('the quote creates an order and opens it, never an invoice', () => {
     const fn = quote.slice(quote.indexOf('const handleCreateOrder'), quote.indexOf('const handleSendQuote'));
     expect(fn).toContain('/orders/${docs.order.id}');
-    expect(quote).not.toContain('Create draft invoice');
+    expect(quote).not.toContain('Create Draft Invoice');
   });
 
   it('a draft invoice does not freeze the order', () => {

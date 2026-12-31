@@ -83,7 +83,7 @@ export const CatalogExtractionCandidatesCard: React.FC<Props> = ({ catalogId, qu
         {!committed && (
           <Button size="sm" variant="ghost" onClick={toggleAll}>
             {allSelected ? <CheckSquare className="h-4 w-4 mr-1" /> : <Square className="h-4 w-4 mr-1" />}
-            {allSelected ? 'Deselect all' : 'Select all'}
+            {allSelected ? 'Deselect All' : 'Select All'}
           </Button>
         )}
       </div>
@@ -202,7 +202,7 @@ export const CatalogExtractionCandidatesCard: React.FC<Props> = ({ catalogId, qu
           <span className="text-xs text-muted-foreground">{selected.size} of {candidates.length} selected</span>
           <Button size="sm" onClick={handleApprove} disabled={submitting || noneSelected || !sectionTitle.trim()}>
             {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-            Add to catalog
+            Add to Catalog
           </Button>
         </div>
       ) : (

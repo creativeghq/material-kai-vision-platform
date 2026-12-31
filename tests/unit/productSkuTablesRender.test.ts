@@ -60,7 +60,7 @@ describe('the item table card', () => {
     expect(render(5)).not.toContain('Search this table');
     const long = render(45);
     expect(long).toContain('Search this table');
-    expect(long).toContain('Show all 45 items');
+    expect(long).toContain('Show All 45 Items');
     expect(long).toContain('80' + '1029');
     expect(long).not.toContain('80' + '1030');
   });

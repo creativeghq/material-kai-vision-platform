@@ -86,7 +86,7 @@ const AccountPicker: React.FC<{ workspaceId: string; current: string | null; onC
           icon={Megaphone}
           title="No advertiser account found"
           description="The connected Google login reaches no enabled Google Ads account. Sign in with the login that manages the account, or ask to be added to it in Google Ads."
-          action={<Button variant="outline" onClick={() => { void load(); }}><RefreshCw /> Check again</Button>}
+          action={<Button variant="outline" onClick={() => { void load(); }}><RefreshCw /> Check Again</Button>}
         />
       ) : (
         <Table>
@@ -184,7 +184,7 @@ const ConversionActions: React.FC<{ workspaceId: string; connection: GoogleAdsCo
   };
 
   const rows = report.data?.rows ?? [];
-  const createButton = <Button variant="outline" onClick={openCreate}><Plus /> Create conversion action</Button>;
+  const createButton = <Button variant="outline" onClick={openCreate}><Plus /> Create Conversion Action</Button>;
   const snippets = (created?.tag_snippets ?? []).flatMap((s) => [
     ...(s.globalSiteTag ? [{ title: 'Google tag, on every page', code: s.globalSiteTag }] : []),
     ...(s.eventSnippet ? [{ title: `Event snippet, on the conversion page${s.pageFormat ? ` (${s.pageFormat})` : ''}`, code: s.eventSnippet }] : []),
@@ -291,7 +291,7 @@ const ConversionActions: React.FC<{ workspaceId: string; connection: GoogleAdsCo
               <>
                 <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}><X />Cancel</Button>
                 <Button disabled={busy || !name.trim()} onClick={() => { void create(); }}>
-                  {busy && <Loader2 className="animate-spin" />} Create conversion action
+                  {busy && <Loader2 className="animate-spin" />} Create Conversion Action
                 </Button>
               </>
             )}
@@ -448,7 +448,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
           </div>
           {canManage && (
             <div className="flex flex-wrap items-center gap-2">
-              {usable && <Button variant="outline" onClick={() => setPicking((p) => !p)}>{picking ? 'Hide accounts' : 'Change account'}</Button>}
+              {usable && <Button variant="outline" onClick={() => setPicking((p) => !p)}>{picking ? 'Hide Accounts' : 'Change Account'}</Button>}
               <Button variant="outline" onClick={() => setConfirmDisconnect(true)}>Disconnect</Button>
             </div>
           )}

@@ -132,7 +132,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
                 </SelectContent>
               </Select>
               <Button size="sm" className="w-full" onClick={createType} disabled={busy}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> Add type
+                <Plus className="mr-1 h-3.5 w-3.5" /> Add Type
               </Button>
             </div>
           </div>
@@ -161,7 +161,7 @@ export const DealTypeManager: React.FC<Props> = ({ ws, onClose, onChanged }) => 
               {isOwnType && (
                 <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px] text-destructive"
                   onClick={() => { if (window.confirm(`Delete the deal type "${selected!.label}" and its stages?`)) void guard(() => dealTypesAdmin.remove(selected!.id)); }} disabled={busy}>
-                  <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete type
+                  <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete Type
                 </Button>
               )}
             </div>
@@ -310,7 +310,7 @@ const StageEmailDialog: React.FC<{
         <DialogFooter className="gap-2">
           {rule && <Button variant="ghost" className="mr-auto text-destructive" onClick={remove} disabled={busy}><Trash2 />Remove</Button>}
           <Button variant="ghost" onClick={onClose}><X />Cancel</Button>
-          <Button onClick={save} disabled={busy}>{rule ? 'Save' : 'Turn on'}</Button>
+          <Button onClick={save} disabled={busy}>{rule ? 'Save' : 'Turn On'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

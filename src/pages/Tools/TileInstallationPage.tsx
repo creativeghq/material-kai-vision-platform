@@ -209,7 +209,7 @@ export default function TileInstallationPage() {
                 />
                 <div className="flex items-center gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => tileInput.current?.click()}>
-                    {tileImage ? 'Change photo' : 'Use a photo of the tile'}
+                    {tileImage ? 'Change Photo' : 'Use a Photo of the Tile'}
                   </Button>
                   {tileImage && (
                     <>
@@ -239,7 +239,7 @@ export default function TileInstallationPage() {
                         className="h-auto p-0 text-xs"
                         onClick={() => setDraft((d) => ({ ...d, trowelNotchMm: String(typicalNotch) }))}
                       >
-                        Use typical {typicalNotch} mm
+                        Use Typical {typicalNotch} mm
                       </Button>
                     ) : undefined
                   }
@@ -274,10 +274,10 @@ export default function TileInstallationPage() {
               />
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => roomInput.current?.click()}>
-                  {room ? 'Change room photo' : 'Use a photo of my room'}
+                  {room ? 'Change Room Photo' : 'Use a Photo of My Room'}
                 </Button>
                 {room && corners.length === 4 && !editCorners && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setEditCorners(true)}>Adjust the corners</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setEditCorners(true)}>Adjust the Corners</Button>
                 )}
                 {room && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => { setRoom(null); setCorners([]); }}><Trash2 />Remove</Button>
@@ -319,7 +319,7 @@ export default function TileInstallationPage() {
                     <RoomPhotoCorners url={room.url} corners={corners} onChange={setCorners} />
                     {corners.length === 4 && (
                       photo
-                        ? <Button size="sm" onClick={() => setEditCorners(false)}>Show the tiles in my room</Button>
+                        ? <Button size="sm" onClick={() => setEditCorners(false)}>Show the Tiles in My Room</Button>
                         : <p className="text-sm text-destructive">Those four corners do not make a floor the camera could see. Click them in order, around the floor.</p>
                     )}
                   </CardContent>

@@ -71,7 +71,7 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
         {canManage && !draft && (
           <Button size="sm" variant="outline"
             onClick={() => setDraft({ name: '', towns: '', regions: '', postcodes: '', agents: '', priority: '100' })}>
-            <Plus className="h-4 w-4" />New rule
+            <Plus className="h-4 w-4" />New Rule
           </Button>
         )}
       </CardHeader>
@@ -86,7 +86,7 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
                 size="sm" variant="outline"
                 onClick={() => setDraft({ name: '', towns: '', regions: '', postcodes: '', agents: '', priority: '100' })}
               >
-                <Plus className="h-4 w-4" />New rule
+                <Plus className="h-4 w-4" />New Rule
               </Button>
             }
           />
@@ -127,7 +127,7 @@ export const LeadRoutingCard: React.FC<{ ws: string | null; canManage: boolean }
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="outline" onClick={() => setDraft(null)}><X className="h-4 w-4" />Cancel</Button>
               <Button size="sm" disabled={busy || !draft.name.trim()} onClick={save}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save rule</Button>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save Rule</Button>
             </div>
           </div>
         )}

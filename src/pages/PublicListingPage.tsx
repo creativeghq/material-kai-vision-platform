@@ -108,11 +108,11 @@ export default function PublicListingPage() {
 
             {httpUrlOrNull(l.video_url) && (videoEmbedUrl(l.video_url)
               ? <div><h2 className="mb-2.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Video</h2><iframe src={videoEmbedUrl(l.video_url)!} title="Property video" className="aspect-video w-full rounded-xs" allow="fullscreen; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-presentation" /></div>
-              : <Button asChild variant="outline"><a href={httpUrlOrNull(l.video_url)!} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Watch video</a></Button>)}
+              : <Button asChild variant="outline"><a href={httpUrlOrNull(l.video_url)!} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Watch Video</a></Button>)}
 
             {httpUrlOrNull(l.virtual_tour_url) && (
               <Button asChild variant="outline">
-                <a href={httpUrlOrNull(l.virtual_tour_url)!} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Open virtual tour</a>
+                <a href={httpUrlOrNull(l.virtual_tour_url)!} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" /> Open Virtual Tour</a>
               </Button>
             )}
 
@@ -188,7 +188,7 @@ const InquiryForm: React.FC<{ token: string }> = ({ token }) => {
         Optional — email me other properties that match what I’m looking for. You can unsubscribe at any time.
       </label>
       {err && <p className="text-xs text-destructive">{err}</p>}
-      <Button type="submit" className="w-full" disabled={state === 'sending'}>{state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{state === 'sending' ? 'Sending…' : 'Send enquiry'}</Button>
+      <Button type="submit" className="w-full" disabled={state === 'sending'}>{state === 'sending' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{state === 'sending' ? 'Sending…' : 'Send Enquiry'}</Button>
     </form>
   );
 };

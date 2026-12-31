@@ -132,7 +132,7 @@ export function EmployeesSection({ workspaceId, canManage }: { workspaceId: stri
               // inviting somebody with a 400-person roster and a department filter set to add a
               // 401st is how the same person ends up on the payroll twice.
               action={activeCount > 0
-                ? <Button size="sm" variant="outline" onClick={resetFilters}><X className="h-4 w-4" />Clear filters</Button>
+                ? <Button size="sm" variant="outline" onClick={resetFilters}><X className="h-4 w-4" />Clear Filters</Button>
                 : canManage && workspaceId
                   ? <AddEmployeeDialog workspaceId={workspaceId} departments={departments} onDone={load} />
                   : undefined}
@@ -259,7 +259,7 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); reset(); }}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Add employee</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Add Employee</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add Employee</DialogTitle>
@@ -315,7 +315,7 @@ function AddEmployeeDialog({ workspaceId, departments, onDone, departmentId, emp
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Add employee</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Add Employee</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -360,7 +360,7 @@ function InviteButton({ workspaceId, employee, onDone }: { workspaceId: string; 
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X className="h-4 w-4" />Cancel</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Send invite</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Send Invite</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

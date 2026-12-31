@@ -353,7 +353,7 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
           <TabsContent value="contact">
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs text-muted-foreground">Shown in the emails your customers receive.</p>
-              <Button size="sm" variant="outline" onClick={copyBillingToContact}><Copy className="h-3.5 w-3.5 mr-1" /> Copy from billing</Button>
+              <Button size="sm" variant="outline" onClick={copyBillingToContact}><Copy className="h-3.5 w-3.5 mr-1" /> Copy from Billing</Button>
             </div>
             <FieldGrid fields={CUSTOMER_CONTACT} data={data} set={set} lang={lang} />
           </TabsContent>
@@ -425,7 +425,7 @@ export const BusinessIdentityCard: React.FC<Props> = ({ workspaceId, onboarding 
                   {logoUrl ? <img src={logoUrl} alt="logo" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-muted-foreground flex items-center gap-1"><ImageIcon className="h-4 w-4" /> No logo</span>}
                 </div>
                 <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
-                  {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />} {logoUrl ? 'Replace' : 'Upload'} logo
+                  {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />} {logoUrl ? 'Replace' : 'Upload'} Logo
                 </Button>
                 <input id={`${uid}-logo-printed-on-invoices`} ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f); e.target.value = ''; }} />
               </div>

@@ -100,7 +100,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
           </div>
           <Button variant="outline" size="sm" onClick={run} disabled={running}>
             {running ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1" />}
-            {s ? 'Refresh' : 'Snapshot now'}<RunPrice websiteId={website.id} collector="domain_tracking" />
+            {s ? 'Refresh' : 'Snapshot Now'}<RunPrice websiteId={website.id} collector="domain_tracking" />
           </Button>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -109,7 +109,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
               variant="empty"
               title="No backlink snapshot yet"
               description="The weekly tracker fills this in, or take one now."
-              action={<Button size="sm" onClick={run} disabled={running}>Snapshot now</Button>}
+              action={<Button size="sm" onClick={run} disabled={running}>Snapshot Now</Button>}
             />
           ) : (
             <>
@@ -173,7 +173,7 @@ export const WebsiteDomainIntelPanel: React.FC<{ website: UserWebsite }> = ({ we
                     icon={SearchX}
                     title="No links match these filters"
                     description={`All ${links.length} are still here; the search or a column filter is hiding them.`}
-                    action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
+                    action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear Filters</Button>}
                   />
                 ) : (
                   <div className="table-scroll">

@@ -84,7 +84,7 @@ export const LeadSuggestedProducts: React.FC<{
         </div>
         {canQuote && (
           <Button size="sm" disabled={busy} onClick={() => onCreateQuote(picked)}>
-            {picked.length ? `Create quote with ${picked.length}` : 'Create quote'}
+            {picked.length ? `Create Quote with ${picked.length}` : 'Create Quote'}
           </Button>
         )}
       </CardHeader>
@@ -102,7 +102,7 @@ export const LeadSuggestedProducts: React.FC<{
             {basis.typed ? (
               <>
                 <span>Results for “{basis.typed}”.</span>
-                <button type="button" className="text-primary hover:underline" onClick={() => { setQuery(''); void search(); }}>Back to the conversation matches</button>
+                <button type="button" className="text-primary hover:underline" onClick={() => { setQuery(''); void search(); }}>Back to the Conversation Matches</button>
               </>
             ) : (
               <>
@@ -111,7 +111,7 @@ export const LeadSuggestedProducts: React.FC<{
                   {basis.at ? `, checked ${formatDate(basis.at, { withTime: true })}` : ''}. Updates when the conversation changes.
                 </span>
                 <button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => void search({ refresh: true })}>
-                  <RefreshCw className="h-3 w-3" />Check again
+                  <RefreshCw className="h-3 w-3" />Check Again
                 </button>
               </>
             )}

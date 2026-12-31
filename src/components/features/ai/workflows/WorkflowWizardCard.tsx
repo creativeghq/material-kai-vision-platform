@@ -295,7 +295,7 @@ const WizardStep: React.FC<{
             </button>
             {stepDef.skippable && (
               <Button size="sm" variant="ghost" onClick={() => onSkip(runtime.run_id, stepDef.id)}>
-                <SkipForward className="h-3 w-3 mr-1" /> Skip step
+                <SkipForward className="h-3 w-3 mr-1" /> Skip Step
               </Button>
             )}
           </div>

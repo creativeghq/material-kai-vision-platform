@@ -54,7 +54,7 @@ export const ActivityTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => 
             icon={History}
             title="No changes yet"
             description="A launch, a budget edit, a pause or a new negative keyword is recorded here with its outcome."
-            action={<Button variant="outline" onClick={() => ctx.goToTab('overview')}>Open overview</Button>}
+            action={<Button variant="outline" onClick={() => ctx.goToTab('overview')}>Open Overview</Button>}
           />
         ) : (
           <Table>

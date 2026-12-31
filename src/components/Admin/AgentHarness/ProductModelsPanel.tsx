@@ -77,7 +77,7 @@ export const ProductModelsPanel: React.FC = () => {
                         <p className="text-xs text-muted-foreground">{kindLabel(r.kind)} · {r.reason ?? 'No reason was given.'}</p>
                       </div>
                       <Button size="sm" variant="outline" className="shrink-0 gap-1.5" disabled={!!busy || !r.photo_url} onClick={() => void acceptPhoto(r.product_id)}>
-                        {busy === r.product_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BoxIcon className="h-3.5 w-3.5" />}Use this photo
+                        {busy === r.product_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BoxIcon className="h-3.5 w-3.5" />}Use This Photo
                       </Button>
                     </div>
                   ))}

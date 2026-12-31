@@ -175,7 +175,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
-                Add domain
+                Add Domain
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -245,7 +245,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
               icon={Globe}
               title="No domains configured"
               description="Email sent from a domain you have verified lands in the inbox; email sent from an unverified one lands in spam. Add yours and follow the DNS records shown."
-              action={<Button size="sm" onClick={() => setShowAddDialog(true)}><Plus /> Add domain</Button>}
+              action={<Button size="sm" onClick={() => setShowAddDialog(true)}><Plus /> Add Domain</Button>}
             />
           </div>
         ) : (
@@ -295,7 +295,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
                       disabled={checkingDomain === domain.domain}
                     >
                       <RefreshCw className="mr-2 h-4 w-4" />
-                      {checkingDomain === domain.domain ? `Asking ${P.label}...` : 'Check verification'}
+                      {checkingDomain === domain.domain ? `Asking ${P.label}...` : 'Check Verification'}
                     </Button>
                     <Button asChild size="sm" variant="ghost"><a href={P.domainsUrl}
                       target="_blank"

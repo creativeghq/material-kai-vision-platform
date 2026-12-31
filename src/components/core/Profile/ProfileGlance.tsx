@@ -102,7 +102,7 @@ const BookableHours: React.FC<{ week: Week | null | undefined }> = ({ week }) =>
       )}
       {week && (
         <Button asChild variant="outline" size="sm" className="mt-4">
-          <Link to={HOURS_LINK}><CalendarClock />{week.enabled ? 'Change your hours' : 'Turn bookings on'}</Link>
+          <Link to={HOURS_LINK}><CalendarClock />{week.enabled ? 'Change Your Hours' : 'Turn Bookings On'}</Link>
         </Button>
       )}
     </HubSection>

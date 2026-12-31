@@ -94,7 +94,7 @@ export const EmailSignatureCard: React.FC<EmailSignatureCardProps> = ({
             icon={Mail}
             title="No email signature yet"
             description="Your name, role, phone and company logo under every email, filled in from your profile and your business details."
-            action={<Button size="sm" onClick={() => onDesignerOpenChange(true)}><Pencil />Design your signature</Button>}
+            action={<Button size="sm" onClick={() => onDesignerOpenChange(true)}><Pencil />Design Your Signature</Button>}
           />
         ) : null}
       </CardContent>

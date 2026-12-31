@@ -70,8 +70,8 @@ export const ProjectVisitsPanel: React.FC<{ project: ProjectWithClient; isOwner:
   };
 
   const action = isOwner
-    ? <Button size="sm" onClick={() => setBooking(true)}><CalendarPlus className="mr-1.5 h-4 w-4" />Book a visit</Button>
-    : <Button size="sm" onClick={() => setRequesting(true)}><CalendarPlus className="mr-1.5 h-4 w-4" />Request a visit</Button>;
+    ? <Button size="sm" onClick={() => setBooking(true)}><CalendarPlus className="mr-1.5 h-4 w-4" />Book a Visit</Button>
+    : <Button size="sm" onClick={() => setRequesting(true)}><CalendarPlus className="mr-1.5 h-4 w-4" />Request a Visit</Button>;
 
   const list = showPast ? past : upcoming;
 

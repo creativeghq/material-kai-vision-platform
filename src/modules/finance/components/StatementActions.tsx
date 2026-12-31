@@ -145,10 +145,10 @@ export const StatementActions: React.FC<StatementActionsProps> = ({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => shareStatement(false)}>
-            <Copy className="h-3.5 w-3.5 mr-2" /> Copy share link
+            <Copy className="h-3.5 w-3.5 mr-2" /> Copy Share Link
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => shareStatement(true)} className="text-destructive focus:text-destructive">
-            <RotateCcw className="h-3.5 w-3.5 mr-2" /> Revoke &amp; re-issue link
+            <RotateCcw className="h-3.5 w-3.5 mr-2" /> Revoke &amp; Re-Issue Link
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

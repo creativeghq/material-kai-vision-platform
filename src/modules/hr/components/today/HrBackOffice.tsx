@@ -85,9 +85,9 @@ const Waiting: React.FC<{ items: Item[]; failed: boolean; canManage: boolean; bu
                   <Button variant="outline" disabled={busy} onClick={() => onDecide(current.absenceId!, 'reject')}><X className="h-4 w-4" />Reject</Button>
                 </>
               ) : (
-                <Button onClick={current.go ?? (() => onTab('timeoff'))}><ExternalLink className="h-4 w-4" />{current.goLabel ?? 'Open time off'}</Button>
+                <Button onClick={current.go ?? (() => onTab('timeoff'))}><ExternalLink className="h-4 w-4" />{current.goLabel ?? 'Open Time Off'}</Button>
               )}
-              {next[0] && <Button variant="outline" disabled={busy} onClick={() => setFirst(next[0].key)}><Clock className="h-4 w-4" />Show the next one</Button>}
+              {next[0] && <Button variant="outline" disabled={busy} onClick={() => setFirst(next[0].key)}><Clock className="h-4 w-4" />Show the Next One</Button>}
             </div>
           </div>
         )}
@@ -139,7 +139,7 @@ const People: React.FC<{ employees: Employee[]; departments: Department[]; today
       title="People"
       actions={<>
         <HubSegmented<Filter> aria-label="Which people" value={filter} onChange={(v) => { setFilter(v); setPage(1); }} options={[{ value: 'all', label: 'All' }, { value: 'in', label: 'Expected Today' }, { value: 'off', label: 'Off Today' }]} />
-        <Button variant="outline" size="sm" onClick={() => onTab('employees')}><Users className="h-4 w-4" />Open employees</Button>
+        <Button variant="outline" size="sm" onClick={() => onTab('employees')}><Users className="h-4 w-4" />Open Employees</Button>
       </>}
     >
       <div className="overflow-hidden rounded-[1.25rem] border border-hairline bg-card">
@@ -149,8 +149,8 @@ const People: React.FC<{ employees: Employee[]; departments: Department[]; today
             variant={staff.length === 0 ? 'empty' : 'filtered'}
             title={staff.length === 0 ? 'No employees yet' : filter === 'in' ? 'Nobody is expected in today' : 'Nobody is off today'}
             action={staff.length === 0
-              ? <Button variant="outline" size="sm" onClick={() => onTab('employees')}><Users className="h-4 w-4" />Open employees</Button>
-              : <Button variant="outline" size="sm" onClick={() => setFilter('all')}><X className="h-4 w-4" />Show everyone</Button>}
+              ? <Button variant="outline" size="sm" onClick={() => onTab('employees')}><Users className="h-4 w-4" />Open Employees</Button>
+              : <Button variant="outline" size="sm" onClick={() => setFilter('all')}><X className="h-4 w-4" />Show Everyone</Button>}
           />
         ) : (
           <>
@@ -231,7 +231,7 @@ export const HrBackOffice: React.FC<BackOfficeProps> = (props) => {
       <div className="columns-ruled lg:grid-cols-2 xl:grid-cols-3">
         <Waiting items={items} failed={failed} canManage={canManage} busy={busy} onDecide={onDecide} onTab={onTab} />
 
-        <HubSection icon={Briefcase} title="Recruiting" actions={<Button variant="outline" size="sm" onClick={() => onTab('recruitment')}><Briefcase className="h-4 w-4" />Open jobs</Button>}>
+        <HubSection icon={Briefcase} title="Recruiting" actions={<Button variant="outline" size="sm" onClick={() => onTab('recruitment')}><Briefcase className="h-4 w-4" />Open Jobs</Button>}>
           {funnel.length === 0 ? <p className="text-sm text-muted-foreground"><NoneYet>No applications yet. Post a job to start tracking candidates.</NoneYet></p> : <Bars rows={funnel} />}
           {open.length > 0 && (
             <div className="mt-4 border-t border-hairline">
@@ -264,7 +264,7 @@ export const HrBackOffice: React.FC<BackOfficeProps> = (props) => {
             ? <p className="text-sm text-muted-foreground">{data.headcount > 0 ? <NoneYet>No department assignments yet.</NoneYet> : <NoneYet>No employees yet.</NoneYet>}</p>
             : <Bars rows={byDept} />}
         </HubSection>
-        <HubSection icon={ClipboardCheck} title="Onboarding" actions={<Button variant="outline" size="sm" onClick={() => onTab('onboarding')}><ArrowRight className="h-4 w-4" />Open onboarding</Button>}>
+        <HubSection icon={ClipboardCheck} title="Onboarding" actions={<Button variant="outline" size="sm" onClick={() => onTab('onboarding')}><ArrowRight className="h-4 w-4" />Open Onboarding</Button>}>
           {starters.length === 0 ? <p className="text-sm text-muted-foreground">Nobody is being onboarded.</p> : starters.slice(0, 4).map(([id, s]) => (
             <HubListRow key={id} icon={ClipboardCheck} title={s.name} detail={`${s.all - s.done} ${s.all - s.done === 1 ? 'task' : 'tasks'} left`} end={`${s.done} of ${s.all} done`} />
           ))}

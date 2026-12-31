@@ -92,7 +92,7 @@ export const BrandKnowledgePage: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background px-4 text-center">
         <SeoHead title="Brand not found" noIndex canonicalPath={`/brand/${slug}`} />
         <p className="text-lg font-medium"><NoneYet>No brand page found for “{slug}”.</NoneYet></p>
-        <Button onClick={() => navigate('/brands')}><Tag />Browse all brands</Button>
+        <Button onClick={() => navigate('/brands')}><Tag />Browse All Brands</Button>
       </div>
     );
   }
@@ -136,7 +136,7 @@ export const BrandKnowledgePage: React.FC = () => {
           <div className={user ? 'flex sm:mt-6' : 'flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-md border border-hairline bg-card py-2.5 pl-3.5 pr-2.5 sm:mt-6 sm:gap-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0'}>
             {!user && <p className="min-w-[7.5rem] flex-1 text-sm leading-snug sm:order-last sm:text-muted-foreground">See specs, pricing and availability.</p>}
             <Button size="sm" className="shrink-0 max-sm:px-3" onClick={() => navigate(user ? '/discover' : signupHref)}>
-              {user ? <Package /> : <UserPlus />}{user ? 'Open catalog' : 'Create a free account'}
+              {user ? <Package /> : <UserPlus />}{user ? 'Open Catalog' : 'Create a Free Account'}
             </Button>
           </div>
           <HubFigures aria-label={`${data.brand} in numbers`} className="mt-auto hidden pt-6 sm:grid" figures={[
@@ -185,7 +185,7 @@ export const BrandKnowledgePage: React.FC = () => {
               </h2>
               {!user && (
                 <Button size="sm" variant="outline" className="max-sm:hidden" onClick={() => navigate(signupHref)}>
-                  <UserPlus />Sign up to view catalog
+                  <UserPlus />Sign up to View Catalog
                 </Button>
               )}
             </div>
@@ -195,7 +195,7 @@ export const BrandKnowledgePage: React.FC = () => {
                   key={p.id}
                   name={p.name}
                   imageUrl={p.image_url}
-                  cta={user ? 'View product' : 'Sign up to view'}
+                  cta={user ? 'View Product' : 'Sign up to View'}
                   onClick={() => openProduct(p.id)}
                 />
               ))}

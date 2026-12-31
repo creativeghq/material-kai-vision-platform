@@ -341,7 +341,7 @@ function FlowBuilderCanvas({ flowId, tenantMode = false, flows, onSelectFlow, on
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDetailsOpen(false)}>Cancel</Button>
-            <Button onClick={() => void saveDetails()} disabled={savingDetails || !details.name.trim()}>{savingDetails ? 'Saving…' : 'Save details'}</Button>
+            <Button onClick={() => void saveDetails()} disabled={savingDetails || !details.name.trim()}>{savingDetails ? 'Saving…' : 'Save Details'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -357,7 +357,7 @@ function FlowBuilderCanvas({ flowId, tenantMode = false, flows, onSelectFlow, on
           <Textarea value={testPayload} onChange={(e) => setTestPayload(e.target.value)} rows={12} className="font-mono text-xs" aria-label="Sample trigger data (JSON)" />
           <DialogFooter>
             <Button variant="outline" onClick={() => setTestOpen(false)}>Cancel</Button>
-            <Button onClick={() => void runTest()} disabled={testing}>{testing ? 'Running…' : 'Run test'}</Button>
+            <Button onClick={() => void runTest()} disabled={testing}>{testing ? 'Running…' : 'Run Test'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

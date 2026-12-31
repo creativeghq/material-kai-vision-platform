@@ -159,7 +159,7 @@ export default function PublicClientViewPage() {
           <p className="text-sm text-muted-foreground">
             {failed ? 'Something went wrong on our side or with your connection. The link itself may be fine.' : 'This link may have been disabled or has expired. Please ask your designer for an updated link.'}
           </p>
-          {failed && <Button className="mt-4" variant="outline" onClick={() => window.location.reload()}><RefreshCw />Try again</Button>}
+          {failed && <Button className="mt-4" variant="outline" onClick={() => window.location.reload()}><RefreshCw />Try Again</Button>}
         </Card>
       </div>
     );
@@ -225,7 +225,7 @@ export default function PublicClientViewPage() {
                         feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         window.setTimeout(() => feedbackRef.current?.focus(), 300);
                       }}>
-                        <MessageSquare className="h-3 w-3" />Ask about this
+                        <MessageSquare className="h-3 w-3" />Ask About This
                       </Button>
                     ) : undefined}
                   />
@@ -449,21 +449,21 @@ export default function PublicClientViewPage() {
                       disabled={submitting}
                       onClick={() => submitFeedback('approval', 'approved')}
                     >
-                      <Check className="h-4 w-4" /> Approve presentation
+                      <Check className="h-4 w-4" /> Approve Presentation
                     </Button>
                     <Button
                       variant="outline"
                       disabled={submitting || !comment.trim()}
                       onClick={() => submitFeedback('change_request', 'changes_requested')}
                     >
-                      <Pencil className="h-4 w-4" /> Request changes
+                      <Pencil className="h-4 w-4" /> Request Changes
                     </Button>
                     <Button
                       variant="ghost"
                       disabled={submitting || !comment.trim()}
                       onClick={() => submitFeedback('comment')}
                     >
-                      <Send className="h-4 w-4" /> Send comment
+                      <Send className="h-4 w-4" /> Send Comment
                     </Button>
                   </div>
             </Card>

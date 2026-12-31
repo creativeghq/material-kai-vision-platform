@@ -182,8 +182,8 @@ adopting it.
 ### Casing
 
 A **name** on screen is Title Case: field label, table column, dropdown option, tab, section title,
-and every platform vocabulary row in the database ("Product Sales Income"). A **button**, menu
-action, empty state or message is sentence case ("Add product", "No invoices yet"). Small words
+and every platform vocabulary row in the database ("Product Sales Income"). A **button** or menu
+action is Title Case too ("Save & Issue"); an empty state, question or message is sentence case ("No invoices yet"). Small words
 stay lowercase inside a name; acronyms, units and `(optional)` keep their own form.
 `scripts/lib/labelCase.mjs` is the one definition. It leaves RPC arguments, stored error messages and
 HTTP headers alone: `p_description`, `error_message` and `user-agent` are not names on screen, even
@@ -236,7 +236,7 @@ JARVIS bar and a phone.
 | `destructive` | Delete or void. Solid, and rare. |
 | `link` | Inline text action. |
 
-- **An icon before the label**: `<Button><Plus /> Add product</Button>`. The icon says what the action
+- **An icon before the label**: `<Button><Plus /> Add Product</Button>`. The icon says what the action
   does, not what the page is about. Guarded by `designTokens.test.ts`: the recorded count per file only falls.
 - **Only as wide as its label.** Never `w-full` in a card or a toolbar. A full-width button belongs in a
   phone sheet or a sign-in form.

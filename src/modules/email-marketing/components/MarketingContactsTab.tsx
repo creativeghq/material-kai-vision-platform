@@ -114,7 +114,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
           subtitle={`Contacts synced into your ${provider} account for campaigns.`}
           actions={
             <Button onClick={sync} disabled={syncing}>
-              {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />} Sync now
+              {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />} Sync Now
             </Button>
           }
         />
@@ -152,7 +152,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
           <div className="py-10 text-center text-sm text-muted-foreground"><NoneYet>No contacts in your {ACTIVE_EMAIL_PROVIDER.label} audience yet. Click “Sync now”.</NoneYet></div>
         ) : filter.filtered.length === 0 ? (
           <HubEmptyState variant="filtered" icon={Users} title="No contacts match" description="Your search or filters excluded every contact."
-            action={<Button variant="outline" onClick={filter.reset}><X />Clear filters</Button>} />
+            action={<Button variant="outline" onClick={filter.reset}><X />Clear Filters</Button>} />
         ) : (
           <>
           <div className="overflow-x-auto">

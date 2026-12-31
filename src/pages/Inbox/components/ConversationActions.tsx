@@ -80,7 +80,7 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
             } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
           }}
         >
-          <CheckCircle2 className="w-4 h-4 mr-1.5" /> Accept inquiry
+          <CheckCircle2 className="w-4 h-4 mr-1.5" /> Accept Inquiry
         </Button>
       )}
       <AssigneePicker
@@ -110,7 +110,7 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => { s.setShowDetails(false); inboxSettings.open('assistant'); }}><Settings2 className="w-4 h-4 mr-2" />Assistant settings</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { s.setShowDetails(false); inboxSettings.open('assistant'); }}><Settings2 className="w-4 h-4 mr-2" />Assistant Settings</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <LabelAssignButton
@@ -135,7 +135,7 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" title="Delete this conversation permanently">
-                  <Trash2 className="w-4 h-4 mr-1.5" /> Delete forever
+                  <Trash2 className="w-4 h-4 mr-1.5" /> Delete Forever
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -149,7 +149,7 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => { void deleteForeverActive(); }}>Delete forever</AlertDialogAction>
+                  <AlertDialogAction onClick={() => { void deleteForeverActive(); }}>Delete Forever</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -180,14 +180,14 @@ export const ConversationActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuItem asChild>
-            <a href={`/agent-hub?agent=kai&prompt=${encodeURIComponent(askJarvisAboutThreadPrompt(activeThread))}`}><Sparkles className="w-4 h-4 mr-2" />Ask JARVIS about this conversation</a>
+            <a href={`/agent-hub?agent=kai&prompt=${encodeURIComponent(askJarvisAboutThreadPrompt(activeThread))}`}><Sparkles className="w-4 h-4 mr-2" />Ask JARVIS About This Conversation</a>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setShowAdd(true)}><UserPlus className="w-4 h-4 mr-2" />Add a teammate</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setShowAdd(true)}><UserPlus className="w-4 h-4 mr-2" />Add a Teammate</DropdownMenuItem>
           {activeThread.thread_type !== 'internal' && (
-            <DropdownMenuItem onSelect={() => { void copyShareLink(); }}><Link2 className="w-4 h-4 mr-2" />Copy a private share link</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { void copyShareLink(); }}><Link2 className="w-4 h-4 mr-2" />Copy a Private Share Link</DropdownMenuItem>
           )}
           {activeThread.status === 'snoozed' && (
-            <DropdownMenuItem onSelect={() => { void setStatus('open'); }}><RotateCcw className="w-4 h-4 mr-2" />Move back to Open</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { void setStatus('open'); }}><RotateCcw className="w-4 h-4 mr-2" />Move Back to Open</DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

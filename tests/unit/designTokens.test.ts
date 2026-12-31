@@ -118,6 +118,6 @@ describe('a button carries an icon before its label', () => {
     expect(existsSync(BASELINE)).toBe(true);
     const base = JSON.parse(readFileSync(BASELINE, 'utf8')) as Record<string, number>;
     const grown = Object.entries(live).filter(([f, n]) => n > (base[f] ?? 0)).map(([f, n]) => `${f}: ${base[f] ?? 0} → ${n}`);
-    expect(grown, 'Put a lucide icon before the label: <Button><Plus /> Add product</Button>. See docs/design-system.md §5.').toEqual([]);
+    expect(grown, 'Put a lucide icon before the label: <Button><Plus /> Add Product</Button>. See docs/design-system.md §5.').toEqual([]);
   });
 });

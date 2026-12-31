@@ -504,7 +504,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                   >
                     <Shield className="h-3.5 w-3.5 mr-1.5" />
                     <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isDiscovering ? 'animate-spin' : ''}`} />
-                    Refresh now
+                    Refresh Now
                   </Button>
                   {(() => {
                     const unverifiedUrls = sources
@@ -544,7 +544,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                           }}
                         >
                           <BadgeCheck className="h-3.5 w-3.5 mr-1.5" />
-                          Verify unverified
+                          Verify Unverified
                           {unverifiedUrls.length > 0 && (
                             <span className="ml-1 text-xs opacity-75">({unverifiedUrls.length})</span>
                           )}
@@ -573,7 +573,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
                           }}
                         >
                           <BadgeCheck className="h-3.5 w-3.5 mr-1.5" />
-                          Verify all
+                          Verify All
                         </Button>
                       </>
                     );
@@ -1214,7 +1214,7 @@ toast({ title: 'Could not trust this reading', description: String((e as Error)?
                               }
                             }}
                           >
-                            <Check className="h-3 w-3" /> Trust this reading
+                            <Check className="h-3 w-3" /> Trust This Reading
                           </Button>
                         )}
                         <Button
@@ -1273,7 +1273,7 @@ toast({ title: 'Could not save the correction', description: String((e as Error)
                 }}
               >
                 <ThumbsDown className="h-3 w-3" />
-                Wrong match
+                Wrong Match
               </Button>
             )}
             {isAdmin && (

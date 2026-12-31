@@ -184,7 +184,7 @@ export const IncomeExpenseBook: React.FC<Props> = ({
             icon={AlertTriangle}
             title="Could not read the book"
             description={error}
-            action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => void load()}>Try Again</Button>}
           />
         ) : empty && neverRead ? (
           <HubEmptyState

@@ -106,7 +106,9 @@ export function formatMoney(
   opts: FormatMoneyOptions = {},
 ): string {
   if (value == null) return opts.fallback ?? '—';
-  const min = opts.decimals ?? 2;
+  // Cents are printed whole or not at all: €120,000.50 or €120,000, never €120,000.5.
+  const cents = opts.decimals === 0 && (opts.maxDecimals ?? 2) >= 2 && Math.round(value * 100) % 100 !== 0;
+  const min = cents ? 2 : opts.decimals ?? 2;
   // Max never drops below min — Intl throws on that combination rather than clamping, and a
   // caller asking for `decimals: 2, maxDecimals: 0` means "whole", not "crash".
   const max = Math.max(opts.maxDecimals ?? 2, min);

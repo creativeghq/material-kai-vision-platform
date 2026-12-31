@@ -249,12 +249,12 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
           </DropdownMenuItem>
           {doc.document_path && (
             <DropdownMenuItem onClick={() => void viewDocument()}>
-              <FileText className="h-4 w-4 mr-2" /> Supplier&apos;s document
+              <FileText className="h-4 w-4 mr-2" /> Supplier&apos;s Document
             </DropdownMenuItem>
           )}
           {unconfirmed && (
             <DropdownMenuItem onClick={() => void confirm()} disabled={docBusy}>
-              <CheckCircle2 className="h-4 w-4 mr-2" /> Confirm document
+              <CheckCircle2 className="h-4 w-4 mr-2" /> Confirm Document
             </DropdownMenuItem>
           )}
 
@@ -269,7 +269,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onClick={() => setCrmOpen(true)} disabled={!hasIssuer}>
-              <Building2 className="h-4 w-4 mr-2" /> Add issuer to CRM
+              <Building2 className="h-4 w-4 mr-2" /> Add Issuer to CRM
             </DropdownMenuItem>
           )}
           {/* Before receiving is possible at all, the document has to NAME something. This is the
@@ -277,12 +277,12 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
               chain, so it sits directly above it and only appears when it is the blocker. */}
           {canAttachDocument && (
             <DropdownMenuItem onClick={() => fileInput.current?.click()} disabled={docBusy}>
-              <FileUp className="h-4 w-4 mr-2" /> {doc.document_path ? 'Replace supplier PDF' : 'Attach supplier PDF'}
+              <FileUp className="h-4 w-4 mr-2" /> {doc.document_path ? 'Replace Supplier PDF' : 'Attach Supplier PDF'}
             </DropdownMenuItem>
           )}
           {canAddDetail && (
             <DropdownMenuItem onClick={onAddLineDetail}>
-              <ListPlus className="h-4 w-4 mr-2" /> Add line detail
+              <ListPlus className="h-4 w-4 mr-2" /> Add Line Detail
             </DropdownMenuItem>
           )}
           {/* Same act as the order menu's entry — one name for it, the goods-receipt term. Once an
@@ -292,7 +292,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
             disabled={!canReceive || needsDetail}
             title={needsDetail ? 'This document has no itemised lines yet — add the detail first.' : undefined}
           >
-            <PackagePlus className="h-4 w-4 mr-2" /> Receive into warehouse
+            <PackagePlus className="h-4 w-4 mr-2" /> Receive into Warehouse
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={onReturnToSupplier}
@@ -316,7 +316,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
               : isPayroll ? 'Payroll is recorded in HR, never as a supplier bill — this document is here for visibility.' : undefined}
           >
             <ShoppingCart className="h-4 w-4 mr-2" />
-            {isCancelled ? voidLabel : isPayroll ? 'Payroll — recorded in HR' : hasOrder ? 'Already in Expenses' : 'Add to Expenses'}
+            {isCancelled ? voidLabel : isPayroll ? 'Payroll — Recorded in HR' : hasOrder ? 'Already in Expenses' : 'Add to Expenses'}
           </DropdownMenuItem>
           {/* The other half of the same question. "Add to Expenses" raises a new order, which is
               right when the purchase was never recorded; when the PO exists it made a SECOND one
@@ -325,7 +325,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
             onClick={onBillExistingOrder}
             disabled={!onBillExistingOrder || hasOrder || isPayroll || isCancelled || doc.status === 'dismissed'}
           >
-            <Link2 className="h-4 w-4 mr-2" /> Bill an existing order&hellip;
+            <Link2 className="h-4 w-4 mr-2" /> Bill an Existing order&hellip;
           </DropdownMenuItem>
           {!isAccountant && (
             <DropdownMenuItem
@@ -343,7 +343,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
             disabled={!onSendPayment || !canPay}
             title={!canPay && !doc.created_supplier_bill_id ? 'Add it to Expenses first — a payment needs a bill to settle.' : undefined}
           >
-            <Send className="h-4 w-4 mr-2" /> Pay it now&hellip;
+            <Send className="h-4 w-4 mr-2" /> Pay It now&hellip;
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onRecordPayment} disabled={!canPay}>
             <Wallet className="h-4 w-4 mr-2" /> Record Payment
@@ -351,7 +351,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
           {/* Viewing is read-only, so it stays available even for a dismissed document — the
               money that moved is still a fact worth reading back. */}
           <DropdownMenuItem onClick={onOpenPayments} disabled={!onOpenPayments || !doc.created_supplier_bill_id}>
-            <Receipt className="h-4 w-4 mr-2" /> View payments
+            <Receipt className="h-4 w-4 mr-2" /> View Payments
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onDismiss} disabled={!canDismiss}>
             <Trash2 className="h-4 w-4 mr-2" /> Dismiss
@@ -359,7 +359,7 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
           {/* The other way a document leaves the queue without becoming a cost of this period. */}
           {settledOutside ? (
             <DropdownMenuItem onClick={onUnsettle} disabled={!onUnsettle}>
-              <Undo2 className="h-4 w-4 mr-2" /> Count it again
+              <Undo2 className="h-4 w-4 mr-2" /> Count It Again
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem

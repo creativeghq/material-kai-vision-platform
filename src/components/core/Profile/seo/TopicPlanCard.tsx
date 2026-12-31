@@ -84,9 +84,9 @@ export const TopicPlanCard: React.FC<{ websiteId: string; onOpenResearch?: () =>
       {!r.article_id && (
         <>
           <Button size="sm" variant="ghost" onClick={() => void setBriefed(r)} disabled={busy === r.id}>
-            {r.status === 'briefed' ? 'Back to idea' : 'Mark briefed'}
+            {r.status === 'briefed' ? 'Back to Idea' : 'Mark Briefed'}
           </Button>
-          <Button size="sm" variant="outline" className="gap-1" onClick={() => launchQuickStart('seo-article', 'Generate full article', websiteId, r.primary_keyword)}>
+          <Button size="sm" variant="outline" className="gap-1" onClick={() => launchQuickStart('seo-article', 'Generate Full Article', websiteId, r.primary_keyword)}>
             <PenLine className="h-3.5 w-3.5" /> Write
           </Button>
           <Button size="sm" variant="ghost" onClick={() => void remove(r)} disabled={busy === r.id} title="Remove from the plan">
@@ -117,7 +117,7 @@ export const TopicPlanCard: React.FC<{ websiteId: string; onOpenResearch?: () =>
             icon={ListTree}
             title="No topic plan yet"
             description="Open a keyword research run and press Save as plan on its clusters."
-            action={onOpenResearch ? <Button variant="outline" onClick={onOpenResearch}>Keyword research</Button> : undefined}
+            action={onOpenResearch ? <Button variant="outline" onClick={onOpenResearch}>Keyword Research</Button> : undefined}
           />
         ) : (
           <div className="space-y-3">

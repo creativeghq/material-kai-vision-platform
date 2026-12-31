@@ -229,10 +229,10 @@ export function JobResearchSitesEditor() {
               <CardTitle>{config.label}</CardTitle>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="outline" onClick={() => setBulkOpen(true)}>
-                  <ListPlus className="h-3 w-3 mr-1" />Bulk paste
+                  <ListPlus className="h-3 w-3 mr-1" />Bulk Paste
                 </Button>
                 <Button size="sm" onClick={() => setAddOpen(true)}>
-                  <Plus className="h-3 w-3 mr-1" />Add resource
+                  <Plus className="h-3 w-3 mr-1" />Add Resource
                 </Button>
               </div>
             </CardHeader>
@@ -246,7 +246,7 @@ export function JobResearchSitesEditor() {
                 <HubEmptyState
                   icon={ListPlus}
                   title={`No ${config.label.toLowerCase()} yet`}
-                  action={<Button size="sm" variant="outline" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" />Add resource</Button>}
+                  action={<Button size="sm" variant="outline" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" />Add Resource</Button>}
                 />
               ) : (
                 <Table className="table-fixed w-full">
@@ -450,7 +450,7 @@ export function JobResearchSitesEditor() {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setBulkOpen(false)} disabled={bulkSubmitting}><X />Cancel</Button>
             <Button onClick={onAddBulk} disabled={bulkSubmitting || !bulkUrls.trim()}>
-              <Plus />{bulkSubmitting ? 'Adding…' : 'Add all'}
+              <Plus />{bulkSubmitting ? 'Adding…' : 'Add All'}
             </Button>
           </DialogFooter>
         </DialogContent>

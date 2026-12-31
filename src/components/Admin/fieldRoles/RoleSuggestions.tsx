@@ -56,7 +56,7 @@ export const RoleSuggestions: React.FC<Props> = ({ proposals, currentRole, onDec
       <HubEmptyState
         title="No suggestions waiting"
         description="When an ingestion finds evidence that an existing field is a variant axis, or is not one, it lands here for you to decide."
-        action={<Button variant="outline" size="sm" onClick={onShowFields}>Review fields</Button>}
+        action={<Button variant="outline" size="sm" onClick={onShowFields}>Review Fields</Button>}
       />
     );
   }

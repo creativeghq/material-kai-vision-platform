@@ -102,11 +102,11 @@ function VideoMenu({ asset, onVideo }: { asset: CreativeAssetView; onVideo: OnVi
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8" aria-label={`More for video ${asset.position}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        {own && videoCritiqueState(asset.critique ?? null, asset.output_url) === 'none' && <DropdownMenuItem onSelect={() => onVideo('critique', asset)}><Eye className="mr-2 h-4 w-4" />Ask what would improve it</DropdownMenuItem>}
-        {own && asset.layout?.headline && <DropdownMenuItem onSelect={() => onVideo('openings', asset)}><TextQuote className="mr-2 h-4 w-4" />Try other first lines</DropdownMenuItem>}
-        <DropdownMenuItem onSelect={() => onVideo('cover', asset)}><ImageIcon className="mr-2 h-4 w-4" />Choose the cover picture</DropdownMenuItem>
-        {own && <DropdownMenuItem onSelect={() => onVideo('shapes', asset)}><RectangleVertical className="mr-2 h-4 w-4" />Make other shapes</DropdownMenuItem>}
-        {isShape && <DropdownMenuItem onSelect={() => onVideo('use', asset)}><Send className="mr-2 h-4 w-4" />Use this shape on the post</DropdownMenuItem>}
+        {own && videoCritiqueState(asset.critique ?? null, asset.output_url) === 'none' && <DropdownMenuItem onSelect={() => onVideo('critique', asset)}><Eye className="mr-2 h-4 w-4" />Ask What Would Improve It</DropdownMenuItem>}
+        {own && asset.layout?.headline && <DropdownMenuItem onSelect={() => onVideo('openings', asset)}><TextQuote className="mr-2 h-4 w-4" />Try Other First Lines</DropdownMenuItem>}
+        <DropdownMenuItem onSelect={() => onVideo('cover', asset)}><ImageIcon className="mr-2 h-4 w-4" />Choose the Cover Picture</DropdownMenuItem>
+        {own && <DropdownMenuItem onSelect={() => onVideo('shapes', asset)}><RectangleVertical className="mr-2 h-4 w-4" />Make Other Shapes</DropdownMenuItem>}
+        {isShape && <DropdownMenuItem onSelect={() => onVideo('use', asset)}><Send className="mr-2 h-4 w-4" />Use This Shape on the Post</DropdownMenuItem>}
         <DropdownMenuItem asChild><a href={`${asset.output_url}?download`}><Download className="mr-2 h-4 w-4" />Download</a></DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -123,7 +123,7 @@ function CritiqueNote({ asset, onVideo }: { asset: CreativeAssetView; onVideo?: 
       {note.change && <p>{`${CHANGE_LABELS[note.change.field]}: ${note.change.field === 'tempo' ? VIDEO_TEMPO_LABELS[note.change.value as VideoTempo] : note.change.field === 'style' ? VIDEO_STYLE_LABELS[note.change.value as VideoStyle] : `“${note.change.value}”`}`}</p>}
       {note.change && onVideo && (
         <Button variant="outline" size="sm" onClick={() => onVideo('apply', asset)}>
-          <WandSparkles className="mr-1 h-3.5 w-3.5" />{`Make this change${note.apply_credits != null ? ` (${credits(note.apply_credits)} credits)` : ''}`}
+          <WandSparkles className="mr-1 h-3.5 w-3.5" />{`Make This Change${note.apply_credits != null ? ` (${credits(note.apply_credits)} credits)` : ''}`}
         </Button>
       )}
     </div>
@@ -132,7 +132,7 @@ function CritiqueNote({ asset, onVideo }: { asset: CreativeAssetView; onVideo?: 
 
 function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onEdit?: (asset: CreativeAssetView) => void; onVideo?: OnVideo }) {
   const edit = onEdit && (asset.kind === 'creative' || Boolean(asset.layout?.template)) && asset.status !== 'running' && asset.status !== 'rendering' && (
-    <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />{asset.kind === 'video' ? 'Edit video' : 'Edit overlay'}</Button>
+    <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />{asset.kind === 'video' ? 'Edit Video' : 'Edit Overlay'}</Button>
   );
   if (asset.status === 'failed' || asset.status === 'skipped' || asset.status === 'held') {
     return <div><span className="text-xs text-muted-foreground">{asset.error ?? '—'}</span>{edit}</div>;
@@ -172,7 +172,7 @@ function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onE
     );
   }
   const lines = onVideo && asset.status === 'planned' && asset.layout?.template && asset.layout.headline && (
-    <Button variant="outline" size="sm" className="mt-1" onClick={() => onVideo('openings', asset)}><TextQuote className="mr-1 h-3.5 w-3.5" />Try other first lines</Button>
+    <Button variant="outline" size="sm" className="mt-1" onClick={() => onVideo('openings', asset)}><TextQuote className="mr-1 h-3.5 w-3.5" />Try Other First Lines</Button>
   );
   return <div><span className="text-xs text-muted-foreground">{asset.status === 'rendering' ? 'Rendering…' : '—'}</span>{edit}{lines}</div>;
 }

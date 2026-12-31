@@ -162,7 +162,7 @@ export const KitchenPrice: React.FC<{
             </Select>
           )}
           <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={busy === 'price' || !(projectId ?? scene.project_id)} onClick={() => void price()}>
-            {busy === 'price' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Calculator className="h-3.5 w-3.5" />}Price this kitchen
+            {busy === 'price' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Calculator className="h-3.5 w-3.5" />}Price This Kitchen
           </Button>
           {projects && !projects.length && !scene.project_id && <p className="text-[11px] text-muted-foreground">Create a project first; the kitchen is priced on its plan.</p>}
         </>
@@ -203,15 +203,15 @@ export const KitchenPrice: React.FC<{
           {pricedSig !== null && pricedSig !== sig && <p className="text-[11px] text-[hsl(var(--accent-text))]">The kitchen has changed in the room since it was priced.</p>}
           <div className="grid grid-cols-2 gap-1.5">
             <Button size="sm" variant="outline" className="gap-1.5" disabled={!!busy} onClick={() => void price()}>
-              {busy === 'price' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}Update from room
+              {busy === 'price' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}Update from Room
             </Button>
             {plan.quote_id ? (
               <Button size="sm" variant="outline" className="gap-1.5" asChild>
-                <Link to={`/quotes/${plan.quote_id}`}><FileText className="h-3.5 w-3.5" />Open quote</Link>
+                <Link to={`/quotes/${plan.quote_id}`}><FileText className="h-3.5 w-3.5" />Open Quote</Link>
               </Button>
             ) : (
               <Button size="sm" variant="outline" className="gap-1.5" disabled={!!busy} onClick={() => void quote()}>
-                {busy === 'quote' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}Create quote
+                {busy === 'quote' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}Create Quote
               </Button>
             )}
           </div>

@@ -48,7 +48,7 @@ export const ProvidersPanel: React.FC<Props> = (_props) => {
               <Button asChild variant="outline" size="sm">
                 <Link to="/admin/modules">
                   <Package className="h-4 w-4 mr-2" />
-                  Open modules
+                  Open Modules
                 </Link>
               </Button>
             </div>

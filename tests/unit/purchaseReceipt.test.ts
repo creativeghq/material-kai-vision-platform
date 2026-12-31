@@ -20,8 +20,8 @@ const SERVICE = read('src/modules/finance/services/ordersService.ts');
 
 describe('a partial delivery can be recorded as stock', () => {
   it('the order offers a quantity-bearing receipt, not only all-or-nothing', () => {
-    expect(ORDERS).toMatch(/Receive goods \(part or all\)/);
-    expect(ORDERS).toMatch(/Receive everything outstanding/);
+    expect(ORDERS).toMatch(/Receive Goods \(Part or All\)/);
+    expect(ORDERS).toMatch(/Receive Everything Outstanding/);
     expect(ORDERS).toMatch(/ReceiveOrderLinesDialog/);
   });
 

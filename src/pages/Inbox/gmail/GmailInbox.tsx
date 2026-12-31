@@ -252,13 +252,13 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
         {(accounts ?? []).map((a) => (
           <DropdownMenuItem key={a.id} onSelect={() => g.setAccountId(a.id)}>
             <MailAvatar name={a.display_name} email={a.email} photoUrl={a.picture_url} className="h-5 w-5 mr-2 shrink-0" />
-            {a.email}{a.is_shared ? ' · shared' : ''}{a.status !== 'active' ? ' (reconnect)' : ''}
+            {a.email}{a.is_shared ? ' · Shared' : ''}{a.status !== 'active' ? ' (Reconnect)' : ''}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setShowScheduled(true)}><CalendarClock className="w-3.5 h-3.5 mr-1.5" />Scheduled</DropdownMenuItem>
-        <DropdownMenuItem onSelect={g.connect}><Plus className="w-3.5 h-3.5 mr-1.5" />Connect another Gmail</DropdownMenuItem>
-        {account?.is_owner && <DropdownMenuItem onSelect={() => setSharing(true)}><Users className="w-3.5 h-3.5 mr-1.5" />Share this mailbox…</DropdownMenuItem>}
+        <DropdownMenuItem onSelect={g.connect}><Plus className="w-3.5 h-3.5 mr-1.5" />Connect Another Gmail</DropdownMenuItem>
+        {account?.is_owner && <DropdownMenuItem onSelect={() => setSharing(true)}><Users className="w-3.5 h-3.5 mr-1.5" />Share This Mailbox…</DropdownMenuItem>}
         {account?.is_owner && <DropdownMenuItem onSelect={() => g.disconnect(account.id)}><X className="w-3.5 h-3.5 mr-1.5" />Disconnect {account.email}</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -366,7 +366,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
           ) : g.visibleThreads.length === 0 ? (
             g.appliedQuery
               ? <HubEmptyState icon={Search} variant="filtered" title="Nothing matches" description={`Gmail found nothing for “${g.appliedQuery}”.`}
-                action={<Button size="sm" variant="outline" onClick={() => g.setQuery('')}>Clear search</Button>} />
+                action={<Button size="sm" variant="outline" onClick={() => g.setQuery('')}>Clear Search</Button>} />
               : followUpTab
               ? <HubEmptyState icon={AlarmClock} title={`No ${followUpTab.label.toLowerCase()}`} description={followUpTab.empty} />
               : <HubEmptyState icon={Mail} title="Nothing here" description="This folder is empty in Gmail." />
@@ -415,7 +415,7 @@ export const GmailInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
               {g.nextPageToken && (
                 <div className="p-3 flex justify-center">
                   <Button size="sm" variant="outline" onClick={g.loadMore} disabled={g.loadingMore}>
-                    {g.loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Load older'}
+                    {g.loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Load Older'}
                   </Button>
                 </div>
               )}

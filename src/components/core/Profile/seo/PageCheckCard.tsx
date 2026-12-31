@@ -65,7 +65,7 @@ export const PageCheckCard: React.FC<{ websiteId: string; onChecked?: () => void
             <Square className="mr-1 h-4 w-4" /> Stop
           </Button>
         ) : (
-          <Button size="sm" onClick={run}><Play className="mr-1 h-4 w-4" /> Check pages</Button>
+          <Button size="sm" onClick={run}><Play className="mr-1 h-4 w-4" /> Check Pages</Button>
         )}
       </CardHeader>
       <CardContent className="space-y-3">

@@ -77,7 +77,7 @@ export const SupplierPriceListSection: React.FC<Props> = ({ productId, onUse, on
 
       {failed ? (
         <HubEmptyState variant="error" title="The price lists could not be read"
-          action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
+          action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>} />
       ) : !data ? (
         <div className="flex justify-center py-6"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
       ) : data.status !== 'ok' ? (
@@ -124,7 +124,7 @@ export const SupplierPriceListSection: React.FC<Props> = ({ productId, onUse, on
                     {/* A row for a size this product does not have (a step, a skirting) has no line to price. */}
                     <Button size="sm" variant="outline" disabled={!r.size_ok && r.sizes.length > 0}
                       title={!r.size_ok && r.sizes.length > 0 ? 'This product does not list that size' : undefined}
-                      onClick={() => use(r)}>Use this price</Button>
+                      onClick={() => use(r)}>Use This Price</Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -133,7 +133,7 @@ export const SupplierPriceListSection: React.FC<Props> = ({ productId, onUse, on
           {main.length > 0 && main.length < rows.length && (
             <div className="border-t border-hairline px-3 py-2">
               <Button size="sm" variant="ghost" onClick={() => setShowAll((v) => !v)}>
-                {showAll ? 'Show the best matches only' : `Show ${rows.length - main.length} less certain or second-quality prices`}
+                {showAll ? 'Show the Best Matches Only' : `Show ${rows.length - main.length} Less Certain or Second-Quality Prices`}
               </Button>
             </div>
           )}

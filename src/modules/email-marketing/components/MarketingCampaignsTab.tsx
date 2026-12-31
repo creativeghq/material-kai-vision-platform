@@ -65,7 +65,7 @@ export const MarketingCampaignsTab: React.FC<{ workspaceId: string; byokReady: b
         title="Campaigns"
         subtitle={`Send bulk email to your CRM audiences from your own domain, through ${OFFERED_EMAIL_PROVIDER_NAMES}.`}
         actions={
-          <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4 mr-2" /> Create campaign</Button>
+          <Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4 mr-2" /> Create Campaign</Button>
         }
       />
 
@@ -76,7 +76,7 @@ export const MarketingCampaignsTab: React.FC<{ workspaceId: string; byokReady: b
           icon={Send}
           title="No campaigns yet"
           description="Create your first email campaign to reach your audience."
-          action={<Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> Create campaign</Button>}
+          action={<Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> Create Campaign</Button>}
         />
       ) : (
         <div className="dashboard-card overflow-hidden !p-0">

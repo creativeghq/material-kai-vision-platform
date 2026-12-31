@@ -50,7 +50,7 @@ export const RequestFactoryAccessButton: React.FC<{ brand: string | null; show: 
 
   return (
     <Button variant="outline" size="sm" onClick={request} disabled={busy}>
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}Request catalog access
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}Request Catalog Access
     </Button>
   );
 };

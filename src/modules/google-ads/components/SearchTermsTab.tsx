@@ -94,7 +94,7 @@ export const SearchTermsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
           <div className="flex flex-wrap items-center gap-2">
             <WindowSelect value={windowDays} onChange={(v) => { setWindowDays(v); setSelected(new Set()); }} />
             <Button variant="outline" disabled={chosen.length === 0} onClick={() => setDialogOpen(true)}>
-              <Ban /> Add as negative keywords{chosen.length > 0 ? ` (${chosen.length})` : ''}
+              <Ban /> Add as Negative Keywords{chosen.length > 0 ? ` (${chosen.length})` : ''}
             </Button>
           </div>
         </CardHeader>
@@ -108,7 +108,7 @@ export const SearchTermsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
               icon={Search}
               title="No search terms in this window"
               description="Google reported no searches that triggered an ad. Terms appear once an enabled campaign gets impressions."
-              action={<Button variant="outline" onClick={() => ctx.goToTab('overview')}>Open overview</Button>}
+              action={<Button variant="outline" onClick={() => ctx.goToTab('overview')}>Open Overview</Button>}
             />
           ) : (
             <Table>
@@ -184,7 +184,7 @@ export const SearchTermsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
           </ul>
           <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => setDialogOpen(false)}><X />Cancel</Button>
-            <Button disabled={busy || chosen.length === 0} onClick={() => { void addNegatives(); }}>Add negative keywords</Button>
+            <Button disabled={busy || chosen.length === 0} onClick={() => { void addNegatives(); }}>Add Negative Keywords</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

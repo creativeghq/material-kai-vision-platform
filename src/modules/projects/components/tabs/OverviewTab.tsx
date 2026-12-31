@@ -232,7 +232,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
             icon={Activity}
             title="Activity"
             actions={onOpenSection && (events?.length ?? 0) > 0
-              ? <Button variant="outline" size="sm" onClick={() => onOpenSection('timeline')}><ArrowRight className="h-4 w-4" />All activity</Button>
+              ? <Button variant="outline" size="sm" onClick={() => onOpenSection('timeline')}><ArrowRight className="h-4 w-4" />All Activity</Button>
               : undefined}
           >
             {eventsFailed ? (

@@ -741,19 +741,19 @@ const PosPage: React.FC = () => {
                 <span className="text-xs text-muted-foreground">since {formatTime(session.opened_at)} · float {formatMoney(session.opening_float, currency)}</span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <Button size="sm" variant="outline" onClick={() => cashMove('in')}><ArrowDownToLine className="h-4 w-4" />Cash in</Button>
-                <Button size="sm" variant="outline" onClick={() => cashMove('out')}><ArrowUpFromLine className="h-4 w-4" />Cash out</Button>
+                <Button size="sm" variant="outline" onClick={() => cashMove('in')}><ArrowDownToLine className="h-4 w-4" />Cash In</Button>
+                <Button size="sm" variant="outline" onClick={() => cashMove('out')}><ArrowUpFromLine className="h-4 w-4" />Cash Out</Button>
                 <Button size="sm" variant="outline" onClick={closeShift}><Lock className="h-4 w-4" />Close (Z)</Button>
                 <HubMoreMenu>
-                  <DropdownMenuItem onSelect={() => void showX()}><FileText />X report</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setLostOpen(true)}><PackageX />Asked for something we had not got</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void showX()}><FileText />X Report</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setLostOpen(true)}><PackageX />Asked for Something We Had Not Got</DropdownMenuItem>
                 </HubMoreMenu>
               </div>
             </>
           ) : (
             <>
               <span className="text-muted-foreground">No open shift — receipts are blocked until a shift is opened.</span>
-              <Button size="sm" onClick={openShift}>Open shift</Button>
+              <Button size="sm" onClick={openShift}>Open Shift</Button>
             </>
           )}
         </div>
@@ -1144,7 +1144,7 @@ const PosPage: React.FC = () => {
               )}
             </div>
             <DialogFooter>
-              {canApproveVariance && <Button variant="secondary" onClick={approveVariance}>Approve variance</Button>}
+              {canApproveVariance && <Button variant="secondary" onClick={approveVariance}>Approve Variance</Button>}
               <Button variant="outline" onClick={() => window.print()}>Print</Button>
               <Button onClick={() => setZReport(null)}>Close</Button>
             </DialogFooter>

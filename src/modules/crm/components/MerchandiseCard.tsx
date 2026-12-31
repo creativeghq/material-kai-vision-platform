@@ -147,7 +147,7 @@ export const MerchandiseCard: React.FC<{
     ...(showHolder ? [['holder', 'Who Has It'] as [string, string]] : []),
     ['status', 'Status'],
   ];
-  const addButton = <Button size="sm" onClick={() => setEditing('new')}><Plus className="mr-1 h-3.5 w-3.5" /> Add merchandise</Button>;
+  const addButton = <Button size="sm" onClick={() => setEditing('new')}><Plus className="mr-1 h-3.5 w-3.5" /> Add Merchandise</Button>;
   const s = data?.summary;
 
   return (
@@ -164,7 +164,7 @@ export const MerchandiseCard: React.FC<{
         {failed ? (
           <>
             <WorkPanelError>The merchandise could not be read just now. This does not mean there is none.</WorkPanelError>
-            <div className="px-5 pb-5"><Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button></div>
+            <div className="px-5 pb-5"><Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button></div>
           </>
         ) : !data || !s ? <WorkPanelLoading /> : items.length === 0 ? (
           <HubEmptyState icon={Gift} title="No merchandise yet" action={addButton}
@@ -199,7 +199,7 @@ export const MerchandiseCard: React.FC<{
                 empty={<HubEmptyState icon={Gift} title="Nothing is in place now" description="Everything in the register came back or is gone." action={addButton} />} />
             ) : (
               <HubDataTable className="rounded-none border-0" rows={t.rows} columns={columns} rowId={(r) => r.id} sort={t.sort} onSortChange={t.setSort}
-                empty={<HubEmptyState variant="filtered" title="No merchandise matches" action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>} />} />
+                empty={<HubEmptyState variant="filtered" title="No merchandise matches" action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear Filters</Button>} />} />
             )}
           </>
         )}

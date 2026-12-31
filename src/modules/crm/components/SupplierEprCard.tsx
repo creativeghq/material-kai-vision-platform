@@ -271,7 +271,7 @@ export const SupplierEprCard: React.FC<Props> = ({ workspaceId, companyId }) => 
   const manual = status?.registrations ?? [];
   const recordButton = (variant: 'default' | 'outline') => (
     <Button size="sm" variant={variant} onClick={openForm}>
-      <Plus className="mr-1 h-3.5 w-3.5" /> Record a registration
+      <Plus className="mr-1 h-3.5 w-3.5" /> Record a Registration
     </Button>
   );
 
@@ -329,11 +329,11 @@ export const SupplierEprCard: React.FC<Props> = ({ workspaceId, companyId }) => 
                 </div>
                 <Button size="sm" onClick={() => save(true)}
                   disabled={busy || !draft.number.trim() || !draft.memberState.trim()}>
-                  <Save className="mr-1 h-3.5 w-3.5" /> I checked the register
+                  <Save className="mr-1 h-3.5 w-3.5" /> I Checked the Register
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => save(false)}
                   disabled={busy || !draft.number.trim() || !draft.memberState.trim()}>
-                  Record unverified
+                  Record Unverified
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)} disabled={busy}><X />Cancel</Button>
               </WorkPanelForm>
@@ -354,7 +354,7 @@ export const SupplierEprCard: React.FC<Props> = ({ workspaceId, companyId }) => 
                 </ul>
                 {status.is_greek && !formOpen && (
                   <Button size="sm" variant="ghost" onClick={openForm}>
-                    <Plus className="mr-1 h-3.5 w-3.5" /> Record another country
+                    <Plus className="mr-1 h-3.5 w-3.5" /> Record Another Country
                   </Button>
                 )}
               </Section>

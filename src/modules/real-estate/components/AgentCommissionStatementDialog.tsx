@@ -106,7 +106,7 @@ export const AgentCommissionStatementDialog: React.FC<{
                 action={(
                   <Button size="sm" variant="outline"
                     onClick={() => { setFrom(yearStartLocalISO()); setTo(todayLocalISO()); }}>
-                    <CalendarRange className="h-4 w-4" />Widen to this year
+                    <CalendarRange className="h-4 w-4" />Widen to This Year
                   </Button>
                 )}
               />

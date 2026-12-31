@@ -120,7 +120,7 @@ export function DimensionCanvas({
             }`}
           >
             <Tag className="h-3.5 w-3.5" />
-            Tile callout
+            Tile Callout
           </button>
         </div>
         {mode === 'dimension' && (

@@ -62,7 +62,7 @@ export const AgentPicks: React.FC<{
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle>Picked for You ({picks.length})</CardTitle>
-          <Button size="sm" variant="outline" className="gap-1.5" disabled={!!busy} onClick={() => void keep(picks)}><Check className="h-3.5 w-3.5" />Keep all</Button>
+          <Button size="sm" variant="outline" className="gap-1.5" disabled={!!busy} onClick={() => void keep(picks)}><Check className="h-3.5 w-3.5" />Keep All</Button>
         </div>
         <p className="text-xs text-muted-foreground">Press a picture to swap it in. Your own products come first.</p>
       </CardHeader>

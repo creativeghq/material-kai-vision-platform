@@ -38,7 +38,7 @@ export const RunEnrichmentButton: React.FC<{ workspaceId: string; onDone: () => 
     <Button size="sm" variant="outline" disabled={draining} onClick={enrich}
       title="Fill in details of products that came from supplier invoices">
       {draining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-      Run enrichment
+      Run Enrichment
     </Button>
   );
 };

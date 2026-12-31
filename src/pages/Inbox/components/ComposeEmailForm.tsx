@@ -200,7 +200,7 @@ export const ComposeEmailForm: React.FC<{
         <FollowUpOnSend value={followUp} onChange={setFollowUp} />
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button onClick={send} disabled={busy || !canSend}>
-          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send email'}
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send Email'}
         </Button>
       </DialogFooter>
     </>

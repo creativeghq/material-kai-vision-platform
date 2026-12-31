@@ -108,7 +108,7 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
         <div className="flex items-center gap-2">
           {/* Counts what the trigger counts: services only, against max_services. */}
           <WorkspaceQuotaBadge table="products" quotaKey="max_services" label="services" eq={{ column: 'item_type', value: 'service' }} />
-          {editing === null && <Button size="sm" variant="outline" onClick={startNew}><Plus className="h-3.5 w-3.5 mr-1" /> New service</Button>}
+          {editing === null && <Button size="sm" variant="outline" onClick={startNew}><Plus className="h-3.5 w-3.5 mr-1" /> New Service</Button>}
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -180,7 +180,7 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
             icon={Wrench}
             title="No services yet"
             description="Services are what you sell that carries no stock — installation, consulting, delivery. They appear on quotes and invoices and transmit to myDATA with their own classification."
-            action={<Button size="sm" onClick={startNew}><Plus /> New service</Button>}
+            action={<Button size="sm" onClick={startNew}><Plus /> New Service</Button>}
           />
         ) : (
           <div className="space-y-1">
@@ -200,7 +200,7 @@ export const ServicesCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
                 <div className="flex items-center gap-2 shrink-0">
                   {(!s.profile_user_id || s.profile_user_id === user?.id) && (
                     <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => toggleListing(s)}>
-                      {s.profile_user_id ? 'Remove from profile' : 'List on my profile'}
+                      {s.profile_user_id ? 'Remove from Profile' : 'List on My Profile'}
                     </Button>
                   )}
                   <button aria-label="Edit" type="button" className="text-muted-foreground hover:text-foreground" onClick={() => startEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>

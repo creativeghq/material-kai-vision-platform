@@ -167,7 +167,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
 
   const known = !loading && !failed;
   const count = (st: ImportFolder['status']) => figure(folders.filter((f) => f.status === st).length, known);
-  const newButton = <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />New folder</Button>;
+  const newButton = <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />New Folder</Button>;
 
   return (
     <div className="space-y-8">
@@ -223,7 +223,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
                   options={orders.map((o) => ({ value: o.id, label: o.order_number ?? 'No number', hint: o.supplier_name }))}
                 />
               </FormField>
-              <Button variant="outline" onClick={attach} disabled={busy || !attachId}><Plus className="h-4 w-4" />Attach order</Button>
+              <Button variant="outline" onClick={attach} disabled={busy || !attachId}><Plus className="h-4 w-4" />Attach Order</Button>
             </div>
 
             <div className="flex flex-wrap items-end gap-3">
@@ -247,7 +247,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
               <FormField label="Amount">
                 <Input type="number" className="w-32" value={cost.amount} onChange={(e) => setCost((c) => ({ ...c, amount: e.target.value }))} />
               </FormField>
-              <Button variant="outline" onClick={addCost} disabled={busy || !cost.amount.trim()}><Coins className="h-4 w-4" />Add cost</Button>
+              <Button variant="outline" onClick={addCost} disabled={busy || !cost.amount.trim()}><Coins className="h-4 w-4" />Add Cost</Button>
             </div>
 
             {costs.length > 0 && (
@@ -297,7 +297,7 @@ export const ImportFoldersPanel: React.FC<{ workspaceId: string }> = ({ workspac
             </FormField>
           </FormGrid>
           <DialogFooter>
-            <Button onClick={create} disabled={busy || !newRef.trim()}><Plus className="h-4 w-4" />Create folder</Button>
+            <Button onClick={create} disabled={busy || !newRef.trim()}><Plus className="h-4 w-4" />Create Folder</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

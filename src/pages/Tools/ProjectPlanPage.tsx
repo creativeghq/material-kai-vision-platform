@@ -193,7 +193,7 @@ export default function ProjectPlanPage() {
                 <div className="font-medium">Make this yours</div>
                 <div className="text-muted-foreground">Save your edited plan and we'll import it after you sign up — keep refining with your own rates and turn it into a client quote.</div>
               </div>
-              <Button className="whitespace-nowrap" onClick={saveAndSignUp}>Save &amp; create free account</Button>
+              <Button className="whitespace-nowrap" onClick={saveAndSignUp}>Save &amp; Create Free Account</Button>
             </CardContent>
           </Card>
 

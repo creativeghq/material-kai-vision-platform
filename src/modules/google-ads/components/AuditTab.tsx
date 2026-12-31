@@ -89,7 +89,7 @@ export const AuditTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
     <div className="flex flex-wrap items-center gap-2">
       <WindowSelect value={windowDays} onChange={setWindowDays} />
       <Button disabled={running} onClick={() => { void runAudit(); }}>
-        {running ? <Loader2 className="animate-spin" /> : <ClipboardCheck />} Run audit
+        {running ? <Loader2 className="animate-spin" /> : <ClipboardCheck />} Run Audit
       </Button>
     </div>
   );

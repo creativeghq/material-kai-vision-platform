@@ -301,7 +301,7 @@ export const ConversationTraceSheet: React.FC<{
               toast({ title: 'Conversation id copied' });
             }}
           >
-            <Copy className="h-3.5 w-3.5" /> Copy id
+            <Copy className="h-3.5 w-3.5" /> Copy ID
           </Button>
           {conversationId && (
             <Button asChild variant="outline" size="sm" className="gap-1.5">
@@ -376,7 +376,7 @@ export const ConversationTraceSheet: React.FC<{
               <HubEmptyState
                 variant="filtered"
                 title="Nothing matches this filter"
-                action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}>Show all</Button>}
+                action={<Button size="sm" variant="outline" onClick={() => setFilter('all')}>Show All</Button>}
                 className="mt-4"
               />
             ) : (

@@ -290,7 +290,7 @@ export const OrderLinkPicker: React.FC<{
                           })}
                         >
                           <Plus className="h-3 w-3 text-muted-foreground" />
-                          New sales order for {c.name ?? 'this customer'}
+                          New Sales Order for {c.name ?? 'this customer'}
                         </button>
                       )}
                       {!allowRaiseCustomerOrder && c.orders.length === 0 && (

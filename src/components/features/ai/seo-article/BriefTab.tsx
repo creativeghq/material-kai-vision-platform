@@ -33,7 +33,7 @@ function AddFaqControl({ onAdd }: {
     return (
       <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setOpen(true)}>
         <Plus className="h-3.5 w-3.5" />
-        Add a question
+        Add a Question
       </Button>
     );
   }
@@ -62,7 +62,7 @@ function AddFaqControl({ onAdd }: {
           <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
           <Button size="sm" onClick={submit} disabled={busy || !question.trim()} className="gap-1.5">
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-            {busy ? 'Adding' : answer.trim() ? 'Add' : 'Write & add'}
+            {busy ? 'Adding' : answer.trim() ? 'Add' : 'Write & Add'}
           </Button>
         </div>
       </div>

@@ -156,7 +156,7 @@ export const StatusTagsManagement: React.FC = () => {
           subtitle="Create and manage custom status tags for organizing quotes"
           actions={
             <Button onClick={handleOpenCreate} size="sm">
-              <Plus /> Create status tag
+              <Plus /> Create Status Tag
             </Button>
           }
         />
@@ -180,7 +180,7 @@ export const StatusTagsManagement: React.FC = () => {
                       icon={Tag}
                       title="No status tags yet"
                       description="A status tag is your own label on a quote request — “waiting on survey”, “priced”, “chasing”. They are how a busy pipeline stays sortable."
-                      action={<Button size="sm" onClick={handleOpenCreate}><Plus /> Create status tag</Button>}
+                      action={<Button size="sm" onClick={handleOpenCreate}><Plus /> Create Status Tag</Button>}
                     />
                   </TableCell>
                 </TableRow>

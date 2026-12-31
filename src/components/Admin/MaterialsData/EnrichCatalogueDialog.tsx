@@ -134,7 +134,7 @@ export const EnrichCatalogueDialog: React.FC<Props> = ({ workspaceId, documentId
           {report && pending.length > 0 && (
             <Button onClick={() => { void run(); }} disabled={running}>
               {running ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
-              {results.length > 0 ? `Continue (${pending.length} left)` : `Enrich ${countOf(targets.length, 'product')}`}
+              {results.length > 0 ? `Continue (${pending.length} Left)` : `Enrich ${countOf(targets.length, 'product')}`}
             </Button>
           )}
         </DialogFooter>

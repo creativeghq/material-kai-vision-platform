@@ -140,7 +140,7 @@ export const PlatformJobsPanel: React.FC = () => {
           }
         />
         {jobs && table.rows.length === 0 ? (
-          <HubEmptyState variant="filtered" title="No job matches these filters" action={<Button variant="outline" size="sm" onClick={table.reset}><X className="mr-2 h-4 w-4" aria-hidden="true" /> Clear filters</Button>} />
+          <HubEmptyState variant="filtered" title="No job matches these filters" action={<Button variant="outline" size="sm" onClick={table.reset}><X className="mr-2 h-4 w-4" aria-hidden="true" /> Clear Filters</Button>} />
         ) : (
           <Table>
             <TableHeader>

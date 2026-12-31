@@ -376,7 +376,7 @@ const CompanyRecord: React.FC = () => {
             : `"${existing.name}" already has this VAT number. Open it instead of creating a second record — duplicates are what make spend-per-supplier and AP aging wrong later.`,
           action: (
             <ToastAction altText="Open the existing business" onClick={() => navigate(`/crm/companies/${existing.id}`)}>
-              Open it
+              Open It
             </ToastAction>
           ),
         });
@@ -851,7 +851,7 @@ const CompanyRecord: React.FC = () => {
               {nameDuplicate && (
                 <Button variant="outline" onClick={() => void handleSave(true)} disabled={saving}
                   title={`A business named "${nameDuplicate.name}" already exists`}>
-                  <Plus className="h-4 w-4" />Create anyway
+                  <Plus className="h-4 w-4" />Create Anyway
                 </Button>
               )}
               <Button onClick={() => void handleSave()} disabled={saving}>
@@ -862,7 +862,7 @@ const CompanyRecord: React.FC = () => {
       ) : (
         <>
           {showCommercial && (
-            <Button onClick={() => setQuoting(true)}><Plus className="h-4 w-4" />New quote</Button>
+            <Button onClick={() => setQuoting(true)}><Plus className="h-4 w-4" />New Quote</Button>
           )}
           <Button variant="outline" onClick={() => activityRef.current?.composeEmail()} disabled={!timelinePeople.some((p) => p.email)}>
             <Send className="h-4 w-4" />Email
@@ -876,9 +876,9 @@ const CompanyRecord: React.FC = () => {
             <DropdownMenuItem onSelect={() => setMainTab('activity')}><MessageSquare />Note</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void runResearch({ silentSkip: true })} disabled={aadeBusy}
               title="Refresh from ΑΑΔΕ + ΓΕΜΗ registries and re-run business research (website, phone, socials)">
-              <RefreshCw />{aadeBusy ? 'Researching…' : 'Refresh research'}
+              <RefreshCw />{aadeBusy ? 'Researching…' : 'Refresh Research'}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setShowMerge(true)}><Merge />Merge a duplicate</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShowMerge(true)}><Merge />Merge a Duplicate</DropdownMenuItem>
           </HubMoreMenu>
           {(researchStatus || (researchSummary && !aadeBusy)) && (
             <p className="w-full text-sm text-muted-foreground">{researchStatus || researchSummary}</p>
@@ -1259,10 +1259,10 @@ const CompanyRecord: React.FC = () => {
                             {!isNew && id && (
                               <div className="flex items-center gap-1">
                                 <Button variant="outline" size="sm" onClick={() => setTermsPickerOpen(true)}>
-                                  <Layers className="h-3.5 w-3.5 mr-1" /> Apply terms
+                                  <Layers className="h-3.5 w-3.5 mr-1" /> Apply Terms
                                 </Button>
                                 <Button variant="ghost" size="sm" onClick={() => setSaveTermsOpen(true)} title="Save these terms as a reusable preset">
-                                  Save as preset
+                                  Save as Preset
                                 </Button>
                               </div>
                             )}
@@ -1425,7 +1425,7 @@ const CompanyRecord: React.FC = () => {
                 </div>
                 <Button onClick={() => setShowAddContactDialog(true)} size="sm">
                   <Plus className="h-4 w-4 mr-2"/>
-                  Add contact
+                  Add Contact
                 </Button>
               </CardHeader>
               <CardContent className="p-0">
@@ -1442,7 +1442,7 @@ const CompanyRecord: React.FC = () => {
                         onClick={() => setShowAddContactDialog(true)}
 >
                         <Plus className="h-4 w-4 mr-2"/>
-                        Add first contact
+                        Add First Contact
                       </Button>
                     </div>
                   </div>
@@ -1476,7 +1476,7 @@ const CompanyRecord: React.FC = () => {
                             <HubEmptyState
                               variant="filtered"
                               title="No contacts match"
-                              action={<Button size="sm" variant="outline" onClick={contactTable.reset}><FilterX />Clear filters</Button>}
+                              action={<Button size="sm" variant="outline" onClick={contactTable.reset}><FilterX />Clear Filters</Button>}
                             />
                           </TableCell>
                         </TableRow>

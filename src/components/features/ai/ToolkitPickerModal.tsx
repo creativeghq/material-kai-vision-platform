@@ -254,7 +254,7 @@ export const ToolkitPickerModal: React.FC<Props> = ({
           </div>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={resetToDefaults}>
-              <RotateCcw className="h-3 w-3 mr-1" /> Reset to lean default
+              <RotateCcw className="h-3 w-3 mr-1" /> Reset to Lean Default
             </Button>
             <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
             <Button size="sm" onClick={apply}>Apply</Button>

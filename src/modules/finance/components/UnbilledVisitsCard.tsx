@@ -75,7 +75,7 @@ export const UnbilledVisitsCard: React.FC<{ workspaceId: string }> = ({ workspac
           <div className="flex items-center gap-3 text-xs">
             <span className="text-muted-foreground">{rows.length} selected · {formatMoney(net)} net</span>
             <Button size="sm" disabled={billing || mixed} onClick={() => void invoice(rows.map((v) => v.event_id))}>
-              {billing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <FilePlus2 className="h-3.5 w-3.5 mr-1" />} Create invoice
+              {billing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <FilePlus2 className="h-3.5 w-3.5 mr-1" />} Create Invoice
             </Button>
           </div>
         )}
@@ -92,7 +92,7 @@ export const UnbilledVisitsCard: React.FC<{ workspaceId: string }> = ({ workspac
         ) : visits.length === 0 ? (
           <HubEmptyState icon={Wrench} title="No visits waiting for an invoice"
             description="A completed service visit that is not under warranty appears here until it is invoiced or marked as no charge. Visits are logged on the customer, under Warranties."
-            action={<Button size="sm" variant="outline" onClick={() => navigate('/crm?tab=companies')}>Open customers</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => navigate('/crm?tab=companies')}>Open Customers</Button>} />
         ) : (
           <>
             <Table>
@@ -119,7 +119,7 @@ export const UnbilledVisitsCard: React.FC<{ workspaceId: string }> = ({ workspac
                     <TableCell className="text-right text-xs"><VisitChargeCell visit={v} onEdit={() => setEditing(v)} /></TableCell>
                     <TableCell className="text-right">
                       {v.billing_status === 'unbilled' && canOperateFinance && (
-                        <Button size="sm" variant="outline" disabled={billing} onClick={() => void invoice([v.event_id])}>Invoice visit</Button>
+                        <Button size="sm" variant="outline" disabled={billing} onClick={() => void invoice([v.event_id])}>Invoice Visit</Button>
                       )}
                     </TableCell>
                   </TableRow>

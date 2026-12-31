@@ -342,7 +342,7 @@ export const ProjectDetailPage: React.FC = () => {
             {isManager && (
               <Button onClick={() => setShowInvite(true)}>
                 <UserPlus className="h-4 w-4" />
-                Invite client
+                Invite Client
               </Button>
             )}
             {isTeam && (
@@ -363,7 +363,7 @@ export const ProjectDetailPage: React.FC = () => {
                   <MakeVideoMenuItem kind="project" id={project.id} name={project.name} />
                   <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}>
                     <Layers className="h-4 w-4 mr-2" />
-                    Save as template
+                    Save as Template
                   </DropdownMenuItem>
                   {isManager && project.status !== 'archived' && (
                     <DropdownMenuItem onSelect={() => void handleArchive()}>

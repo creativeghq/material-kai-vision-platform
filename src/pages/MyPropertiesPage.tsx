@@ -102,7 +102,7 @@ const Detail: React.FC<{ propertyId: string; onBack?: () => void }> = ({ propert
   }, [propertyId, attempt]);
 
   const back = onBack && (
-    <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="h-4 w-4" />All my properties</Button>
+    <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="h-4 w-4" />All My Properties</Button>
   );
   if (error || !d) return <>{back}<LoadState error={error} title="This property could not be opened" unknown="How it is doing is unknown." onRetry={() => setAttempt((n) => n + 1)} /></>;
 

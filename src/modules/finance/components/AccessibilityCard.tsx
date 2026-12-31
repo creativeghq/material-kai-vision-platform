@@ -200,7 +200,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
 
           <Button size="sm" onClick={record} disabled={saving || voidClaim || !form.conclusion.trim()}>
             {saving ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-2 h-3.5 w-3.5" />}
-            Record assessment
+            Record Assessment
           </Button>
         </div>
 
@@ -212,7 +212,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
             placeholder="Shown on the storefront. Say what conforms, what does not, and how to reach a person."
           />
           <Button size="sm" variant="outline" onClick={saveStatement} disabled={saving || !statement.trim()}>
-            <Save className="mr-2 h-3.5 w-3.5" /> Save statement
+            <Save className="mr-2 h-3.5 w-3.5" /> Save Statement
           </Button>
         </div>
 

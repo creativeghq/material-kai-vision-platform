@@ -141,7 +141,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                       onToggle={followChanged}
                     />
                     <Button className="gap-2 px-4" size="sm" onClick={() => openHireModal()}>
-                      <Mail className="h-3.5 w-3.5" />Hire me
+                      <Mail className="h-3.5 w-3.5" />Hire Me
                     </Button>
                     {/* Request access to this factory's catalog (verified-factory profiles only). */}
                     <RequestFactoryAccessButton brand={profile.brand} show={profile.professional_type === 'supplier' && !isOwnProfile} />
@@ -272,7 +272,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                                     onClick={() => setExpandedComments(expandedComments === mb.id ? null : mb.id)}
                                   >
                                     <MessageCircle className="h-3.5 w-3.5" />
-                                    {expandedComments === mb.id ? 'Hide comments' : 'Comments'}
+                                    {expandedComments === mb.id ? 'Hide Comments' : 'Comments'}
                                   </button>
                                   {expandedComments === mb.id && (
                                     <MoodboardComments moodboardId={mb.id} currentUserId={user?.id} />

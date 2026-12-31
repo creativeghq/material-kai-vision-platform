@@ -213,7 +213,7 @@ export const VirtualStagingModal: React.FC<VirtualStagingModalProps> = ({
                   onClick={handleRoomNext}
                   disabled={!selectedRoom}
                 >
-                  Next — choose style
+                  Next — Choose Style
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
               </div>

@@ -240,7 +240,7 @@ export const TemplateLibraryPage: React.FC = () => {
                       </Button>
                       {tpl.is_platform_starter ? (
                         <Button variant="outline" size="sm" disabled={busyId === tpl.id} onClick={() => copyToWorkspace(tpl)}>
-                          <Copy className="h-4 w-4" />Copy to edit
+                          <Copy className="h-4 w-4" />Copy to Edit
                         </Button>
                       ) : (
                         <>
@@ -287,14 +287,14 @@ export const TemplateLibraryPage: React.FC = () => {
               icon={LayoutTemplate}
               title="Nothing saved yet"
               description="Open any invoice, quote, project or moodboard and choose Save as template, or start one here."
-              action={<Button onClick={openCreate}><Plus className="h-4 w-4" />Add new</Button>}
+              action={<Button onClick={openCreate}><Plus className="h-4 w-4" />Add New</Button>}
             />
           ) : (
             <HubEmptyState
               icon={Layers}
               title="No starter templates for this type yet"
               description="Starters are the ready-made examples we ship. You can still build your own — save any existing record as a template and it appears under My Templates."
-              action={<Button variant="outline" onClick={() => setTab(MINE_TAB)}><LayoutTemplate className="h-4 w-4" />See my templates</Button>}
+              action={<Button variant="outline" onClick={() => setTab(MINE_TAB)}><LayoutTemplate className="h-4 w-4" />See My Templates</Button>}
             />
           )}
         </div>
@@ -331,7 +331,7 @@ export const TemplateLibraryPage: React.FC = () => {
         icon={Layers}
         title={loading || listed.length === 0 ? 'Templates' : `${listed.length} ${listed.length === 1 ? 'template' : 'templates'} to start from.`}
         subtitle={loading || listed.length === 0 ? 'Start from something you already built. Save any record as a template, or begin from a platform starter.' : 'Templates'}
-        actions={<Button onClick={openCreate}><Plus className="h-4 w-4" />Add new</Button>}
+        actions={<Button onClick={openCreate}><Plus className="h-4 w-4" />Add New</Button>}
       />
 
       <main className="space-y-6 px-4 pb-8 pt-1 sm:px-6">

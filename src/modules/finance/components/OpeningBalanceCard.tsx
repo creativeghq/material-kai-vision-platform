@@ -99,7 +99,7 @@ export const OpeningBalanceCard: React.FC<Props> = ({
         <div className="min-w-0 space-y-2">
           <Button size="sm" variant="outline" aria-expanded={showOpening} onClick={() => setShowOpening((v) => !v)}>
             <Flag className="mr-1.5 h-3.5 w-3.5" />
-            Opening balance · {side === 'customer' ? 'as customer' : 'as supplier'}
+            Opening Balance · {side === 'customer' ? 'as Customer' : 'as Supplier'}
             {!loading && opening && <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent-text))]" aria-label="Set" />}
             <ChevronDown className={`ml-1.5 h-3.5 w-3.5 transition-transform ${showOpening ? 'rotate-180' : ''}`} />
           </Button>
@@ -132,7 +132,7 @@ export const OpeningBalanceCard: React.FC<Props> = ({
                     </Button>
                   </>
                 ) : (
-                  <Button size="sm" variant="secondary" disabled={loading} onClick={() => setEditing(true)}>Set opening balance</Button>
+                  <Button size="sm" variant="secondary" disabled={loading} onClick={() => setEditing(true)}>Set Opening Balance</Button>
                 )}
               </div>
             </div>
@@ -154,7 +154,7 @@ export const OpeningBalanceCard: React.FC<Props> = ({
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button size="sm" variant="outline" onClick={onRecordPayment}>
-              <Banknote className="mr-1.5 h-3.5 w-3.5" /> Record payment on account
+              <Banknote className="mr-1.5 h-3.5 w-3.5" /> Record Payment on Account
             </Button>
           </div>
         </div>

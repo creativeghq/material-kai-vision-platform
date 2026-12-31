@@ -31,7 +31,7 @@ const ModuleGate: React.FC<{ slug: string; children: React.ReactNode }> = ({ slu
         variant="error"
         title="This did not load"
         description="The connection failed before the page could open. Nothing was lost."
-        action={<Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Try again</Button>}
+        action={<Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Try Again</Button>}
       />
     );
   }

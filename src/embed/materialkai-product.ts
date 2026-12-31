@@ -480,7 +480,7 @@ export class MaterialKaiProduct extends HTMLElement {
       a.href = ar.href;
       // `rel="ar"` is what makes iOS Safari open Quick Look instead of downloading the file.
       if (ar.ios) a.setAttribute('rel', 'ar');
-      a.textContent = 'View in your space';
+      a.textContent = 'View in Your Space';
       a.addEventListener('click', () => this.track('embed_ar_launch'));
       nodes.push(a);
     }
@@ -500,7 +500,7 @@ export class MaterialKaiProduct extends HTMLElement {
       plan.href = `${appOrigin()}/embed/planner`
         + `?key=${encodeURIComponent(this.getAttribute('api-key') ?? '')}`
         + `&product=${encodeURIComponent(this.getAttribute('product-id') ?? '')}`;
-      plan.textContent = 'Plan your room';
+      plan.textContent = 'Plan Your Room';
       plan.addEventListener('click', () => this.track('embed_plan_room'));
       nodes.push(plan);
     }
@@ -514,7 +514,7 @@ export class MaterialKaiProduct extends HTMLElement {
       // above says what to change; a disabled button without it would just look broken.
       const blocked = this.violations.length > 0;
       btn.disabled = blocked;
-      btn.textContent = blocked ? 'Unavailable combination' : 'Add to cart';
+      btn.textContent = blocked ? 'Unavailable combination' : 'Add to Cart';
       if (!blocked) btn.addEventListener('click', () => this.emitAddToCart());
       nodes.push(btn);
     }

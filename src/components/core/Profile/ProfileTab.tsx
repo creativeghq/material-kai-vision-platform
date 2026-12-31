@@ -442,7 +442,7 @@ function ServiceForm({
       <div className="flex gap-2 justify-end pt-1">
         <Button size="sm" variant="ghost" onClick={onCancel}><X />Cancel</Button>
         <Button size="sm" onClick={() => onSave(form)} disabled={!form.name.trim() || busy}>
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save service
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save Service
         </Button>
       </div>
     </div>
@@ -525,7 +525,7 @@ function ServiceCard({
             onClick={() => setExpanded((v) => !v)}
             className="w-full flex items-center justify-center gap-1 py-1.5 text-xs text-muted-foreground hover:text-foreground border-t bg-muted/20 hover:bg-muted/40 transition-colors"
           >
-            {expanded ? <><ChevronUp className="h-3 w-3" />Show less</> : <><ChevronDown className="h-3 w-3" />Show details</>}
+            {expanded ? <><ChevronUp className="h-3 w-3" />Show Less</> : <><ChevronDown className="h-3 w-3" />Show Details</>}
           </button>
         </>
       )}
@@ -1146,7 +1146,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
               <Briefcase className="h-4 w-4 text-primary" />Services
             </CardTitle>
             <Button size="sm" variant="outline" onClick={() => { setAddingService(true); setEditingServiceId(null); }}>
-              <Plus className="h-3.5 w-3.5" />Add service
+              <Plus className="h-3.5 w-3.5" />Add Service
             </Button>
           </div>
         </CardHeader>
@@ -1187,7 +1187,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
               description="Name it, price it, and it shows on your public profile with a Hire button — and lands in the invoice picker at the same time."
               action={
                 <Button size="sm" onClick={() => { setAddingService(true); setEditingServiceId(null); }}>
-                  <Plus /> Add a service
+                  <Plus /> Add a Service
                 </Button>
               }
             />
@@ -1207,7 +1207,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
                       </span>
                     </div>
                     <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" disabled={servicesBusy} onClick={() => setListing(s.id, true)}>
-                      <Plus className="h-3 w-3" />List on profile
+                      <Plus className="h-3 w-3" />List on Profile
                     </Button>
                   </div>
                 ))}
@@ -1237,7 +1237,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2"><Tag className="h-4 w-4 text-primary" />Skills & Expertise</CardTitle>
               <Button size="sm" variant="outline" onClick={() => setAddingSkill((v) => !v)}>
-                <Plus className="h-3.5 w-3.5" />Add skill
+                <Plus className="h-3.5 w-3.5" />Add Skill
               </Button>
             </div>
           </CardHeader>
@@ -1370,7 +1370,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
                       setShowRegForm(true);
                     }}
                   >
-                    <Building2 className="h-3.5 w-3.5" />Register as verified supplier
+                    <Building2 className="h-3.5 w-3.5" />Register as Verified Supplier
                   </Button>
                 </div>
               )}

@@ -267,7 +267,7 @@ export const ExpensePaymentsDialog: React.FC<{
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Close</Button>
             {expense && expense.amount_due > 0 && (
-              <Button onClick={() => setPayOpen(true)} disabled={busy}>Record a payment</Button>
+              <Button onClick={() => setPayOpen(true)} disabled={busy}>Record a Payment</Button>
             )}
           </DialogFooter>
         </DialogContent>

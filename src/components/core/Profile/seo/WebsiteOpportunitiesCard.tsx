@@ -102,7 +102,7 @@ export const WebsiteOpportunitiesCard: React.FC<{ websiteId: string; onOpenTab?:
           {o.subject_kind === 'query' && <KeywordActions websiteId={websiteId} keyword={o.subject} />}
           {o.kind === 'new_page' ? (
             <Button size="sm" variant="outline" className="shrink-0"
-              onClick={() => launchQuickStart('seo-article', 'Generate full article', websiteId, o.subject)}>
+              onClick={() => launchQuickStart('seo-article', 'Generate Full Article', websiteId, o.subject)}>
               <PenLine className="h-4 w-4" />{ACTION_LABEL.new_page}
             </Button>
           ) : onOpenTab && OPPORTUNITY_TAB[o.kind] && (

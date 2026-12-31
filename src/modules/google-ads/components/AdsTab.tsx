@@ -64,7 +64,7 @@ export const AdsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
             icon={RectangleHorizontal}
             title="No ads in this window"
             description="An ad is the headlines and descriptions Google assembles for a search. They arrive with the first campaign launched from a draft."
-            action={<Button onClick={() => ctx.goToTab('drafts')}><Plus /> New campaign draft</Button>}
+            action={<Button onClick={() => ctx.goToTab('drafts')}><Plus /> New Campaign Draft</Button>}
           />
         ) : (
           <Table>
@@ -118,7 +118,7 @@ export const AdsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
         open={!!pending}
         onOpenChange={(open) => { if (!open) setPending(null); }}
         title={pending ? `${VERB[pending.next]} this ad?` : ''}
-        confirmLabel={pending ? `${VERB[pending.next]} ad` : ''}
+        confirmLabel={pending ? `${VERB[pending.next]} Ad` : ''}
         destructive={pending?.next === 'REMOVED'}
         busy={busy}
         onConfirm={() => { void apply(); }}

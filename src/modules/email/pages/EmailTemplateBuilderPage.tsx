@@ -760,7 +760,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
       const { html } = await exportAndProcess();
       const { data, error } = await supabase.functions.invoke('email-api', {
         body: {
-          action: 'send',
+          action: 'Send',
           to: testEmail.trim(),
           subject: subject || `[Test] ${template?.name}`,
           html,
@@ -851,7 +851,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
             </div>
 
             <Button variant="outline" size="sm" disabled={!editorReady} onClick={() => setShowTestDialog(true)}>
-              <Send className="h-4 w-4 mr-1" />Send test
+              <Send className="h-4 w-4 mr-1" />Send Test
             </Button>
 
             <Button size="sm" disabled={saving || !editorReady} onClick={handleSave}>

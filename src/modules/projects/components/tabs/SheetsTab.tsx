@@ -153,7 +153,7 @@ export const SheetsTab: React.FC<SheetsTabProps> = ({ projectId, isOwner = true 
   const newPlanButton = isOwner ? (
     <Button size="sm" className="gap-2" onClick={() => setWizardOpen(true)}>
       <Plus className="h-4 w-4" />
-      New technical plan
+      New Technical Plan
     </Button>
   ) : null;
 

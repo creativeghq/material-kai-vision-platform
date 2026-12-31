@@ -230,7 +230,7 @@ export const EditBackgroundAgentDialog: React.FC<{
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button onClick={() => void save()} disabled={saving || !agent}>
             {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-            Save agent
+            Save Agent
           </Button>
         </DialogFooter>
       </DialogContent>

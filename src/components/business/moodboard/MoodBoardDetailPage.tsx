@@ -366,7 +366,7 @@ export const MoodBoardDetailPage: React.FC = () => {
               onClick={() => navigate('/moodboard')}
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to moodboards
+              Back to Moodboards
             </Button>
           }
         />
@@ -384,7 +384,7 @@ export const MoodBoardDetailPage: React.FC = () => {
         {moodboard.deletionScheduledAt && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-[hsl(var(--accent-soft))] px-4 py-3 text-sm">
             <p><span className="font-medium">Scheduled for deletion.</span> This board has been idle and will be removed on {formatDate(moodboard.deletionScheduledAt)}.</p>
-            <Button size="sm" variant="outline" onClick={handleKeepActive}><CheckCircle2 />Keep active</Button>
+            <Button size="sm" variant="outline" onClick={handleKeepActive}><CheckCircle2 />Keep Active</Button>
           </div>
         )}
         <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
@@ -403,14 +403,14 @@ export const MoodBoardDetailPage: React.FC = () => {
             </div>
             {moodboard.description && <p className="mb-4 max-w-[38em] text-base leading-snug sm:mb-0 sm:mt-3 sm:text-lg">{moodboard.description}</p>}
             <div className="flex flex-wrap items-center gap-2 sm:mt-6">
-              <Button size="sm" onClick={() => setShowProductSearch(true)}><Search />Add products</Button>
+              <Button size="sm" onClick={() => setShowProductSearch(true)}><Search />Add Products</Button>
               {relatedQuotes.length === 0 && (
                 <Button size="sm" variant="outline" onClick={handleCreateProposal} disabled={creatingProposal || items.length === 0}>
-                  {creatingProposal ? <Loader2 className="animate-spin" /> : <FileText />}Generate quote
+                  {creatingProposal ? <Loader2 className="animate-spin" /> : <FileText />}Generate Quote
                 </Button>
               )}
               {moodboard.isPublic
-                ? <Button size="sm" variant="outline" onClick={handleCopyShareLink}><Link />Copy link</Button>
+                ? <Button size="sm" variant="outline" onClick={handleCopyShareLink}><Link />Copy Link</Button>
                 : <Button size="sm" variant="outline" onClick={handleToggleShare} disabled={sharingToggle}><Globe />Share</Button>}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -419,22 +419,22 @@ export const MoodBoardDetailPage: React.FC = () => {
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => setShowPinterestImport(true)}><PlatformIcon platform="pinterest" className="mr-2 h-4 w-4" monochrome />Import from Pinterest</DropdownMenuItem>
                   {moodboard.isPublic && (
-                    <DropdownMenuItem disabled={sharingToggle} onSelect={() => void handleToggleShare()}><LockKeyhole className="mr-2 h-4 w-4" />Make private</DropdownMenuItem>
+                    <DropdownMenuItem disabled={sharingToggle} onSelect={() => void handleToggleShare()}><LockKeyhole className="mr-2 h-4 w-4" />Make Private</DropdownMenuItem>
                   )}
                   <DropdownMenuItem onSelect={() => void handleToggleComplete()}>
                     {moodboard.status === 'completed' ? <RotateCcw className="mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
                     <span>
-                      <span className="block">{moodboard.status === 'completed' ? 'Reopen' : 'Mark done'}</span>
+                      <span className="block">{moodboard.status === 'completed' ? 'Reopen' : 'Mark Done'}</span>
                       {moodboard.status !== 'completed' && <span className="block text-xs text-muted-foreground">Sheet PDFs are cleared and rebuild when you open them</span>}
                     </span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers className="mr-2 h-4 w-4" />Save as template</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers className="mr-2 h-4 w-4" />Save as Template</DropdownMenuItem>
                   {/* Offered only once the board has an address to replace. */}
                   {moodboard.isPublic && moodboard.publicShareToken && (
-                    <DropdownMenuItem disabled={rotating} onSelect={() => void handleRotateShareLink()}><Link2Off className="mr-2 h-4 w-4" />Revoke links</DropdownMenuItem>
+                    <DropdownMenuItem disabled={rotating} onSelect={() => void handleRotateShareLink()}><Link2Off className="mr-2 h-4 w-4" />Revoke Links</DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => void handleDeleteMoodboard()}><Trash2 className="mr-2 h-4 w-4" />Delete moodboard</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void handleDeleteMoodboard()}><Trash2 className="mr-2 h-4 w-4" />Delete Moodboard</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -447,7 +447,7 @@ export const MoodBoardDetailPage: React.FC = () => {
                 label: 'Quotes', icon: FileText, value: relatedQuotes.length,
                 action: relatedQuotes.length > 0 && (
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button size="sm" variant="ghost" className="-ml-3"><ArrowRight />Open a quote</Button></DropdownMenuTrigger>
+                    <DropdownMenuTrigger asChild><Button size="sm" variant="ghost" className="-ml-3"><ArrowRight />Open a Quote</Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
                       {relatedQuotes.map((q) => (
                         <DropdownMenuItem key={q.id} onSelect={() => navigate(`/quotes?quote=${q.id}`)}>
@@ -497,7 +497,7 @@ export const MoodBoardDetailPage: React.FC = () => {
             {items.length === 0 ? (
               <HubEmptyState icon={Layers} title="Nothing on this board yet"
                 description="Add materials from the catalogue, or bring in a Pinterest board."
-                action={<Button onClick={() => setShowProductSearch(true)}><Search />Find products</Button>} />
+                action={<Button onClick={() => setShowProductSearch(true)}><Search />Find Products</Button>} />
             ) : (
               <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {items.map((item) => {
@@ -533,7 +533,7 @@ export const MoodBoardDetailPage: React.FC = () => {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            {!isMedia && <DropdownMenuItem onSelect={() => handleProductClick(item)}><Eye className="mr-2 h-4 w-4" />View details</DropdownMenuItem>}
+                            {!isMedia && <DropdownMenuItem onSelect={() => handleProductClick(item)}><Eye className="mr-2 h-4 w-4" />View Details</DropdownMenuItem>}
                             {!isMedia && item.material_id && user?.id === moodboard.userId && (
                               <DropdownMenuItem onSelect={() => {
                                 const p = new URLSearchParams(searchParams);
@@ -541,9 +541,9 @@ export const MoodBoardDetailPage: React.FC = () => {
                                 p.set('product', item.material_id!);
                                 p.delete('view');
                                 setSearchParams(p, { replace: true });
-                              }}><Grid3x3 className="mr-2 h-4 w-4" />See it in a room</DropdownMenuItem>
+                              }}><Grid3x3 className="mr-2 h-4 w-4" />See It in a Room</DropdownMenuItem>
                             )}
-                            <DropdownMenuItem onSelect={() => void handleRemoveItem(item.id)}><Trash2 className="mr-2 h-4 w-4" />Remove from moodboard</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => void handleRemoveItem(item.id)}><Trash2 className="mr-2 h-4 w-4" />Remove from Moodboard</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>

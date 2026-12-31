@@ -139,7 +139,7 @@ export const FlightSearchPanel: React.FC<{
         <Button size="sm" variant="outline" disabled={o.price == null || !o.currency || adding !== null || currencyClash(o) || added.has(addKey(o._i))}
           onClick={(e) => { e.stopPropagation(); void add(o, o._i); }}>
           {adding === o._i ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-          <span className="ml-1">{added.has(addKey(o._i)) ? 'Added' : 'Add to trip card'}</span>
+          <span className="ml-1">{added.has(addKey(o._i)) ? 'Added' : 'Add to Trip Card'}</span>
         </Button>
       ),
     },
@@ -189,7 +189,7 @@ export const FlightSearchPanel: React.FC<{
         </FormGrid>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => void search()} disabled={!valid || busy || unavailable}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Search fares
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Search Fares
           </Button>
           {!targetCardId && offers.length > 0 && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">

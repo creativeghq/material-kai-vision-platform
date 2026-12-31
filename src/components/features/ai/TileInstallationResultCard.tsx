@@ -102,7 +102,7 @@ export function TileInstallationResultCard({ result }: { result: TileInstallatio
           <div className="space-y-1.5 border-t border-hairline pt-2">
             {failed.length > 0 && <p className="text-[11px] text-destructive">Before laying: {failed.join(' · ')}</p>}
             <Button size="sm" variant="outline" className="w-full gap-1.5" onClick={() => setDrawingsOpen(true)}>
-              <Ruler className="h-3.5 w-3.5" />Setting-out drawing
+              <Ruler className="h-3.5 w-3.5" />Setting-Out Drawing
             </Button>
           </div>
         )}

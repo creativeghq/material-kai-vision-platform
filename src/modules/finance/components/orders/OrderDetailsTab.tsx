@@ -172,7 +172,7 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
                 }
               }}
             >
-              <FileText className="mr-1 inline h-3 w-3" />{order.supplier_document_name ?? 'Open document'}
+              <FileText className="mr-1 inline h-3 w-3" />{order.supplier_document_name ?? 'Open Document'}
             </button>
           )}
         </div>
@@ -187,10 +187,10 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
               {soldLockedReason ?? 'Open the three dots on a line to change its details, price or cost.'}
             </p>
             <div className="flex flex-wrap gap-2">
-              {canAddLines && <Button size="sm" variant="outline" onClick={startAddLines} disabled={saving}><Plus className="h-3.5 w-3.5" /> Add lines</Button>}
+              {canAddLines && <Button size="sm" variant="outline" onClick={startAddLines} disabled={saving}><Plus className="h-3.5 w-3.5" /> Add Lines</Button>}
               {editable && (
                 <Button size="sm" variant="outline" onClick={startEdit} disabled={saving}>
-                  <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit items
+                  <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit Items
                 </Button>
               )}
             </div>
@@ -298,22 +298,22 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
                         not move, so the menu is navigable by muscle memory. */}
                     {linesEditable && (
                       <DropdownMenuItem disabled={saving} onClick={() => setLineEdit(it)}>
-                        <Pencil className="h-3.5 w-3.5 mr-2" /> Edit this line
+                        <Pencil className="h-3.5 w-3.5 mr-2" /> Edit This Line
                       </DropdownMenuItem>
                     )}
                     {!deliveryLocked && (
                       <DropdownMenuItem disabled={saving} onClick={() => setDeliveredEdit(it)}>
-                        <PackageCheck className="h-3.5 w-3.5 mr-2" /> Enter delivered quantity
+                        <PackageCheck className="h-3.5 w-3.5 mr-2" /> Enter Delivered Quantity
                       </DropdownMenuItem>
                     )}
                     {isSalesOrder && outstanding > 0.005 && (
                       <DropdownMenuItem disabled={saving} onClick={() => setPayInOpen({ amount: Math.min(gross, outstanding) })}>
-                        <Wallet className="h-3.5 w-3.5 mr-2" /> Record customer payment for this line
+                        <Wallet className="h-3.5 w-3.5 mr-2" /> Record Customer Payment for This Line
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem disabled={saving} onClick={() => setStockPick(it)}>
                       <Package className="h-3.5 w-3.5 mr-2" />
-                      {needsCatalogLink ? 'Link a catalog product' : 'Stock handling'}
+                      {needsCatalogLink ? 'Link a Catalog Product' : 'Stock Handling'}
                     </DropdownMenuItem>
                     {/* myDATA requires an exemption cause on every vatCategory 7/8 line and
                         generate_invoice_from_order refuses without one, so the fix sits
@@ -321,7 +321,7 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
                     {isSalesOrder && Number(it.vat_percent ?? 0) === 0 && (
                       <DropdownMenuItem disabled={saving} onClick={() => setVatExemptPick(it)}>
                         <Percent className="h-3.5 w-3.5 mr-2" />
-                        {hasVatCause ? 'Change the VAT exemption cause' : 'Set the VAT exemption cause'}
+                        {hasVatCause ? 'Change the VAT Exemption Cause' : 'Set the VAT Exemption Cause'}
                       </DropdownMenuItem>
                     )}
                     {/* A sold unit the customer still owns is the installed base's whole
@@ -330,12 +330,12 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
                     {isSalesOrder && !lineAssetsFailed && (
                       <DropdownMenuItem disabled={saving} onClick={() => setWarrantyPick(it)}>
                         <ShieldCheck className="h-3.5 w-3.5 mr-2" />
-                        {warranty ? 'Edit the warranty' : 'Register a warranty'}
+                        {warranty ? 'Edit the Warranty' : 'Register a Warranty'}
                       </DropdownMenuItem>
                     )}
                     {isSalesOrder && lineAssets.has(it.id) && (
                       <DropdownMenuItem disabled={saving} onClick={() => setCertificateAsset(lineAssets.get(it.id)!.id)}>
-                        <FileCheck2 className="h-3.5 w-3.5 mr-2" /> Issue the warranty certificate
+                        <FileCheck2 className="h-3.5 w-3.5 mr-2" /> Issue the Warranty Certificate
                       </DropdownMenuItem>
                     )}
                     {/* Records a supplier bill + payment on the order. Offered only while
@@ -348,13 +348,13 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
                         else navigate(`${financeBase}/orders/${c.id}`);
                       }}>
                         <Receipt className="h-3.5 w-3.5 mr-2" />
-                        Mark the supplier paid · {c.order_number} · {formatMoney(c.outstanding ?? 0, c.currency)} due
+                        Mark the Supplier Paid · {c.order_number} · {formatMoney(c.outstanding ?? 0, c.currency)} Due
                       </DropdownMenuItem>
                     ))}
                     {lineCost != null && lineCost > 0.005 && order.order_type === 'sales'
                       && supplierPurchases.length === 0 && lineSupplierOwed > 0.005 && (
                       <DropdownMenuItem disabled={saving} onClick={() => openLinePayment(it)}>
-                        <Receipt className="h-3.5 w-3.5 mr-2" /> Mark the supplier paid
+                        <Receipt className="h-3.5 w-3.5 mr-2" /> Mark the Supplier Paid
                       </DropdownMenuItem>
                     )}
                     {/* DETAILS — read-only. Amber heading because this is where the line
@@ -418,10 +418,10 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild><button aria-label="Set picked quantity" type="button" className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronDown className="h-3 w-3" /></button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setDeliveredEdit(it)}>Enter delivered quantity…</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => void setLineDelivered(it.id, q)}>Mark fully picked</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => void setLineDelivered(it.id, Math.ceil(q / 2))}>Mark half picked</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => void setLineDelivered(it.id, 0)}>Mark not picked</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setDeliveredEdit(it)}>Enter Delivered Quantity…</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void setLineDelivered(it.id, q)}>Mark Fully Picked</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void setLineDelivered(it.id, Math.ceil(q / 2))}>Mark Half Picked</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void setLineDelivered(it.id, 0)}>Mark Not Picked</DropdownMenuItem>
                     {/* The menu says "picked", the column says "Delivered": the column name
                         is the order's fulfilment vocabulary and drives its status, while
                         the verbs are what the click actually does. Naming the action
@@ -561,7 +561,7 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
           );
         })}
         <div className="flex items-center justify-between px-2 py-1.5 border-t border-hairline">
-          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditItems((ls) => [...ls, blankLine()])}><Plus className="h-3.5 w-3.5 mr-1" /> New product</Button>
+          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditItems((ls) => [...ls, blankLine()])}><Plus className="h-3.5 w-3.5 mr-1" /> New Product</Button>
           {/* #347 phase 5.3 / defect 11 — the SAME drawer the quote line uses, with the
               same explicit human confirm. The KB price chain never auto-fills: it
               proposes with its reasoning and sources, and a person accepts it. An order
@@ -599,7 +599,7 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
           )}
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)} disabled={saving}>Cancel</Button>
-            <Button size="sm" onClick={saveItems} disabled={saving}>{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : addingLines ? 'Add to the order' : 'Save items'}</Button>
+            <Button size="sm" onClick={saveItems} disabled={saving}>{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : addingLines ? 'Add to the Order' : 'Save Items'}</Button>
           </div>
         </div>
       </div>
@@ -647,7 +647,7 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
           </span>
           {profitPos.available > 0.005 && (
             <Button size="sm" variant="outline" className="ml-auto h-7 text-xs" onClick={() => setAllocateOpen(true)}>
-              Allocate as profit
+              Allocate as Profit
             </Button>
           )}
         </div>

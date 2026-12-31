@@ -128,7 +128,7 @@ export const ConditionsEditor: React.FC<Props> = ({ workspaceId, value, onChange
       })}
       <Button type="button" variant="outline" size="sm" disabled={sourceFields.length + builtins.length === 0}
         onClick={() => set([...rows, { source: sourceFields[0] ? `cf:${sourceFields[0].field_key}` : `builtin:${builtins[0]}`, op: 'equals' }])}>
-        <Plus className="mr-1 h-4 w-4" /> Add condition
+        <Plus className="mr-1 h-4 w-4" /> Add Condition
       </Button>
     </div>
   );

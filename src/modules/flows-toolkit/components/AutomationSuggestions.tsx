@@ -150,7 +150,7 @@ export function AutomationSuggestions({ onOpenFlow, onChanged }: AutomationSugge
         </div>
         <Button size="sm" variant="secondary" onClick={load} disabled={loading || !activeWorkspaceId}>
           {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />}
-          {asked ? 'Look again' : 'Suggest improvements'}
+          {asked ? 'Look Again' : 'Suggest Improvements'}
         </Button>
       </div>
 
@@ -193,7 +193,7 @@ export function AutomationSuggestions({ onOpenFlow, onChanged }: AutomationSugge
                   {s.kind === 'mute_ignored' ? (
                     <Button size="sm" variant="outline" disabled={rowBusy} onClick={() => mute(s)}>
                       {rowBusy && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                      Turn these off
+                      Turn These Off
                     </Button>
                   ) : (
                     <Button
@@ -204,7 +204,7 @@ export function AutomationSuggestions({ onOpenFlow, onChanged }: AutomationSugge
                       onClick={() => draft(s)}
                     >
                       {rowBusy && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                      Set it up
+                      Set It Up
                     </Button>
                   )}
                   <Button

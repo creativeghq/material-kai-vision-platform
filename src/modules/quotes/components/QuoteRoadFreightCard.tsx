@@ -146,7 +146,7 @@ export const QuoteRoadFreightCard: React.FC<{
             {editable && origin && estimate?.amount != null && (
               <Button onClick={apply} disabled={applying || loading || (applied != null && !isStale)}>
                 {applying ? <Loader2 className="h-4 w-4 animate-spin" /> : applied ? <RefreshCw className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                {applied ? 'Update transport' : 'Add transport to quote'}
+                {applied ? 'Update Transport' : 'Add Transport to Quote'}
               </Button>
             )}
             {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}

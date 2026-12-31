@@ -273,12 +273,12 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
             </>
           )}
           <HubMoreMenu compact label="More Actions">
-            {r.additions.length > 0 && <DropdownMenuItem onSelect={() => setLinesFor(r)}><ReceiptText />Invoice lines and undo</DropdownMenuItem>}
-            {it && <DropdownMenuItem onSelect={() => void transfer(it)}><ArrowLeftRight />Transfer to another warehouse</DropdownMenuItem>}
-            {it && <DropdownMenuItem onSelect={() => setEditItem(it)}><Tag />Edit codes and myDATA classification</DropdownMenuItem>}
-            {it && listed && <DropdownMenuItem onSelect={() => void sellListing(it)}><Coins />Record a marketplace sale</DropdownMenuItem>}
-            {it && listed && <DropdownMenuItem onSelect={() => void unlist(it)}><Store />Withdraw from the marketplace (€{listed.price}, {listed.qty_remaining} {it.unit})</DropdownMenuItem>}
-            {it && !listed && <DropdownMenuItem disabled={available <= 0} onSelect={() => setListItem(it)}><Store />{available > 0 ? 'List to Marketplace' : 'No available stock to list'}</DropdownMenuItem>}
+            {r.additions.length > 0 && <DropdownMenuItem onSelect={() => setLinesFor(r)}><ReceiptText />Invoice Lines and Undo</DropdownMenuItem>}
+            {it && <DropdownMenuItem onSelect={() => void transfer(it)}><ArrowLeftRight />Transfer to Another Warehouse</DropdownMenuItem>}
+            {it && <DropdownMenuItem onSelect={() => setEditItem(it)}><Tag />Edit Codes and myDATA Classification</DropdownMenuItem>}
+            {it && listed && <DropdownMenuItem onSelect={() => void sellListing(it)}><Coins />Record a Marketplace Sale</DropdownMenuItem>}
+            {it && listed && <DropdownMenuItem onSelect={() => void unlist(it)}><Store />Withdraw from the Marketplace (€{listed.price}, {listed.qty_remaining} {it.unit})</DropdownMenuItem>}
+            {it && !listed && <DropdownMenuItem disabled={available <= 0} onSelect={() => setListItem(it)}><Store />{available > 0 ? 'List to Marketplace' : 'No Available Stock to List'}</DropdownMenuItem>}
             {it && <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(it)}><Trash2 />Delete</DropdownMenuItem>}
           </HubMoreMenu>
         </div>
@@ -308,7 +308,7 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
                       : `Lines waiting from ${summary.suppliers} supplier${summary.suppliers === 1 ? '' : 's'}${summary.cost ? `, ${summary.cost}` : ''}${summary.otherCurrencies ? ' and other currencies' : ''}`,
                 action: (
                   <Button size="sm" variant="outline" onClick={openQueue}>
-                    <PackagePlus className="h-4 w-4" />{summary && summary.lines > 0 ? 'Review queue' : 'Open queue'}
+                    <PackagePlus className="h-4 w-4" />{summary && summary.lines > 0 ? 'Review Queue' : 'Open Queue'}
                   </Button>
                 ),
               },
@@ -340,16 +340,16 @@ export const WarehousePanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
         </>}
         actions={<>
           <RunEnrichmentButton workspaceId={workspaceId} onDone={() => load(selectedWh, true)} />
-          <Button size="sm" onClick={() => setAddOpen(true)} disabled={!target}><Plus /> Add item</Button>
+          <Button size="sm" onClick={() => setAddOpen(true)} disabled={!target}><Plus /> Add Item</Button>
           <HubMoreMenu>
-            <DropdownMenuItem onSelect={() => setImportOpen(true)} disabled={!target}><Upload />Import opening stock</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setAddWhOpen(true)}><WarehouseIcon />Add warehouse</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setImportOpen(true)} disabled={!target}><Upload />Import Opening Stock</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setAddWhOpen(true)}><WarehouseIcon />Add Warehouse</DropdownMenuItem>
           </HubMoreMenu>
         </>}
         empty={{
           icon: WarehouseIcon, title: 'No stock items yet',
           description: 'Stock arrives when you approve lines from supplier invoices, receive a purchase order, import opening stock, or add an item here.',
-          action: <Button size="sm" onClick={() => setAddOpen(true)} disabled={!target}><Plus /> Add item</Button>,
+          action: <Button size="sm" onClick={() => setAddOpen(true)} disabled={!target}><Plus /> Add Item</Button>,
         }}
       />
 
@@ -620,7 +620,7 @@ const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
                 <span className="text-xs text-muted-foreground">Not in the catalog yet?</span>
                 {can('pricing.manage') ? (
                   <Button size="sm" variant="outline" onClick={() => setNewOpen(true)}>
-                    <Plus className="h-4 w-4" /> Create new product
+                    <Plus className="h-4 w-4" /> Create New Product
                   </Button>
                 ) : <span className="text-xs text-muted-foreground">Ask an owner or admin to add it.</span>}
               </div>
@@ -659,7 +659,7 @@ const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
 
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-            <Button onClick={submit} disabled={busy || !selected}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Add to warehouse'}</Button>
+            <Button onClick={submit} disabled={busy || !selected}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Add to Warehouse'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1060,7 +1060,7 @@ const ListToMarketplaceDialog: React.FC<{
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy || available <= 0 || overCap}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'List it'}</Button>
+          <Button onClick={submit} disabled={busy || available <= 0 || overCap}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'List It'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

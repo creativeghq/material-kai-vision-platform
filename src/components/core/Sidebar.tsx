@@ -128,7 +128,7 @@ export const Sidebar: React.FC = () => {
           className="py-3 text-destructive focus:text-destructive"
         >
           <LogOut className="mr-3 h-4 w-4" />
-          <span className="text-sm">Sign out</span>
+          <span className="text-sm">Sign Out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

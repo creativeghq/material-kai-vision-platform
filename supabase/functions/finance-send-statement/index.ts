@@ -473,7 +473,7 @@ async function sendOneStatement(
         ${open.map((i: any) => `<tr>
           <td style="padding:8px;font-family:monospace;font-size:12px;">${esc(i.internal_number)}</td>
           <td style="padding:8px;text-align:right;font-size:12px;">${fmtMoney(Number(i.amount_due || 0), i.currency, opts.lang)}</td>
-          <td style="padding:8px;text-align:right;">${links.get(i.id) ? `<a href="${links.get(i.id)}" style="background:#883366;color:white;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;">Pay now</a>` : '—'}</td>
+          <td style="padding:8px;text-align:right;">${links.get(i.id) ? `<a href="${links.get(i.id)}" style="background:#883366;color:white;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;">Pay Now</a>` : '—'}</td>
         </tr>`).join('')}</tbody></table>`;
     }
   }

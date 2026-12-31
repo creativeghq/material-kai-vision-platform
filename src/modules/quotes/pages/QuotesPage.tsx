@@ -239,7 +239,7 @@ export const QuotesPage: React.FC = () => {
           activeTab === 'quotes' ? (
             <Button onClick={() => setShowCreateModal(true)}>
               <Plus className="h-4 w-4" />
-              New quote
+              New Quote
             </Button>
           ) : undefined
         }
@@ -308,14 +308,14 @@ export const QuotesPage: React.FC = () => {
                   icon={ShoppingCart}
                   title="No quotes yet"
                   description="Create your first quote to get started."
-                  action={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />Create your first quote</Button>}
+                  action={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />Create Your First Quote</Button>}
                 />
               ) : (
                 <HubEmptyState
                   variant="filtered"
                   icon={FileText}
                   title="No quotes match your filter"
-                  action={<Button variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear filters</Button>}
+                  action={<Button variant="outline" onClick={() => setFilterValues({})}><FilterX className="h-4 w-4" />Clear Filters</Button>}
                 />
               )
             ) : (

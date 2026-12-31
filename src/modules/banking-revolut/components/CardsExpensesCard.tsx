@@ -148,7 +148,7 @@ export const CardsExpensesCard: React.FC<{ workspaceId: string; standalone?: boo
               <Input id="ce-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Site expenses" maxLength={30} />
             </div>
             <Button onClick={issueCard} disabled={busy !== null}>
-              <Plus className="mr-1 h-3.5 w-3.5" /> Issue virtual card
+              <Plus className="mr-1 h-3.5 w-3.5" /> Issue Virtual Card
             </Button>
             <div className="w-52 space-y-1">
               <Label className="text-xs" htmlFor="ce-invite">Not in Revolut yet? Invite by email</Label>
@@ -223,7 +223,7 @@ export const CardsExpensesCard: React.FC<{ workspaceId: string; standalone?: boo
                     description: `${out.imported} attributed to employees (${out.receipts} receipts)${out.unmatchedPerson ? `; ${out.unmatchedPerson} had no matching employee email` : ''}.`,
                   });
                 })}>
-                Import to expense reports
+                Import to Expense Reports
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">

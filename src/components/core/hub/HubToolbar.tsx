@@ -143,6 +143,6 @@ interface HubResetFiltersProps {
 export const HubResetFilters: React.FC<HubResetFiltersProps> = ({ count, onReset }) =>
   count > 0 ? (
     <Button variant="link" size="sm" onClick={onReset} className="h-8 text-xs">
-      Clear {count} filter{count === 1 ? '' : 's'}
+      Clear {count} Filter{count === 1 ? '' : 's'}
     </Button>
   ) : null;

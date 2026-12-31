@@ -130,7 +130,7 @@ function ConsolidateDialog({ item, onClose, ctx }: { item: CannibalItem; onClose
         <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-3">
           <Button size="sm" disabled={saving || !canonical || canonical === ctx.mainPage} onClick={() => void choose()}>
             {saving && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-            {canonical === ctx.mainPage ? 'This is the main page' : 'Make this the main page'}
+            {canonical === ctx.mainPage ? 'This Is the Main Page' : 'Make This the Main Page'}
           </Button>
           {competingArticles.map(({ page, article }) => (
             <Button key={article.id} size="sm" variant="outline" disabled={refreshing !== null} onClick={() => void refresh(article.id, page)}>
@@ -304,7 +304,7 @@ export const WebsiteCannibalisationPanel: React.FC<{ website: UserWebsite }> = (
             icon={SearchX}
             title="No competing queries match these filters"
             description={`All ${items.length} queries are still here; the search or a filter is hiding them.`}
-            action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear Filters</Button>}
           />
         )}
         {t.visible.map((it) => (

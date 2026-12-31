@@ -120,7 +120,7 @@ export function SkuTableCard({ table, hexByName }: { table: SkuTable; hexByName:
             variant="filtered"
             icon={Search}
             title="No items match these filters"
-            action={<Button variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}><FilterX />Clear filters</Button>}
+            action={<Button variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}><FilterX />Clear Filters</Button>}
           />
         ) : (
           <>
@@ -146,7 +146,7 @@ export function SkuTableCard({ table, hexByName }: { table: SkuTable; hexByName:
             </Table>
             {!filtering && rows.length > FOLDED_ROWS && (
               <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={() => setExpanded(e => !e)}>
-                {expanded ? 'Show fewer' : `Show all ${rows.length} items`}
+                {expanded ? 'Show Fewer' : `Show All ${rows.length} Items`}
               </Button>
             )}
           </>

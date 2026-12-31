@@ -58,7 +58,7 @@ export const AttachFinanceDialog: React.FC<{
         ) : failed ? (
           <div className="py-4 text-sm text-primary">
             <p>The {noun}s could not be loaded, so we cannot say whether any are unattached.</p>
-            <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}><RefreshCw />Try again</Button>
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}><RefreshCw />Try Again</Button>
           </div>
         ) : candidates.length === 0 ? (
           <HubEmptyState
@@ -71,7 +71,7 @@ export const AttachFinanceDialog: React.FC<{
           <div className="space-y-2">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={direction === 'payable' ? 'Search supplier, number or amount…' : 'Search number or amount…'} aria-label={`Search ${noun}s`} />
           {shown.length === 0 && (
-            <HubEmptyState variant="filtered" title={`No ${noun}s match`} action={<Button size="sm" variant="outline" onClick={() => setQuery('')}><X className="h-3.5 w-3.5" /> Clear search</Button>} />
+            <HubEmptyState variant="filtered" title={`No ${noun}s match`} action={<Button size="sm" variant="outline" onClick={() => setQuery('')}><X className="h-3.5 w-3.5" /> Clear Search</Button>} />
           )}
           <div className="max-h-96 overflow-auto rounded-sm border border-hairline divide-y divide-hairline">
             {shown.map((c, i) => (

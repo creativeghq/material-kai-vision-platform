@@ -61,7 +61,7 @@ const ClientPortalPage: React.FC = () => {
               </div>
               <Button onClick={upgrade} disabled={busy} className="shrink-0">
                 {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ArrowRight className="h-4 w-4 mr-2" />}
-                Open a full account
+                Open a Full Account
               </Button>
             </CardContent>
           </Card>
@@ -77,7 +77,7 @@ const ClientPortalPage: React.FC = () => {
                 </p>
               </div>
               <Button variant="outline" asChild className="shrink-0">
-                <Link to="/my-properties">My properties</Link>
+                <Link to="/my-properties">My Properties</Link>
               </Button>
             </CardContent>
           </Card>

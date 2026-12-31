@@ -264,12 +264,12 @@ export const TileInstallationViewer: React.FC<Props> = ({ plan, colors, tileImag
           </div>
           <Button variant="ghost" size="sm" onClick={playWhole} className="gap-1.5">
             <RotateCcw className="h-4 w-4" />
-            Play whole build
+            Play Whole Build
           </Button>
           {photo && (
             <div className="flex rounded-sm border border-hairline p-0.5" role="group" aria-label="View">
               <Button variant={inRoom ? 'secondary' : 'ghost'} size="sm" className="h-7 gap-1.5 px-2" aria-pressed={inRoom} onClick={() => setInRoom(true)}>
-                <ImageIcon className="h-3.5 w-3.5" />In the room
+                <ImageIcon className="h-3.5 w-3.5" />In the Room
               </Button>
               <Button variant={!inRoom ? 'secondary' : 'ghost'} size="sm" className="h-7 gap-1.5 px-2" aria-pressed={!inRoom} onClick={() => setInRoom(false)}>
                 <Box className="h-3.5 w-3.5" />3D

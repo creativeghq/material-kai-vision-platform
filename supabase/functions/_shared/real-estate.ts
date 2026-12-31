@@ -226,7 +226,7 @@ export async function sendVendorReport(supabase: any, property: any): Promise<{ 
     </tr></table>
     ${feedbackHtml}
     ${marketHtml}
-    ${report.property.public_token ? `<p style="margin:20px 0"><a href="${appUrl}/p/${encodeURIComponent(report.property.public_token)}" style="background:#b0106a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:14px">View your listing</a></p>` : ''}
+    ${report.property.public_token ? `<p style="margin:20px 0"><a href="${appUrl}/p/${encodeURIComponent(report.property.public_token)}" style="background:#b0106a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:14px">View Your Listing</a></p>` : ''}
     <p style="color:#999;font-size:12px;margin-top:22px">You're receiving this because we're marketing this property for you. Reply to this email to speak to your agent.</p>
   </div>`;
 

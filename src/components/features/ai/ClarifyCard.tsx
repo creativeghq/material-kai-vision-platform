@@ -113,14 +113,14 @@ export const ClarifyCard: React.FC<Props> = ({ data, onSubmit, onDismiss }) => {
             'Skip the questions — use your best judgement and sensible defaults, and tell me what you assumed.',
           )}
         >
-          <Wand2 className="h-3.5 w-3.5" /> Decide for me
+          <Wand2 className="h-3.5 w-3.5" /> Decide for Me
         </Button>
         <Button
           size="sm"
           disabled={!answer}
           onClick={() => onSubmit(answer, values)}
         >
-          {data.submit_label || 'Run it'}
+          {data.submit_label || 'Run It'}
         </Button>
       </div>
     </div>

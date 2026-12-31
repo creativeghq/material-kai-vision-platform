@@ -137,8 +137,8 @@ describe('hubShortcutSet', () => {
 
   it('a shortcut into a capability-guarded route is withheld from a person without the capability', () => {
     const gate: LinkGate = { ...OPEN, can: () => false };
-    expect(hubShortcutSet('sales', gate).map((s) => s.label)).not.toContain('Find materials');
-    expect(hubShortcutSet('sales', OPEN).map((s) => s.label)).toContain('Find materials');
+    expect(hubShortcutSet('sales', gate).map((s) => s.label)).not.toContain('Find Materials');
+    expect(hubShortcutSet('sales', OPEN).map((s) => s.label)).toContain('Find Materials');
   });
 });
 
@@ -165,7 +165,7 @@ describe('matchAppForLocation', () => {
 
   it('a later parameter is configuration: absent is fine, present-and-different is not', () => {
     expect(at('/agent-hub?capability=image-studio&generation_mode=image-edit')).toBe('image-studio');
-    expect(at('/agent-hub?capability=image-studio&quickstart=generation:Re-light%20a%20room')).toBe('image-studio');
+    expect(at('/agent-hub?capability=image-studio&quickstart=generation:Re-Light%20a%20Room')).toBe('image-studio');
     expect(at('/profile?tab=social-accounts&section=whatsapp')).toBe('messaging');
     expect(at('/profile?tab=social-accounts&section=linkedin')).toBeNull();
   });

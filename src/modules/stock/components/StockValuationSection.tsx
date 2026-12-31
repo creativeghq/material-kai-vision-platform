@@ -85,7 +85,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
   const known = !loading && !failed;
   const valueKnown = known && value && value.status !== 'no_stock';
   const cogsKnown = known && cogs && cogs.status !== 'no_movements';
-  const recordButton = <Button size="sm" onClick={() => setMethodOpen(true)}><CalendarClock className="h-4 w-4" />Change costing method</Button>;
+  const recordButton = <Button size="sm" onClick={() => setMethodOpen(true)}><CalendarClock className="h-4 w-4" />Change Costing Method</Button>;
 
   const figures: HubFigure[] = [
     {
@@ -110,7 +110,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
       <HubEmptyState
         variant="error" title="The valuation could not be worked out"
         description="Something went wrong just now. That is not a statement that the stock is worth nothing."
-        action={<Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Try again</Button>}
+        action={<Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Try Again</Button>}
       />
     );
   }
@@ -174,7 +174,7 @@ export const StockValuationSection: React.FC<{ workspaceId: string }> = ({ works
           </FormGrid>
           <DialogFooter>
             <Button onClick={saveMethod} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Record method
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Record Method
             </Button>
           </DialogFooter>
         </DialogContent>

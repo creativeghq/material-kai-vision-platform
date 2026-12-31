@@ -168,7 +168,7 @@ export const EmailActionsTab: React.FC = () => {
                         onClick={() => handleAssignTemplate(action)}
                       >
                         <Settings className="h-4 w-4 mr-1" />
-                        Assign template
+                        Assign Template
                       </Button>
                       <Button
                         variant="outline"

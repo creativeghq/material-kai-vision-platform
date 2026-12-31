@@ -102,7 +102,7 @@ const ModuleSettingsPage: React.FC = () => {
       actions={dedicatedPagePath && (
         <Button asChild variant="outline" size="sm" className="gap-2">
           <Link to={dedicatedPagePath}>
-            Full {mod?.manifest.name} page
+            Full {mod?.manifest.name} Page
             <ExternalLink className="h-3 w-3" />
           </Link>
         </Button>

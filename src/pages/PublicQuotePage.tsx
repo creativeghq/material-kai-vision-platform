@@ -439,7 +439,7 @@ export default function PublicQuotePage() {
       </Button>
       <Button variant="ghost" onClick={() => window.open(pdfUrl, '_blank')}>
         <ExternalLink className="h-4 w-4" />
-        Open in new tab
+        Open in New Tab
       </Button>
     </div>
   );
@@ -520,7 +520,7 @@ export default function PublicQuotePage() {
                     {issuedDoc.pdf_url && (
                       <Button size="sm" variant="outline" className="gap-2" onClick={() => window.open(issuedDoc.pdf_url!, '_blank')}>
                         <Download className="h-4 w-4" />
-                        {issuedDoc.kind === 'receipt' ? 'Download receipt' : 'Download invoice'}
+                        {issuedDoc.kind === 'receipt' ? 'Download Receipt' : 'Download Invoice'}
                       </Button>
                     )}
                   </div>
@@ -546,7 +546,7 @@ export default function PublicQuotePage() {
                         <p>The payment options could not be loaded here.</p>
                         <p className="text-sm text-muted-foreground">{payError}</p>
                         <Button asChild size="sm" variant="outline">
-                          <a href={`/pay/${payable.pay_token}`}><ExternalLink className="h-4 w-4" />Open the payment page</a>
+                          <a href={`/pay/${payable.pay_token}`}><ExternalLink className="h-4 w-4" />Open the Payment Page</a>
                         </Button>
                       </CardContent>
                     </Card>
@@ -695,7 +695,7 @@ export default function PublicQuotePage() {
                           <Button size="sm" variant="ghost" className="gap-2" asChild>
                             <a href={`/knowledge-base/${encodeURIComponent(d.kb_slug)}`} target="_blank" rel="noopener noreferrer">
                               <ExternalLink className="h-4 w-4" />
-                              Open page
+                              Open Page
                             </a>
                           </Button>
                         )}

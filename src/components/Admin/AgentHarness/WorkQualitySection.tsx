@@ -200,7 +200,7 @@ export const WorkQualitySection: React.FC<{ days: number; windowCaption: string 
         icon={AlertTriangle}
         title="Could not load Work & Quality"
         description={error ?? undefined}
-        action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+        action={<Button size="sm" variant="outline" onClick={() => void load()}>Try Again</Button>}
       />
     );
   }

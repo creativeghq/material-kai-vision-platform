@@ -169,7 +169,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
 
   const known = !loading && !failed;
   const addButton = (
-    <Button size="sm" onClick={() => setDialog('location')}><Plus className="h-4 w-4" />Add location</Button>
+    <Button size="sm" onClick={() => setDialog('location')}><Plus className="h-4 w-4" />Add Location</Button>
   );
 
   return (
@@ -235,7 +235,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
             </FormField>
           </FormGrid>
           <DialogFooter>
-            <Button onClick={create} disabled={busy || !draft.warehouse_id || !draft.code.trim()}><Plus className="h-4 w-4" />Add location</Button>
+            <Button onClick={create} disabled={busy || !draft.warehouse_id || !draft.code.trim()}><Plus className="h-4 w-4" />Add Location</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -272,7 +272,7 @@ export const LocationsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId 
             </p>
           )}
           <DialogFooter>
-            <Button onClick={saveRule} disabled={busy || !ruleDraft.item_id || !ruleDraft.location_id}><Check className="h-4 w-4" />Make that the rule</Button>
+            <Button onClick={saveRule} disabled={busy || !ruleDraft.item_id || !ruleDraft.location_id}><Check className="h-4 w-4" />Make That the Rule</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

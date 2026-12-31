@@ -274,7 +274,7 @@ export const ToolsTable: React.FC<{ rows: HarnessToolRow[] }> = ({ rows }) => {
         <HubEmptyState
           variant="filtered"
           title="No tool matches"
-          action={<Button size="sm" variant="outline" onClick={() => setQ('')}>Clear filter</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => setQ('')}>Clear Filter</Button>}
         />
       ) : (
         <Table>
@@ -431,7 +431,7 @@ export const EvalsPanel: React.FC<{
       actions={
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" disabled={queue !== null} onClick={() => setManageOpen(true)}>
-            Manage cases
+            Manage Cases
           </Button>
           {queue ? (
             <Button size="sm" variant="outline" className="gap-1.5" onClick={() => { stopRef.current = true; }}>
@@ -439,7 +439,7 @@ export const EvalsPanel: React.FC<{
             </Button>
           ) : (
             <Button size="sm" variant="outline" className="gap-1.5" disabled={busy || !workspaceId || latest.length === 0} onClick={() => setConfirmAll(true)}>
-              <Play className="h-3.5 w-3.5" /> Run all
+              <Play className="h-3.5 w-3.5" /> Run All
             </Button>
           )}
         </div>
@@ -464,7 +464,7 @@ export const EvalsPanel: React.FC<{
         <HubEmptyState
           title="No active eval cases"
           description="Add a case to give the harness a regression check."
-          action={<Button size="sm" variant="outline" onClick={() => setManageOpen(true)}>Manage cases</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => setManageOpen(true)}>Manage Cases</Button>}
         />
       ) : (
         <Table>
@@ -532,7 +532,7 @@ export const EvalsPanel: React.FC<{
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void runAll()}>Run all</AlertDialogAction>
+            <AlertDialogAction onClick={() => void runAll()}>Run All</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -552,7 +552,7 @@ export const BackgroundAgentsTable: React.FC<{ rows: HarnessBackgroundAgent[]; s
     {rows.length === 0 ? (
       <HubEmptyState
         title="No background agents"
-        action={<Button asChild size="sm" variant="outline"><Link to="/admin/agent-ops?tab=background-agents">Create one</Link></Button>}
+        action={<Button asChild size="sm" variant="outline"><Link to="/admin/agent-ops?tab=background-agents">Create One</Link></Button>}
       />
     ) : (
       <Table>
@@ -704,7 +704,7 @@ export const ConversationsTable: React.FC<{
           />
         </div>
         {uuid.test(q.trim()) && (
-          <Button size="sm" variant="secondary" onClick={() => onOpen(q.trim())}>Open trace</Button>
+          <Button size="sm" variant="secondary" onClick={() => onOpen(q.trim())}>Open Trace</Button>
         )}
         <div className="flex gap-1">
           {([['all', 'All'], ['problems', 'With Problems'], ['real', 'Exclude Evals']] as const).map(([v, l]) => (
@@ -718,7 +718,7 @@ export const ConversationsTable: React.FC<{
         <HubEmptyState
           variant="filtered"
           title="No conversation matches"
-          action={<Button size="sm" variant="outline" onClick={() => { setQ(''); setFilter('all'); }}>Clear filters</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => { setQ(''); setFilter('all'); }}>Clear Filters</Button>}
         />
       ) : (
         <Table>

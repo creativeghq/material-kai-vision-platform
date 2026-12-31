@@ -140,7 +140,7 @@ export const MessagingTemplatesTab: React.FC = () => {
         actions={
           <Button onClick={() => setShowCreateModal(true)}>
             <Plus className="h-4 w-4 mr-2" />
-            Create template
+            Create Template
           </Button>
         }
       />
@@ -151,7 +151,7 @@ export const MessagingTemplatesTab: React.FC = () => {
           icon={FileText}
           title="No templates found"
           description="Create your first message template to get started"
-          action={<Button onClick={() => setShowCreateModal(true)}> <Plus className="h-4 w-4" /> Create template </Button>}
+          action={<Button onClick={() => setShowCreateModal(true)}> <Plus className="h-4 w-4" /> Create Template </Button>}
         />
       ) : (
         <div className="dashboard-card overflow-hidden !p-0">

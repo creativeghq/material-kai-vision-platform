@@ -296,7 +296,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string | null }> = 
                 variant="link" size="sm" className="h-auto px-0"
                 onClick={() => { if (!ownVoice) setOwnVoice(true); else if (window.confirm('Delete this website\'s own brand and use the company\'s?')) void revertToDefault(); }}
               >
-                {ownVoice ? 'Use the company\'s brand instead' : 'Give this website its own brand'}
+                {ownVoice ? 'Use the company\'s brand instead' : 'Give This Website Its Own Brand'}
               </Button>
             )}
           </div>
@@ -325,7 +325,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string | null }> = 
                 {competitors?.length
                   ? competitors.map((c) => <Badge key={c.id} variant="neutral">{c.display_label || c.competitor_domain}</Badge>)
                   : <span className="text-xs text-muted-foreground">{competitors ? 'None tracked for this website.' : 'Could not read the tracked competitors.'}</span>}
-                <Button asChild variant="outline" size="sm"><Link to={`/websites/${websiteId}?section=competitors`}>Manage competitors</Link></Button>
+                <Button asChild variant="outline" size="sm"><Link to={`/websites/${websiteId}?section=competitors`}>Manage Competitors</Link></Button>
               </div>
             </FormField>}
           </FormSection>
@@ -365,7 +365,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string | null }> = 
                   ? accounts.map((a) => <Badge key={a.id} variant="neutral">{platformLabel(a.platform)}{a.handle ? ` · ${a.handle}` : ''}</Badge>)
                   : <span className="text-xs text-muted-foreground">{accounts ? websiteId ? 'No social account writes as this website yet; they use the company\'s brand.' : 'No account writes as the company.' : 'Could not read the social accounts.'}</span>}
                 <Button variant="outline" size="sm" asChild>
-                  <Link to="/profile?tab=social-accounts">Manage social accounts</Link>
+                  <Link to="/profile?tab=social-accounts">Manage Social Accounts</Link>
                 </Button>
               </div>
             </FormField>

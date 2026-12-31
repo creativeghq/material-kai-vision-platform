@@ -269,7 +269,7 @@ function buildHtml(p: {
     </div>
     ${p.attached.length ? `<p style="margin:4px 0 14px;font-size:13px;color:#374151;">Attached: ${p.attached.map(esc).join(', ')}</p>` : ''}
     ${p.linkedOnly.length ? `<p style="margin:4px 0 14px;font-size:13px;color:#374151;">Available on the quote page: ${p.linkedOnly.map(esc).join(', ')}</p>` : ''}
-    <a href="${p.viewUrl}" style="display:inline-block;background:#7a2e52;color:#fff;text-decoration:none;padding:12px 22px;border-radius:9999px;font-weight:600;font-size:14px;">View your quote</a>
+    <a href="${p.viewUrl}" style="display:inline-block;background:#7a2e52;color:#fff;text-decoration:none;padding:12px 22px;border-radius:9999px;font-weight:600;font-size:14px;">View Your Quote</a>
     <p style="margin-top:20px;font-size:12px;color:#9ca3af;">Or open this link: <a href="${p.viewUrl}" style="color:#7a2e52;">${p.viewUrl}</a></p>
     ${customerAccountLinkHtml(p.accountUrl)}
   </div>`;

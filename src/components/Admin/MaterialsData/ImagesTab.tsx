@@ -945,14 +945,14 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
                     disabled={isReclassifying}
                   >
                     <Code className="h-4 w-4 mr-2" />
-                    {isReclassifying ? 'Re-classifying...' : 'Request Re-classification'}
+                    {isReclassifying ? 'Re-classifying...' : 'Request Re-Classification'}
                   </Button>
                   <Button variant="outline" size="sm" className="w-full" onClick={() => {
                     void navigator.clipboard.writeText(JSON.stringify(selectedImage, null, 2));
                     toast({ title: 'Full metadata copied' });
                   }}>
                     <Globe className="h-4 w-4 mr-2" />
-                    Copy full metadata
+                    Copy Full Metadata
                   </Button>
                 </div>
                   </TabsContent>

@@ -100,7 +100,7 @@ export function NewGuideDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
-          <Button onClick={start} disabled={!file || busy}>Read the manual</Button>
+          <Button onClick={start} disabled={!file || busy}>Read the Manual</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -146,7 +146,7 @@ export default function GuidesPage() {
         icon={BookOpen}
         title="Installation Guides"
         subtitle="Supplier manuals turned into interactive step-by-step 3D guides, with the manual beside them page for page."
-        actions={<Button onClick={() => setCreating(true)} className="gap-1.5"><Plus className="h-4 w-4" />New guide</Button>}
+        actions={<Button onClick={() => setCreating(true)} className="gap-1.5"><Plus className="h-4 w-4" />New Guide</Button>}
       />
       <div className="p-4 sm:p-6">
         <Card className="overflow-hidden">
@@ -157,13 +157,13 @@ export default function GuidesPage() {
             onRowClick={(r) => navigate(`/guides/${r.id}`)}
             loading={loading}
             empty={failed ? (
-              <HubEmptyState icon={BookOpen} title="Guides could not be loaded" description="Something went wrong reading this workspace's guides." action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
+              <HubEmptyState icon={BookOpen} title="Guides could not be loaded" description="Something went wrong reading this workspace's guides." action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>} />
             ) : (
               <HubEmptyState
                 icon={BookOpen}
                 title="No installation guides yet"
                 description="Upload a supplier's installation PDF and it becomes a guide your customers can step through in 3D."
-                action={<Button onClick={() => setCreating(true)} className="gap-1.5"><Plus className="h-4 w-4" />New guide</Button>}
+                action={<Button onClick={() => setCreating(true)} className="gap-1.5"><Plus className="h-4 w-4" />New Guide</Button>}
               />
             )}
           />

@@ -570,7 +570,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
               title="AI composes a reasoning chain from matching docs (uses LLM tokens)"
             >
               <Sparkles className="h-3 w-3" />
-              AI mode
+              AI Mode
             </button>
             <button
               type="button"
@@ -582,7 +582,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
               title="Fetch raw matches from Knowledge Base (no LLM, no cost)"
             >
               <Zap className="h-3 w-3" />
-              Quick pick
+              Quick Pick
             </button>
           </div>
           <span className="text-xs text-muted-foreground">
@@ -602,7 +602,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
             ) : (
               <Globe2 className="h-3.5 w-3.5 mr-1.5" />
             )}
-            Check market
+            Check Market
           </Button>
         </div>
 
@@ -619,7 +619,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
               <CardContent className="p-4 text-sm text-muted-foreground">
                 No results yet.{' '}
                 <Button variant="link" size="sm" className="px-1" onClick={runLookup}>
-                  Run lookup
+                  Run Lookup
                 </Button>
               </CardContent>
             </Card>
@@ -791,7 +791,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
                 <span>This is what we pay the supplier. Your margin is not in it.</span>
                 {resolutionPick.list_net != null && (
                   <Button size="sm" variant="outline" onClick={() => setFinalPrice(String(resolutionPick.list_net))}>
-                    Use the list price, {resolutionPick.list_net.toFixed(2)} {resolutionPick.currency}
+                    Use the List Price, {resolutionPick.list_net.toFixed(2)} {resolutionPick.currency}
                   </Button>
                 )}
               </div>
@@ -855,7 +855,7 @@ export const PriceLookupDrawer: React.FC<PriceLookupDrawerProps> = ({
             </Button>
             <Button onClick={handleConfirm} disabled={!canConfirm || committing}>
               {committing ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}
-              {purpose === 'cost' ? 'Use as our cost' : 'Use this price'}
+              {purpose === 'cost' ? 'Use as Our Cost' : 'Use This Price'}
             </Button>
           </div>
         </div>

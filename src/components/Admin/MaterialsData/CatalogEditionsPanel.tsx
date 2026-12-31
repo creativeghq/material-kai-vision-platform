@@ -86,7 +86,7 @@ export const CatalogEditionsPanel: React.FC<Props> = ({ workspaceId, onApplied }
                   </div>
                 </div>
                 <Button size="sm" disabled={e.proposed === 0 || applying === e.documentId} onClick={() => void handleApply(e)}>
-                  {applying === e.documentId ? <Loader2 className="h-4 w-4 animate-spin" /> : e.proposed === 0 ? 'Nothing to apply' : `Apply ${e.proposed} ${e.proposed === 1 ? 'change' : 'changes'}`}
+                  {applying === e.documentId ? <Loader2 className="h-4 w-4 animate-spin" /> : e.proposed === 0 ? 'Nothing to Apply' : `Apply ${e.proposed} ${e.proposed === 1 ? 'change' : 'changes'}`}
                 </Button>
               </div>
             ))}

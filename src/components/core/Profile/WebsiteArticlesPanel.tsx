@@ -163,7 +163,7 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
                               onClick={() => setOpenArticleId(f.article_id)}
                               className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
-                              {f.title || f.target_keyword || 'Untitled article'}
+                              {f.title || f.target_keyword || 'Untitled Article'}
                             </button>
                           </TableCell>
                           <TableCell className="text-muted-foreground max-w-[180px] truncate">
@@ -184,7 +184,7 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
                               {reviewing === f.article_id
                                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 : <Check className="w-3.5 h-3.5" />}
-                              <span className="ml-1">Mark reviewed</span>
+                              <span className="ml-1">Mark Reviewed</span>
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -195,8 +195,8 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
               </HubQueueButton>
             )}
             <Button size="sm" variant="outline" className="shrink-0"
-              onClick={() => launchQuickStart('seo-article', 'Generate full article', website.id)}>
-              <Plus className="w-3.5 h-3.5 mr-1" />New article
+              onClick={() => launchQuickStart('seo-article', 'Generate Full Article', website.id)}>
+              <Plus className="w-3.5 h-3.5 mr-1" />New Article
             </Button>
           </div>
         </CardHeader>
@@ -209,8 +209,8 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
               title="No articles yet"
               description="The article pipeline researches a keyword, plans the piece and writes it. Start one and it files itself here."
               action={
-                <Button size="sm" onClick={() => launchQuickStart('seo-article', 'Generate full article', website.id)}>
-                  <Plus className="w-3.5 h-3.5 mr-1" />New article
+                <Button size="sm" onClick={() => launchQuickStart('seo-article', 'Generate Full Article', website.id)}>
+                  <Plus className="w-3.5 h-3.5 mr-1" />New Article
                 </Button>
               }
             />
@@ -228,7 +228,7 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
                 icon={SearchX}
                 title="No articles match these filters"
                 description={`All ${articles.length} articles are still here; the search or a column filter is hiding them.`}
-                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear Filters</Button>}
               />
             ) : (
             <div className="table-scroll">
@@ -329,7 +329,7 @@ export const WebsiteArticlesPanel: React.FC<{ website: UserWebsite }> = ({ websi
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteBusy}>Keep it</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteBusy}>Keep It</AlertDialogCancel>
             <AlertDialogAction onClick={(e) => { e.preventDefault(); void removeArticle(); }} disabled={deleteBusy}>
               {deleteBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Delete
             </AlertDialogAction>

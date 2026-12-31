@@ -29,14 +29,14 @@ export const OrderMatchTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d, o
             purchase raised by hand rather than from the Inbox has no other way in. */}
         <span className="flex items-center gap-1">
           <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
-            <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Record the supplier’s bill
+            <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Record the supplier’s Bill
           </Button>
           {/* Same status gate the Actions menu applies — a fulfilled or cancelled order has
               nothing left to receive, and offering it here would be a button that only ever
               reports back that it did nothing. */}
           {order.status !== 'fulfilled' && order.status !== 'cancelled' && (
             <Button size="sm" variant="ghost" className="h-6 text-xs" disabled={saving} onClick={receiveWarehouse}>
-              <PackageCheck className="h-3 w-3 mr-1" /> Receive the goods
+              <PackageCheck className="h-3 w-3 mr-1" /> Receive the Goods
             </Button>
           )}
         </span>

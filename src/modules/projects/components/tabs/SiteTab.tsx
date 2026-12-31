@@ -92,7 +92,7 @@ export const SiteTab: React.FC<{ projectId: string; isOwner: boolean }> = ({ pro
             writes into both — the day goes in the log and the faults become snags. */}
         {isOwner && (
           <Button size="sm" variant="secondary" onClick={() => setDictating(true)}>
-            <Mic className="h-3.5 w-3.5 mr-1" /> Dictate a walk
+            <Mic className="h-3.5 w-3.5 mr-1" /> Dictate a Walk
           </Button>
         )}
         <HubSegmented options={VIEWS} value={view} onChange={setView} aria-label="Site view" />
@@ -253,7 +253,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
           </label>
           {isOwner && (
             <Button size="sm" onClick={() => setAdding(true)}>
-              <Plus className="h-3.5 w-3.5 mr-1" /> Raise snag
+              <Plus className="h-3.5 w-3.5 mr-1" /> Raise Snag
             </Button>
           )}
         </div>
@@ -265,7 +265,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
               icon={ClipboardList}
               title="No snags raised"
               description="A snag is a defect found on site, tied to a room and a trade, and closed when it is put right. The ones marked client-visible make the handover list."
-              action={isOwner ? <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4 mr-1" /> Raise snag</Button> : undefined}
+              action={isOwner ? <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4 mr-1" /> Raise Snag</Button> : undefined}
             />
           ) : (
             <HubEmptyState
@@ -275,7 +275,7 @@ const SnagsView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projectI
               description="Clear the room, trade or closed filter to see the rest."
               action={(
                 <Button variant="outline" onClick={() => { setRoomFilter(''); setTradeFilter(''); setShowClosed(true); }}>
-                  <FilterX />Clear filters
+                  <FilterX />Clear Filters
                 </Button>
               )}
             />
@@ -471,7 +471,7 @@ const AddSnagDialog: React.FC<{
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Raise snag'}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Raise Snag'}
             </Button>
           </div>
         </div>
@@ -514,7 +514,7 @@ const SiteLogView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projec
         </div>
         {isOwner && (
           <Button size="sm" onClick={() => setAdding(true)}>
-            <Plus /> Add entry
+            <Plus /> Add Entry
           </Button>
         )}
       </CardHeader>
@@ -524,7 +524,7 @@ const SiteLogView: React.FC<{ projectId: string; isOwner: boolean }> = ({ projec
             icon={CalendarDays}
             title="No site visits logged yet"
             description="A dated note per visit — what you found, what you agreed, what is blocking. Internal only; the client never sees this."
-            action={isOwner ? <Button size="sm" onClick={() => setAdding(true)}><Plus /> Add entry</Button> : undefined}
+            action={isOwner ? <Button size="sm" onClick={() => setAdding(true)}><Plus /> Add Entry</Button> : undefined}
           />
         ) : (
           <div className="divide-y divide-hairline">
@@ -630,7 +630,7 @@ const AddSiteLogDialog: React.FC<{ projectId: string; onClose: () => void; onSav
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save entry'}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save Entry'}
             </Button>
           </div>
         </div>

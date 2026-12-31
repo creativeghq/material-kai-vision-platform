@@ -41,7 +41,7 @@ export const JobQueueList: React.FC<{ h: JobMonitor }> = ({ h }) => {
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="outline" className={autoRefresh ? 'border-transparent bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : undefined} size="sm" onClick={() => setAutoRefresh(!autoRefresh)} aria-pressed={autoRefresh}>
                   <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${autoRefresh ? 'animate-spin' : ''}`} />
-                  {autoRefresh ? 'Auto-refresh On' : 'Auto-refresh Off'}
+                  {autoRefresh ? 'Auto-Refresh On' : 'Auto-Refresh Off'}
                 </Button>
                 <Button variant="outline" size="sm" onClick={fetchQueueData}>
                   <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
@@ -83,7 +83,7 @@ export const JobQueueList: React.FC<{ h: JobMonitor }> = ({ h }) => {
               <div className="space-y-2 max-h-96 overflow-y-auto">
                 {filteredJobs.length === 0 ? (
                   Object.keys(filterValues).some((k) => filterValues[k] != null && filterValues[k] !== '')
-                    ? <HubEmptyState variant="filtered" title="No jobs match these filters" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}>Clear filters</Button>} />
+                    ? <HubEmptyState variant="filtered" title="No jobs match these filters" action={<Button variant="outline" size="sm" onClick={() => setFilterValues({})}>Clear Filters</Button>} />
                     : <HubEmptyState title="No jobs in the queue" description="Jobs appear here when a PDF import starts. Start one from Data Import." />
                 ) : (
                   paginate(filteredJobs, allPageSafe).map((job) => (

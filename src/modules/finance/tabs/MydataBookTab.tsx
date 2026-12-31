@@ -408,7 +408,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
               title="No months in this range"
               description="Widen the period to see AADE's book."
               variant="filtered"
-              action={<Button size="sm" variant="outline" onClick={() => setPeriod('this_year')}>Reset to this year</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => setPeriod('this_year')}>Reset to This Year</Button>}
             />
           ) : (
             <Table>

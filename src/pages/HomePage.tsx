@@ -309,16 +309,16 @@ export default function HomePage() {
         <div className="container mx-auto flex h-14 items-center justify-between gap-2 px-4">
           <BrandMark />
           <div className="flex shrink-0 items-center gap-1 sm:gap-3 text-sm">
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/tools">Free tools</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/tools">Free Tools</Link></Button>
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/brands">Brands</Link></Button>
-            <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex"><Link to="/changelog">What's new</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex"><Link to="/changelog">What's New</Link></Button>
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><a href="#pricing">Pricing</a></Button>
             <Button asChild variant="ghost" size="sm" className="gap-2 px-2 sm:px-3"><Link to="/auth" aria-label="Sign in">
                 <LogIn className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign in</span>
+                <span className="hidden sm:inline">Sign In</span>
               </Link></Button>
             <Button asChild size="sm" className="gap-2"><Link to="/auth?mode=signup">
-                Start free
+                Start Free
                 <ArrowRight className="hidden h-4 w-4 sm:block" />
               </Link></Button>
           </div>
@@ -358,12 +358,12 @@ export default function HomePage() {
 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Button asChild size="lg" className="gap-2"><Link to="/auth?mode=signup">
-                Start free — no card
+                Start Free — No Card
                 <ArrowRight className="h-4 w-4" />
               </Link></Button>
             <Button asChild size="lg" variant="outline" className="gap-2"><Link to="/tools">
                 <Calculator className="h-4 w-4" />
-                Try the free tools
+                Try the Free Tools
               </Link></Button>
           </div>
 
@@ -480,7 +480,7 @@ export default function HomePage() {
               </div>
             </div>
             <Button asChild variant="outline" className="gap-2"><Link to="/tools" className="shrink-0">
-                Explore tools
+                Explore Tools
                 <ArrowRight className="h-4 w-4" />
               </Link></Button>
           </CardContent>
@@ -497,7 +497,7 @@ export default function HomePage() {
           weeks out.
         </p>
         <Button asChild size="lg" className="gap-2"><Link to="/auth?mode=signup">
-            Start free — no card
+            Start Free — No Card
             <ArrowRight className="h-4 w-4" />
           </Link></Button>
       </section>

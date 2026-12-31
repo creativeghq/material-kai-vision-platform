@@ -148,7 +148,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
         <div className="flex-1 flex items-center justify-center p-6">
           <HubEmptyState icon={Smartphone} title="Connect your Viber phone"
             description="Read new Viber messages here. Your Android phone forwards them, and only you see them."
-            action={<Button onClick={() => setSetup(true)}><Smartphone className="w-4 h-4 mr-1.5" />Connect a phone</Button>} />
+            action={<Button onClick={() => setSetup(true)}><Smartphone className="w-4 h-4 mr-1.5" />Connect a Phone</Button>} />
         </div>
         {setupDialog}
       </div>
@@ -204,12 +204,12 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
           ) : shown.length === 0 ? (
             term
               ? <HubEmptyState icon={Search} variant="filtered" title="Nothing matches" description={`No chat or message has “${term}”.`}
-                action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>} />
+                action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear Search</Button>} />
               : view === 'hidden'
               ? <HubEmptyState icon={EyeOff} title="No hidden chats" description="Hide a chat from its menu and its new messages are no longer saved."
-                action={<Button size="sm" variant="outline" onClick={() => goTo('chats')}>Back to chats</Button>} />
+                action={<Button size="sm" variant="outline" onClick={() => goTo('chats')}>Back to Chats</Button>} />
               : <HubEmptyState icon={MessageCircle} title="No messages yet" description="The next Viber message your phone receives appears here."
-                action={<Button size="sm" variant="outline" onClick={() => setSetup(true)}>Check the phone</Button>} />
+                action={<Button size="sm" variant="outline" onClick={() => setSetup(true)}>Check the Phone</Button>} />
           ) : shown.map((c) => (
             <button key={c.id} type="button" onClick={() => open(c.id)}
               className={`${rowClass(openId === c.id)} px-4 py-3 border-b border-hairline md:border-b-0`}>
@@ -246,9 +246,9 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
                     void act(() => viberApi.setHidden(active.id, !active.is_hidden), active.is_hidden ? 'Chat is back in the list' : 'Chat hidden. New messages are not saved.');
                     open(null);
                   }}>
-                    {active.is_hidden ? 'Show this chat again' : 'Hide and stop saving'}
+                    {active.is_hidden ? 'Show This Chat Again' : 'Hide and Stop Saving'}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setDeleting(active)}>Delete from here</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setDeleting(active)}>Delete from Here</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -257,7 +257,7 @@ export const ViberInbox: React.FC<{ mode: InboxMode; setMode: (m: InboxMode) => 
                 const el = e.currentTarget;
                 stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
               }}>
-              {hasOlder && <div className="flex justify-center"><Button size="sm" variant="outline" onClick={() => { void loadOlder(); }}>Load older</Button></div>}
+              {hasOlder && <div className="flex justify-center"><Button size="sm" variant="outline" onClick={() => { void loadOlder(); }}>Load Older</Button></div>}
               {loadingThread && <div className="flex justify-center py-8 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /></div>}
               {messages.map((m) => (
                 <div key={m.id} className="max-w-[80%] w-fit rounded-sm border border-hairline bg-surface-sunken px-3 py-2">

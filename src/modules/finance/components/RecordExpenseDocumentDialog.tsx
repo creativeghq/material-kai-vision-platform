@@ -252,15 +252,15 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
 
         <DialogFooter className="border-t border-hairline pt-4">
           <Button variant="ghost" onClick={checkRights} disabled={busy} className="sm:mr-auto">
-            <ShieldQuestion className="mr-1 h-3.5 w-3.5" /> Check my ΑΑΔΕ rights
+            <ShieldQuestion className="mr-1 h-3.5 w-3.5" /> Check My ΑΑΔΕ Rights
           </Button>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
           <Button variant="secondary" onClick={() => void save(false)} disabled={busy || !form.classificationCategory}>
-            {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Record only
+            {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Record Only
           </Button>
           <Button onClick={() => void save(true)} disabled={busy || !form.classificationCategory}>
             {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
-            Record and file with ΑΑΔΕ
+            Record and File with ΑΑΔΕ
           </Button>
         </DialogFooter>
       </DialogContent>

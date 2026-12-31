@@ -91,7 +91,7 @@ export const SignatureDesignerDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button onClick={() => { void save(); }} disabled={!normalized || busy}>
-            {busy && <Loader2 className="w-4 h-4 animate-spin" />}Save signature
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />}Save Signature
           </Button>
         </DialogFooter>
       </DialogContent>

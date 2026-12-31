@@ -233,7 +233,7 @@ export const MyEmailAddressSection: React.FC<{ workspaceId: string }> = ({ works
             disabled={busy || !chosen.trim()}
             onClick={() => allocate(chosen.trim())}
           >
-            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Use this address'}
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Use This Address'}
           </Button>
         </div>
       ) : (

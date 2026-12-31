@@ -194,7 +194,7 @@ export const PosInterconnectionCard: React.FC<{ workspaceId: string }> = ({ work
                                 interconnected_on: t.is_interconnected ? null : todayLocalISO(),
                               })}
                             >
-                              {t.is_interconnected ? 'Mark not interconnected' : 'Mark interconnected'}
+                              {t.is_interconnected ? 'Mark Not Interconnected' : 'Mark Interconnected'}
                             </Button>
                           </div>
                         </TableCell>

@@ -91,7 +91,7 @@ describe('the rest of the message menu', () => {
   const API = inboxApiSource();
 
   it('offers forward, pin, star, note and remove', () => {
-    for (const label of ['Forward', 'Pin to top', 'Star', 'Add text to note', 'Remove from this inbox']) {
+    for (const label of ['Forward', 'Pin to Top', 'Star', 'Add Text to Note', 'Remove from This Inbox']) {
       expect(ACTIONS, `"${label}" is not in the menu`).toContain(label);
     }
   });
@@ -99,7 +99,7 @@ describe('the rest of the message menu', () => {
   it('never calls the removal an unsend', () => {
     // Zernio exposes no retract, so a delivered message stays on the customer's phone. "Delete"
     // alone would have the operator believe they had taken something back — and act on it.
-    expect(ACTIONS).toContain('Remove from this inbox');
+    expect(ACTIONS).toContain('Remove from This Inbox');
     expect(ACTIONS).not.toMatch(/Delete for everyone/);
     // ...and the toast says the same thing in words, because the menu item is read once.
     expect(PAGE).toMatch(/no way to unsend it/);

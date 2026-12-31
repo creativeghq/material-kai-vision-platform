@@ -199,11 +199,11 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null; source?: LeadLis
   });
 
   const bulkActions: BulkSelectAction[] = [
-    { key: 'status', label: 'Set status', placeholder: 'Status',
+    { key: 'status', label: 'Set Status', placeholder: 'Status',
       options: (['new', 'contacted', 'quoted'] as const).map((s) => ({ value: s, label: LEAD_STATUS_LABEL[s] })) },
-    { key: 'owner', label: 'Assign owner', placeholder: 'Owner',
+    { key: 'owner', label: 'Assign Owner', placeholder: 'Owner',
       options: [{ value: '__none', label: 'Unassigned' }, ...teammates.map((t) => ({ value: t.user_id, label: t.label }))] },
-    { key: 'follow_up', label: 'Set follow-up', placeholder: 'When',
+    { key: 'follow_up', label: 'Set Follow-Up', placeholder: 'When',
       options: [...LEAD_FOLLOW_UP_PRESETS.map((p) => ({ value: String(p.days), label: p.label })), { value: 'clear', label: 'Clear Follow-Up' }] },
   ];
 
@@ -308,7 +308,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null; source?: LeadLis
             {view === 'list' && !source && leadCf.picker}
             <Button size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} onClick={() => setView('list')}><List className="h-4 w-4 mr-1" />List</Button>
             <Button size="sm" variant={view === 'board' ? 'secondary' : 'ghost'} onClick={() => setView('board')}><Kanban className="h-4 w-4 mr-1" />Board</Button>
-            {source ? source.newAction : <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4" />New lead</Button>}
+            {source ? source.newAction : <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4" />New Lead</Button>}
           </div>
         </div>
 
@@ -328,8 +328,8 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null; source?: LeadLis
               ? 'Your search or filters excluded every lead.'
               : source?.emptyText ?? 'Record an enquiry here instead of creating a contact for it.'}
             action={leads.length > 0 && filtered
-              ? <Button size="sm" variant="outline" onClick={() => setFilterValues({})}><X />Clear filters</Button>
-              : source ? source.newAction : <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4 mr-1" />New lead</Button>}
+              ? <Button size="sm" variant="outline" onClick={() => setFilterValues({})}><X />Clear Filters</Button>
+              : source ? source.newAction : <Button size="sm" onClick={openNew} disabled={!workspaceId}><Plus className="h-4 w-4 mr-1" />New Lead</Button>}
           />
         ) : view === 'board' ? (
           <LeadsBoard leads={shown} statuses={source?.statuses} readOnly={!canEdit} quoteCounts={source ? NO_COUNTS : quoteCounts} today={today} onOpen={open} onMove={(l, to) => void move(l, to)} />
@@ -451,7 +451,7 @@ export const LeadsPanel: React.FC<{ workspaceId: string | null; source?: LeadLis
           {newCustomFields.section}
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
-            <Button onClick={() => void save()} disabled={saving || !form.name.trim()}>{saving ? 'Saving…' : 'Create lead'}</Button>
+            <Button onClick={() => void save()} disabled={saving || !form.name.trim()}>{saving ? 'Saving…' : 'Create Lead'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

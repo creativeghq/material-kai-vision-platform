@@ -194,7 +194,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
               title="No rooms yet"
               description="Split the project by space — each room carries its own budget and deadline, and products can be assigned to one. A single-space project can skip this."
               action={isOwner ? (
-                <Button size="sm" onClick={() => nameRef.current?.focus()}><Plus className="h-4 w-4 mr-2" />Add a room</Button>
+                <Button size="sm" onClick={() => nameRef.current?.focus()}><Plus className="h-4 w-4 mr-2" />Add a Room</Button>
               ) : undefined}
             />
           </CardContent>
@@ -262,7 +262,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
                         onClick={() => setGeometryRoom(r)}
                       >
                         <Ruler className="h-3.5 w-3.5" />
-                        Size & plan
+                        Size & Plan
                       </Button>
                     </div>
                   );

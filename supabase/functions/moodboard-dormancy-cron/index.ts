@@ -31,7 +31,7 @@ function warningEmailHtml(title: string, keepUrl: string, daysLeft: number): str
       To keep it, just click the button below. Otherwise it will be automatically
       removed in <strong>${daysLeft} days</strong>.</p>
       <p style="margin:28px 0">
-        <a href="${keepUrl}" style="background:#c2408f;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Keep this moodboard</a>
+        <a href="${keepUrl}" style="background:#c2408f;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Keep This Moodboard</a>
       </p>
       <p style="font-size:13px;color:#888">If you no longer need it, no action is required — it will be removed automatically.</p>
     </div>`;

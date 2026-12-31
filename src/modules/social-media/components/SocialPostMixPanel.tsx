@@ -201,7 +201,7 @@ export const SocialPostMixPanel: React.FC = () => {
                   <TableCell className="text-right">
                     {e.own && (
                       <Button variant="ghost" size="sm" disabled={busy === e.key} onClick={() => void reset(e)}>
-                        <RotateCcw className="h-3.5 w-3.5" /><span className="ml-1">{e.base ? 'Use default' : 'Remove'}</span>
+                        <RotateCcw className="h-3.5 w-3.5" /><span className="ml-1">{e.base ? 'Use Default' : 'Remove'}</span>
                       </Button>
                     )}
                   </TableCell>

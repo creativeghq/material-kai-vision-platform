@@ -39,7 +39,7 @@ export const ReplySettings: React.FC<ReplySettingsProps> = ({ settings, save }) 
         </p>
         <Button size="sm" variant="outline" className="h-7 text-xs" asChild>
           <Link to="/profile?tab=profile#email-signature" target="_blank" rel="noopener noreferrer">
-            {card || plain ? 'Edit in Profile' : 'Design one in Profile'}<ArrowRight />
+            {card || plain ? 'Edit in Profile' : 'Design One in Profile'}<ArrowRight />
           </Link>
         </Button>
       </div>

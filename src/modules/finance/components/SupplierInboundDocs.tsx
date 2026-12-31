@@ -464,7 +464,7 @@ export const SupplierInboundDocs: React.FC<{
                   <>
                     <NoneYet>No documents issued in this window.</NoneYet>{' '}
                     <button type="button" className="rounded text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={clearRange}>
-                      Clear the dates
+                      Clear the Dates
                     </button>
                   </>
                 ) : 'Nothing has been filed against us under this ΑΦΜ.'}

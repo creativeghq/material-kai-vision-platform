@@ -156,7 +156,7 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
 
   const known = !loading && !failed;
   const waiting = rows.filter((s) => ARRIVED.includes(s.status) && s.order_id && s.is_active).length;
-  const trackButton = <Button size="sm" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" />Track shipment</Button>;
+  const trackButton = <Button size="sm" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" />Track Shipment</Button>;
 
   return (
     <div className="space-y-6">
@@ -269,7 +269,7 @@ const AddShipmentDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) =>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ship className="h-4 w-4" />}Start tracking</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ship className="h-4 w-4" />}Start Tracking</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

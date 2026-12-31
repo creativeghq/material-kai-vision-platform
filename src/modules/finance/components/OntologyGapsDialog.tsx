@@ -287,7 +287,7 @@ export const OntologyGapsDialog: React.FC<{
             onClick={propose}
           >
             {proposing ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Sparkles className="mr-1 h-3 w-3" />}
-            Propose matches
+            Propose Matches
           </Button>
         </div>
 

@@ -138,7 +138,7 @@ export const FinanceCash: React.FC<{
           ) : bank === null ? (
             <div className="space-y-3">
               <p className="max-w-prose text-base text-muted-foreground"><NoneYet>No bank account is set up yet, so there is no balance to show.</NoneYet></p>
-              <Button variant="outline" onClick={() => onTab(FINANCE_TAB.settings)}><Landmark className="h-4 w-4" />Add accounts</Button>
+              <Button variant="outline" onClick={() => onTab(FINANCE_TAB.settings)}><Landmark className="h-4 w-4" />Add Accounts</Button>
             </div>
           ) : (
             <>

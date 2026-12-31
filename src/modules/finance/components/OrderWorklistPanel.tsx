@@ -118,7 +118,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
           <AlertTriangle className="h-4 w-4 shrink-0 text-primary" />
           Could not read the order work list: {error}
         </p>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try Again</Button>
       </HubQueueButton>
     );
   }
@@ -142,7 +142,7 @@ export const OrderWorklistPanel: React.FC<{ workspaceId: string }> = ({ workspac
       note={attention.length > 0 ? `${rows.length} waiting, ${attention.length} urgent` : `${rows.length} waiting`}
       actions={hidden.length > 0 && (
         <Button variant="ghost" size="sm" aria-expanded={showHidden} onClick={() => setShowHidden((v) => !v)}>
-          <EyeOff className="h-4 w-4" />{showHidden ? 'Close hidden' : `${hidden.length} hidden`}
+          <EyeOff className="h-4 w-4" />{showHidden ? 'Close Hidden' : `${hidden.length} Hidden`}
         </Button>
       )}
     >

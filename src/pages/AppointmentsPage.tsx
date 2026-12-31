@@ -287,7 +287,7 @@ function AppointmentDetailDrawer({
               disabled={saving}
             >
               <CheckCircle2 className="h-4 w-4 text-foreground" />
-              Mark as completed
+              Mark as Completed
             </Button>
           )}
 
@@ -298,7 +298,7 @@ function AppointmentDetailDrawer({
             onClick={openInbox}
           >
             <Inbox className="h-4 w-4" />
-            Open inbox
+            Open Inbox
           </Button>
 
           {/* What this appointment is ABOUT (#378 C4, completed by N10). */}
@@ -336,7 +336,7 @@ function AppointmentDetailDrawer({
               onClick={saveNotes}
               disabled={saving}
             >
-              Save notes
+              Save Notes
             </Button>
           </div>
         </div>
@@ -441,7 +441,7 @@ export const AppointmentsPage: React.FC = () => {
             variant="filtered"
             title="No appointments match your filters"
             description={`Your filters exclude all ${appointments.length} of them.`}
-            action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear Filters</Button>}
           />
         ) : (
           // The way out of an empty Appointments list is one section away in the same rail, which
@@ -459,7 +459,7 @@ export const AppointmentsPage: React.FC = () => {
                 next.set('section', 'availability');
                 return next;
               }, { replace: true })}>
-                Set your availability
+                Set Your Availability
               </Button>
             )}
           />

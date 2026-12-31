@@ -80,7 +80,7 @@ export const CompanyRegistryDetails: React.FC<{
         <Dialog>
           <DialogTrigger asChild>
             <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
-              <Layers className="h-3.5 w-3.5" /> See all {codes.length} activity codes (ΚΑΔ)
+              <Layers className="h-3.5 w-3.5" /> See All {codes.length} Activity Codes (ΚΑΔ)
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-lg">

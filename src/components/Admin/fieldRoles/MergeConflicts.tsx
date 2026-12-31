@@ -55,7 +55,7 @@ export const MergeConflicts: React.FC<Props> = ({ conflicts, onResolved, onShowF
       <HubEmptyState
         title="No conflicts to resolve"
         description="A merge lists a product here when the two fields held different values on it, so nothing is overwritten without you."
-        action={<Button variant="outline" size="sm" onClick={onShowFields}>Review fields</Button>}
+        action={<Button variant="outline" size="sm" onClick={onShowFields}>Review Fields</Button>}
       />
     );
   }
@@ -85,10 +85,10 @@ export const MergeConflicts: React.FC<Props> = ({ conflicts, onResolved, onShowF
             <TableCell>
               <div className="flex flex-wrap gap-1">
                 <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy === c.id} onClick={() => resolve(c, 'survivor')}>
-                  {busy === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Keep current'}
+                  {busy === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Keep Current'}
                 </Button>
                 <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy === c.id} onClick={() => resolve(c, 'loser')}>
-                  Use merged-away
+                  Use Merged-Away
                 </Button>
               </div>
             </TableCell>

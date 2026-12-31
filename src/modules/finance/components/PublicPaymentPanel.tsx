@@ -365,7 +365,7 @@ const ProofUploadPanel: React.FC<{
 
         <Button onClick={() => void submit()} disabled={busy || !file}>
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-          Send proof of payment
+          Send Proof of Payment
         </Button>
       </div>
     </PayPanel>
@@ -471,14 +471,14 @@ export const PublicPaymentPanel: React.FC<{
               className="mt-3"
               onClick={() => { void navigator.clipboard.writeText(bankRef.rf_code); setCodeCopied(true); setTimeout(() => setCodeCopied(false), 2500); }}
             >
-              <Copy className="h-3.5 w-3.5 mr-2" /> {codeCopied ? 'Copied!' : 'Copy code'}
+              <Copy className="h-3.5 w-3.5 mr-2" /> {codeCopied ? 'Copied!' : 'Copy Code'}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
             Transfer exactly this amount: banks reject a different one. Your invoice updates
             automatically once the transfer clears, usually within one business day.
           </p>
-          <Button variant="ghost" size="sm" onClick={() => setBankRef(null)}><ArrowLeft className="h-4 w-4" />Choose another way to pay</Button>
+          <Button variant="ghost" size="sm" onClick={() => setBankRef(null)}><ArrowLeft className="h-4 w-4" />Choose Another Way to Pay</Button>
         </div>
       </PayPanel>
     );
@@ -510,7 +510,7 @@ export const PublicPaymentPanel: React.FC<{
                 ))}
                 <div className={`flex items-center justify-between gap-3 ${radioClass(choice === 'custom')}`}>
                   <button type="button" role="radio" aria-checked={choice === 'custom'} onClick={() => setChoice('custom')} className="flex-1 text-left">
-                    Another amount
+                    Another Amount
                   </button>
                   {choice === 'custom' && (
                     <MoneyInput aria-label="Amount to pay" className="h-8 w-32 text-right text-sm" value={custom} onValueChange={setCustom} />
@@ -573,7 +573,7 @@ export const PublicPaymentPanel: React.FC<{
                     ? <Landmark className="h-4 w-4 mr-2" />
                     : <CreditCard className="h-4 w-4 mr-2" />}
                 {selected?.method === 'bank_reference'
-                  ? `Get a code for ${formatMoney(chosenAmount() ?? 0, info.currency)}`
+                  ? `Get a Code for ${formatMoney(chosenAmount() ?? 0, info.currency)}`
                   : `Pay ${formatMoney(chosenAmount() ?? 0, info.currency)}`}
               </Button>
               <p className="text-sm text-muted-foreground text-center">

@@ -278,7 +278,7 @@ const ReturnPaymentDialog: React.FC<{
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button onClick={confirm} disabled={busy}>
             {busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : null}
-            {refund ? 'Issue return + refund' : 'Issue return · keep credit'}
+            {refund ? 'Issue Return + Refund' : 'Issue Return · Keep Credit'}
           </Button>
         </DialogFooter>
       </DialogContent>

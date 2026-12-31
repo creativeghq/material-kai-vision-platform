@@ -233,16 +233,16 @@ export const CategoriesPanel: React.FC = () => {
             <>
               <Button variant="outline" size="sm" onClick={handleResync} disabled={busyAction === 'resync'} title="Re-derive access role / professional type members">
                 {busyAction === 'resync' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                Resync auto
+                Resync Auto
               </Button>
               <Button variant="outline" size="sm" onClick={handleSyncSupply} disabled={busyAction === 'supply'} title="Bring the product-import categories in as Industry lists">
                 {busyAction === 'supply' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Package className="mr-2 h-4 w-4" />}
-                Match product categories
+                Match Product Categories
               </Button>
             </>
           )}
           {canCreate && (
-            <Button size="sm" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />New category</Button>
+            <Button size="sm" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />New Category</Button>
           )}
         </div>
       </CardHeader>
@@ -263,7 +263,7 @@ export const CategoriesPanel: React.FC = () => {
           <span className="text-muted-foreground">
             You have not made a custom category yet — e.g. "VIP", "Architects" or "Newsletter", each with its own colour.
           </span>
-          <Button size="sm" variant="secondary" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Create your first</Button>
+          <Button size="sm" variant="secondary" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Create Your First</Button>
         </div>
       )}
 
@@ -277,7 +277,7 @@ export const CategoriesPanel: React.FC = () => {
             icon={Search}
             variant="filtered"
             title="Nothing matches these filters"
-            action={<Button size="sm" variant="outline" onClick={() => setValues({})}><FilterX />Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => setValues({})}><FilterX />Clear Filters</Button>}
           />
         ) : (
           <Table>

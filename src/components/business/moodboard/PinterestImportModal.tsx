@@ -159,7 +159,7 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
               onClick={() => setBulkMode(false)}
             >
               <Link2 className="h-3.5 w-3.5 mr-1.5" />
-              Single pin
+              Single Pin
             </Button>
             <Button
               variant={bulkMode ? 'default' : 'outline'}
@@ -167,7 +167,7 @@ export const PinterestImportModal: React.FC<PinterestImportModalProps> = ({
               onClick={() => setBulkMode(true)}
             >
               <Plus className="h-3.5 w-3.5 mr-1.5" />
-              Bulk import
+              Bulk Import
             </Button>
           </div>
 

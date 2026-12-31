@@ -128,7 +128,7 @@ export const CompanyWorkspaceCard: React.FC<Props> = ({
             )}
             {canInvite && <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => setDialogOpen(true)}>
-                <Send className="h-3.5 w-3.5 mr-2" />Send again
+                <Send className="h-3.5 w-3.5 mr-2" />Send Again
               </Button>
               <Button size="sm" variant="outline" onClick={revoke} disabled={busy}>
                 <X className="h-3.5 w-3.5 mr-2" />Revoke
@@ -145,7 +145,7 @@ export const CompanyWorkspaceCard: React.FC<Props> = ({
             action={canInvite && (
               <Button size="sm" onClick={() => setDialogOpen(true)}>
                 <Send className="mr-1 h-3.5 w-3.5" />
-                {state === 'stalled' ? 'Send a fresh invitation' : 'Send invitation'}
+                {state === 'stalled' ? 'Send a Fresh Invitation' : 'Send Invitation'}
               </Button>
             )}
           />

@@ -64,7 +64,7 @@ export const CustomerLinkPanel: React.FC<{
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void h.whatsapp()}><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</Button>
         <HubMoreMenu busy={busy === 'rotate'}>
           <DropdownMenuItem onSelect={() => void h.open()}><ExternalLink />Open</DropdownMenuItem>
-          <DropdownMenuItem disabled={!!busy} onSelect={() => void rotate()}><RefreshCw />New link</DropdownMenuItem>
+          <DropdownMenuItem disabled={!!busy} onSelect={() => void rotate()}><RefreshCw />New Link</DropdownMenuItem>
         </HubMoreMenu>
         {extra}
       </div>

@@ -125,7 +125,7 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
           variant="error"
           title="Could not load incoming orders"
           description="This is a loading problem. It does not mean there are none."
-          action={<Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-3.5 w-3.5" />Try again</Button>}
+          action={<Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-3.5 w-3.5" />Try Again</Button>}
         />
       ) : orders.length === 0 ? (
         <HubEmptyState icon={Inbox} title="No incoming orders yet" description="Purchase orders buyers send to you appear here on their own." />
@@ -133,7 +133,7 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
         <HubEmptyState
           variant="filtered"
           title="No orders match the filter"
-          action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear filters</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear Filters</Button>}
         />
       ) : (<>{paginate(ordersView, page, ORDERS_PER_PAGE).map((o) => (
         <article key={o.order_id} className="border-b border-hairline py-5 first:pt-0">
@@ -159,14 +159,14 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
                 <PackageCheck className="h-3.5 w-3.5" /> Acknowledge
               </Button>
               <Button size="sm" className="h-8" disabled={busyId === o.order_id || o.supplier_status === 'shipped'} onClick={() => act(o.order_id, 'shipped')}>
-                {busyId === o.order_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Truck className="h-3.5 w-3.5" /> Mark shipped</>}
+                {busyId === o.order_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Truck className="h-3.5 w-3.5" /> Mark Shipped</>}
               </Button>
               {/* In-app handoff: the buyer's PO already materialized a draft sales order in THIS
                   workspace — fulfil it with the normal order machinery, don't retype it. */}
               {o.linked_order_id && (
                 <Button size="sm" variant="ghost" className="h-8" asChild>
                   <Link to={`/finance/orders/${o.linked_order_id}`}>
-                    <FileText className="h-3.5 w-3.5" /> Open draft order
+                    <FileText className="h-3.5 w-3.5" /> Open Draft Order
                   </Link>
                 </Button>
               )}

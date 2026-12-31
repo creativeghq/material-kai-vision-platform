@@ -180,7 +180,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
               icon={Activity}
               title="No events match the active filter"
               description="Widen the search or clear a filter to see the rest."
-              action={<Button variant="outline" onClick={resetFilters}><FilterX className="h-4 w-4" />Clear filters</Button>}
+              action={<Button variant="outline" onClick={resetFilters}><FilterX className="h-4 w-4" />Clear Filters</Button>}
             />
           )}
         </Card>

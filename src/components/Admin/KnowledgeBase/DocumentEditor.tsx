@@ -790,7 +790,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                         className="shrink-0"
                         onClick={() => setDocument({ ...document, slug: slugifyKbTitle(document.title || '') })}
                       >
-                        <Wand2 />From title
+                        <Wand2 />From Title
                       </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -984,7 +984,7 @@ const ApplySupplierCostListButton: React.FC<ApplySupplierCostListButtonProps> = 
           onClick={() => run(true)}
           disabled={busy !== 'idle'}
         >
-          <Eye />{busy === 'previewing' ? 'Previewing…' : 'Preview match'}
+          <Eye />{busy === 'previewing' ? 'Previewing…' : 'Preview Match'}
         </Button>
         <Button
           type="button"
@@ -992,7 +992,7 @@ const ApplySupplierCostListButton: React.FC<ApplySupplierCostListButtonProps> = 
           onClick={() => run(false)}
           disabled={busy !== 'idle'}
         >
-          <Check />{busy === 'applying' ? 'Applying…' : 'Apply to products'}
+          <Check />{busy === 'applying' ? 'Applying…' : 'Apply to Products'}
         </Button>
       </div>
       {lastResult && (

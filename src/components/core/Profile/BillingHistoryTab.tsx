@@ -109,13 +109,13 @@ export const BillingHistoryTab: React.FC = () => {
             action={<Button variant="outline" onClick={() => setAttempt((n) => n + 1)}><RefreshCw />Retry</Button>} />
         ) : transactions.length === 0 && filtered ? (
           <HubEmptyState variant="filtered" icon={ReceiptText} title="No transactions match" description="Your search or filters excluded every transaction."
-            action={<Button variant="outline" onClick={() => { setFilters({}); setPage(1); }}><X />Clear filters</Button>} />
+            action={<Button variant="outline" onClick={() => { setFilters({}); setPage(1); }}><X />Clear Filters</Button>} />
         ) : transactions.length === 0 ? (
           <HubEmptyState
             icon={ReceiptText}
             title="No transactions yet"
             description="Purchase credits or subscribe to get started."
-            action={<Button asChild variant="outline"><Link to="/profile?tab=credits"><Coins />Buy credits</Link></Button>}
+            action={<Button asChild variant="outline"><Link to="/profile?tab=credits"><Coins />Buy Credits</Link></Button>}
           />
         ) : (
           <div>

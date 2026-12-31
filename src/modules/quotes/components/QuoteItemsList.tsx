@@ -463,13 +463,13 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
                 title="Ask the supplier to price the call-for-price lines"
               >
                 {rfqBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                Request supplier prices ({callForPriceItems.length})
+                Request Supplier Prices ({callForPriceItems.length})
               </Button>
             )}
             {showAddButton && onAddProducts && (
               <Button onClick={onAddProducts} size="sm" className="gap-1.5">
                 <Plus className="h-3.5 w-3.5" />
-                Add products
+                Add Products
               </Button>
             )}
           </div>

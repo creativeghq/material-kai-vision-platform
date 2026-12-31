@@ -532,7 +532,7 @@ export const MetadataManagement: React.FC = () => {
               <div className="text-center py-8 text-muted-foreground">Loading metadata...</div>
             ) : filteredMetadata.length === 0 ? (
               Object.keys(values).length > 0
-                ? <HubEmptyState variant="filtered" title="No metadata matches" action={<Button variant="outline" size="sm" onClick={() => setValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear filters</Button>} />
+                ? <HubEmptyState variant="filtered" title="No metadata matches" action={<Button variant="outline" size="sm" onClick={() => setValues({})}><FilterX className="mr-1.5 h-4 w-4" />Clear Filters</Button>} />
                 : <HubEmptyState title="No metadata yet" description="It appears once a catalogue has been processed." />
             ) : (
               <>

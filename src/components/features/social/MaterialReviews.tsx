@@ -182,7 +182,7 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
           {!editing && !myReview && (
             <Button size="sm" variant="outline" onClick={() => { setForm({ rating: 0, text: '' }); setEditing(true); }}>
               <Star className="h-3.5 w-3.5 mr-1.5" />
-              Write a review
+              Write a Review
             </Button>
           )}
           {!editing && myReview && (

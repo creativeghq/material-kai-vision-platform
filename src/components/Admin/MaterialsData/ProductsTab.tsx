@@ -344,14 +344,14 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                 icon={Package}
                 title="No products match these filters"
                 description="Widen or clear the filters to see the rest of the catalogue."
-                action={<Button variant="outline" onClick={() => setFilterValues({})}>Clear filters</Button>}
+                action={<Button variant="outline" onClick={() => setFilterValues({})}>Clear Filters</Button>}
               />
             ) : (
               <HubEmptyState
                 icon={Package}
                 title="No products yet"
                 description="Import a PDF catalogue or an XML feed; its products land here as drafts for review."
-                action={<Button asChild><Link to="/admin/data-import">Import products</Link></Button>}
+                action={<Button asChild><Link to="/admin/data-import">Import Products</Link></Button>}
               />
             )
           ) : (
@@ -480,10 +480,10 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                         <Button variant="ghost" size="sm" onClick={() => setSelectedProduct(product)}><Eye className="h-4 w-4" />View</Button>
                         <HubMoreMenu compact label="More Actions" busy={publishingKey === `doc:${product.source_document_id}`}>
                           {product.status === 'draft' && product.source_document_id && (
-                            <DropdownMenuItem onSelect={() => setEnrichDocId(product.source_document_id)}><ClipboardCheck />Check this catalogue for empty fields</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setEnrichDocId(product.source_document_id)}><ClipboardCheck />Check This Catalogue for Empty Fields</DropdownMenuItem>
                           )}
                           {product.status === 'draft' && product.source_document_id && (
-                            <DropdownMenuItem disabled={publishingKey !== null} onSelect={() => void handlePublishCatalogue(product.source_document_id)}><Layers />Publish all from this catalogue</DropdownMenuItem>
+                            <DropdownMenuItem disabled={publishingKey !== null} onSelect={() => void handlePublishCatalogue(product.source_document_id)}><Layers />Publish All from This Catalogue</DropdownMenuItem>
                           )}
                           <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void handleDelete(product.id)}><Trash2 />Delete</DropdownMenuItem>
                         </HubMoreMenu>

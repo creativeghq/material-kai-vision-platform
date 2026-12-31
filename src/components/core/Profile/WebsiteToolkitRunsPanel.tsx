@@ -70,7 +70,7 @@ export const WebsiteToolkitRunsPanel: React.FC<{ website: UserWebsite }> = ({ we
           </div>
           <Button size="sm" variant="outline" className="shrink-0"
             onClick={() => launchQuickStart('seo-research', 'Audit a URL', website.id)}>
-            <Plus className="w-3.5 h-3.5 mr-1" />New run
+            <Plus className="w-3.5 h-3.5 mr-1" />New Run
           </Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -83,7 +83,7 @@ export const WebsiteToolkitRunsPanel: React.FC<{ website: UserWebsite }> = ({ we
               description="Each audit or research run for this site is listed here, with when it ran and whether it worked."
               action={
                 <Button size="sm" onClick={() => launchQuickStart('seo-research', 'Audit a URL', website.id)}>
-                  <Plus className="w-3.5 h-3.5 mr-1" />New run
+                  <Plus className="w-3.5 h-3.5 mr-1" />New Run
                 </Button>
               }
             />
@@ -101,7 +101,7 @@ export const WebsiteToolkitRunsPanel: React.FC<{ website: UserWebsite }> = ({ we
                   icon={SearchX}
                   title="No runs match these filters"
                   description={`All ${runs.length} runs are still here; the search or a column filter is hiding them.`}
-                  action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
+                  action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear Filters</Button>}
                 />
               ) : (
                 <div className="table-scroll">

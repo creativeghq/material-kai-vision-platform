@@ -104,14 +104,14 @@ function KbRelatedProducts({ doc }: { doc: KBDocument }) {
             key={p.id}
             name={p.name}
             imageUrl={p.image_url}
-            cta={user ? 'View product' : 'Sign up to view'}
+            cta={user ? 'View Product' : 'Sign up to View'}
             onClick={() => navigate(user ? `/discover?product=${p.id}` : signupHref)}
           />
         ))}
       </div>
       {!user && (
         <Button className="mt-4" onClick={() => navigate(signupHref)}>
-          <UserPlus />Create a free account to see our catalog
+          <UserPlus />Create a Free Account to See Our Catalog
         </Button>
       )}
     </section>
@@ -401,7 +401,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4 px-4 text-center">
         <SeoHead title="Article not found" noIndex canonicalPath={`/knowledge-base/${slug || ''}`} />
         <p className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">That article doesn’t exist or isn’t public.</p>
-        <Button onClick={() => navigate('/knowledge-base')}><BookOpen />Browse the knowledge base</Button>
+        <Button onClick={() => navigate('/knowledge-base')}><BookOpen />Browse the Knowledge Base</Button>
       </div>
     );
   }
@@ -658,7 +658,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
             )}
             {searchResults.length === 0 ? (
               <HubEmptyState variant="filtered" icon={Search} title="No articles match" description="Try a shorter word, or ask JARVIS."
-                action={<Button variant="outline" onClick={() => { setSearch(''); setFilterValues({}); }}><X />Clear search</Button>} />
+                action={<Button variant="outline" onClick={() => { setSearch(''); setFilterValues({}); }}><X />Clear Search</Button>} />
             ) : (
               <div className="divide-y divide-hairline border-y border-hairline">
                 {searchResults.map((doc) => (
@@ -671,7 +671,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
         ) : catParam ? (
           docsByCategory[catParam] && catLandingDocs.length === 0 ? (
             <HubEmptyState icon={BookOpen} title="No articles in this topic yet"
-              action={<Button onClick={() => navigate('/knowledge-base')}><BookOpen />See all topics</Button>} />
+              action={<Button onClick={() => navigate('/knowledge-base')}><BookOpen />See All Topics</Button>} />
           ) : (
             <div className="max-w-4xl divide-y divide-hairline border-y border-hairline">
               {catLandingDocs.map((doc) => (
@@ -686,7 +686,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
             action={(
               <div className="flex flex-wrap justify-center gap-2">
                 <Button onClick={() => navigate('/agent-hub')}><MessageSquare />Ask JARVIS</Button>
-                <Button variant="outline" onClick={() => navigate('/brands')}><Tag />Browse by brand</Button>
+                <Button variant="outline" onClick={() => navigate('/brands')}><Tag />Browse by Brand</Button>
               </div>
             )} />
         ) : (

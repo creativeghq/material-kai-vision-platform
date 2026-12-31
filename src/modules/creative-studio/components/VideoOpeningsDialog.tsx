@@ -111,12 +111,12 @@ export const VideoOpeningsDialog: React.FC<VideoAssetProps> = (props) => {
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={Boolean(busy)}><X />Cancel</Button>
           <Button variant={lines.length ? 'outline' : 'default'} onClick={() => void write()} disabled={Boolean(busy)}>
-            {busy === 'writing' ? <Loader2 className="h-4 w-4 animate-spin" /> : <TextQuote className="h-4 w-4" />}{lines.length ? 'Write new ones' : 'Write three lines'}
+            {busy === 'writing' ? <Loader2 className="h-4 w-4 animate-spin" /> : <TextQuote className="h-4 w-4" />}{lines.length ? 'Write New Ones' : 'Write Three Lines'}
           </Button>
           {lines.length > 0 && (
             <Button onClick={() => void make()} disabled={Boolean(busy) || !fresh.length}>
               {busy === 'making' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              {chosen.length > 1 ? (planned ? 'Use both' : 'Make both') : planned ? 'Use this line' : 'Make the video'}
+              {chosen.length > 1 ? (planned ? 'Use Both' : 'Make Both') : planned ? 'Use This Line' : 'Make the Video'}
             </Button>
           )}
         </DialogFooter>

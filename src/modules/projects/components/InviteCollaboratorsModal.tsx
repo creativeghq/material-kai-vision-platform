@@ -179,7 +179,7 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
             </div>
             <div className="flex justify-end">
               <Button onClick={handleSend} disabled={sending || !email.trim()}>
-                {sending ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Sending...</> : <><Send className="h-4 w-4 mr-2" />Send invitation</>}
+                {sending ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Sending...</> : <><Send className="h-4 w-4 mr-2" />Send Invitation</>}
               </Button>
             </div>
           </div>

@@ -171,7 +171,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
                     onChange={(e) => setModel({ declarationId: d.id, nsp: model.declarationId === d.id ? model.nsp : '', model: e.target.value })}
                   />
                   <Button size="sm" variant="outline" onClick={addModel} disabled={busy || model.declarationId !== d.id}>
-                    <Plus className="mr-1 h-3 w-3" /> Add model
+                    <Plus className="mr-1 h-3 w-3" /> Add Model
                   </Button>
                 </div>
               </div>
@@ -207,7 +207,7 @@ export const ErpDeclarationCard: React.FC<{ workspaceId: string }> = ({ workspac
                 />
               </div>
               <Button size="sm" onClick={save} disabled={busy || !draft.name.trim() || !draft.version.trim()}>
-                <Save className="mr-1 h-3 w-3" /> Record version
+                <Save className="mr-1 h-3 w-3" /> Record Version
               </Button>
             </div>
           </>

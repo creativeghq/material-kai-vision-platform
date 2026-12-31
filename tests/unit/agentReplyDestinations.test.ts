@@ -244,11 +244,11 @@ describe('a list fed by a setup flow links to that flow', () => {
   it('offers Connect an account, pointed at the tab that connects one', () => {
     const html = render(ACCOUNTS, 'social_accounts');
     expect(html).toContain('/profile?tab=social-accounts');
-    expect(html).toContain('Connect an account');
+    expect(html).toContain('Connect an Account');
   });
 
   it('does NOT ask the agent to add one — no tool can', () => {
-    expect(render(ACCOUNTS, 'social_accounts')).not.toContain('Add account');
+    expect(render(ACCOUNTS, 'social_accounts')).not.toContain('Add Account');
     expect(resultOffersCreate('social_accounts')).toBe(false);
   });
 
@@ -260,7 +260,7 @@ describe('a list fed by a setup flow links to that flow', () => {
 
   it('covers the other connection-shaped lists too', () => {
     const wa = render({ channels: [] }, 'messaging_channels_list', 'WhatsApp Channels');
-    expect(wa).toContain('Connect a channel');
+    expect(wa).toContain('Connect a Channel');
     // The channels rail on the profile, not the workspace-admin-gated /messaging page.
     expect(wa).toContain('/profile?tab=social-accounts&amp;section=whatsapp');
   });
@@ -273,7 +273,7 @@ describe('a list nobody can add to offers no create action', () => {
       'reviews_list',
       'Reviews about you',
     );
-    expect(html).not.toContain('Add review');
+    expect(html).not.toContain('Add Review');
     // …but it still hands off to the page where they live.
     expect(html).toContain('Open in Reviews');
   });
@@ -284,6 +284,6 @@ describe('a list nobody can add to offers no create action', () => {
       'flows_list',
       'Workspace Flows',
     );
-    expect(html).toContain('Add flow');
+    expect(html).toContain('Add Flow');
   });
 });

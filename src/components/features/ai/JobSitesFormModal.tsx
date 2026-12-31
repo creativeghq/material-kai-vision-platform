@@ -331,11 +331,11 @@ export function JobSitesFormModal({ state, onClose, onSubmit }: Props) {
           <Button variant="ghost" onClick={onClose} disabled={submitting}>Cancel</Button>
           {tab === 'single' ? (
             <Button onClick={handleSubmit} disabled={!urlOrDomain.trim()}>
-              Send to agent
+              Send to Agent
             </Button>
           ) : (
             <Button onClick={handleBulkSubmit} disabled={submitting || !bulkUrls.trim()}>
-              {submitting ? 'Adding…' : 'Add all'}
+              {submitting ? 'Adding…' : 'Add All'}
             </Button>
           )}
         </DialogFooter>

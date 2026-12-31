@@ -53,7 +53,7 @@ describe('fiscal suggestions', () => {
     const prefill = FISCAL.slice(FISCAL.indexOf('const PREFILL'), FISCAL.indexOf('];', FISCAL.indexOf('const PREFILL')));
     expect(prefill).toContain('country_of_origin');
     expect(prefill).not.toContain('taric');
-    expect(FISCAL).toMatch(/Use this code/);
+    expect(FISCAL).toMatch(/Use This Code/);
   });
 
   it('only an empty field is prefilled', () => {

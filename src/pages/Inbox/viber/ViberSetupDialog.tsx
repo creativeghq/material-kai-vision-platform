@@ -137,10 +137,10 @@ export const ViberSetupDialog: React.FC<{
           </details>
         ) : <Guide deviceKey={showingKey && created ? created.key : null} />}
         <DialogFooter>
-          <Button variant={showingKey ? 'default' : 'outline'} onClick={() => copy(guideAsText(showingKey && created ? created.key : null))}><Copy className="w-4 h-4 mr-1.5" />Copy guide</Button>
+          <Button variant={showingKey ? 'default' : 'outline'} onClick={() => copy(guideAsText(showingKey && created ? created.key : null))}><Copy className="w-4 h-4 mr-1.5" />Copy Guide</Button>
           {!created && (
             <Button disabled={busy} onClick={() => { void run(async () => { onCreated(await viberApi.connect('Android phone')); }); }}>
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : devices.length ? 'Connect another phone' : 'Connect a phone'}
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : devices.length ? 'Connect Another Phone' : 'Connect a Phone'}
             </Button>
           )}
           <Button variant="outline" onClick={onClose}>Close</Button>

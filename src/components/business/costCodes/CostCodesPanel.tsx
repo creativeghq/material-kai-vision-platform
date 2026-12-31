@@ -150,7 +150,7 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
         </div>
         {isWorkspaceManager && (codes?.length ?? 0) > 0 && (
           <Button size="sm" variant="secondary" onClick={() => setDraft({ parentId: null, code: '', name: '' })} disabled={busy}>
-            <Plus className="h-3.5 w-3.5" /> Add code
+            <Plus className="h-3.5 w-3.5" /> Add Code
           </Button>
         )}
       </CardHeader>
@@ -173,10 +173,10 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
               <div className="flex flex-wrap justify-center gap-2">
                 <Button size="sm" onClick={() => void installStarter()} disabled={busy}>
                   {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                  Install starter library
+                  Install Starter Library
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setDraft({ parentId: null, code: '', name: '' })} disabled={busy}>
-                  <Plus className="h-3.5 w-3.5" /> Add one myself
+                  <Plus className="h-3.5 w-3.5" /> Add One Myself
                 </Button>
               </div>
             ) : undefined}
@@ -216,7 +216,7 @@ export const CostCodesPanel: React.FC<Props> = ({ workspaceId }) => {
                     {isWorkspaceManager && (
                       <HubMoreMenu compact label={`More Actions for ${code.name}`} busy={busy}>
                         {depth + 1 < COST_CODE_MAX_DEPTH && code.is_active && (
-                          <DropdownMenuItem onSelect={() => setDraft({ parentId: code.id, code: '', name: '' })}><Plus />Add a code under this one</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setDraft({ parentId: code.id, code: '', name: '' })}><Plus />Add a Code Under This One</DropdownMenuItem>
                         )}
                         <DropdownMenuItem onSelect={() => setEditing({ id: code.id, code: code.code, name: code.name })}><Pencil />Rename</DropdownMenuItem>
                         <DropdownMenuItem

@@ -98,9 +98,9 @@ export const WebsiteLeadEventsCard: React.FC<{ websiteId: string }> = ({ website
         )}
         <div className="flex flex-wrap items-center gap-2 px-6 pb-6">
           <Button size="sm" onClick={save} disabled={saving}>
-            {saving ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />} Save lead events
+            {saving ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />} Save Lead Events
           </Button>
-          {hidden > 0 && <Button size="sm" variant="ghost" onClick={() => setShowAll(true)}>Show all {state.events.length} events</Button>}
+          {hidden > 0 && <Button size="sm" variant="ghost" onClick={() => setShowAll(true)}>Show All {state.events.length} Events</Button>}
         </div>
       </CardContent>
     </Card>

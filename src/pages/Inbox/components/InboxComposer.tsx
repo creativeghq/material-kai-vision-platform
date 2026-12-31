@@ -182,7 +182,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
           Send an approved template, or write from the WhatsApp Business app on your phone: it shows up here too. Private notes still work.
           {isMember && templates && (
             <div className="mt-2">
-              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => templates.setOpen(true)}>Send a template</Button>
+              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => templates.setOpen(true)}>Send a Template</Button>
             </div>
           )}
         </div>
@@ -235,7 +235,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
                 </DropdownMenuItem>
                 {email && email.replyAllCount > 0 && (
                   <DropdownMenuItem onSelect={() => pickMode('all')}>
-                    <ReplyAll className="w-4 h-4 mr-2" /> Reply all ({email.replyAllCount})
+                    <ReplyAll className="w-4 h-4 mr-2" /> Reply All ({email.replyAllCount})
                   </DropdownMenuItem>
                 )}
                 {email?.setSubject && (
@@ -245,7 +245,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
                 )}
                 {setIsNote && (
                   <DropdownMenuItem onSelect={toNote}>
-                    <StickyNote className="w-4 h-4 mr-2" /> Private note
+                    <StickyNote className="w-4 h-4 mr-2" /> Private Note
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -452,7 +452,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
                   title="Let the assistant draft a reply you can edit before sending (1 credit)"
                   className="h-8 px-2 text-xs gap-1 text-primary"
                 >
-                  {ai.drafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Suggest reply
+                  {ai.drafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Suggest Reply
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-80 p-3 space-y-2">
@@ -584,12 +584,12 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
           {isMember && !isNote && !ai.draftShown && (
             <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1 text-primary" disabled={ai.drafting}
               onClick={() => { open(); ai.setSteerOpen(true); }}>
-              {ai.drafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Suggest reply
+              {ai.drafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Suggest Reply
             </Button>
           )}
           {email && email.replyAllCount > 0 && (
             <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1" onClick={() => { pickMode('all'); open(); }}>
-              <ReplyAll className="w-3.5 h-3.5" /> Reply all
+              <ReplyAll className="w-3.5 h-3.5" /> Reply All
             </Button>
           )}
           {email?.setSubject && (

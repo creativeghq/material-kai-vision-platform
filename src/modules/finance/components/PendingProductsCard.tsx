@@ -672,7 +672,7 @@ export const PendingProductsCard: React.FC<{
             {/* An empty surface must offer the way out of being empty; so must a blocked one. */}
             <Button size="sm" variant="outline" className="ml-auto h-6 rounded-sm text-xs"
               onClick={() => setGapsOpen(true)}>
-              Resolve names
+              Resolve Names
             </Button>
           </div>
         </div>
@@ -729,11 +729,11 @@ export const PendingProductsCard: React.FC<{
                   </span>
                   <Button size="sm" variant="secondary" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkPicked('approve')}>
                     {bulkProgress?.action === 'approve' ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Check className="h-3.5 w-3.5 mr-1" />}
-                    Add all from selected
+                    Add All from Selected
                   </Button>
                   <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkPicked('dismiss')}>
                     {bulkProgress?.action === 'dismiss' ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <X className="h-3.5 w-3.5 mr-1" />}
-                    Dismiss all from selected
+                    Dismiss All from Selected
                   </Button>
                   <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" disabled={bulkBusy}
                     onClick={() => setPickedIssuers(new Set())}>
@@ -747,7 +747,7 @@ export const PendingProductsCard: React.FC<{
                 variant="filtered"
                 title="No supplier matches the filters"
                 description={`${groups.length} ${groups.length === 1 ? 'supplier has' : 'suppliers have'} lines queued — the current filters exclude ${groups.length === 1 ? 'it' : 'them all'}.`}
-                action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear Filters</Button>}
               />
             )}
             <div className="divide-y divide-hairline">
@@ -806,12 +806,12 @@ export const PendingProductsCard: React.FC<{
                         <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy}
                           onClick={() => runBulk(g, 'approve')}>
                           {busy ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Check className="h-3.5 w-3.5 mr-1" />}
-                          Add all
+                          Add All
                         </Button>
                         <HubMoreMenu compact label="More Actions">
-                          <DropdownMenuItem disabled={busy} onSelect={() => void runBulk(g, 'dismiss')}><X />Dismiss all</DropdownMenuItem>
+                          <DropdownMenuItem disabled={busy} onSelect={() => void runBulk(g, 'dismiss')}><X />Dismiss All</DropdownMenuItem>
                           <DropdownMenuItem disabled={busy} onSelect={() => void neverQueue(g)}
-                            title="Never queue lines from this supplier — future invoices skip extraction entirely"><Ban />Never queue this supplier</DropdownMenuItem>
+                            title="Never queue lines from this supplier — future invoices skip extraction entirely"><Ban />Never Queue This Supplier</DropdownMenuItem>
                         </HubMoreMenu>
                       </div>
                     </div>
@@ -1252,7 +1252,7 @@ const IntakeLineList: React.FC<{
               <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bulkBusy}
                 onClick={() => runBulkSelected('approve')}>
                 {bulkBusy ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Check className="h-3.5 w-3.5 mr-1" />}
-                Add {selected.size} to {warehouseName ?? 'warehouse'}
+                Add {selected.size} to {warehouseName ?? 'Warehouse'}
               </Button>
               <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={bulkBusy}
                 onClick={() => runBulkSelected('dismiss')}>
@@ -1566,7 +1566,7 @@ const IntakeLineList: React.FC<{
                       {candBusy === l.id
                         ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
                         : <PackageSearch className="h-3.5 w-3.5 mr-1" />}
-                      {cands ? `Similar products (${cands.length})` : 'Check for an existing product'}
+                      {cands ? `Similar Products (${cands.length})` : 'Check for an Existing Product'}
                     </Button>
                     {pick !== undefined && (
                       <span className="text-xs text-muted-foreground">
@@ -1609,7 +1609,7 @@ const IntakeLineList: React.FC<{
                       <button type="button" onClick={() => setChosen((m) => ({ ...m, [l.id]: '' }))}
                         className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs ${pick === '' ? 'bg-primary/[0.06]' : 'hover:bg-muted/40'}`}>
                         <PackagePlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                        None of these — create a new product
+                        None of These — Create a New Product
                       </button>
                     </div>
                   )}
@@ -1634,7 +1634,7 @@ const IntakeLineList: React.FC<{
                       </span>
                       <button type="button" className="underline underline-offset-2"
                         onClick={() => setBrandFor({ lineId: l.id, name: maker })}>
-                        Add {maker} as a manufacturer
+                        Add {maker} as a Manufacturer
                       </button>
                     </div>
                   )}

@@ -73,7 +73,7 @@ export const AcceptInvitePage: React.FC = () => {
           {token && (
             <Button variant="outline" onClick={() => navigate(`/projects/invite/${token}`, { replace: true })}>
               <FolderKanban className="h-4 w-4 mr-2" />
-              Back to invitation
+              Back to Invitation
             </Button>
           )}
         </CardContent>

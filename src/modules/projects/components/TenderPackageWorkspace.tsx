@@ -109,10 +109,10 @@ export const TenderPackageWorkspace: React.FC<Props> = ({
           {!locked && (
             <div className="ml-auto flex gap-2">
               <Button size="sm" variant="outline" onClick={() => void pullFromQuote()} disabled={busy}>
-                <Download className="h-3.5 w-3.5" /> From the quote
+                <Download className="h-3.5 w-3.5" /> From the Quote
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setAdding(true)} disabled={busy}>
-                <Plus className="h-3.5 w-3.5" /> Add item
+                <Plus className="h-3.5 w-3.5" /> Add Item
               </Button>
             </div>
           )}
@@ -126,10 +126,10 @@ export const TenderPackageWorkspace: React.FC<Props> = ({
             action={!locked ? (
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => void pullFromQuote()} disabled={busy}>
-                  <Download className="h-3.5 w-3.5" /> From the quote
+                  <Download className="h-3.5 w-3.5" /> From the Quote
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setAdding(true)} disabled={busy}>
-                  <Plus className="h-3.5 w-3.5" /> Type them
+                  <Plus className="h-3.5 w-3.5" /> Type Them
                 </Button>
               </div>
             ) : undefined}
@@ -210,7 +210,7 @@ export const TenderPackageWorkspace: React.FC<Props> = ({
                   setInviteId('');
                 })}
               >
-                <UserPlus className="h-3.5 w-3.5" /> Invite the selected company
+                <UserPlus className="h-3.5 w-3.5" /> Invite the Selected Company
               </Button>
             ) : undefined}
           />
@@ -245,11 +245,11 @@ export const TenderPackageWorkspace: React.FC<Props> = ({
                         });
                       })}
                     >
-                      <Send className="h-3.5 w-3.5" /> {b.sent_at ? 'Resend' : 'Send enquiry'}
+                      <Send className="h-3.5 w-3.5" /> {b.sent_at ? 'Resend' : 'Send Enquiry'}
                     </Button>
                     <Button size="sm" variant="ghost" disabled={busy}
                       onClick={() => setPricing(pricing === b.id ? null : b.id)}>
-                      {pricing === b.id ? 'Close' : 'Enter prices'}
+                      {pricing === b.id ? 'Close' : 'Enter Prices'}
                     </Button>
                     {b.status === 'invited' && (
                       <Button size="sm" variant="ghost" disabled={busy}
@@ -560,7 +560,7 @@ const BidRateGrid: React.FC<{
                 } finally { setBusy(false); }
               })()}
             >
-              <Check className="h-3.5 w-3.5" /> Mark received
+              <Check className="h-3.5 w-3.5" /> Mark Received
             </Button>
           )}
           <Button size="sm" variant="ghost" onClick={onClose}><X />Close</Button>
@@ -587,7 +587,7 @@ const BidRateGrid: React.FC<{
                 finally { setBusy(false); }
               })()}
             >
-              <Trash2 className="h-3.5 w-3.5" /> Remove this bid
+              <Trash2 className="h-3.5 w-3.5" /> Remove This Bid
             </Button>
           }
         />

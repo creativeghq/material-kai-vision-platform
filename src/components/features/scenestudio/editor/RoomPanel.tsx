@@ -118,7 +118,7 @@ export const RoomPanel: React.FC<{
           <div className="flex items-center justify-between">
             <Label htmlFor="scene-sun" className="text-xs">Time of Day</Label>
             <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground" onClick={() => pickLight(null)}>
-              {night ? 'Night · reset' : sunHour == null ? 'Studio light' : `${String(Math.floor(sunHour)).padStart(2, '0')}:${sunHour % 1 ? '30' : '00'} · reset`}
+              {night ? 'Night · Reset' : sunHour == null ? 'Studio Light' : `${String(Math.floor(sunHour)).padStart(2, '0')}:${sunHour % 1 ? '30' : '00'} · reset`}
             </button>
           </div>
           <input
@@ -141,7 +141,7 @@ export const RoomPanel: React.FC<{
         {scene.extract_status === 'failed' && <p className="text-destructive">{scene.extract_error}</p>}
         {scene.source_storage_path && (
           <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={reading} onClick={onReadAgain}>
-            <RefreshCw className="h-3.5 w-3.5" />Read the image again
+            <RefreshCw className="h-3.5 w-3.5" />Read the Image Again
           </Button>
         )}
         <AddToRoom workspaceId={scene.workspace_id} add={add} />
@@ -203,7 +203,7 @@ export const RoomPanel: React.FC<{
             <SelectContent>{CLIENT_LOOKS.map((k) => <SelectItem key={k} value={k} className="text-xs">{CLIENT_LOOK_LABELS[k]}</SelectItem>)}</SelectContent>
           </Select>
           <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={!!photographing || !webgl || noRoom} onClick={() => void photographRooms()}>
-            <Aperture className="h-3.5 w-3.5" />Photograph all rooms
+            <Aperture className="h-3.5 w-3.5" />Photograph All Rooms
           </Button>
           <p className="text-[11px] text-muted-foreground">One Photo Mode picture per room, free, a few minutes; keep this tab in front. The shared walkthrough ends each room on its own picture.</p>
           {baking !== null ? (
@@ -213,7 +213,7 @@ export const RoomPanel: React.FC<{
             </div>
           ) : (
             <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={!!photographing || !webgl || noRoom} onClick={bake}>
-              <Sun className="h-3.5 w-3.5" />{lightmap ? 'Bake light again' : 'Bake light'}
+              <Sun className="h-3.5 w-3.5" />{lightmap ? 'Bake Light Again' : 'Bake Light'}
             </Button>
           )}
           <p className="text-[11px] text-muted-foreground">

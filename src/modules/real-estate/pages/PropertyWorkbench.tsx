@@ -106,7 +106,7 @@ const DocumentsTab: React.FC<{ ws: string | null; propertyId: string; canManage:
           </select>
           <input ref={fileRef} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
           <Button size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Upload document
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Upload Document
           </Button>
           <span className="text-sm text-muted-foreground">Private — links expire after an hour.</span>
         </div>
@@ -118,7 +118,7 @@ const DocumentsTab: React.FC<{ ws: string | null; propertyId: string; canManage:
             description="Attach the ΠΕΑ, the electronic building ID, the title deed and the agency agreement — stored privately, links expire after an hour."
             action={canManage ? (
               <Button size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
-                <Upload className="h-4 w-4" />Upload document
+                <Upload className="h-4 w-4" />Upload Document
               </Button>
             ) : undefined}
           />
@@ -363,8 +363,8 @@ export default function PropertyWorkbench() {
           title={missing ? 'Listing not found' : 'This listing could not be loaded'}
           description={missing ? 'It was deleted, or it belongs to another agent.' : loadError}
           action={missing
-            ? <Button onClick={() => navigate('/properties?tab=listings')}><Building2 className="h-4 w-4" />All listings</Button>
-            : <Button onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>}
+            ? <Button onClick={() => navigate('/properties?tab=listings')}><Building2 className="h-4 w-4" />All Listings</Button>
+            : <Button onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try Again</Button>}
         />
       </div>
     );
@@ -459,13 +459,13 @@ export default function PropertyWorkbench() {
                   finally { setBusy(false); }
                 }}><FileText className="mr-2 h-4 w-4" /> Brochure</DropdownMenuItem>
                 <MakeVideoMenuItem kind="property" id={id} name={propertyName({ title: property.title, address: property.address })} />
-                <DropdownMenuItem onSelect={() => setCmaOpen(true)}><LineChart className="mr-2 h-4 w-4" /> CMA report</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setCmaOpen(true)}><LineChart className="mr-2 h-4 w-4" /> CMA Report</DropdownMenuItem>
                 {/* Reuse this listing's shape — type, condition, features, boilerplate copy (#322). */}
-                {editable && <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers className="mr-2 h-4 w-4" /> Save as template</DropdownMenuItem>}
+                {editable && <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers className="mr-2 h-4 w-4" /> Save as Template</DropdownMenuItem>}
                 {editable && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy} onSelect={() => setDelOpen(true)}><Trash2 className="mr-2 h-4 w-4" /> Delete listing</DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy} onSelect={() => setDelOpen(true)}><Trash2 className="mr-2 h-4 w-4" /> Delete Listing</DropdownMenuItem>
                   </>
                 )}
               </DropdownMenuContent>
@@ -488,7 +488,7 @@ export default function PropertyWorkbench() {
           <p className="text-sm text-muted-foreground">This permanently removes “{property.title || 'this listing'}” and its offers, viewings, photos and related records. This cannot be undone.</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDelOpen(false)}><X className="h-4 w-4" />Cancel</Button>
-            <Button variant="destructive" onClick={del} disabled={busy}><Trash2 className="h-4 w-4" />{busy ? 'Deleting…' : 'Delete listing'}</Button>
+            <Button variant="destructive" onClick={del} disabled={busy}><Trash2 className="h-4 w-4" />{busy ? 'Deleting…' : 'Delete Listing'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -509,7 +509,7 @@ export default function PropertyWorkbench() {
           facts={heroFacts}
           actions={
             <Button variant="secondary" size="sm" className="border-white/30 bg-black/50 text-white hover:bg-black/70" onClick={() => openTab('media')}>
-              <ImageIcon className="h-4 w-4" />{photos.length > 0 ? `${photos.length} photos` : 'Add photos'}
+              <ImageIcon className="h-4 w-4" />{photos.length > 0 ? `${photos.length} Photos` : 'Add Photos'}
             </Button>
           }
         />
@@ -768,7 +768,7 @@ export default function PropertyWorkbench() {
                           toast({ title: 'Draft generated', description: `${countOf(copy.credits, 'credit')} used — review, then Save.` });
                         } catch (e) { toast({ title: 'Generation failed', description: (e as Error).message, variant: 'destructive' }); }
                         finally { setBusy(false); }
-                      }}><Sparkles className="h-4 w-4" />Generate description with AI</Button>
+                      }}><Sparkles className="h-4 w-4" />Generate Description with AI</Button>
                       <p className="mt-1 text-sm text-muted-foreground">Uses the listing’s facts. Review before saving — you’re responsible for the published copy.</p>
                     </div>
                   )}
@@ -815,7 +815,7 @@ export default function PropertyWorkbench() {
               {property.is_public && publicUrl ? (
                 <HubNotice icon={Globe} label="On your public page" title="Buyers can open this listing"
                   action={<div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" className={ON_DARK} onClick={copyPublicLink}><Copy className="h-4 w-4" />Copy link</Button>
+                    <Button variant="outline" size="sm" className={ON_DARK} onClick={copyPublicLink}><Copy className="h-4 w-4" />Copy Link</Button>
                     <Button asChild variant="outline" size="sm" className={ON_DARK}><a href={publicUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />Open</a></Button>
                   </div>}>
                   <span className="break-all">{publicUrl}</span>
@@ -844,7 +844,7 @@ export default function PropertyWorkbench() {
           <TabsContent value="media">
             <div className="mb-4 flex flex-wrap gap-2">
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onUpload} />
-              {editable && <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload className="h-4 w-4" />Upload photos</Button>}
+              {editable && <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload className="h-4 w-4" />Upload Photos</Button>}
               {editable && photos.length > 0 && (
                 <Button variant="outline" disabled={busy} onClick={async () => {
                   if (!ws) return;
@@ -852,7 +852,7 @@ export default function PropertyWorkbench() {
                   try { const r = await realEstateService.analyzePhotos(ws, id); await load(); toast({ title: 'Photos analyzed', description: `Tagged ${r.tagged}, cover auto-picked · ${countOf(r.credits, 'credit')}` }); }
                   catch (e) { toast({ title: 'Analysis failed', description: (e as Error).message, variant: 'destructive' }); }
                   finally { setBusy(false); }
-                }}><Sparkles className="h-4 w-4" />AI tag &amp; pick cover</Button>
+                }}><Sparkles className="h-4 w-4" />AI Tag &amp; Pick Cover</Button>
               )}
             </div>
             {photos.length === 0 ? (
@@ -862,7 +862,7 @@ export default function PropertyWorkbench() {
                   description="Photos are the listing. Add them here and the AI can tag rooms and pick the cover for you."
                   action={editable ? (
                     <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}>
-                      <Upload className="h-4 w-4" />Upload photos
+                      <Upload className="h-4 w-4" />Upload Photos
                     </Button>
                   ) : undefined}
                 />
@@ -931,7 +931,7 @@ export default function PropertyWorkbench() {
                   }
                   catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
                   finally { setBusy(false); }
-                }}><CalendarClock className="h-4 w-4" />Schedule viewing</Button>
+                }}><CalendarClock className="h-4 w-4" />Schedule Viewing</Button>
                 <span className="text-sm text-muted-foreground">Added to your calendar with a reminder.</span>
               </div>
             )}
@@ -975,7 +975,7 @@ export default function PropertyWorkbench() {
                       setNewOpenHouseAt(''); setNewOpenHouseNote(''); toast({ title: 'Open house scheduled' });
                     } catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
                     finally { setBusy(false); }
-                  }}><Plus className="h-4 w-4" />Add open house</Button>
+                  }}><Plus className="h-4 w-4" />Add Open House</Button>
                 </div>
               )}
               {openHouses.length === 0 ? <HubEmptyState icon={DoorOpen} title="No open houses scheduled" description="Pick a date and time above to add one." /> : (
@@ -1207,7 +1207,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
             <div><Label htmlFor={`${uid}-end-date`} className="text-xs">End Date</Label><Input id={`${uid}-end-date`} type="date" value={f.end_date ?? ''} onChange={(e) => setF((p) => ({ ...p, end_date: e.target.value }))} /></div>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={saveTenancy} disabled={busy}><Save className="h-4 w-4" />Save tenancy</Button>
+            <Button size="sm" variant="outline" onClick={saveTenancy} disabled={busy}><Save className="h-4 w-4" />Save Tenancy</Button>
             {tenancy && <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X className="h-4 w-4" />Cancel</Button>}
           </div>
         </CardContent></Card>
@@ -1277,8 +1277,8 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
                 </div>
               ) : (
                 <div className="flex h-9 items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => void serveNotice('landlord')}><FileText className="h-4 w-4" />Landlord serves notice</Button>
-                  <Button size="sm" variant="outline" onClick={() => void serveNotice('tenant')}><FileText className="h-4 w-4" />Tenant gave notice</Button>
+                  <Button size="sm" variant="outline" onClick={() => void serveNotice('landlord')}><FileText className="h-4 w-4" />Landlord Serves Notice</Button>
+                  <Button size="sm" variant="outline" onClick={() => void serveNotice('tenant')}><FileText className="h-4 w-4" />Tenant Gave Notice</Button>
                 </div>
               )}
             </div>
@@ -1294,7 +1294,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
             {tenancy.portal_token && (
               <Button size="sm" variant="ghost" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/tenant/${tenancy.portal_token}`); toast({ title: 'Tenant link copied' }); }}><Copy className="h-4 w-4" />Copy</Button>
             )}
-            <Button size="sm" variant="outline" onClick={() => void rotateTenantLink(false)}>{tenancy.portal_token ? 'Rotate' : 'Create link'}</Button>
+            <Button size="sm" variant="outline" onClick={() => void rotateTenantLink(false)}>{tenancy.portal_token ? 'Rotate' : 'Create Link'}</Button>
             {tenancy.portal_token && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void rotateTenantLink(true)}><Ban className="h-4 w-4" />Revoke</Button>}
           </div>
         </CardContent></Card>
@@ -1331,7 +1331,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
         <div>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><Receipt aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Rent ledger</h2>
-            {canManage && <Button size="sm" variant="outline" onClick={genSchedule} disabled={busy}><CalendarPlus className="h-4 w-4" />Generate 12 periods</Button>}
+            {canManage && <Button size="sm" variant="outline" onClick={genSchedule} disabled={busy}><CalendarPlus className="h-4 w-4" />Generate 12 Periods</Button>}
           </div>
           {charges.length === 0 ? (
             <HubEmptyState
@@ -1339,7 +1339,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
                 title="No rent charges yet"
                 description="The ledger is materialised from the tenancy: generate the schedule and each period becomes a charge you can mark paid or invoice."
                 action={canManage ? (
-                  <Button size="sm" variant="outline" onClick={genSchedule} disabled={busy}><CalendarPlus className="h-4 w-4" />Generate 12 periods</Button>
+                  <Button size="sm" variant="outline" onClick={genSchedule} disabled={busy}><CalendarPlus className="h-4 w-4" />Generate 12 Periods</Button>
                 ) : undefined}
               />
           ) : (
@@ -1377,7 +1377,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
       <div>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><Wrench aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Maintenance</h2>
-          {canManage && !woAdding && <Button size="sm" variant="outline" onClick={() => setWoAdding(true)}><Plus className="h-4 w-4" />Add work order</Button>}
+          {canManage && !woAdding && <Button size="sm" variant="outline" onClick={() => setWoAdding(true)}><Plus className="h-4 w-4" />Add Work Order</Button>}
         </div>
         {woAdding && (
           <Card className="mb-3"><CardContent className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
@@ -1389,7 +1389,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
             <div className="col-span-full flex gap-2"><Button size="sm" variant="outline" onClick={addWo} disabled={busy || !wf.title}><Plus className="h-4 w-4" />Add</Button><Button size="sm" variant="ghost" onClick={() => setWoAdding(false)}><X className="h-4 w-4" />Cancel</Button></div>
           </CardContent></Card>
         )}
-        {wos.length === 0 ? <HubEmptyState icon={Wrench} title="No maintenance work orders" description="Record a repair here and its cost reaches the landlord statement when it is done." action={canManage && !woAdding ? <Button variant="outline" onClick={() => setWoAdding(true)}><Plus className="h-4 w-4" />Add work order</Button> : undefined} /> : (
+        {wos.length === 0 ? <HubEmptyState icon={Wrench} title="No maintenance work orders" description="Record a repair here and its cost reaches the landlord statement when it is done." action={canManage && !woAdding ? <Button variant="outline" onClick={() => setWoAdding(true)}><Plus className="h-4 w-4" />Add Work Order</Button> : undefined} /> : (
           <div className="divide-y divide-hairline border-b border-hairline">
             {wos.map((w) => (
               <div key={w.id} className="flex items-start gap-3 py-3">
@@ -1417,7 +1417,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
         <div>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><ListChecks aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Inspections</h2>
-            {canManage && !inspAdding && <Button size="sm" variant="outline" onClick={() => setInspAdding(true)}><CalendarPlus className="h-4 w-4" />Schedule inspection</Button>}
+            {canManage && !inspAdding && <Button size="sm" variant="outline" onClick={() => setInspAdding(true)}><CalendarPlus className="h-4 w-4" />Schedule Inspection</Button>}
           </div>
           {inspAdding && (
             <Card className="mb-3"><CardContent className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
@@ -1433,7 +1433,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
                 title="No inspections yet"
                 description="Check-in and check-out records are the evidence a deposit deduction rests on — schedule one, and record the condition when it is done."
                 action={canManage && !inspAdding ? (
-                  <Button size="sm" variant="outline" onClick={() => setInspAdding(true)}><CalendarPlus className="h-4 w-4" />Schedule inspection</Button>
+                  <Button size="sm" variant="outline" onClick={() => setInspAdding(true)}><CalendarPlus className="h-4 w-4" />Schedule Inspection</Button>
                 ) : undefined}
               />
           ) : (
@@ -1538,7 +1538,7 @@ const InvestmentTab: React.FC<{ ws: string | null; propertyId: string; canManage
             </div>
           ))}
         </div>
-        {canManage && <Button size="sm" variant="outline" onClick={save} disabled={busy}><Save className="h-4 w-4" />Save &amp; recalculate</Button>}
+        {canManage && <Button size="sm" variant="outline" onClick={save} disabled={busy}><Save className="h-4 w-4" />Save &amp; Recalculate</Button>}
       </CardContent></Card>
       {metrics && (
         <Card><CardContent className="grid grid-cols-2 gap-x-6 gap-y-1.5 p-4 text-sm sm:grid-cols-4">
@@ -1611,7 +1611,7 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
           <div><Label htmlFor={`${uid}-fixed-fee-optional`} className="text-xs">Fixed Fee (optional)</Label><NumInput id={`${uid}-fixed-fee-optional`} v={f.commission_fixed} on={(x) => setF((p) => ({ ...p, commission_fixed: x }))} /></div>
         </div>
         <div className="flex items-center gap-3">
-          <Button size="sm" variant="outline" onClick={complete} disabled={busy || !f.sale_price}><Check className="h-4 w-4" />Mark sold &amp; calculate</Button>
+          <Button size="sm" variant="outline" onClick={complete} disabled={busy || !f.sale_price}><Check className="h-4 w-4" />Mark Sold &amp; Calculate</Button>
           {f.sale_price && (Number(f.commission_pct) || Number(f.commission_fixed)) ? (
             <span className="text-sm text-muted-foreground">≈ {offerMoney(Number(f.sale_price) * (Number(f.commission_pct) || 0) / 100 + (Number(f.commission_fixed) || 0), ccy)} commission (+ VAT at invoice)</span>
           ) : null}
@@ -1645,10 +1645,10 @@ const CommissionPanel: React.FC<{ ws: string | null; propertyId: string; propert
           {sale.invoice_id ? (
             <>
               <Badge variant="neutral">{`Invoice ${humanizeLabel(sale.invoice_status || 'issued').toLowerCase()}`}</Badge>
-              <Button asChild size="sm" variant="ghost"><Link to={`/finance/invoices/${sale.invoice_id}`}><ExternalLink className="h-4 w-4" />Open invoice</Link></Button>
+              <Button asChild size="sm" variant="ghost"><Link to={`/finance/invoices/${sale.invoice_id}`}><ExternalLink className="h-4 w-4" />Open Invoice</Link></Button>
             </>
           ) : seller ? (
-            <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}><FileText className="h-4 w-4" />Issue commission invoice</Button>
+            <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}><FileText className="h-4 w-4" />Issue Commission Invoice</Button>
           ) : (
             <span className="text-sm text-muted-foreground">Link the owner under <b>Basics</b> to invoice the commission.</span>
           )}
@@ -1728,9 +1728,9 @@ const OffersTab: React.FC<{ ws: string | null; propertyId: string; canManage: bo
           <Input placeholder="Buyer name (if not in CRM)" value={f.buyer_name ?? ''} onChange={(e) => setF((p) => ({ ...p, buyer_name: e.target.value }))} />
           <Input placeholder="Terms (optional)" className="sm:col-span-2" value={f.terms ?? ''} onChange={(e) => setF((p) => ({ ...p, terms: e.target.value }))} />
           <ChkGrid items={[['proof_of_funds', 'Proof of Funds'], ['mortgage_in_principle', 'Mortgage in Principle'], ['chain_free', 'Chain-Free']]} form={f} set={(k, v) => setF((p) => ({ ...p, [k]: v }))} />
-          <div className="col-span-full flex gap-2"><Button size="sm" variant="outline" onClick={add} disabled={busy || !f.amount}><Gavel className="h-4 w-4" />Record offer</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}><X className="h-4 w-4" />Cancel</Button></div>
+          <div className="col-span-full flex gap-2"><Button size="sm" variant="outline" onClick={add} disabled={busy || !f.amount}><Gavel className="h-4 w-4" />Record Offer</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}><X className="h-4 w-4" />Cancel</Button></div>
         </CardContent></Card>
-      ) : <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Gavel className="h-4 w-4" />Record an offer</Button>)}
+      ) : <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Gavel className="h-4 w-4" />Record an Offer</Button>)}
 
       {offers.length === 0 ? (
         <HubEmptyState
@@ -1739,7 +1739,7 @@ const OffersTab: React.FC<{ ws: string | null; propertyId: string; canManage: bo
             description="Record what a buyer has offered and on what terms — accepting one moves the listing to under offer and cancels the remaining viewings."
             action={canManage && !adding ? (
               <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
-                <Gavel className="h-4 w-4" />Record an offer
+                <Gavel className="h-4 w-4" />Record an Offer
               </Button>
             ) : undefined}
           />

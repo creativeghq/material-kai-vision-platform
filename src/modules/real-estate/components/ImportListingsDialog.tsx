@@ -67,7 +67,7 @@ export const ImportListingsDialog: React.FC<{
             <input ref={fileRef} type="file" accept=".csv,.xml,text/csv,text/xml,application/xml" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); }} />
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
-              <Upload className="h-4 w-4" />Choose a CSV or Kyero XML file
+              <Upload className="h-4 w-4" />Choose a CSV or Kyero XML File
             </Button>
             {fileName && (
               <p className="mt-2 text-sm">

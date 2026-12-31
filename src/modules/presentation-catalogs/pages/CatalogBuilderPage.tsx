@@ -363,12 +363,12 @@ export const CatalogBuilderPage: React.FC = () => {
               </Button>
             ) : (
               <Button size="sm" onClick={() => setSendModalOpen(true)}>
-                <Send className="mr-2 h-4 w-4" /> Send to customers
+                <Send className="mr-2 h-4 w-4" /> Send to Customers
               </Button>
             )}
             <HubMoreMenu busy={busyAction === 'unpublish'}>
               <DropdownMenuItem onSelect={() => void handleOpenAgent()}><MessageSquare />Open in KAI</DropdownMenuItem>
-              {publicUrl && <DropdownMenuItem onSelect={() => window.open(publicUrl, '_blank')}><ExternalLink />Open public page</DropdownMenuItem>}
+              {publicUrl && <DropdownMenuItem onSelect={() => window.open(publicUrl, '_blank')}><ExternalLink />Open Public Page</DropdownMenuItem>}
               {catalog.status === 'published' && (
                 <DropdownMenuItem disabled={busyAction === 'unpublish'} onSelect={() => void handleUnpublish()}><Archive />Archive</DropdownMenuItem>
               )}
@@ -395,7 +395,7 @@ export const CatalogBuilderPage: React.FC = () => {
               Every field here saves when you leave it. Changes reach the public page next time you publish.
             </p>
             <Button size="sm" variant="outline" onClick={handleAddSection}>
-              <Plus className="mr-2 h-4 w-4" /> Add section
+              <Plus className="mr-2 h-4 w-4" /> Add Section
             </Button>
           </div>
 
@@ -405,7 +405,7 @@ export const CatalogBuilderPage: React.FC = () => {
                 <div className="font-medium"><NoneYet>No sections yet</NoneYet></div>
                 <p className="text-sm text-muted-foreground">Add one by hand, extract products from a source PDF, or let the KAI agent build it for you.</p>
                 <div className="flex gap-2 justify-center pt-1 flex-wrap">
-                  <Button onClick={handleAddSection}><Plus className="mr-2 h-4 w-4" /> Add section</Button>
+                  <Button onClick={handleAddSection}><Plus className="mr-2 h-4 w-4" /> Add Section</Button>
                   <Button variant="outline" onClick={() => setActiveTab('sources')}><FileText className="mr-2 h-4 w-4" /> Go to Sources</Button>
                   <Button variant="outline" onClick={handleOpenAgent}><MessageSquare className="mr-2 h-4 w-4" /> Open in KAI</Button>
                 </div>
@@ -452,7 +452,7 @@ export const CatalogBuilderPage: React.FC = () => {
                       {section.materials.length} {section.materials.length === 1 ? 'material' : 'materials'}
                     </span>
                     <Button size="sm" variant="ghost" onClick={() => handleAddMaterial(section.id)}>
-                      <Plus className="mr-1 h-3 w-3" /> Add material
+                      <Plus className="mr-1 h-3 w-3" /> Add Material
                     </Button>
                   </div>
                 </CardHeader>
@@ -461,7 +461,7 @@ export const CatalogBuilderPage: React.FC = () => {
                     <div className="col-span-full rounded-sm border border-dashed border-hairline p-6 text-center">
                       <p className="text-sm text-muted-foreground"><NoneYet>Nothing in this section yet.</NoneYet></p>
                       <Button size="sm" variant="outline" className="mt-2" onClick={() => handleAddMaterial(section.id)}>
-                        <Plus className="mr-1 h-3 w-3" /> Add the first material
+                        <Plus className="mr-1 h-3 w-3" /> Add the First Material
                       </Button>
                     </div>
                   ) : section.materials.map((m, mIdx) => (
@@ -792,7 +792,7 @@ export const CatalogBuilderPage: React.FC = () => {
                 <Button aria-label="Refresh" size="sm" variant="ghost" onClick={load}><RefreshCw className="h-4 w-4" /></Button>
                 {catalog.status === 'published' && (
                   <Button size="sm" onClick={() => setSendModalOpen(true)}>
-                    <Send className="mr-2 h-4 w-4" /> New send
+                    <Send className="mr-2 h-4 w-4" /> New Send
                   </Button>
                 )}
               </div>

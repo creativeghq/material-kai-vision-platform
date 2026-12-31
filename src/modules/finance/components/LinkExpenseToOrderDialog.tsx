@@ -168,7 +168,7 @@ export const LinkExpenseToOrderDialog: React.FC<Props> = ({
           <Button onClick={attach} disabled={saving || picked.size === 0}>
             {saving
               ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Attaching…</>
-              : picked.size > 1 ? `Attach ${picked.size} expenses` : 'Attach expense'}
+              : picked.size > 1 ? `Attach ${picked.size} Expenses` : 'Attach Expense'}
           </Button>
         </DialogFooter>
       </DialogContent>

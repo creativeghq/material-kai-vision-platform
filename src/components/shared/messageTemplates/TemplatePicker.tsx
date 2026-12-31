@@ -58,7 +58,7 @@ export const TemplatePicker: React.FC<{
             {error ? (
               <div className="p-3 space-y-2 text-xs">
                 <p className="text-destructive">Templates could not be loaded: {error}</p>
-                <Button type="button" variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => { void load(); }}><RefreshCw className="w-3 h-3" />Try again</Button>
+                <Button type="button" variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => { void load(); }}><RefreshCw className="w-3 h-3" />Try Again</Button>
               </div>
             ) : rows === null ? (
               <div className="p-3"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
@@ -80,8 +80,8 @@ export const TemplatePicker: React.FC<{
             ))}
           </div>
           <div className="flex flex-wrap gap-1 p-1.5 border-t border-hairline bg-surface-sunken">
-            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1" onClick={() => edit({})}><Plus className="w-3.5 h-3.5" />New template</Button>
-            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1" disabled={!currentText.trim()} onClick={() => edit({ body: currentText })}><Save className="w-3.5 h-3.5" />Save this message</Button>
+            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1" onClick={() => edit({})}><Plus className="w-3.5 h-3.5" />New Template</Button>
+            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1" disabled={!currentText.trim()} onClick={() => edit({ body: currentText })}><Save className="w-3.5 h-3.5" />Save This Message</Button>
           </div>
         </PopoverContent>
       </Popover>

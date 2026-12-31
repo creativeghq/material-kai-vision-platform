@@ -189,22 +189,22 @@ export const KitchenDrawingsDialog: React.FC<{
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
             {runs.length > 0 && onSetChange && view !== 'drawings' && (
-              <Button variant="outline" className="gap-1.5" onClick={() => onSetChange('drawings')}><FileText className="h-4 w-4" />Drawing set</Button>
+              <Button variant="outline" className="gap-1.5" onClick={() => onSetChange('drawings')}><FileText className="h-4 w-4" />Drawing Set</Button>
             )}
             {runs.length > 0 && onSetChange && view !== 'assembly' && (
-              <Button variant="outline" className="gap-1.5" onClick={() => onSetChange('assembly')}><Wrench className="h-4 w-4" />Workshop assembly</Button>
+              <Button variant="outline" className="gap-1.5" onClick={() => onSetChange('assembly')}><Wrench className="h-4 w-4" />Workshop Assembly</Button>
             )}
             {runs.length > 0 && onSetChange && view !== 'elevations' && (
-              <Button variant="outline" className="gap-1.5" onClick={() => onSetChange('elevations')}><ImageIcon className="h-4 w-4" />Rendered elevations</Button>
+              <Button variant="outline" className="gap-1.5" onClick={() => onSetChange('elevations')}><ImageIcon className="h-4 w-4" />Rendered Elevations</Button>
             )}
             {elevationView && onRenderElevations && (
               <Button variant="outline" className="gap-1.5" onClick={onRenderElevations} disabled={!!elevationProgress}>
                 {elevationProgress ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                {elevationProgress ? `Rendering ${elevationProgress}` : elevationRenders.length ? 'Render again' : 'Render the walls'}
+                {elevationProgress ? `Rendering ${elevationProgress}` : elevationRenders.length ? 'Render Again' : 'Render the Walls'}
               </Button>
             )}
             <Button variant="outline" className="gap-1.5" onClick={print} disabled={!drawable}><Printer className="h-4 w-4" />Print</Button>
-            <Button className="gap-1.5" onClick={() => void save()} disabled={!drawable || saving}><FileDown className="h-4 w-4" />{saving ? 'Saving…' : data.scene.project_id && !assemblyView ? 'Save to project' : 'Save as PDF'}</Button>
+            <Button className="gap-1.5" onClick={() => void save()} disabled={!drawable || saving}><FileDown className="h-4 w-4" />{saving ? 'Saving…' : data.scene.project_id && !assemblyView ? 'Save to Project' : 'Save as PDF'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

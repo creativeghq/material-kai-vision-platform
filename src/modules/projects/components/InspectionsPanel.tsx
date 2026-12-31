@@ -75,7 +75,7 @@ export const InspectionsPanel: React.FC<{ projectId: string; isOwner: boolean }>
         </div>
         {isOwner && (
           <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> New inspection
+            <Plus className="h-3.5 w-3.5 mr-1" /> New Inspection
           </Button>
         )}
       </CardHeader>
@@ -87,7 +87,7 @@ export const InspectionsPanel: React.FC<{ projectId: string; isOwner: boolean }>
             description="A checklist you walk the site with — the same items on every plot, and a record that the stage was checked before it was covered up."
             action={isOwner ? (
               <Button size="sm" onClick={() => setCreating(true)}>
-                <Plus className="h-3.5 w-3.5 mr-1" /> New inspection
+                <Plus className="h-3.5 w-3.5 mr-1" /> New Inspection
               </Button>
             ) : undefined}
           />
@@ -262,7 +262,7 @@ const InspectionChecklist: React.FC<{
                 <span className="text-xs text-muted-foreground">Snag raised</span>
               ) : (
                 <Button size="sm" variant="outline" disabled={busyId === it.id} onClick={() => raise(it)}>
-                  Raise snag
+                  Raise Snag
                 </Button>
               )
             )}
@@ -273,7 +273,7 @@ const InspectionChecklist: React.FC<{
       {isOwner && inspection.status !== 'signed_off' && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button size="sm" variant="secondary" disabled={signing} onClick={() => void signOff()}>
-            {signing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Sign off'}
+            {signing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Sign Off'}
           </Button>
           {/* Signing off a failed walk is allowed and said plainly. Refusing would push people to
               leave failures unanswered instead, which loses the finding altogether. */}
@@ -388,7 +388,7 @@ const NewInspectionDialog: React.FC<{
               size="sm" variant="ghost"
               onClick={() => setItems((l) => [...l, { title: '', guidance: '', costCodeId: null }])}
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add item
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add Item
             </Button>
           </div>
 
@@ -398,7 +398,7 @@ const NewInspectionDialog: React.FC<{
             </span>
             <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Start inspection'}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Start Inspection'}
             </Button>
           </div>
         </div>

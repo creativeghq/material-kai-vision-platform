@@ -135,10 +135,10 @@ export const ConnectionSettingsCard: React.FC<{
             </p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={busy === 'discover'} onClick={() => run('discover')}>
-                <Search className="mr-1 h-3.5 w-3.5" /> {busy === 'discover' ? 'Scanning…' : 'Scan recent orders'}
+                <Search className="mr-1 h-3.5 w-3.5" /> {busy === 'discover' ? 'Scanning…' : 'Scan Recent Orders'}
               </Button>
               <Button size="sm" variant="ghost" disabled={busy === 'backfill'} onClick={() => run('backfill')}>
-                <DownloadCloud className="mr-1 h-3.5 w-3.5" /> {busy === 'backfill' ? 'Pulling…' : 'Pull the last 30 days'}
+                <DownloadCloud className="mr-1 h-3.5 w-3.5" /> {busy === 'backfill' ? 'Pulling…' : 'Pull the Last 30 Days'}
               </Button>
             </div>
 

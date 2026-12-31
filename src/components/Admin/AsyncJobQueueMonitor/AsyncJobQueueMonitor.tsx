@@ -61,7 +61,7 @@ export const AsyncJobQueueMonitor: React.FC = () => {
             </AlertDescription>
           </Alert>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => void fetchQueueData()}>
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />Try again
+            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />Try Again
           </Button>
         </div>
       </div>

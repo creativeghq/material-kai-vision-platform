@@ -64,7 +64,7 @@ export const HubHeader: React.FC<{ h: Hub }> = ({ h }) => {
                     <span className="truncate">{lead.title}</span>
                     <span className="truncate text-xs text-muted-foreground">
                       {artifactKindLabel(lead.kind)}
-                      {g.members.length > 1 && ` · ${g.members.length} steps`}
+                      {g.members.length > 1 && ` · ${g.members.length} Steps`}
                     </span>
                   </span>
                 </DropdownMenuItem>

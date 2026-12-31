@@ -598,7 +598,7 @@ function SendEstimateDialog({
     >
       <Button className="whitespace-nowrap gap-2" onClick={() => setOpen(true)}>
         <Send className="h-4 w-4" />
-        Get this quoted
+        Get This Quoted
       </Button>
       <DialogContent className="sm:max-w-lg">
         {reference ? (
@@ -668,7 +668,7 @@ function SendEstimateDialog({
 
               <Button className="w-full gap-2" disabled={sending || unavailable} onClick={submit}>
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                Send my estimate
+                Send My Estimate
               </Button>
               <p className="text-xs text-muted-foreground text-center">
                 We use your details only to answer this enquiry.

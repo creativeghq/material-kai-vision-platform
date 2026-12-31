@@ -169,13 +169,13 @@ const AnswerDialog: React.FC<{ request: PendingQuoteRequest | null; onOpenChange
                 <div className="col-span-1"><Button aria-label="Delete" size="sm" variant="ghost" onClick={() => setOffers((r) => r.length > 1 ? r.filter((_, j) => j !== i) : r)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
               </div>
             ))}
-            <Button size="sm" variant="outline" onClick={() => setOffers((r) => [...r, emptyRow()])}><Plus className="h-4 w-4 mr-1" /> Add offer</Button>
+            <Button size="sm" variant="outline" onClick={() => setOffers((r) => [...r, emptyRow()])}><Plus className="h-4 w-4 mr-1" /> Add Offer</Button>
           </div>
           <div className="space-y-1"><Label htmlFor={`${uid}-note`} className="text-xs">Note to the Tenant (optional)</Label><Input id={`${uid}-note`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. rates valid 7 days, incl. THC" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={send} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send className="h-4 w-4 mr-1" /> Send quote</>}</Button>
+          <Button onClick={send} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send className="h-4 w-4 mr-1" /> Send Quote</>}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -115,7 +115,7 @@ const GmailMessageCard: React.FC<{
           ))}
           {reading && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" />Reading the details…</div>}
           {!reading && !recent && unread && (
-            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { void readIt(true); }}><Sparkles className="w-3.5 h-3.5 mr-1.5" />Show the details</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { void readIt(true); }}><Sparkles className="w-3.5 h-3.5 mr-1.5" />Show the Details</Button>
           )}
         </>
       )}
@@ -475,7 +475,7 @@ export const GmailThreadView: React.FC<{ g: GmailMailboxState }> = ({ g }) => {
             </div>
           ) : openMessages && openMessages.length > 2 && (
             <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => { void summarise(); }}>
-              <Sparkles className="w-3.5 h-3.5 mr-1" /> Summarise this conversation
+              <Sparkles className="w-3.5 h-3.5 mr-1" /> Summarise This Conversation
             </Button>
           )}
           {loadingThread || !openMessages ? (

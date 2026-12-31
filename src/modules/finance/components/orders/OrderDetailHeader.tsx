@@ -62,9 +62,9 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
           {order && !loading && (
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {order.order_type === 'sales' && draftInvoice ? (
-              <Button asChild size="sm"><Link to={`${financeBase}/invoices/${draftInvoice.id}`}><FileText className="h-4 w-4" /> Review and issue invoice</Link></Button>
+              <Button asChild size="sm"><Link to={`${financeBase}/invoices/${draftInvoice.id}`}><FileText className="h-4 w-4" /> Review and Issue Invoice</Link></Button>
             ) : canIssueSalesDoc && (
-              <Button size="sm" disabled={saving} onClick={() => void createSalesDocument()}><FileText className="h-4 w-4" /> Create {salesDocKind === 'receipt' ? 'receipt' : 'invoice'}</Button>
+              <Button size="sm" disabled={saving} onClick={() => void createSalesDocument()}><FileText className="h-4 w-4" /> Create {salesDocKind === 'receipt' ? 'Receipt' : 'Invoice'}</Button>
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -81,7 +81,7 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                   {order.order_type === 'purchase'
                     ? <ArrowUpRight className="h-3.5 w-3.5 mr-2 text-[hsl(var(--text-failed))]" />
                     : <ArrowDownLeft className="h-3.5 w-3.5 mr-2 text-foreground" />}
-                  Record payment
+                  Record Payment
                 </DropdownMenuItem>
                 {/*
                   * A cost booked against this order. On a sales order that is the cost side of
@@ -93,10 +93,10 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                   */}
                 <DropdownMenuItem onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
                   <ArrowUpRight className="h-3.5 w-3.5 mr-2 text-[hsl(var(--text-failed))]" />
-                  Add {(fin?.supplierBills.length ?? 0) > 0 ? 'another expense' : 'expense'}
+                  Add {(fin?.supplierBills.length ?? 0) > 0 ? 'Another Expense' : 'Expense'}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLinkExpenseOpen(true)}>
-                  <Link2 className="h-3.5 w-3.5 mr-2 text-muted-foreground" /> Attach an existing expense
+                  <Link2 className="h-3.5 w-3.5 mr-2 text-muted-foreground" /> Attach an Existing Expense
                 </DropdownMenuItem>
                 {salesDocumentItems}
                 {hasFulfilmentActions && (
@@ -109,12 +109,12 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                     {canSendInApp && (
                       <DropdownMenuItem onClick={sendToSupplierInApp}>
                         <Send className="h-3.5 w-3.5 mr-2 text-primary" />
-                        Send in-app{handoff?.supplierWorkspaceName ? ` to ${handoff.supplierWorkspaceName}` : ''}
+                        Send In-App{handoff?.supplierWorkspaceName ? ` to ${handoff.supplierWorkspaceName}` : ''}
                       </DropdownMenuItem>
                     )}
                     {canEmailSupplier && (
                       <DropdownMenuItem onClick={sendToSupplier}>
-                        <Send className="h-3.5 w-3.5 mr-2" /> {handoff?.available ? 'Email to supplier (PDF)' : 'Send to supplier'}
+                        <Send className="h-3.5 w-3.5 mr-2" /> {handoff?.available ? 'Email to Supplier (PDF)' : 'Send to Supplier'}
                       </DropdownMenuItem>
                     )}
                     {/* Part of a delivery. Without this the only stock-moving action was
@@ -123,27 +123,27 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                         received. */}
                     {canReceiveIntoWarehouse && (
                       <DropdownMenuItem onClick={() => setReceiving(true)}>
-                        <PackageCheck className="h-3.5 w-3.5 mr-2" /> Receive goods (part or all)…
+                        <PackageCheck className="h-3.5 w-3.5 mr-2" /> Receive Goods (Part or All)…
                       </DropdownMenuItem>
                     )}
                     {canReceiveIntoWarehouse && (
                       <DropdownMenuItem onClick={receiveWarehouse}>
-                        <PackageCheck className="h-3.5 w-3.5 mr-2" /> Receive everything outstanding
+                        <PackageCheck className="h-3.5 w-3.5 mr-2" /> Receive Everything Outstanding
                       </DropdownMenuItem>
                     )}
                     {canCoverShortfall && (
                       <DropdownMenuItem onClick={coverShortfall}>
-                        <PackagePlus className="h-3.5 w-3.5 mr-2 text-primary" /> Cover shortfall from suppliers
+                        <PackagePlus className="h-3.5 w-3.5 mr-2 text-primary" /> Cover Shortfall from Suppliers
                       </DropdownMenuItem>
                     )}
                     {canCreateDeliveryNote && (
                       <DropdownMenuItem onClick={() => void createDeliveryNote()}>
-                        <Truck className="h-3.5 w-3.5 mr-2" /> Create delivery note
+                        <Truck className="h-3.5 w-3.5 mr-2" /> Create Delivery Note
                       </DropdownMenuItem>
                     )}
                     {canOpenDispatch && (
                       <DropdownMenuItem onClick={() => navigate('/warehouse?tab=dispatch')}>
-                        <Truck className="h-3.5 w-3.5 mr-2" /> Dispatch board
+                        <Truck className="h-3.5 w-3.5 mr-2" /> Dispatch Board
                       </DropdownMenuItem>
                     )}
                     {/* A return had no entry point from the order at all: `createCreditNote`
@@ -152,7 +152,7 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                         where the dialog (and the goods-back step) already live. */}
                     {creditableInvoiceId && (
                       <DropdownMenuItem onClick={() => navigate(`${FINANCE_BASE}/invoices/${creditableInvoiceId}?action=credit_note`)}>
-                        <RotateCcw className="h-3.5 w-3.5 mr-2" /> Credit note / return
+                        <RotateCcw className="h-3.5 w-3.5 mr-2" /> Credit Note / Return
                       </DropdownMenuItem>
                     )}
                     {/* Derived from the delivered quantities; setting it here is reverted by
@@ -160,7 +160,7 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                         what 'completed' actually means and what the derivation reads. */}
                     {canMarkCompleted && (
                       <DropdownMenuItem onClick={() => void markAllDelivered()}>
-                        <CheckCircle2 className="h-3.5 w-3.5 mr-2" /> Mark completed
+                        <CheckCircle2 className="h-3.5 w-3.5 mr-2" /> Mark Completed
                       </DropdownMenuItem>
                     )}
                   </>
@@ -181,7 +181,7 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                 <MenuGroup>Edit &amp; reuse</MenuGroup>
                 {editable && !editing && (
                   <DropdownMenuItem onClick={startEdit}>
-                    <Pencil className="h-3.5 w-3.5 mr-2" /> Edit items
+                    <Pencil className="h-3.5 w-3.5 mr-2" /> Edit Items
                   </DropdownMenuItem>
                 )}
                 {/* One action, not two. "Re-order" and "Duplicate order" differed only in which
@@ -190,12 +190,12 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                     operator has to tell apart. It also no longer writes a draft just to show
                     you one: nothing is saved until you save. */}
                 <DropdownMenuItem onClick={startReorder}>
-                  <RotateCcw className="h-3.5 w-3.5 mr-2" /> Order again
+                  <RotateCcw className="h-3.5 w-3.5 mr-2" /> Order Again
                 </DropdownMenuItem>
                 {/* The named, reusable version of the same idea (#322): the basket without the
                     party, kept in the template library for any future order. */}
                 <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}>
-                  <Layers className="h-3.5 w-3.5 mr-2" /> Save as template
+                  <Layers className="h-3.5 w-3.5 mr-2" /> Save as Template
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => void togglePnlExclusion()}>
                   {pnlExcluded ? <Eye className="h-3.5 w-3.5 mr-2" /> : <EyeOff className="h-3.5 w-3.5 mr-2" />}

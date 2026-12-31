@@ -81,7 +81,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'New project', description: 'Create a project', icon: 'Plus',
+        label: 'New Project', description: 'Create a project', icon: 'Plus',
         prompt: 'Create a new project.',
         done: 'I\'ve created that project.',
         promptTemplate: 'Create a project called "{{name}}".',
@@ -99,7 +99,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'list_my_projects' },
       },
       {
-        label: 'Find a project', description: 'Look up a project by name', icon: 'Search',
+        label: 'Find a Project', description: 'Look up a project by name', icon: 'Search',
         prompt: 'Find a project.',
         done: 'I\'ve found that project.',
         promptTemplate: 'Find the "{{query}}" project.',
@@ -112,7 +112,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
         // autoFields: the form is the tool's own schema, so `visibility`
         // (internal | client_visible) shows up as a select without being mirrored
         // here — and stays right if the enum ever gains a third value.
-        label: 'Add a task', description: 'Add a task to a project', icon: 'ListPlus',
+        label: 'Add a Task', description: 'Add a task to a project', icon: 'ListPlus',
         prompt: 'Add a task to one of my projects.',
         done: 'I\'ve added that task to the project.',
         run: { tool: 'add_task' },
@@ -148,7 +148,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
       {
         // The only paid one in this cluster, and the copy says so — a quick-start that spends
         // credits without saying it is the shape people learn to distrust.
-        label: 'Assess a project', description: 'Full review — costs credits', icon: 'Gauge',
+        label: 'Assess a Project', description: 'Full review — costs credits', icon: 'Gauge',
         prompt: 'Assess one of my projects.',
         done: "I've assessed that project.",
         run: { tool: 'assess_project' },
@@ -171,7 +171,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
         // autoFields: `state` is a z.enum on the tool, so the select derives from the manifest
         // rather than being mirrored here — which is how two of these ended up offering values
         // no enum accepted.
-        label: 'What needs doing', description: 'Open actions across every project', icon: 'ListChecks',
+        label: 'What Needs Doing', description: 'Open actions across every project', icon: 'ListChecks',
         prompt: 'What do my project assessments say still needs doing?',
         done: 'Here is what is still open.',
         run: { tool: 'list_assessment_actions' },
@@ -193,7 +193,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
       {
         // The only paid one in this cluster, and the copy says so — a quick-start that spends
         // credits without saying it is the shape people learn to distrust.
-        label: 'Assess the books', description: 'Full review — costs credits', icon: 'Gauge',
+        label: 'Assess the Books', description: 'Full review — costs credits', icon: 'Gauge',
         prompt: 'Assess our finances and tell me what to fix first.',
         done: "I've assessed the books.",
         run: { tool: 'assess_finance' },
@@ -218,7 +218,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Assess a listing', description: 'Full review — costs credits', icon: 'Gauge',
+        label: 'Assess a Listing', description: 'Full review — costs credits', icon: 'Gauge',
         prompt: 'Assess one of my property listings.',
         done: "I've assessed that listing.",
         run: { tool: 'assess_property' },
@@ -253,7 +253,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['create_quote', 'generate_quote_pdf', 'list_my_quotes', 'raise_quote_request', 'convert_quote_to_order', 'quote_road_freight', 'add_quote_amendment'],
     quick_starts: [
       {
-        label: 'New quote', description: 'Create a quote from products', icon: 'Plus',
+        label: 'New Quote', description: 'Create a quote from products', icon: 'Plus',
         prompt: 'Create a quote.',
         done: 'I\'ve created that quote.',
         promptTemplate: 'Create a quote named "{{name}}" with these items: {{items}}',
@@ -272,7 +272,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
       {
         // Prompt-only on purpose: the spec is a record, and record-shaped params are never asked
         // for in a form. The agent builds it from the conversation, which is where the spec lives.
-        label: 'Log a request', description: 'Capture something we cannot price yet', icon: 'Inbox',
+        label: 'Log a Request', description: 'Capture something we cannot price yet', icon: 'Inbox',
         prompt: 'A customer wants something we do not stock. Ask me what they asked for and who they are, then raise a quote request for it — no price.',
       },
     ],
@@ -287,7 +287,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
     quick_starts: [
       // Each opens the guided SheetWizardModal (pick moodboard → inputs → generate)
       // with the type pre-selected. The "New sheet" entry opens it at the type picker.
-      { label: 'New sheet', description: 'Pick any sheet type → guided build', prompt: 'Create a presentation sheet for one of my moodboards.', icon: 'Plus', opensSheetWizard: '' },
+      { label: 'New Sheet', description: 'Pick any sheet type → guided build', prompt: 'Create a presentation sheet for one of my moodboards.', icon: 'Plus', opensSheetWizard: '' },
       { label: 'Material Board', description: 'Pick products → A3 PDF', prompt: 'Build a material board sheet.', icon: 'Grid3x3', opensSheetWizard: 'material_board' },
       { label: 'Color Palette', description: 'Auto-extract colors from a moodboard', prompt: 'Generate a color palette sheet.', icon: 'Palette', opensSheetWizard: 'color_palette' },
       { label: 'Full Deck', description: 'Multi-page presentation deck', prompt: 'Build a multi-page Full Deck.', icon: 'LayoutTemplate', opensSheetWizard: 'full_deck' },

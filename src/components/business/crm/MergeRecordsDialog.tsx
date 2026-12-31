@@ -263,7 +263,7 @@ export const FindDuplicatesButton: React.FC<{ recordType: MergeRecordType; onMer
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => { setOpen(true); load(); }}>
-        <Merge className="h-4 w-4 mr-2" /> Find duplicates
+        <Merge className="h-4 w-4 mr-2" /> Find Duplicates
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">

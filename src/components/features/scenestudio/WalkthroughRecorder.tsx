@@ -159,7 +159,7 @@ export const WalkthroughRecorder: React.FC<{
       </p>
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button onClick={() => void record()} disabled={progress != null || !walk.length || !ready || !canEncode}>{ready ? 'Record' : pending ? `Loading ${pending} of ${assets}` : 'Loading the room'}</Button>
+        <Button onClick={() => void record()} disabled={progress != null || !walk.length || !ready || !canEncode}>{ready ? 'Record' : pending ? `Loading ${pending} of ${assets}` : 'Loading the Room'}</Button>
       </div>
     </div>
   );

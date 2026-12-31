@@ -222,7 +222,7 @@ export const LAYOUT_PREVIEW_SAMPLE = `<h1>Your December statement is ready</h1>
   <tr><td>Invoice INV-2026-0418</td><td>11 Dec 2026</td><td style="text-align:right;">&euro;1,140.50</td></tr>
   <tr><td><strong>Outstanding</strong></td><td></td><td style="text-align:right;"><strong>&euro;5,960.50</strong></td></tr>
 </table>
-<p><a class="mk-btn" href="https://app.materialshub.gr">Open the statement</a></p>
+<p><a class="mk-btn" href="https://app.materialshub.gr">Open the Statement</a></p>
 <h2>What changed this month</h2>
 <ul>
   <li>Two invoices issued, one credit note applied.</li>

@@ -304,7 +304,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
                 <div className="h-9 text-lg font-semibold leading-9 tabular-nums">{entryAmount == null ? '—' : formatMoney(entryAmount)}</div>
               </div>
               <Button className="h-9 min-w-28" onClick={logEntry} disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />} Log time
+                {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plus className="h-4 w-4 mr-1" />} Log Time
               </Button>
             </div>
           </div>
@@ -320,7 +320,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
               <>
                 <span className="text-sm text-muted-foreground">{selectedRows.length} selected · {formatMoney(selectedTotal)}</span>
                 <Button size="sm" disabled={billing || mixedCustomers} onClick={bill}>
-                  {billing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <FilePlus2 className="h-3.5 w-3.5 mr-1" />} Create invoice
+                  {billing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <FilePlus2 className="h-3.5 w-3.5 mr-1" />} Create Invoice
                 </Button>
               </>
             )}
@@ -341,7 +341,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
               variant="filtered"
               title="No entries match the filter"
               description={`${unbilled.length} unbilled ${unbilled.length === 1 ? 'entry is' : 'entries are'} waiting — the current filter excludes ${unbilled.length === 1 ? 'it' : 'them all'}.`}
-              action={<Button size="sm" variant="outline" onClick={resetUbFilters}>Clear filters</Button>}
+              action={<Button size="sm" variant="outline" onClick={resetUbFilters}>Clear Filters</Button>}
             />
           ) : (
             <>
@@ -381,8 +381,8 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
         filters={(
           <>
             <div className="flex rounded-md border border-hairline p-0.5">
-              <button type="button" onClick={() => setRepView('user')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'user' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}><Users className="h-3.5 w-3.5" /> By user</button>
-              <button type="button" onClick={() => setRepView('contact')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'contact' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}><Contact className="h-3.5 w-3.5" /> By contact</button>
+              <button type="button" onClick={() => setRepView('user')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'user' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}><Users className="h-3.5 w-3.5" /> By User</button>
+              <button type="button" onClick={() => setRepView('contact')} className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${repView === 'contact' ? 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]' : 'text-muted-foreground'}`}><Contact className="h-3.5 w-3.5" /> By Contact</button>
             </div>
             <input type="date" value={repFrom} max={repTo} onChange={(e) => setRepFrom(e.target.value)} className="h-8 rounded-md border border-hairline bg-background px-2 text-xs" />
             <span className="text-xs text-muted-foreground">→</span>

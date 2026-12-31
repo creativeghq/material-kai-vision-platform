@@ -325,10 +325,10 @@ export const MessagingChannelsTab: React.FC = () => {
             <HubMoreMenu size="default" busy={loading || backfilling || checkingHealth}>
               <DropdownMenuItem onSelect={() => void loadChannels()} disabled={loading}><RefreshCw />Refresh</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void handleBackfill()} disabled={backfilling} title="Bring in conversations from before this number was connected">
-                <History />{backfilling ? 'Importing...' : 'Import history'}
+                <History />{backfilling ? 'Importing...' : 'Import History'}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void handleCheckHealth()} disabled={checkingHealth}>
-                <HeartPulse />{checkingHealth ? 'Checking...' : 'Check health'}
+                <HeartPulse />{checkingHealth ? 'Checking...' : 'Check Health'}
               </DropdownMenuItem>
             </HubMoreMenu>
           </div>
@@ -405,7 +405,7 @@ export const MessagingChannelsTab: React.FC = () => {
               </Button>
               <Button variant="outline" onClick={() => setShowConnect(true)}>
                 <KeyRound className="h-4 w-4" />
-                I already have Meta credentials
+                I Already Have Meta Credentials
               </Button>
             </div>
           }

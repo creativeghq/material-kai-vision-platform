@@ -154,7 +154,7 @@ export const QuoteActivityPanel: React.FC<Props> = ({ quoteId }) => {
       meta: activityRelativeTime(a.created_at),
       footer: scheduled && !a.completed_at ? (
         <Button size="sm" variant="ghost" className="-ml-2 mt-1 h-7 px-2 text-xs" onClick={() => void handleComplete(a.id)}>
-          Mark done
+          Mark Done
         </Button>
       ) : undefined,
     };

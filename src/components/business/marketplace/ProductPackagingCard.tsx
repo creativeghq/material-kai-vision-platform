@@ -126,7 +126,7 @@ export const ProductPackagingCard: React.FC<{ productId: string; workspaceId: st
       <div className="flex justify-end">
         <Button size="sm" variant="outline" onClick={save} disabled={saving}>
           {saving ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Save className="h-3 w-3 mr-1" />}
-          Save packaging
+          Save Packaging
         </Button>
       </div>
     </div>

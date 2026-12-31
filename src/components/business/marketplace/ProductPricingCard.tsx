@@ -92,7 +92,7 @@ export const ProductPricingCard: React.FC<{ productId: string }> = ({ productId 
       </div>
       <div className="flex justify-end">
         <Button size="sm" variant="outline" onClick={save} disabled={saving}>
-          {saving ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Save className="h-3 w-3 mr-1" />} Save settings
+          {saving ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Save className="h-3 w-3 mr-1" />} Save Settings
         </Button>
       </div>
     </div>

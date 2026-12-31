@@ -72,7 +72,7 @@ export const EmbeddingBackfillCard: React.FC = () => {
         </div>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate('/admin/agent-ops?tab=background-agents')}>
-            View agent
+            View Agent
           </Button>
           <Button aria-label="Refresh" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />

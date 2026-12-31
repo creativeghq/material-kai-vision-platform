@@ -60,7 +60,7 @@ export const PartyDealsCard: React.FC<Props> = ({ workspaceId, contactId, compan
           icon={Kanban}
           title="No deals yet"
           description="Deals are opened on the pipeline board; pick this company as the customer and the deal shows up here."
-          action={<Button size="sm" onClick={() => navigate('/crm?tab=pipeline')}>Open the pipeline</Button>}
+          action={<Button size="sm" onClick={() => navigate('/crm?tab=pipeline')}>Open the Pipeline</Button>}
         />
       );
     }

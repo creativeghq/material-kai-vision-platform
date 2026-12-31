@@ -225,7 +225,7 @@ export const VideoTemplateDialog: React.FC<{
             {mode === 'asset' && !speech && (spoken || filmed) && <p className="text-xs text-muted-foreground">{spoken ? 'The voice is recorded when the video is made; this preview has no voice yet.' : 'The captions are written when the video is made. Open it again to correct them.'}</p>}
             {newMap && <p className="text-xs text-muted-foreground">The map is drawn again for the new address when the video is made.</p>}
             <Button variant="outline" size="sm" className="w-full" onClick={() => setPlaying((p) => !p)}>
-              {playing ? <Square className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}{playing ? 'Stop' : 'Play with sound'}
+              {playing ? <Square className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}{playing ? 'Stop' : 'Play with Sound'}
             </Button>
           </div>
         </div>

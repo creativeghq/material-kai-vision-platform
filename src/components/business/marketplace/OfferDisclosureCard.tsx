@@ -307,7 +307,7 @@ export const OfferDisclosureCard: React.FC<{
 
       <Button type="button" size="sm" onClick={save} disabled={saving}>
         {saving ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-2 h-3.5 w-3.5" />}
-        Save offer disclosure
+        Save Offer Disclosure
       </Button>
     </div>
   );

@@ -124,7 +124,7 @@ export const MyTasksPage: React.FC = () => {
           <HubSegmented options={SCOPES} value={scope} onChange={setScope} aria-label="Which tasks" />
           <Button variant="outline" size="sm" className="ml-auto" onClick={() => setShowDone((v) => !v)}>
             {showDone ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            {showDone ? 'Hide done' : 'Show done'}
+            {showDone ? 'Hide Done' : 'Show Done'}
           </Button>
         </div>
 

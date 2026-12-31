@@ -44,7 +44,7 @@ export const ProjectCoverPanel: React.FC<ProjectCoverPanelProps> = ({
               className="absolute right-3.5 top-3.5 inline-flex h-[34px] items-center gap-[7px] rounded-sm bg-[hsl(var(--photo-label))] px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ImageIcon className="h-4 w-4" aria-hidden="true" />
-              Change cover
+              Change Cover
             </button>
           )}
         </div>

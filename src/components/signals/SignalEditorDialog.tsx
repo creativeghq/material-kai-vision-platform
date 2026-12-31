@@ -181,7 +181,7 @@ export function SignalEditorDialog({ open, onOpenChange, workspaceId, availableK
           <Button variant="outline" onClick={() => onOpenChange(false)}><X />Cancel</Button>
           <Button onClick={submit} disabled={saving}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {initial?.id ? 'Save changes' : 'Save signal'}
+            {initial?.id ? 'Save Changes' : 'Save Signal'}
           </Button>
         </DialogFooter>
       </DialogContent>

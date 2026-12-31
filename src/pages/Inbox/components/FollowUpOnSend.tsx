@@ -72,18 +72,18 @@ export const FollowUpOnSend: React.FC<{
         <DropdownMenuContent side="top" avoidCollisions align="end" className="w-64">
           {REMIND_DAYS.map((d) => (
             <DropdownMenuItem key={d} onSelect={() => onChange({ kind: 'remind', days: d })}>
-              <span className="flex-1">Back on top if no reply in {dayWord(d)}</span>
+              <span className="flex-1">Back on Top if No Reply in {dayWord(d)}</span>
               {value?.kind === 'remind' && value.days === d && <Check className="w-3.5 h-3.5" />}
             </DropdownMenuItem>
           ))}
           <DropdownMenuItem onSelect={() => setComposing(true)}>
-            <span className="flex-1">Send follow-ups if no reply…</span>
+            <span className="flex-1">Send Follow-Ups if No Reply…</span>
             {value?.kind === 'outreach' && <Check className="w-3.5 h-3.5" />}
           </DropdownMenuItem>
           {value && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => onChange(null)}><X className="w-3.5 h-3.5 mr-1.5" />No follow-up</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onChange(null)}><X className="w-3.5 h-3.5 mr-1.5" />No Follow-Up</DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>

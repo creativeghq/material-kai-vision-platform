@@ -371,7 +371,7 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
         <DialogFooter>
           <Button variant="outline" onClick={() => { clearDraft(); onOpenChange(false); }} disabled={busy}>Cancel</Button>
           <Button onClick={handleSave} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : isEdit ? 'Save changes' : 'Schedule'}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : isEdit ? 'Save Changes' : 'Schedule'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -15,7 +15,7 @@ export const MakeVideoMenuItem: React.FC<{ kind: 'product' | 'project' | 'proper
   if (!isModuleAvailable('creative-studio') || !can('marketing.seo') || !can('agent.use')) return null;
   return (
     <DropdownMenuItem onSelect={() => { navigate(buildCreateVideoUrl(kind, id, name)); onOpen?.(); }}>
-      <Clapperboard className="mr-2 h-4 w-4" />Make a video
+      <Clapperboard className="mr-2 h-4 w-4" />Make a Video
     </DropdownMenuItem>
   );
 };

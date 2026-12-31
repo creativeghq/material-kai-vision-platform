@@ -83,7 +83,7 @@ export const DraftsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
   }
 
   const currency = ctx.connection?.currency_code;
-  const newButton = <Button onClick={() => setEditing({ draft: null })}><Plus /> New campaign draft</Button>;
+  const newButton = <Button onClick={() => setEditing({ draft: null })}><Plus /> New Campaign Draft</Button>;
 
   return (
     <Card>
@@ -145,7 +145,7 @@ export const DraftsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
                         label={`Actions for ${draft.name}`}
                         actions={[
                           { label: editable ? 'Edit' : 'Open', onSelect: () => setEditing({ draft }) },
-                          ...(draft.status === 'launched' ? [{ label: 'Open overview', onSelect: () => ctx.goToTab('overview') }] : []),
+                          ...(draft.status === 'launched' ? [{ label: 'Open Overview', onSelect: () => ctx.goToTab('overview') }] : []),
                           ...(editable ? [{ label: 'Delete', onSelect: () => setDeleting(draft), destructive: true }] : []),
                         ]}
                       />
@@ -162,7 +162,7 @@ export const DraftsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
         open={!!deleting}
         onOpenChange={(open) => { if (!open) setDeleting(null); }}
         title="Delete this draft?"
-        confirmLabel="Delete draft"
+        confirmLabel="Delete Draft"
         destructive
         busy={busy}
         onConfirm={() => { void remove(); }}

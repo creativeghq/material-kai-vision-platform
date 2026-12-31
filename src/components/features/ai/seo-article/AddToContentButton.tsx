@@ -28,8 +28,8 @@ export function AddToContentButton({ snippet, onAdd, label = 'Add' }: {
       {state === 'busy' && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
       {state === 'inserted' && <Check className="mr-1 h-3 w-3" />}
       {state === 'inserted' ? 'Added'
-        : state === 'exists' ? 'Already in'
-          : state === 'failed' ? 'Could not add'
+        : state === 'exists' ? 'Already In'
+          : state === 'failed' ? 'Could Not Add'
             : label}
     </Button>
   );

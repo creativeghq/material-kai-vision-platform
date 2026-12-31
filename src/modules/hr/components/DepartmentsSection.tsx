@@ -58,7 +58,7 @@ export function DepartmentsSection({ workspaceId, canManage }: { workspaceId: st
         <CardContent className="p-0">
           {departments.length > 8 && <HubToolbar search={t.search} onSearchChange={t.setSearch} searchPlaceholder="Search departments" />}
           {departments.length > 0 && t.rows.length === 0 ? (
-            <EmptyState icon={Network} variant="filtered" title="No departments match your search" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
+            <EmptyState icon={Network} variant="filtered" title="No departments match your search" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear Filters</Button>} />
           ) : departments.length === 0 ? (
             <EmptyState
               icon={Network}
@@ -169,7 +169,7 @@ function AddDepartmentDialog({ workspaceId, onDone }: { workspaceId: string; onD
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />New department</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />New Department</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>New Department</DialogTitle></DialogHeader>
         <div className="space-y-3">

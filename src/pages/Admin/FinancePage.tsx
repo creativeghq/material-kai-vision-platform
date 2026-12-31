@@ -941,7 +941,7 @@ const FinancePage: React.FC = () => {
                           <span className="text-sm font-medium tabular-nums">{formatMoney(d.unallocated, d.currency)}</span>
                           {!isAccountant && d.order_id && (
                             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => issueFromOrder(d.order_id!)}>
-                              <Receipt className="h-3.5 w-3.5 mr-1" /> Issue document
+                              <Receipt className="h-3.5 w-3.5 mr-1" /> Issue Document
                             </Button>
                           )}
                         </div>
@@ -976,7 +976,7 @@ const FinancePage: React.FC = () => {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="flex items-center gap-2"><Bell className="h-4 w-4" /> Next follow-ups</CardTitle>
-                  {followUps.length > 5 && <Button size="sm" variant="ghost" onClick={() => onTabChange(FINANCE_TAB.followUps)}>View all</Button>}
+                  {followUps.length > 5 && <Button size="sm" variant="ghost" onClick={() => onTabChange(FINANCE_TAB.followUps)}>View All</Button>}
                 </CardHeader>
                 <CardContent className="p-0">
                   {followUps.length === 0 ? (
@@ -1014,7 +1014,7 @@ const FinancePage: React.FC = () => {
                 <CardContent className="p-0">
                   {recentInvoices.length === 0 ? (
                     <HubEmptyState variant="empty" icon={Receipt} title="No invoices yet" description="Create one here, or from an order."
-                      action={isAccountant ? undefined : <Button size="sm" variant="outline" onClick={() => setNewInvoiceOpen(true)}><Plus className="h-4 w-4" /> New invoice</Button>} />
+                      action={isAccountant ? undefined : <Button size="sm" variant="outline" onClick={() => setNewInvoiceOpen(true)}><Plus className="h-4 w-4" /> New Invoice</Button>} />
                   ) : (
                     <ul className="divide-y divide-hairline">
                       {recentInvoices.slice(0, 6).map((i) => {
@@ -1133,9 +1133,9 @@ const FinancePage: React.FC = () => {
               actions={!isAccountant && (
                 <>
                   <Button variant="outline" size="sm" onClick={() => setInvoiceTemplatePickerOpen(true)}>
-                    <Layers className="h-4 w-4" />From template
+                    <Layers className="h-4 w-4" />From Template
                   </Button>
-                  <Button size="sm" onClick={() => { setNewDocScope(agingScope('ar', ar, arValues, categories)); setNewInvoiceOpen(true); }}><Plus className="h-4 w-4" />New invoice</Button>
+                  <Button size="sm" onClick={() => { setNewDocScope(agingScope('ar', ar, arValues, categories)); setNewInvoiceOpen(true); }}><Plus className="h-4 w-4" />New Invoice</Button>
                 </>
               )}
             >
@@ -1171,7 +1171,7 @@ const FinancePage: React.FC = () => {
                             variant="filtered"
                             title="No receivables match the filters"
                             description={`${ar.length} open ${ar.length === 1 ? 'receivable is' : 'receivables are'} outstanding — the current filters exclude ${ar.length === 1 ? 'it' : 'them all'}.`}
-                            action={<Button size="sm" variant="outline" onClick={resetArFilters}>Clear filters</Button>}
+                            action={<Button size="sm" variant="outline" onClick={resetArFilters}>Clear Filters</Button>}
                           />
                         )}
                       </td></tr>
@@ -1245,12 +1245,12 @@ const FinancePage: React.FC = () => {
                         <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                           {isOrder ? (
                             <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openOrder(r.id)}>
-                              <ShoppingCart className="h-3.5 w-3.5 mr-1" /> Open order
+                              <ShoppingCart className="h-3.5 w-3.5 mr-1" /> Open Order
                             </Button>
                           ) : isCredit || isOpening ? (
                             partyHref ? (
                               <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => navigate(partyHref)}>
-                                Open ledger
+                                Open Ledger
                               </Button>
                             ) : <span className="text-xs text-muted-foreground">—</span>
                           ) : (
@@ -1329,12 +1329,12 @@ const FinancePage: React.FC = () => {
                         } catch (e) { toast({ title: 'Bill run failed', description: (e as Error).message, variant: 'destructive' }); }
                         finally { setDraftAllBusy(false); }
                       }}>
-                      {draftAllBusy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <SendIcon className="h-4 w-4 mr-1" />} Draft all due
+                      {draftAllBusy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <SendIcon className="h-4 w-4 mr-1" />} Draft All Due
                     </Button>
                     <HubMoreMenu label="Add expense" icon={Plus} solid>
-                      <DropdownMenuItem onSelect={() => { setNewDocScope(agingScope('ap', ap, apValues, categories)); setNewExpenseOpen(true); }}><ArrowUpCircle />Add expense</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => setExpenseTemplatePickerOpen(true)}><Layers />Expense from template</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => { setScnBillId(undefined); setNewDocScope(agingScope('ap', ap, apValues, categories)); setScnOpen(true); }}><FileMinus />Supplier credit note</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => { setNewDocScope(agingScope('ap', ap, apValues, categories)); setNewExpenseOpen(true); }}><ArrowUpCircle />Add Expense</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setExpenseTemplatePickerOpen(true)}><Layers />Expense from Template</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => { setScnBillId(undefined); setNewDocScope(agingScope('ap', ap, apValues, categories)); setScnOpen(true); }}><FileMinus />Supplier Credit Note</DropdownMenuItem>
                     </HubMoreMenu>
                 </>
               )}
@@ -1369,7 +1369,7 @@ const FinancePage: React.FC = () => {
                             variant="filtered"
                             title="No payables match the filters"
                             description={`${ap.length} open ${ap.length === 1 ? 'payable is' : 'payables are'} outstanding — the current filters exclude ${ap.length === 1 ? 'it' : 'them all'}.`}
-                            action={<Button size="sm" variant="outline" onClick={resetApFilters}>Clear filters</Button>}
+                            action={<Button size="sm" variant="outline" onClick={resetApFilters}>Clear Filters</Button>}
                           />
                         )}
                       </td></tr>
@@ -1433,7 +1433,7 @@ const FinancePage: React.FC = () => {
                           <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                             {isOrder ? !isAccountant && (
                               <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openOrder(r.id)}>
-                                <ShoppingCart className="h-3.5 w-3.5 mr-1" /> Open order
+                                <ShoppingCart className="h-3.5 w-3.5 mr-1" /> Open Order
                               </Button>
                             ) : (
                               <span className="inline-flex items-center gap-1">
@@ -1445,9 +1445,9 @@ const FinancePage: React.FC = () => {
                                   <SendIcon className="h-3.5 w-3.5 mr-1" /> Pay via Revolut
                                 </Button>
                                 <HubMoreMenu compact label="More Actions">
-                                  <DropdownMenuItem onSelect={() => { setScnBillId(r.id); setScnOpen(true); }}><FileMinus />Record a supplier credit note</DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => { setScnBillId(r.id); setScnOpen(true); }}><FileMinus />Record a Supplier Credit Note</DropdownMenuItem>
                                   <DropdownMenuItem onSelect={() => setEditBillId(r.id)}><Pencil />Edit details, or link to an order, project or trip</DropdownMenuItem>
-                                  <DropdownMenuItem onSelect={() => setSaveExpenseTemplateFor({ id: r.id, name: r.party_name ?? null })}><Layers />Save as template</DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => setSaveExpenseTemplateFor({ id: r.id, name: r.party_name ?? null })}><Layers />Save as Template</DropdownMenuItem>
                                 </HubMoreMenu>
                                 </>)}
                               </span>
@@ -1621,7 +1621,7 @@ const FinancePage: React.FC = () => {
                     variant="filtered"
                     title="No follow-ups match the filter"
                     description={`${followUps.length} ${followUps.length === 1 ? 'quote needs' : 'quotes need'} a nudge — the current filter excludes ${followUps.length === 1 ? 'it' : 'them all'}.`}
-                    action={<Button size="sm" variant="outline" onClick={resetFuFilters}>Clear filters</Button>}
+                    action={<Button size="sm" variant="outline" onClick={resetFuFilters}>Clear Filters</Button>}
                   />
                 ) : (
                   <>
@@ -1860,7 +1860,7 @@ const BucketSummary: React.FC<{
   <Card>
     <CardHeader className="flex flex-row items-center justify-between">
       <CardTitle>{title}</CardTitle>
-      <Button size="sm" variant="ghost" onClick={() => onOpen(viewLink)}>View all</Button>
+      <Button size="sm" variant="ghost" onClick={() => onOpen(viewLink)}>View All</Button>
     </CardHeader>
     <CardContent className="p-0">
       <div className="table-scroll">
@@ -2018,7 +2018,7 @@ const BankBalancesCard: React.FC<{ rows: BankAccountBalance[]; error?: string | 
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><BanknoteIcon className="h-4 w-4" /> Cash by account</CardTitle>
-        <Button size="sm" variant="ghost" onClick={onManage}>{active.length === 0 && !error ? 'Add accounts' : 'Manage'}</Button>
+        <Button size="sm" variant="ghost" onClick={onManage}>{active.length === 0 && !error ? 'Add Accounts' : 'Manage'}</Button>
       </CardHeader>
       <CardContent className="p-0">
         {error ? (
@@ -2030,7 +2030,7 @@ const BankBalancesCard: React.FC<{ rows: BankAccountBalance[]; error?: string | 
             icon={BanknoteIcon}
             title="No accounts yet"
             description="Add your bank and cash accounts to track where your money sits, then pick one whenever you record a payment."
-            action={<Button onClick={onManage}>Add accounts</Button>}
+            action={<Button onClick={onManage}>Add Accounts</Button>}
           />
         ) : (
           <>
@@ -2137,7 +2137,7 @@ const InsightCard: React.FC<{
   <Card>
     <CardHeader className="flex flex-row items-center justify-between">
       <CardTitle className="flex items-center gap-2"><Icon className="h-4 w-4" /> {title}</CardTitle>
-      {onViewAll && <Button size="sm" variant="ghost" onClick={onViewAll}>View all</Button>}
+      {onViewAll && <Button size="sm" variant="ghost" onClick={onViewAll}>View All</Button>}
     </CardHeader>
     <CardContent className="p-0">
       {isEmpty ? <div className="p-6 text-center text-sm text-muted-foreground"><NoneYet>{empty}</NoneYet></div> : children}

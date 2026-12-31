@@ -232,7 +232,7 @@ export const WarrantyProgramDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button disabled={saving || !ready} onClick={() => void save()}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save program
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save Program
           </Button>
         </DialogFooter>
       </DialogContent>

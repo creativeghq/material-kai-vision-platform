@@ -170,7 +170,7 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
                 </div>
               ))}
               <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" disabled={busy || sec.source === 'composition'} onClick={() => onAddTask(sec.id)}>
-                <Plus className="h-3 w-3 mr-1" /> Add task
+                <Plus className="h-3 w-3 mr-1" /> Add Task
               </Button>
             </div>
           </div>
@@ -187,11 +187,11 @@ export function PlanTreeEditor({ items, currency, subtotal, busy, onPatch, onDel
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={busy} onClick={onAddSection}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> Add section
+            <Plus className="h-3.5 w-3.5 mr-1" /> Add Section
           </Button>
           {onAddFromLibrary && (
             <Button variant="outline" size="sm" disabled={busy} onClick={onAddFromLibrary}>
-              <Layers className="h-3.5 w-3.5 mr-1" /> Add from library
+              <Layers className="h-3.5 w-3.5 mr-1" /> Add from Library
             </Button>
           )}
         </div>

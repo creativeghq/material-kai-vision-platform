@@ -80,7 +80,7 @@ export const ExpenseAnalysisTab: React.FC<{
             </CardTitle>
             <Button asChild variant="secondary" size="sm">
               <Link to="/finance?tab=expense_suppliers">
-                <Sparkles className="mr-2 h-3.5 w-3.5" /> Suggest categories
+                <Sparkles className="mr-2 h-3.5 w-3.5" /> Suggest Categories
               </Link>
             </Button>
           </div>

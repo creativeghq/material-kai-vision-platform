@@ -118,7 +118,7 @@ export interface SellerLead {
   crm_contact_id: string; owned_property_address: string | null; owned_property_value: number | null; owned_property_equity: number | null;
   contact?: { id: string; name: string | null; email: string | null; phone: string | null; lead_status: string | null; lead_score: number | null; lead_source: string | null; created_at: string } | null;
 }
-export interface ValuationResult { estimate: number | null; range_low: number | null; range_high: number | null; currency: string; comps_count: number; median_per_sqm: number | null }
+export interface ValuationResult { estimate: number | null; range_low: number | null; range_high: number | null; currency: string }
 
 // ── Lettings / property management ──
 export type RentFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly';

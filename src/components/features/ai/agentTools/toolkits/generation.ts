@@ -62,7 +62,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
       {
         // A DIRECT run: no model turn, no credits. autoFields adds the pattern select, the joint
         // width and colour and the rotation from the tool's own schema.
-        label: 'See it on a surface',
+        label: 'See It on a Surface',
         description: 'A product tiled on a library room at its real size — no credits',
         icon: 'Grid3x3',
         prompt: 'Show me Calacatta 60x60 tiled on the kitchen floor at its real size.',
@@ -81,7 +81,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
       // ONE complete generation message — the same collect-then-send rail the
       // other toolkits use, never a bare prompt that asks for the photo in chat.
       {
-        label: 'Test on a room',
+        label: 'Test on a Room',
         description: 'Apply a material — a photo of it, or a description — onto a photo of your room',
         icon: 'ImageIcon',
         imageRequired: true,
@@ -107,7 +107,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
       {
         // Targeted edit — captures the photo, then opens the gemini-edit builder
         // (categories: change floor / walls / lighting / objects / region edit).
-        label: 'Edit a photo',
+        label: 'Edit a Photo',
         description: 'Make a targeted change to a room photo — floor, walls, lighting, objects',
         icon: 'Pencil',
         imageRequired: true,
@@ -121,7 +121,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
       {
         // From-scratch design needs no photo and already opens a guided multi-step
         // modal — left on its own rail.
-        label: 'Design a room',
+        label: 'Design a Room',
         description: 'Generate a room from scratch — pick room, style, and details',
         icon: 'Sparkles',
         opensModal: 'new-design',
@@ -132,7 +132,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
         // redesign both want a bare room, while the photo an agent or a customer actually
         // has is furnished. Without this the only route between the two was painting a mask
         // over every object by hand in RegionEditCanvas.
-        label: 'Empty a room',
+        label: 'Empty a Room',
         description: 'Remove all furniture and decor from a room photo, keeping the architecture',
         icon: 'Eraser',
         imageRequired: true,
@@ -145,7 +145,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Stage a room',
+        label: 'Stage a Room',
         description: 'Furnish an empty room photo with furniture and decor',
         icon: 'LayoutTemplate',
         imageRequired: true,
@@ -172,7 +172,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Re-light a room',
+        label: 'Re-Light a Room',
         description: 'Re-render an attached room photo under a different lighting mood',
         icon: 'Sparkles',
         imageRequired: true,
@@ -286,7 +286,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
         // so five video types and four models lived only in the schema. Capture
         // the photo, let the interior agent route to the
         // tool with the pipeline's public image URL.
-        label: 'Make a video',
+        label: 'Make a Video',
         description: 'Animate a room image into a walkthrough, reel, or before/after',
         icon: 'Video',
         imageRequired: true,

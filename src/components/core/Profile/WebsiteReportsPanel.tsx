@@ -149,7 +149,7 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
         </div>
         {!creating && (
           <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-            <Plus className="mr-1 h-4 w-4" />New report
+            <Plus className="mr-1 h-4 w-4" />New Report
           </Button>
         )}
       </CardHeader>
@@ -187,7 +187,7 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
             <div className="flex gap-2">
               <Button size="sm" onClick={create} disabled={busy === 'create'}>
                 {busy === 'create' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
-                Create report
+                Create Report
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setCreating(false)}><X />Cancel</Button>
             </div>
@@ -199,7 +199,7 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
             variant="empty"
             title="No reports yet"
             description="Pick the sections that matter and a cadence. Each build is kept, so you can hand someone last month's exactly as it was."
-            action={<Button size="sm" onClick={() => setCreating(true)}>New report</Button>}
+            action={<Button size="sm" onClick={() => setCreating(true)}>New Report</Button>}
           />
         ) : (
           <div className="space-y-2">
@@ -219,7 +219,7 @@ export const WebsiteReportsPanel: React.FC<{ website: UserWebsite }> = ({ websit
                     <div className="flex items-center gap-1">
                       <Button size="sm" variant="ghost" onClick={() => run(r.id)} disabled={busy === r.id}>
                         {busy === r.id ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1 h-3.5 w-3.5" />}
-                        Build now
+                        Build Now
                       </Button>
                       <Button size="icon" variant="ghost" className="h-7 w-7"
                         onClick={() => remove(r.id)} aria-label={`Delete ${r.name}`}>

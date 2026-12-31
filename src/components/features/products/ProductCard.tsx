@@ -246,7 +246,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               title="See this material applied on a photo of your room"
             >
               <Wand2 className="h-3.5 w-3.5" />
-              Test on a room
+              Test on a Room
             </Button>
 
             {/* See it on a surface — the deterministic visualizer: this face at its real format
@@ -259,7 +259,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               title="See this product tiled on a room surface at its real size"
             >
               <Grid3x3 className="h-3.5 w-3.5" />
-              See it on a surface
+              See It on a Surface
             </Button>
 
             {/* View Details Button */}

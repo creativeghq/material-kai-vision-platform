@@ -402,7 +402,7 @@ const PublishDialog: React.FC<{ row: CatalogMasterProduct | null; onClose: () =>
             <div className="flex items-center justify-between">
               <span className="font-semibold text-xs text-muted-foreground">Volume Tiers</span>
               <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={addTier}>
-                Add tier
+                Add Tier
               </Button>
             </div>
             {tiers.length === 0 ? (

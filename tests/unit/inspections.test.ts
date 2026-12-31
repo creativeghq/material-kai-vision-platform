@@ -113,7 +113,7 @@ describe('a failure becomes a snag exactly once', () => {
   it('the button is offered only on a failed item, and once', () => {
     expect(PANEL).toContain("it.result === 'fail'");
     expect(PANEL).toContain('it.snag_id ?');
-    expect(PANEL).toContain('Raise snag');
+    expect(PANEL).toContain('Raise Snag');
   });
 });
 

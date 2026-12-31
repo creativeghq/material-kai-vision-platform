@@ -354,7 +354,7 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
         : { data: [] };
       const agencies = [...new Set((listed ?? []).map((p: { workspace_id: string }) => p.workspace_id))];
       if (agencies.length > 1) return json({ error: 'workspace_id is required: this agent runs more than one agency' }, 400);
-      if (!agencies.length) return json({ error: 'Not found' }, 404);
+      if (!agencies.length) return json({ error: 'Valuation requests are not open here right now.' }, 404);
       workspaceId = agencies[0];
     }
     if (!workspaceId) return json({ error: 'workspace_id or user_id is required' }, 400);
@@ -373,7 +373,7 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
       .eq('listing_status', 'active');
     if (!publicListings) {
       // 404, not 403 — do not confirm whether the workspace exists (id-enumeration).
-      return json({ error: 'Not found' }, 404);
+      return json({ error: 'Valuation requests are not open here right now.' }, 404);
     }
 
     const name = String(body?.name ?? '').trim();

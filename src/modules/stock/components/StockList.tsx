@@ -86,13 +86,13 @@ export function StockList<Row>({
         empty={failed ? (
           <HubEmptyState
             variant="error" title="This could not be loaded" description={failed}
-            action={onRetry && <Button size="sm" variant="outline" onClick={onRetry}><RotateCw className="h-4 w-4" />Try again</Button>}
+            action={onRetry && <Button size="sm" variant="outline" onClick={onRetry}><RotateCw className="h-4 w-4" />Try Again</Button>}
           />
         ) : total > 0 ? (
           <HubEmptyState
             variant="filtered" icon={empty.icon} title={`No ${noun} match`}
             description={`There are ${total} here. The search or the filters leave them out.`}
-            action={<Button size="sm" variant="outline" onClick={() => { table.reset(); outerFilter?.onReset(); }}><X className="h-4 w-4" />Clear filters</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => { table.reset(); outerFilter?.onReset(); }}><X className="h-4 w-4" />Clear Filters</Button>}
           />
         ) : <HubEmptyState icon={empty.icon} title={empty.title} description={empty.description} action={empty.action} />}
       />

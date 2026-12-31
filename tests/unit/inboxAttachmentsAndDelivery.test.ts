@@ -97,7 +97,7 @@ describe('a message the customer never received says so', () => {
 
   it('renders delivery state on our own messages', () => {
     expect(inboxPage).toMatch(/const DeliveryState/);
-    expect(inboxPage).toMatch(/Not delivered/);
+    expect(inboxPage).toMatch(/Not Delivered/);
     // Loud, and on the failure path specifically: a failed send that looks identical to a
     // successful one is the whole defect.
     expect(inboxPage).toMatch(/delivery_error_message/);

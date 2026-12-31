@@ -27,7 +27,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       // Sending needs a contract_id only a prior list can supply, so it stays a prompt.
-      { label: 'Send for signature', description: 'Send a draft contract to sign', prompt: 'Send a draft contract for e-signature — help me pick which one.', icon: 'Send' },
+      { label: 'Send for Signature', description: 'Send a draft contract to sign', prompt: 'Send a draft contract for e-signature — help me pick which one.', icon: 'Send' },
     ],
   },
   {
@@ -40,16 +40,16 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['manage_inbox'],
     quick_starts: [
       {
-        label: 'Open conversations', description: 'List recent customer threads', icon: 'ListChecks',
+        label: 'Open Conversations', description: 'List recent customer threads', icon: 'ListChecks',
         prompt: 'Show my open customer conversations.',
         done: 'I\'ve pulled up your open customer conversations.',
         run: { tool: 'manage_inbox', fixedArgs: { action: 'list' } },
       },
       // Replying needs a thread_id only the list above can supply.
-      { label: 'Reply to a thread', description: 'Draft and send a customer reply', prompt: 'Help me reply to a customer conversation.', icon: 'Send' },
+      { label: 'Reply to a Thread', description: 'Draft and send a customer reply', prompt: 'Help me reply to a customer conversation.', icon: 'Send' },
       // A question needs a thread_id too, and the question itself; the model asks for both.
       {
-        label: 'Ask a spreadsheet they sent', description: 'Question a price list or order sheet from a conversation', icon: 'ListChecks',
+        label: 'Ask a Spreadsheet They Sent', description: 'Question a price list or order sheet from a conversation', icon: 'ListChecks',
         prompt: 'A customer or supplier sent a spreadsheet in one of my inbox conversations — help me ask it a question (totals, a filter, a ranking).',
       },
     ],
@@ -64,7 +64,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm', 'mail_rules', 'mail_templates'],
     quick_starts: [
       {
-        label: 'Find an email', description: 'Search the Inbox (and Gmail)', icon: 'Search',
+        label: 'Find an Email', description: 'Search the Inbox (and Gmail)', icon: 'Search',
         prompt: 'Help me find an email.',
         promptTemplate: 'Find the emails about {{query}} in {{source}}.',
         form: [
@@ -78,7 +78,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
           ] },
         ],
       },
-      { label: 'Book an emailed invoice', description: 'Invoice attachment → supplier bill → payment', icon: 'Receipt', prompt: 'Find the latest invoice emailed to us, book it as a supplier bill and prepare the payment.' },
+      { label: 'Book an Emailed Invoice', description: 'Invoice attachment → supplier bill → payment', icon: 'Receipt', prompt: 'Find the latest invoice emailed to us, book it as a supplier bill and prepare the payment.' },
       { label: 'Email → Order', description: 'Read an order from an email and make the quote and order', icon: 'ShoppingCart', prompt: 'Read the order in the latest customer email and turn it into a quote, then an order.' },
       {
         label: 'Make an Email Rule', description: 'Say what should happen when a certain email arrives', icon: 'Mail',
@@ -114,7 +114,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_reviews', fixedArgs: { action: 'list', only_unanswered: true } },
       },
       // Replying needs a review_id only the list above can supply.
-      { label: 'Reply to a review', description: 'Draft and post a public reply', prompt: 'Help me reply to a review about me.', icon: 'Send' },
+      { label: 'Reply to a Review', description: 'Draft and post a public reply', prompt: 'Help me reply to a review about me.', icon: 'Send' },
     ],
   },
   {
@@ -145,7 +145,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'google_ads_audit', fixedArgs: { days: 30 } },
       },
       {
-        label: 'Draft a campaign', description: 'A Search campaign built from your own pages and search data', icon: 'Pencil',
+        label: 'Draft a Campaign', description: 'A Search campaign built from your own pages and search data', icon: 'Pencil',
         prompt: 'Draft a Google Ads search campaign for me.',
         promptTemplate: 'Draft a Google Ads Search campaign for: {{goal}}. Daily budget {{budget}}. Check the connection first, use my site\'s own search queries and landing pages for the keywords and URLs, save it as a draft and show me every problem. Do not launch it.',
         form: [
@@ -165,7 +165,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['manage_creative'],
     quick_starts: [
       {
-        label: 'Plan a campaign', description: 'Captions, images and video from one brief', icon: 'Sparkles',
+        label: 'Plan a Campaign', description: 'Captions, images and video from one brief', icon: 'Sparkles',
         prompt: 'Plan a marketing campaign for me.',
         promptTemplate: 'Plan a campaign: {{goal}}. Channels: {{channels}}. Price or offer to show: {{price}}. Video: {{video}}. Check my brand first, put my brand on every image as a branded creative, propose the plan with its credit estimate, and wait for my approval before generating anything.',
         form: [
@@ -184,7 +184,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Make a product video', description: 'A finished video from your own photos', icon: 'Video',
+        label: 'Make a Product Video', description: 'A finished video from your own photos', icon: 'Video',
         prompt: 'Make a short product video.',
         promptTemplate: 'Make a short {{channel}} video about our product: {{subject}}. Price to show: {{price}}. Voice-over: {{voice}}. Find the product, run video_ideas on it, pick the template that suits it best, propose the plan with its credit estimate, and wait for my approval.',
         form: [
@@ -195,7 +195,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Make an offer or news video', description: 'A sale, last pieces, an opening or an event', icon: 'Megaphone',
+        label: 'Make an Offer or News Video', description: 'A sale, last pieces, an opening or an event', icon: 'Megaphone',
         prompt: 'Make a short offer or announcement video.',
         promptTemplate: 'Make a short {{channel}} video that announces: {{news}}. Until or on: {{date}}. Read the offer video templates (video_templates, category offer), pick the best fit, use only what I told you, propose the plan with its credit estimate, and wait for my approval.',
         form: [
@@ -205,7 +205,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Answer a question in a video', description: 'One tip or customer question, explained', icon: 'MessageCircleQuestion',
+        label: 'Answer a Question in a Video', description: 'One tip or customer question, explained', icon: 'MessageCircleQuestion',
         prompt: 'Make a short video that answers a customer question.',
         promptTemplate: 'Make a short {{channel}} video that answers: {{question}}. Check the answer in our knowledge base or product data first and tell me the source. Read the tip video templates (video_templates, category teach), pick the best fit, propose the plan with its credit estimate, and wait for my approval.',
         form: [
@@ -214,7 +214,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Make a company video', description: 'Holidays, new year, anniversary, team, story, address or delivery', icon: 'Building2',
+        label: 'Make a Company Video', description: 'Holidays, new year, anniversary, team, story, address or delivery', icon: 'Building2',
         prompt: 'Make a short video about our company.',
         promptTemplate: 'Make a short {{channel}} video for our company: {{what}}. Read the company video templates (video_templates, category company), pick the best fit, ask me for the names, years, address or photos it needs, propose the plan with its credit estimate, and wait for my approval.',
         form: [
@@ -223,7 +223,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Add captions to my clip', description: 'What you say, written on the clip you filmed', icon: 'Captions',
+        label: 'Add Captions to My Clip', description: 'What you say, written on the clip you filmed', icon: 'Captions',
         prompt: 'Put captions on a clip I filmed.',
         promptTemplate: 'Make a {{channel}} video from the clip I filmed: {{clip}}. Use the clip-captions video template with that clip, open with this headline: {{headline}}, propose the plan with its credit estimate, and wait for my approval.',
         form: [
@@ -233,7 +233,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Make a review video', description: 'A real customer review on your photo', icon: 'Star',
+        label: 'Make a Review Video', description: 'A real customer review on your photo', icon: 'Star',
         prompt: 'Make a video from one of our real customer reviews. Read them with the reviews action, show me the best three word for word, and let me choose before you propose the plan.',
       },
       {
@@ -289,13 +289,13 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['manage_appointments'],
     quick_starts: [
       {
-        label: 'This week', description: 'Upcoming Appointments', icon: 'CalendarDays',
+        label: 'This Week', description: 'Upcoming Appointments', icon: 'CalendarDays',
         prompt: 'What appointments do I have coming up this week?',
         done: 'I\'ve pulled up your appointments for the next 7 days.',
         run: { tool: 'manage_appointments', fixedArgs: { action: 'list', days: 7 } },
       },
       {
-        label: 'Schedule one', description: 'Book a new appointment', icon: 'CalendarPlus',
+        label: 'Schedule One', description: 'Book a new appointment', icon: 'CalendarPlus',
         prompt: 'Schedule an appointment for me — I\'ll give you the details.',
         done: 'I\'ve booked that appointment for you.',
         promptTemplate: 'Schedule "{{subject}}" with {{party_name}} at {{meeting_at}}.',
@@ -326,7 +326,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_real_estate', fixedArgs: { action: 'list_properties' } },
       },
       {
-        label: 'New listing', description: 'Create a property listing', icon: 'Plus',
+        label: 'New Listing', description: 'Create a property listing', icon: 'Plus',
         prompt: 'Create a new property listing — I\'ll give you the details.',
         done: 'I\'ve created that property listing.',
         promptTemplate: 'Create a property listing "{{title}}" in {{town}} at {{price}}.',
@@ -343,7 +343,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Find leads', description: 'Buyers matching your listings', icon: 'Users',
+        label: 'Find Leads', description: 'Buyers matching your listings', icon: 'Users',
         prompt: 'Find buyer leads for my listings.',
         done: 'I\'ve matched buyer leads against your listings.',
         run: { tool: 'manage_real_estate', fixedArgs: { action: 'find_leads' } },
@@ -358,7 +358,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     icon: 'ShoppingCart',
     tool_ids: ['source_product', 'create_purchase_order', 'send_purchase_order'],
     quick_starts: [
-      { label: 'Source a product', description: 'Find a supplier', prompt: 'Help me source a product from a supplier.', icon: 'Search' },
+      { label: 'Source a Product', description: 'Find a supplier', prompt: 'Help me source a product from a supplier.', icon: 'Search' },
       {
         label: 'Sourcing Board', description: 'Open demand and how it is supplied', icon: 'ListChecks',
         prompt: 'Show me the sourcing board.',
@@ -376,7 +376,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['create_trip_card', 'add_trip_expense', 'list_trip_cards', 'submit_trip_card'],
     quick_starts: [
       { label: 'My Trip Cards', description: 'List expense cards', prompt: 'Show my trip expense cards.', icon: 'ListChecks' },
-      { label: 'New trip card', description: 'Start a trip expense card', prompt: 'Start a new trip expense card for me.', icon: 'Plus' },
+      { label: 'New Trip Card', description: 'Start a trip expense card', prompt: 'Start a new trip expense card for me.', icon: 'Plus' },
     ],
   },
   {
@@ -396,7 +396,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         autoFields: true,
       },
       {
-        label: 'Find a flight', description: 'Fares for a route and dates', icon: 'Plane',
+        label: 'Find a Flight', description: 'Fares for a route and dates', icon: 'Plane',
         prompt: 'Find me a flight.',
         done: 'The search ran. Nothing is booked.',
         promptTemplate: 'Find flights from {{origin}} to {{destination}} on {{departure}}.',
@@ -450,9 +450,9 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         done: 'Here are the suppliers filing against us on myDATA.',
         run: { tool: 'list_mydata_expenses', fixedArgs: { action: 'suppliers' } },
       },
-      { label: 'Attach a document', description: 'Link it to orders and payments', prompt: 'Show me what a received supplier document is attached to, and what it could be attached to. Ask me which document.', icon: 'Inbox' },
-      { label: 'Pay an expense', description: 'Settle a supplier bill', prompt: 'I want to pay an expense — show me what is unpaid.', icon: 'Banknote' },
-      { label: 'Record an expense', description: 'Log a business cost', prompt: 'Record a business expense — I\'ll give you the details.', icon: 'Plus' },
+      { label: 'Attach a Document', description: 'Link it to orders and payments', prompt: 'Show me what a received supplier document is attached to, and what it could be attached to. Ask me which document.', icon: 'Inbox' },
+      { label: 'Pay an Expense', description: 'Settle a supplier bill', prompt: 'I want to pay an expense — show me what is unpaid.', icon: 'Banknote' },
+      { label: 'Record an Expense', description: 'Log a business cost', prompt: 'Record a business expense — I\'ll give you the details.', icon: 'Plus' },
     ],
   },
   {
@@ -464,7 +464,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['manage_company_assets'],
     quick_starts: [
       {
-        label: 'List assets', description: 'Company assets & holders', icon: 'ListChecks',
+        label: 'List Assets', description: 'Company assets & holders', icon: 'ListChecks',
         prompt: 'List our company assets and who holds each one.',
         done: 'I\'ve pulled up the company assets and who holds each one.',
         promptTemplate: 'List our {{category}} assets and who holds each one.',
@@ -483,7 +483,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Add an asset', description: 'Register a company asset', icon: 'Plus',
+        label: 'Add an Asset', description: 'Register a company asset', icon: 'Plus',
         prompt: 'Add a company asset — I\'ll give you the details.',
         done: 'I\'ve registered that asset.',
         promptTemplate: 'Register a {{category}} asset "{{name}}".',

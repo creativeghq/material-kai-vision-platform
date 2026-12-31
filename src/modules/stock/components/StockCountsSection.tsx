@@ -124,11 +124,11 @@ export const StockCountsSection: React.FC<{ workspaceId: string }> = ({ workspac
         leading={counts.length > 0 && (
           <FilterBar groups={filterGroups} values={filterValues} onChange={setFilterValues} previewCount={previewCount} title="Filter stock counts" />
         )}
-        actions={<Button size="sm" onClick={() => setNewOpen(true)}><Plus /> New count</Button>}
+        actions={<Button size="sm" onClick={() => setNewOpen(true)}><Plus /> New Count</Button>}
         empty={{
           icon: ClipboardList, title: 'No stock counts yet',
           description: 'A count lists everything the platform has in a warehouse. You write what is really on the shelf and post the difference.',
-          action: <Button size="sm" onClick={() => setNewOpen(true)}><Plus /> Start a count</Button>,
+          action: <Button size="sm" onClick={() => setNewOpen(true)}><Plus /> Start a Count</Button>,
         }}
       />
       <NewCountDialog open={newOpen} onOpenChange={setNewOpen} workspaceId={workspaceId}
@@ -233,7 +233,7 @@ const NewCountDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => vo
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X className="h-4 w-4" />Cancel</Button>
           <Button onClick={submit} disabled={busy || !whId || (!items && !itemsFailed)}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />} Start count
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />} Start Count
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -441,7 +441,7 @@ const CountSheet: React.FC<{ countId: string; workspaceId: string; warehouseName
 
   return (
     <div className="space-y-6">
-      <Button size="sm" variant="ghost" onClick={onClose}><ArrowLeft className="h-4 w-4" />All counts</Button>
+      <Button size="sm" variant="ghost" onClick={onClose}><ArrowLeft className="h-4 w-4" />All Counts</Button>
       <HubLead
         lead={{
           label: `Count Sheet${warehouseName ? `: ${warehouseName}` : ''}`, icon: ClipboardCheck,
@@ -463,15 +463,15 @@ const CountSheet: React.FC<{ countId: string; workspaceId: string; warehouseName
         searchPlaceholder="Item or SKU"
         actions={!readOnly && count ? <>
           {countNeedsFreezing(drift) && (
-            <Button size="sm" variant="outline" onClick={freeze} disabled={busy}><Snowflake className="h-4 w-4" /> Freeze before counting</Button>
+            <Button size="sm" variant="outline" onClick={freeze} disabled={busy}><Snowflake className="h-4 w-4" /> Freeze Before Counting</Button>
           )}
-          <Button size="sm" variant="outline" onClick={() => setFoundOpen(true)}><PackagePlus className="h-4 w-4" /> Add a found item</Button>
+          <Button size="sm" variant="outline" onClick={() => setFoundOpen(true)}><PackagePlus className="h-4 w-4" /> Add a Found Item</Button>
           <Button size="sm" onClick={post} disabled={busy || lines.length === 0}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Post count
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Post Count
           </Button>
           <HubMoreMenu>
-            <DropdownMenuItem onSelect={() => setReveal((r) => !r)}>{reveal ? <EyeOff /> : <Eye />}{reveal ? 'Hide expected' : 'Show expected'}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void cancel()} disabled={busy}><XCircle />Cancel count</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setReveal((r) => !r)}>{reveal ? <EyeOff /> : <Eye />}{reveal ? 'Hide Expected' : 'Show Expected'}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void cancel()} disabled={busy}><XCircle />Cancel Count</DropdownMenuItem>
           </HubMoreMenu>
         </> : undefined}
         empty={{

@@ -94,7 +94,7 @@ export const PaintPanel: React.FC<{
                 {floorSetOuts.map((g) => (
                   <Button key={g.product_id} size="sm" variant="outline" className="h-auto w-full justify-start gap-1.5 py-1.5 text-left text-xs" onClick={() => onSetOut(g)}>
                     <Grid3x3 className="h-3.5 w-3.5 shrink-0" />
-                    <span className="min-w-0 truncate">Setting out · {g.rooms.map((r) => r.label).join(', ')}</span>
+                    <span className="min-w-0 truncate">Setting Out · {g.rooms.map((r) => r.label).join(', ')}</span>
                   </Button>
                 ))}
               </div>

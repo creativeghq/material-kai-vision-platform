@@ -239,14 +239,14 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
       o.dispatch ? <span className={`text-xs ${statusTone('draft')}`}>draft {o.dispatch.number ?? ''}</span> : null
     ) : !o.dispatch ? (
       <Button size="sm" variant="outline" disabled={busy === o.invoice_id} onClick={() => createNote(o)}>
-        {busy === o.invoice_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}Create note
+        {busy === o.invoice_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}Create Note
       </Button>
     ) : (
       <div className="flex items-center justify-end gap-1">
         <span className={`text-xs ${statusTone('draft')}`}>draft {o.dispatch.number ?? ''}</span>
         <Button size="sm" variant="ghost" disabled={busy === o.invoice_id} onClick={() => printNote(o)} title="Print dispatch note" aria-label="Print dispatch note"><FileText className="h-4 w-4" /></Button>
         <Button size="sm" variant="outline" disabled={busy === o.invoice_id} onClick={() => issueNote(o)}>
-          {busy === o.invoice_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}Issue & ship
+          {busy === o.invoice_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}Issue & Ship
         </Button>
       </div>
     )) },
@@ -273,13 +273,13 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
         searchPlaceholder="Order, customer or address"
         actions={orders.length > 0 && (
           <Button size="sm" variant="outline" onClick={() => printRunSheet(shown)} title="Prints the orders the search and filters currently show">
-            <Printer className="h-4 w-4" /> Print run sheet
+            <Printer className="h-4 w-4" /> Print Run Sheet
           </Button>
         )}
         empty={{
           icon: PackageCheck, title: 'Nothing to ship',
           description: 'Orders flagged for shipping show up here with their ship date.',
-          action: <Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Check again</Button>,
+          action: <Button size="sm" variant="outline" onClick={() => void load()}><RotateCw className="h-4 w-4" />Check Again</Button>,
         }}
       />
     </div>

@@ -149,7 +149,7 @@ export const MoneyOutCard: React.FC<{ workspaceId: string }> = ({ workspaceId })
               <Input id="mo-amount" inputMode="decimal" value={linkAmount} onChange={(e) => setLinkAmount(e.target.value)} placeholder="0.00" />
             </div>
             <Button variant="outline" onClick={makeLink} disabled={busy}>
-              {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1 h-3.5 w-3.5" />}Create link
+              {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1 h-3.5 w-3.5" />}Create Link
             </Button>
           </div>
         </div>

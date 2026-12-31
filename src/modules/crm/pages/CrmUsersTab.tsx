@@ -171,10 +171,10 @@ export const PlatformAccountsPanel: React.FC = () => {
   };
 
   const bulkActions: BulkSelectAction[] = [
-    { key: 'role', label: 'Set account tier', placeholder: 'Pick a tier', options: roleOptions },
-    { key: 'status', label: 'Set status', placeholder: 'Pick a status', options: STATUS_OPTIONS },
+    { key: 'role', label: 'Set Account Tier', placeholder: 'Pick a tier', options: roleOptions },
+    { key: 'status', label: 'Set Status', placeholder: 'Pick a status', options: STATUS_OPTIONS },
     { key: 'profession', label: 'Professional Type', placeholder: 'Pick a type', options: PROFESSIONAL_TYPE_OPTIONS },
-    { key: 'category', label: 'Add to category', placeholder: 'Pick a category', options: categoryOptions },
+    { key: 'category', label: 'Add to Category', placeholder: 'Pick a category', options: categoryOptions },
   ];
 
   const handleDelete = async (userId: string) => {
@@ -236,7 +236,7 @@ export const PlatformAccountsPanel: React.FC = () => {
               groups={groups} values={values} onChange={setValues} previewCount={previewCount}
               title="Filter users" searchPlaceholder="Search by email…" className="flex-1"
             />
-            <Button size="sm" onClick={openAdd}><Plus className="h-4 w-4" />Add user</Button>
+            <Button size="sm" onClick={openAdd}><Plus className="h-4 w-4" />Add User</Button>
             </div>
             {selected.size > 0 && (
               <CrmBulkBar
@@ -280,8 +280,8 @@ export const PlatformAccountsPanel: React.FC = () => {
                           ? 'Widen the filter to see the rest of the account list.'
                           : 'Platform accounts appear here once somebody signs up or is invited.'}
                         action={filterActive
-                          ? <Button size="sm" variant="outline" onClick={() => setValues({})}><FilterX />Clear filters</Button>
-                          : <Button size="sm" onClick={openAdd}><Plus /> Add user</Button>}
+                          ? <Button size="sm" variant="outline" onClick={() => setValues({})}><FilterX />Clear Filters</Button>
+                          : <Button size="sm" onClick={openAdd}><Plus /> Add User</Button>}
                       />
                     </TableCell></TableRow>
                   ) : paged.map((user) => (

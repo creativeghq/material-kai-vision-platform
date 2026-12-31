@@ -231,7 +231,7 @@ export function PlatformDefaultsSection({ canEdit, onOpenFlow, refreshTick = 0 }
           icon={Search}
           title="No defaults match that search"
           description={`Nothing in the ${rows.length} platform defaults matches “${query.trim()}”.`}
-          action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>}
+          action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear Search</Button>}
         />
       ) : (
         <div>
@@ -300,7 +300,7 @@ export function PlatformDefaultsSection({ canEdit, onOpenFlow, refreshTick = 0 }
                               onClick={() => onOpenFlow(row.forked_flow_id as string)}
                             >
                               <Pencil className="h-3.5 w-3.5" />
-                              Edit your copy
+                              Edit Your Copy
                             </Button>
                           ) : (
                             <>

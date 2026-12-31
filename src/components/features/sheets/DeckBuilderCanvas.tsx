@@ -277,7 +277,7 @@ export function DeckBuilderCanvas({ sheetId, moodboardId, initialData, onPdfRead
           disabled={rendering || selected.size === 0 || !cover.title.trim()}
         >
           <Save className="h-4 w-4" />
-          {rendering ? 'Building deck…' : 'Render Deck'}
+          {rendering ? 'Building Deck…' : 'Render Deck'}
         </Button>
       </div>
 

@@ -232,7 +232,7 @@ export const PayViaRevolutDialog: React.FC<{
               <Button variant="ghost" onClick={onClose} disabled={busy}><X />Cancel</Button>
               <Button onClick={send} disabled={busy}>
                 {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
-                {direct ? 'Send payment' : 'Create draft'}
+                {direct ? 'Send Payment' : 'Create Draft'}
               </Button>
             </div>
           </div>

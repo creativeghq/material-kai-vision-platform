@@ -189,7 +189,7 @@ export const DeliveryNoteDetailPage: React.FC = () => {
           {isDraft && (
             <Button size="sm" onClick={issue} disabled={!!busy}>
               {busy === 'issue' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Truck className="mr-1.5 h-4 w-4" />}
-              Issue &amp; send to myDATA
+              Issue &amp; Send to myDATA
             </Button>
           )}
           {note.fiscal_mark && !note.fiscal_cancellation_mark && (
@@ -204,7 +204,7 @@ export const DeliveryNoteDetailPage: React.FC = () => {
           )}
           {/* A return is refunded by the supplier's credit note, never invoiced. */}
           {can('finance.operate') && note.status === 'issued' && note.kind === 'dispatch' && !isReturn && (
-            <Button variant="outline" size="sm" onClick={toInvoice} disabled={!!busy}>Create invoice</Button>
+            <Button variant="outline" size="sm" onClick={toInvoice} disabled={!!busy}>Create Invoice</Button>
           )}
         </>
       }
@@ -295,7 +295,7 @@ export const DeliveryNoteDetailPage: React.FC = () => {
                 icon={Truck}
                 title="No lines"
                 description="A note needs at least one line before it can be issued."
-                action={isDraft ? <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit note</Button> : undefined}
+                action={isDraft ? <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit Note</Button> : undefined}
               />
             </div>
           ) : (

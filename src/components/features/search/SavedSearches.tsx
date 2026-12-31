@@ -127,7 +127,7 @@ export function SavedSearches({ currentQuery, onApply }: Props) {
           {saving
             ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
             : <BookmarkPlus className="h-3.5 w-3.5" />}
-          <span className="ml-1.5 text-xs">Save this search</span>
+          <span className="ml-1.5 text-xs">Save This Search</span>
         </Button>
       )}
     </div>

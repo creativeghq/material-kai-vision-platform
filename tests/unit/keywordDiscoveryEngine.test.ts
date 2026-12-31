@@ -85,8 +85,8 @@ describe('keyword discovery engine', () => {
     const code = blankComments(PANEL);
     const filtered = code.slice(code.indexOf('sortedRows.length === 0'));
     expect(filtered).toMatch(/variant="filtered"/);
-    expect(filtered.slice(0, 800)).toMatch(/Clear filters/);
-    expect(filtered.slice(0, 800)).not.toMatch(/Add keywords/);
+    expect(filtered.slice(0, 800)).toMatch(/Clear Filters/);
+    expect(filtered.slice(0, 800)).not.toMatch(/Add Keywords/);
   });
 
   it('position sorting never treats "no position" as position zero', () => {

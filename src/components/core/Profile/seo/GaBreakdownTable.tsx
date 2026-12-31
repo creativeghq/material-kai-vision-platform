@@ -140,7 +140,7 @@ export const GaBreakdownTable: React.FC<{
                 variant="filtered"
                 icon={SearchX}
                 title={`Nothing matches “${search}”`}
-                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear search</Button>}
+                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear Search</Button>}
               />
             }
             footer={shown && !loading ? (

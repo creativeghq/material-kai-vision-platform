@@ -134,13 +134,13 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
             </ul>
           </details>
           <Button size="sm" variant="outline" onClick={suggest} disabled={busy !== null}>
-            {busy === 'suggest' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />} Suggest from the site
+            {busy === 'suggest' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />} Suggest from the Site
           </Button>
           <Button size="sm" variant="outline" onClick={() => add(toDraft({ name: '', patterns: [], sitemaps: [], page_types: [], members: [], source: 'owner' }))} disabled={busy !== null}>
-            <Plus className="mr-1 h-4 w-4" /> Add family
+            <Plus className="mr-1 h-4 w-4" /> Add Family
           </Button>
           <Button size="sm" variant="outline" onClick={runPreview} disabled={busy !== null || !!invalid}>
-            {busy === 'preview' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Eye className="mr-1 h-4 w-4" />} Preview counts
+            {busy === 'preview' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Eye className="mr-1 h-4 w-4" />} Preview Counts
           </Button>
           <Button size="sm" onClick={save} disabled={busy !== null || !dirty || !!invalid}>
             {busy === 'save' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />} Save
@@ -173,7 +173,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
             ))}
             {suggestions.length > 0 && (
               <Button size="sm" variant="outline" onClick={() => suggestions.filter((s) => !existing.has(s.name.toLowerCase())).forEach((s) => add(fromSuggestion(s)))}>
-                Add all
+                Add All
               </Button>
             )}
           </CardContent>
@@ -185,7 +185,7 @@ export const WebsiteFamilyRulesPanel: React.FC<{ websiteId: string; onSaved?: ()
           icon={Layers}
           title="No families yet"
           description="Start from the site's structure, then rename and adjust."
-          action={<Button size="sm" onClick={suggest} disabled={busy !== null}>Suggest from the site</Button>}
+          action={<Button size="sm" onClick={suggest} disabled={busy !== null}>Suggest from the Site</Button>}
         />
       ) : (
         <div className="space-y-2">

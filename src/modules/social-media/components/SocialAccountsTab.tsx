@@ -315,8 +315,8 @@ export const SocialAccountsTab: React.FC = () => {
           </p>
         </div>
         <Button asChild size="sm" disabled={configured === false}>
-          <Link to="/agent-hub?capability=social-post&quickstart=social:Publish%20a%20post">
-            <PenLine className="h-4 w-4" /> New post
+          <Link to="/agent-hub?capability=social-post&quickstart=social:Publish%20a%20Post">
+            <PenLine className="h-4 w-4" /> New Post
           </Link>
         </Button>
       </div>

@@ -69,7 +69,7 @@ export const QuoteShippingCard: React.FC<{ quoteId: string; editable: boolean; o
           <p className="text-xs text-muted-foreground mt-0.5">Get a freight cost (compares 100+ forwarders) and add it to the quote.</p>
         </div>
         {editable && (
-          <Button size="sm" onClick={() => setModalOpen(true)}><Calculator /> Get shipping quote</Button>
+          <Button size="sm" onClick={() => setModalOpen(true)}><Calculator /> Get Shipping Quote</Button>
         )}
       </div>
 
@@ -80,7 +80,7 @@ export const QuoteShippingCard: React.FC<{ quoteId: string; editable: boolean; o
           icon={Ship}
           title="No shipping quotes yet"
           description="Ask for a freight price on this quote and it lands here for the operator to confirm, so the shipping line on the customer's quote is a real number."
-          action={editable ? <Button size="sm" onClick={() => setModalOpen(true)}><Calculator /> Get shipping quote</Button> : undefined}
+          action={editable ? <Button size="sm" onClick={() => setModalOpen(true)}><Calculator /> Get Shipping Quote</Button> : undefined}
         />
       ) : (
         <div className="space-y-3">
@@ -103,7 +103,7 @@ export const QuoteShippingCard: React.FC<{ quoteId: string; editable: boolean; o
                         <td className="px-3 py-2 text-right">
                           {editable && (
                             <Button size="sm" variant="outline" className="h-7 text-xs" disabled={adding === `${q.id}:${i}`} onClick={() => addOfferAsLine(q, o, `${q.id}:${i}`)}>
-                              {adding === `${q.id}:${i}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Plus className="h-3.5 w-3.5" /> Add to quote</>}
+                              {adding === `${q.id}:${i}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Plus className="h-3.5 w-3.5" /> Add to Quote</>}
                             </Button>
                           )}
                         </td>
@@ -189,7 +189,7 @@ const GetQuoteModal: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Get quote'}</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Get Quote'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

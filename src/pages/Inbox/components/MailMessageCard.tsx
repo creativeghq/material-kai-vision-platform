@@ -57,7 +57,7 @@ export const MailMessageCard: React.FC<{
         <MailAvatar name={name} email={address} photoUrl={photoUrl} className="h-8 w-8" />
         <span className="text-sm font-medium shrink-0">{ours ? 'You' : shownName}</span>
         <span className="text-xs text-muted-foreground truncate flex-1">– {(text ?? '').replace(/\s+/g, ' ').slice(0, 160)}</span>
-        {failed && <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive"><AlertTriangle className="w-3.5 h-3.5" />Not delivered</span>}
+        {failed && <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive"><AlertTriangle className="w-3.5 h-3.5" />Not Delivered</span>}
         {hasAttachments && <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
         <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">{stamp(date)}</span>
       </button>
@@ -107,7 +107,7 @@ export const MailMessageCard: React.FC<{
       {card}
       {card && (
         <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground" onClick={() => setShowOriginal((v) => !v)} aria-expanded={showOriginal}>
-          {showOriginal ? 'Hide original email' : 'Show original email'}<ChevronDown className={`w-3.5 h-3.5 ml-1 ${showOriginal ? 'rotate-180' : ''}`} />
+          {showOriginal ? 'Hide Original Email' : 'Show Original Email'}<ChevronDown className={`w-3.5 h-3.5 ml-1 ${showOriginal ? 'rotate-180' : ''}`} />
         </Button>
       )}
       {(!card || showOriginal) && (html
@@ -117,7 +117,7 @@ export const MailMessageCard: React.FC<{
       {footer}
       {onToggle && (
         <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={onToggle}>
-          <ChevronUp className="w-3.5 h-3.5 mr-1" />Close message
+          <ChevronUp className="w-3.5 h-3.5 mr-1" />Close Message
         </Button>
       )}
     </article>

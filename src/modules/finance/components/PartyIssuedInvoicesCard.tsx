@@ -44,7 +44,7 @@ export const PartyIssuedInvoicesCard: React.FC<{
   const canIssue = can('invoice.issue') && !isAccountant;
   const partyId = companyId ?? contactId;
   const newInvoiceButton = canIssue && partyId ? (
-    <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> New invoice</Button>
+    <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4 mr-1" /> New Invoice</Button>
   ) : undefined;
 
   useEffect(() => {

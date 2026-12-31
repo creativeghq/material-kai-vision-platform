@@ -102,7 +102,7 @@ export function AttendanceSection({ workspaceId, canManage }: { workspaceId: str
           icon={Smartphone}
           title="Public clock-in kiosk is live"
           detail={kioskUrl}
-          end={<Button size="sm" variant="outline" onClick={copyKiosk}>{copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}Copy link</Button>}
+          end={<Button size="sm" variant="outline" onClick={copyKiosk}>{copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}Copy Link</Button>}
         />
       )}
 
@@ -121,7 +121,7 @@ export function AttendanceSection({ workspaceId, canManage }: { workspaceId: str
             />
           )}
           {board.length === 0 ? <EmptyState icon={Clock} title="No active employees" /> : t.rows.length === 0 ? (
-            <EmptyState icon={Clock} variant="filtered" title="No employees match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear filters</Button>} />
+            <EmptyState icon={Clock} variant="filtered" title="No employees match your filters" action={<Button size="sm" variant="outline" onClick={t.reset}><X className="h-4 w-4" />Clear Filters</Button>} />
           ) : (
             <Table>
               <TableHeader><TableRow>

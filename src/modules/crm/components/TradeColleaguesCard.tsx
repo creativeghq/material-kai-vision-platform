@@ -152,7 +152,7 @@ export const TradeColleaguesCard: React.FC<{ identity: TradeIdentity }> = ({ ide
           <Input className="w-28 tabular-nums" inputMode="decimal" placeholder="No cap" value={cap}
             onChange={(e) => setCap(e.target.value)} disabled={busy} />
           <Button variant="outline" onClick={add} disabled={busy || !email.trim()}>
-            <UserPlus className="mr-1 h-4 w-4" /> Add colleague
+            <UserPlus className="mr-1 h-4 w-4" /> Add Colleague
           </Button>
         </div>
       </CardContent>

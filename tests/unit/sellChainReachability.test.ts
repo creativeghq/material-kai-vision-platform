@@ -54,7 +54,7 @@ describe('a quote can be closed from the screen an operator uses', () => {
     // agreed over WhatsApp could not be entered into the system at all.
     expect(QUOTE_ADMIN).toMatch(/quotesService\.acceptQuote\(/);
     expect(QUOTE_ADMIN).toMatch(/onAccept=\{/);
-    expect(QUOTE_STATUS_MENU).toMatch(/Mark accepted/);
+    expect(QUOTE_STATUS_MENU).toMatch(/Mark Accepted/);
   });
 
   it('and reports the service\'s own refusal rather than a generic failure', () => {

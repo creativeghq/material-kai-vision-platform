@@ -99,7 +99,7 @@ export function AccountingSection({ workspaceId, canManage }: { workspaceId: str
               hint={canManage ? 'Upload this month’s EFKA, tax and APD payment slips — the AI reads the Payment ID and amounts off them.' : undefined}
               action={canManage ? (
                 <Button size="sm" disabled={busy === 'upload'} onClick={() => fileRef.current?.click()}>
-                  {busy === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Upload document
+                  {busy === 'upload' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Upload Document
                 </Button>
               ) : undefined}
             />
@@ -143,7 +143,7 @@ export function AccountingSection({ workspaceId, canManage }: { workspaceId: str
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <p className="text-xs text-muted-foreground">Reconcile the analyzed documents against the {period} payroll run — the AI matches each obligation to its payment and stamps the Payment IDs onto Finance.</p>
           <Button size="sm" variant="outline" disabled={busy === 'prepare'} onClick={prepare} title="AI reconciliation — credits charged by actual usage">
-            {busy === 'prepare' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Prepare &amp; reconcile
+            {busy === 'prepare' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Prepare &amp; Reconcile
           </Button>
         </div>
       )}

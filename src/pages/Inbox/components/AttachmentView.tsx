@@ -64,13 +64,13 @@ export const AttachmentLightbox: React.FC<{
               'Find products in our catalogue that match this image — closest visual matches first, '
               + 'with the product name and code for each.',
             )}`}>
-              <Search className="w-3 h-3 mr-1.5" />Find matching products
+              <Search className="w-3 h-3 mr-1.5" />Find Matching Products
             </a>
           </Button>
         )}
         <Button asChild variant="outline" size="sm" className="h-8 text-xs">
           <a href={href} target="_blank" rel="noreferrer">
-            <ExternalLink className="w-3 h-3 mr-1.5" />Open original
+            <ExternalLink className="w-3 h-3 mr-1.5" />Open Original
           </a>
         </Button>
       </div>
@@ -222,7 +222,7 @@ export const AttachmentDocumentTag: React.FC<{
       <span className="truncate">{why ? `Not read: ${why}` : 'Not read yet'}</span>
       {canRun && (
         <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-[11px]" disabled={running} onClick={run}>
-          {running ? <Loader2 className="h-3 w-3 animate-spin" /> : <><Sparkles className="mr-1 h-3 w-3" />Read it</>}
+          {running ? <Loader2 className="h-3 w-3 animate-spin" /> : <><Sparkles className="mr-1 h-3 w-3" />Read It</>}
         </Button>
       )}
     </div>

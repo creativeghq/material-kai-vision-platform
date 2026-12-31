@@ -60,7 +60,7 @@ export const PartyProjectsCard: React.FC<{
         description={companyId ? 'Work booked against this company or its people.' : 'Work booked against this person.'}
         action={!loading && rows.length > 0 && (
           <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> New project
+            <Plus className="mr-1 h-3.5 w-3.5" /> New Project
           </Button>
         )}
       />
@@ -72,7 +72,7 @@ export const PartyProjectsCard: React.FC<{
             icon={FolderKanban}
             title="No projects attached yet"
             description={`Open a project for this ${companyId ? 'company' : 'person'} and moodboards, quotes and orders can all hang off it.`}
-            action={<Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="mr-1 h-3.5 w-3.5" /> New project</Button>}
+            action={<Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="mr-1 h-3.5 w-3.5" /> New Project</Button>}
           />
         ) : (
           <>

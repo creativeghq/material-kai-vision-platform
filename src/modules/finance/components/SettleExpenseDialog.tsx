@@ -223,7 +223,7 @@ export const SettleExpenseDialog: React.FC<Props> = ({ workspaceId, doc, open, o
             title={outside && alreadyBooked ? 'Already an expense in your books — pick the account it was paid from.' : undefined}
           >
             {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-            {outside ? 'Mark settled outside' : alreadyBooked ? 'Pay' : 'Book and pay'}
+            {outside ? 'Mark Settled Outside' : alreadyBooked ? 'Pay' : 'Book and Pay'}
           </Button>
         </DialogFooter>
       </DialogContent>

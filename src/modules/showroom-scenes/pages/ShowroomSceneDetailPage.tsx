@@ -68,7 +68,7 @@ const ProductPicker: React.FC<{ open: boolean; workspaceId: string; onClose: () 
             disabled={busy || picked.size === 0}
             onClick={async () => { setBusy(true); try { await onAdd([...picked]); onClose(); } finally { setBusy(false); } }}
           >
-            {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Add {picked.size || ''} {picked.size === 1 ? 'product' : 'products'}
+            {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Add {picked.size || ''} {picked.size === 1 ? 'Product' : 'Products'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -98,7 +98,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
   if (detail === null) {
     return (
       <div className="min-h-screen p-6">
-        <HubEmptyState icon={Images} title="Scene not found" description="It may have been deleted." action={<Button onClick={() => navigate('/showroom-scenes')}>Back to scenes</Button>} />
+        <HubEmptyState icon={Images} title="Scene not found" description="It may have been deleted." action={<Button onClick={() => navigate('/showroom-scenes')}>Back to Scenes</Button>} />
       </div>
     );
   }
@@ -140,7 +140,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
       breadcrumbs={[{ label: 'Showroom Scenes', to: '/showroom-scenes' }, { label: scene.name }]}
       actions={(
         <>
-          {published && <Button variant="outline" size="sm" asChild><a href={shareUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-4 w-4" />View public page</a></Button>}
+          {published && <Button variant="outline" size="sm" asChild><a href={shareUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-4 w-4" />View Public Page</a></Button>}
           <Button
             size="sm"
             variant={published ? 'outline' : 'default'}
@@ -173,7 +173,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
               className="w-full"
               onClick={() => { if (window.confirm('Delete this scene and all its renders?')) void run(async () => { await deleteScene(scene.id); navigate('/showroom-scenes'); }, 'Could not delete the scene'); }}
             >
-              <Trash2 className="mr-1.5 h-4 w-4" />Delete scene
+              <Trash2 className="mr-1.5 h-4 w-4" />Delete Scene
             </Button>
           </HubPanel>
         </>
@@ -219,7 +219,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
             <p className="text-xs text-muted-foreground">Paint an area once, then add the products to show in it.</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPainting(true)}><Brush className="mr-1.5 h-4 w-4" />Mark an area</Button>
+            <Button variant="outline" size="sm" onClick={() => setPainting(true)}><Brush className="mr-1.5 h-4 w-4" />Mark an Area</Button>
             <Button size="sm" disabled={toRender.length === 0 || !!progress} onClick={() => setConfirmRender(true)}>
               {progress ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1.5 h-4 w-4" />}
               Render {toRender.length || ''}
@@ -232,7 +232,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
             <span>Render {toRender.length} {toRender.length === 1 ? 'variant' : 'variants'} for <strong>{toRender.length * REGION_EDIT_CREDITS} credits</strong>? Each is edited from the original photo.</span>
             <span className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => setConfirmRender(false)}><X />Cancel</Button>
-              <Button size="sm" onClick={() => void renderAll()}>Render now</Button>
+              <Button size="sm" onClick={() => void renderAll()}>Render Now</Button>
             </span>
           </div>
         )}
@@ -247,7 +247,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
             icon={Brush}
             title="No areas yet"
             description="Mark the surface that changes, like a wall or the floor."
-            action={<Button onClick={() => setPainting(true)}><Brush className="mr-1.5 h-4 w-4" />Mark an area</Button>}
+            action={<Button onClick={() => setPainting(true)}><Brush className="mr-1.5 h-4 w-4" />Mark an Area</Button>}
           />
         ) : (
           <div className="divide-y divide-hairline">
@@ -258,7 +258,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 className="font-sans text-sm font-semibold">{z.label}</h3>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setPickerZone(z)}><Plus className="mr-1.5 h-4 w-4" />Add products</Button>
+                      <Button variant="outline" size="sm" onClick={() => setPickerZone(z)}><Plus className="mr-1.5 h-4 w-4" />Add Products</Button>
                       <Button variant="ghost" size="sm" aria-label={`Delete ${z.label}`} onClick={() => { if (window.confirm(`Delete ${z.label} and its ${zv.length} renders?`)) void run(() => deleteZone(z.id), 'Could not delete the area'); }}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </div>

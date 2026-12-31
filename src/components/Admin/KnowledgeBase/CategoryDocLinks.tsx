@@ -119,7 +119,7 @@ export const CategoryDocLinks: React.FC = () => {
             </div>
             <Button variant="secondary" onClick={openCreate} disabled={!activeWorkspaceId}>
               <Plus className="h-4 w-4 mr-2" />
-              Link document to category
+              Link Document to Category
             </Button>
           </div>
         </CardHeader>
@@ -131,7 +131,7 @@ export const CategoryDocLinks: React.FC = () => {
               icon={Layers}
               title="No category links yet"
               description="Link a cleaning, delivery or installation guide to a category and it appears on every product in it, beside that product's own documents."
-              action={<Button size="sm" onClick={openCreate}><Plus className="h-4 w-4 mr-2" />Link document to category</Button>}
+              action={<Button size="sm" onClick={openCreate}><Plus className="h-4 w-4 mr-2" />Link Document to Category</Button>}
             />
           ) : (
             <Table>
@@ -210,7 +210,7 @@ export const CategoryDocLinks: React.FC = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}><X />Cancel</Button>
             <Button onClick={() => void save()} disabled={saving || !draft.documentId || !draft.categoryId}>
-              <Link2 />Create link
+              <Link2 />Create Link
             </Button>
           </DialogFooter>
         </DialogContent>

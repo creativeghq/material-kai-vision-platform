@@ -47,7 +47,7 @@ export const QuoteTermsEditor: React.FC<Props> = ({ quoteId, terms, readOnly, on
         {!readOnly && (
           <Button size="sm" variant="outline" onClick={save} disabled={!dirty || saving}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            Save terms
+            Save Terms
           </Button>
         )}
       </div>

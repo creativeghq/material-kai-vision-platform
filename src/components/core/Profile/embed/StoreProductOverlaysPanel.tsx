@@ -120,7 +120,7 @@ export const StoreProductOverlaysPanel: React.FC<{ workspaceId: string }> = ({ w
               {products.filter((p) => p.cutout_status === 'ready').length} cut out
             </span>
             <Button size="sm" variant="outline" disabled={cutting || needCutout.length === 0} onClick={() => void prepare()}>
-              {cutting && <Loader2 className="animate-spin" />}{cutting ? 'Making cut-outs…' : `Prepare cut-outs (${needCutout.length})`}
+              {cutting && <Loader2 className="animate-spin" />}{cutting ? 'Making Cut-Outs…' : `Prepare Cut-Outs (${needCutout.length})`}
             </Button>
           </div>
           <ul className="max-h-72 divide-y divide-hairline overflow-y-auto rounded-md border border-hairline">

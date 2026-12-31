@@ -41,7 +41,7 @@ export const PublishToWordPressButtons: React.FC<{
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => void send('draft')} disabled={disabled || !!busy} title="Create or update a draft post on your WordPress site">
-        {busy === 'draft' ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Upload className="w-3 h-3 mr-1" />} WordPress draft
+        {busy === 'draft' ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Upload className="w-3 h-3 mr-1" />} WordPress Draft
       </Button>
       <Button variant="outline" size="sm" onClick={() => void send('publish')} disabled={disabled || !!busy} title="Publish the post live on your WordPress site">
         {busy === 'publish' && <Loader2 className="w-3 h-3 mr-1 animate-spin" />} Publish

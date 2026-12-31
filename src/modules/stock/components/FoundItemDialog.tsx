@@ -86,7 +86,7 @@ export const FoundItemDialog: React.FC<{
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}><X className="h-4 w-4" />Close</Button>
             <Button variant="outline" disabled={busy} onClick={() => setNewOpen(true)}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}New product
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackagePlus className="h-4 w-4" />}New Product
             </Button>
           </DialogFooter>
         </DialogContent>

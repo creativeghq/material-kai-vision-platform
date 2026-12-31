@@ -99,7 +99,7 @@ export default function SheetSharePage() {
           </Button>
           <Button variant="ghost" size="sm" className="gap-2" onClick={() => window.open(pdfUrl, '_blank')}>
             <ExternalLink className="h-4 w-4" />
-            Open in new tab
+            Open in New Tab
           </Button>
         </div>
 

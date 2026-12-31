@@ -55,19 +55,19 @@ export const EntitlementGuard: React.FC<Props> = ({ moduleSlug, moduleName, chil
             ) : (
               <Button className="w-full" onClick={onRequest} disabled={busy !== null}>
                 {busy === 'request' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                Ask my workspace owner to enable it
+                Ask My Workspace Owner to Enable It
               </Button>
             )
           ) : (
             <Button className="w-full" onClick={() => navigate('/billing/subscriptions')}>
-              <Sparkles className="mr-2 h-4 w-4" /> See plans &amp; unlock
+              <Sparkles className="mr-2 h-4 w-4" /> See Plans &amp; Unlock
             </Button>
           )}
 
           {/* Add-ons can also be plan-covered — keep the plans link as a secondary path. */}
           {purchasable && isOwner && (
             <Button className="w-full" variant="ghost" onClick={() => navigate('/profile?tab=modules')}>
-              Manage modules
+              Manage Modules
             </Button>
           )}
 

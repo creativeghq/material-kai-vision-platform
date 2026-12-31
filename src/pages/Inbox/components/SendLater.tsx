@@ -60,7 +60,7 @@ export const SendLaterMenu: React.FC<{ disabled?: boolean; onPick: (at: Date) =>
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => setCustomOpen(true)}>Pick a date and time…</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setCustomOpen(true)}>Pick a Date and Time…</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

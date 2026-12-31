@@ -436,12 +436,12 @@ export default function PageWatchesPage() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
             <DropdownMenuItem onSelect={() => void openChanges(w)}>
-              <FileSearch className="h-4 w-4" /> View changes
+              <FileSearch className="h-4 w-4" /> View Changes
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => void act(w.id, () => pageWatchService.run(activeWorkspaceId!, w.id), 'Check started')}
             >
-              <RefreshCw className="h-4 w-4" /> Check now (1 credit)
+              <RefreshCw className="h-4 w-4" /> Check Now (1 Credit)
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => void act(
@@ -456,7 +456,7 @@ export default function PageWatchesPage() {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive" onSelect={() => setConfirmDelete(w)}>
-              <Trash2 className="h-4 w-4" /> Stop watching
+              <Trash2 className="h-4 w-4" /> Stop Watching
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -486,7 +486,7 @@ export default function PageWatchesPage() {
               description="It has been switched off, so nothing on this page runs until it is turned back on."
               action={isPlatformOperator ? (
                 <Button size="sm" asChild>
-                  <Link to="/admin/modules"><Settings className="h-4 w-4" /> Open module settings</Link>
+                  <Link to="/admin/modules"><Settings className="h-4 w-4" /> Open Module Settings</Link>
                 </Button>
               ) : undefined}
             />
@@ -507,10 +507,10 @@ export default function PageWatchesPage() {
           <>
             <Button size="sm" variant="outline" onClick={toggleExplainer}>
               <Info className="h-4 w-4" />
-              {explainerOpen ? 'Hide how it works' : 'How it works'}
+              {explainerOpen ? 'Hide How It Works' : 'How It Works'}
             </Button>
             <Button size="sm" onClick={openAdd}>
-              <Plus className="h-4 w-4" /> Watch a page
+              <Plus className="h-4 w-4" /> Watch a Page
             </Button>
           </>
         }
@@ -644,7 +644,7 @@ export default function PageWatchesPage() {
                 />
                 {filtersActive && (
                   <Button variant="link" size="sm" className="h-8 text-xs" onClick={clearFilters}>
-                    <FilterX />Clear filters
+                    <FilterX />Clear Filters
                   </Button>
                 )}
               </>
@@ -673,7 +673,7 @@ export default function PageWatchesPage() {
                   icon={AlertTriangle}
                   title="The watched pages could not be loaded"
                   description={loadError}
-                  action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>}
+                  action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>}
                 />
               ) : filtersActive ? (
                 <HubEmptyState
@@ -681,7 +681,7 @@ export default function PageWatchesPage() {
                   icon={Filter}
                   title="No watched page matches"
                   description="Widen the search or clear a filter."
-                  action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear filters</Button>}
+                  action={<Button size="sm" variant="outline" onClick={clearFilters}><FilterX />Clear Filters</Button>}
                 />
               ) : (
                 <HubEmptyState
@@ -690,7 +690,7 @@ export default function PageWatchesPage() {
                   description="Start with the supplier whose terms you would most hate to learn about late — their payment terms or price list page. You will hear about it the day it changes."
                   action={
                     <Button size="sm" onClick={openAdd}>
-                      <Plus className="h-4 w-4" /> Watch a page
+                      <Plus className="h-4 w-4" /> Watch a Page
                     </Button>
                   }
                 />
@@ -806,7 +806,7 @@ export default function PageWatchesPage() {
               disabled={saving || !form.name.trim() || !form.url.trim()}
               onClick={() => void submit()}
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Start watching
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Start Watching
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -823,7 +823,7 @@ export default function PageWatchesPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogCancel>Keep It</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 const target = confirmDelete;
@@ -833,7 +833,7 @@ export default function PageWatchesPage() {
                 }
               }}
             >
-              Stop watching
+              Stop Watching
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -878,7 +878,7 @@ export default function PageWatchesPage() {
                       open.changes.filter((c) => !c.acknowledged_at && c.status !== 'same').map((c) => c.id),
                     )}
                   >
-                    <CheckCheck className="h-3.5 w-3.5" /> Mark all reviewed
+                    <CheckCheck className="h-3.5 w-3.5" /> Mark All Reviewed
                   </Button>
                 </div>
               )}
@@ -909,7 +909,7 @@ export default function PageWatchesPage() {
                           size="sm" variant="outline" className="h-8"
                           onClick={() => void acknowledge([c.id])}
                         >
-                          <Check className="h-3.5 w-3.5" /> Mark reviewed
+                          <Check className="h-3.5 w-3.5" /> Mark Reviewed
                         </Button>
                       )}
                     </div>

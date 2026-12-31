@@ -230,7 +230,7 @@ export default function MaterialComparePage() {
       <PopoverTrigger asChild>
         <Button variant={products.length ? 'outline' : 'default'} className="gap-2">
           <Plus className="h-4 w-4" />
-          Add material
+          Add Material
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0" align={products.length ? 'end' : 'center'}>

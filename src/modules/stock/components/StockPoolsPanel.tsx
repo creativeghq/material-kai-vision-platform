@@ -90,7 +90,7 @@ export const StockPoolsPanel: React.FC<{ workspaceId: string }> = ({ workspaceId
         empty={{
           icon: Layers, title: 'No lots recorded',
           description: 'Stock received without a lot, tone or calibre sits outside the cube: it is counted on the item and cannot be promised as one lot. Lots are written when goods are received.',
-          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=inbound"><Ship className="h-4 w-4" />Open shipments</Link></Button>,
+          action: <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=inbound"><Ship className="h-4 w-4" />Open Shipments</Link></Button>,
         }}
       />
     </div>

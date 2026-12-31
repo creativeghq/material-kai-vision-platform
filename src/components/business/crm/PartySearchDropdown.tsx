@@ -135,8 +135,8 @@ export function PartySearchDropdown({
                     <div className="px-3 py-5 text-center">
                       <p className="text-sm text-muted-foreground">Nothing matched &ldquo;{term.trim()}&rdquo;.</p>
                       <div className="mt-2.5 flex flex-wrap justify-center gap-2">
-                        <Button type="button" size="sm" variant="outline" onClick={() => { setOpen(false); setCreating('contact'); }}><UserPlus className="h-4 w-4" />Add person</Button>
-                        <Button type="button" size="sm" variant="outline" onClick={() => { setOpen(false); setCreating('company'); }}><Building2 className="h-4 w-4" />Add company</Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => { setOpen(false); setCreating('contact'); }}><UserPlus className="h-4 w-4" />Add Person</Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => { setOpen(false); setCreating('company'); }}><Building2 className="h-4 w-4" />Add Company</Button>
                       </div>
                     </div>
                   )

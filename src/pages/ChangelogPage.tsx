@@ -137,14 +137,14 @@ export default function ChangelogPage() {
         <div className="container mx-auto flex h-14 items-center justify-between gap-2 px-4">
           <BrandMark />
           <div className="flex shrink-0 items-center gap-1 sm:gap-3 text-sm">
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/tools">Free tools</Link></Button>
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/tools">Free Tools</Link></Button>
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><a href="/documentation/">Docs</a></Button>
             <Button asChild variant="ghost" size="sm" className="gap-2 px-2 sm:px-3"><Link to="/auth" aria-label="Sign in">
                 <LogIn className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign in</span>
+                <span className="hidden sm:inline">Sign In</span>
               </Link></Button>
             <Button asChild size="sm" className="gap-2"><Link to="/auth?mode=signup">
-                Get started
+                Get Started
                 <ArrowRight className="hidden h-4 w-4 sm:block" />
               </Link></Button>
           </div>
@@ -186,7 +186,7 @@ export default function ChangelogPage() {
               </p>
               {open.length > 0 && (
                 <Button variant="ghost" size="sm" onClick={() => setOpen([])}>
-                  Collapse all
+                  Collapse All
                 </Button>
               )}
             </div>
@@ -262,7 +262,7 @@ export default function ChangelogPage() {
           affects them.
         </p>
         <Button asChild size="lg" className="gap-2"><Link to="/auth?mode=signup">
-            Create free account
+            Create Free Account
             <ArrowRight className="h-4 w-4" />
           </Link></Button>
       </section>

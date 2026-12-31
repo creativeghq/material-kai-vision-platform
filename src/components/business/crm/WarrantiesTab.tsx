@@ -269,7 +269,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
               )}
               {!loading && assets.length > 0 && (
                 <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
-                  <Plus className="mr-1 h-3.5 w-3.5" /> Add unit
+                  <Plus className="mr-1 h-3.5 w-3.5" /> Add Unit
                 </Button>
               )}
             </>
@@ -281,14 +281,14 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
           ) : failed ? (
             <div className="flex flex-wrap items-center justify-between gap-2 pr-4">
               <WorkPanelError>The units of this customer could not be read just now. That does not mean there are none.</WorkPanelError>
-              <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>
+              <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>
             </div>
           ) : assets.length === 0 ? (
             <HubEmptyState
               icon={ShieldCheck}
               title="No units registered yet"
               description={projectId ? "Register what you install here — each unit keeps its serial, its warranty and its service history, and the client's record shows it too. Anything sold on a delivered order registers itself once the product is marked serviceable." : 'A unit is a specific thing this customer owns — with its serial, its warranty and its service history. Anything sold on a delivered order registers itself once the product is marked serviceable.'}
-              action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Add unit</Button>}
+              action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Add Unit</Button>}
             />
           ) : (
             <Table>
@@ -368,7 +368,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
             action={canOperateFinance && pickedVisits.length > 0 && (
               <Button size="sm" disabled={busy} onClick={() => void invoiceVisits(pickedVisits)}>
                 {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FilePlus2 className="mr-1 h-3.5 w-3.5" />}
-                Invoice {pickedVisits.length} visit{pickedVisits.length === 1 ? '' : 's'}
+                Invoice {pickedVisits.length} Visit{pickedVisits.length === 1 ? '' : 's'}
               </Button>
             )}
           />
@@ -414,7 +414,7 @@ export const WarrantiesTab: React.FC<WarrantiesTabProps> = ({
                       <TableCell className="whitespace-nowrap text-right">
                         {h.billing_status === 'unbilled' && (
                           <span className="inline-flex items-center gap-2">
-                            <Button size="sm" variant="outline" disabled={busy} onClick={() => void invoiceVisits([h])}>Invoice visit</Button>
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => void invoiceVisits([h])}>Invoice Visit</Button>
                             <Checkbox aria-label={`Select ${h.plan_title} on ${h.asset_name}`} disabled={busy} checked={picked.has(h.event_id)}
                               onCheckedChange={() => setPicked((prev) => { const next = new Set(prev); if (!next.delete(h.event_id)) next.add(h.event_id); return next; })} />
                           </span>
@@ -503,7 +503,7 @@ const LogServiceDialog: React.FC<{
               cost: cost ?? undefined,
               notes: form.notes.trim() || undefined,
             })}>
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Log service
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Log Service
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -802,7 +802,7 @@ const AssetDetailDialog: React.FC<{
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" />Warranty</h3>
             <Button size="sm" variant="outline" disabled={busy} onClick={() => setCertifying(true)}>
-              <FileCheck2 className="mr-1 h-3.5 w-3.5" />Issue certificate
+              <FileCheck2 className="mr-1 h-3.5 w-3.5" />Issue Certificate
             </Button>
           </div>
           {certifying && (

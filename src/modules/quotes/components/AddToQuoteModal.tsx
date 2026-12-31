@@ -337,7 +337,7 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
                     className="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg border border-dashed border-border text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
                   >
                     <Plus className="h-4 w-4" />
-                    Create new quote
+                    Create New Quote
                   </button>
                 ) : (
                   <div className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">

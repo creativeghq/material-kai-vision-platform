@@ -65,7 +65,7 @@ export const WebsiteMarketControl: React.FC<{ websiteId: string }> = ({ websiteI
       ) : (
         <span className="text-primary">No search market yet: trackers and research will not run until it is set.</span>
       )}
-      <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setOpen(true)}>{known ? 'Change' : 'Set market'}</Button>
+      <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setOpen(true)}>{known ? 'Change' : 'Set Market'}</Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
@@ -87,7 +87,7 @@ export const WebsiteMarketControl: React.FC<{ websiteId: string }> = ({ websiteI
             </FormField>
           </FormGrid>
           <DialogFooter>
-            {market?.source === 'website' && <Button variant="ghost" disabled={busy} onClick={() => void save(true)}>Use the site data instead</Button>}
+            {market?.source === 'website' && <Button variant="ghost" disabled={busy} onClick={() => void save(true)}>Use the Site Data Instead</Button>}
             <Button disabled={busy || !/^[A-Z]{2}$/.test(country) || !/^[a-z]{2,3}$/i.test(language.trim())} onClick={() => void save()}>
               {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />} Save
             </Button>

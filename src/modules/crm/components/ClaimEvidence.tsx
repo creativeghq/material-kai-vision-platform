@@ -96,7 +96,7 @@ export const ClaimPhotos: React.FC<{ claimId: string; label: string; onChanged: 
             }, 'Could not add the photo');
           }} />
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
-          {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Camera className="mr-1 h-3.5 w-3.5" />} Add photos
+          {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Camera className="mr-1 h-3.5 w-3.5" />} Add Photos
         </Button>
         {failed && <span>The photos could not be read just now.</span>}
       </div>

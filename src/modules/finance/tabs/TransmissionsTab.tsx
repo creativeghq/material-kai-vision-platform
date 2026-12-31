@@ -173,7 +173,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
             variant="error"
             title="Could not load transmissions"
             description="This is a loading problem. It does not mean there are none."
-            action={<Button variant="outline" onClick={() => load()}><RefreshCw className="h-4 w-4" />Try again</Button>}
+            action={<Button variant="outline" onClick={() => load()}><RefreshCw className="h-4 w-4" />Try Again</Button>}
           />
         ) : rows.length === 0 ? (
           <HubEmptyState
@@ -186,7 +186,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
                 : 'Every attempt in this workspace has a different status.'
             }
             action={status === 'all' ? undefined : (
-              <Button variant="outline" onClick={() => setStatus('all')}>Clear filter</Button>
+              <Button variant="outline" onClick={() => setStatus('all')}>Clear Filter</Button>
             )}
           />
         ) : (
@@ -262,7 +262,7 @@ export const TransmissionsTab: React.FC<Props> = ({ workspaceId }) => {
                             to check first. */}
                         {failed && !s.transmission_failure && (s.document_id || s.invoice_id) && (
                           <Button size="sm" variant="outline" disabled={busy === s.id} onClick={() => void retry(s)}>
-                            {busy === s.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Send again'}
+                            {busy === s.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Send Again'}
                           </Button>
                         )}
                       </td>

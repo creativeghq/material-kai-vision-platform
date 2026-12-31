@@ -292,7 +292,7 @@ export const PromptFormDialog: React.FC<Props> = ({
                 <div>
                   <Button type="button" size="sm" variant="outline" onClick={() => setAddSystem(true)}>
                     <Plus className="h-4 w-4 mr-2" />
-                    Add system prompt
+                    Add System Prompt
                   </Button>
                 </div>
               )}
@@ -364,7 +364,7 @@ export const PromptFormDialog: React.FC<Props> = ({
           </Button>
           <Button onClick={() => void handleSave()} disabled={saving || (!isNew && !changeReason.trim())}>
             <Save className="h-4 w-4 mr-2" />
-            {saving ? 'Saving...' : isNew ? 'Create prompt' : 'Save changes'}
+            {saving ? 'Saving...' : isNew ? 'Create Prompt' : 'Save Changes'}
           </Button>
         </DialogFooter>
       </DialogContent>

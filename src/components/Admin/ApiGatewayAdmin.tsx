@@ -307,7 +307,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                     <CardDescription>Generate and manage API keys for external access</CardDescription>
                   </div>
                   <Button size="sm" onClick={() => setShowGenerateForm((v) => !v)}>
-                    <Plus className="h-4 w-4 mr-1.5" />Generate key
+                    <Plus className="h-4 w-4 mr-1.5" />Generate Key
                   </Button>
                 </div>
               </CardHeader>
@@ -557,7 +557,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                               title="No requests match these filters"
                               action={
                                 <Button variant="outline" size="sm" onClick={logTable.reset}>
-                                  Clear filters
+                                  Clear Filters
                                 </Button>
                               }
                             />

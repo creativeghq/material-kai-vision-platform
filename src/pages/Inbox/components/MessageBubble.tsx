@@ -178,7 +178,7 @@ export const ForwardDialog: React.FC<{
                 {query.trim() ? 'No conversation matches that search.' : <NoneYet>No other conversation to forward to.</NoneYet>}
               </div>
               {query.trim() && (
-                <Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>
+                <Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear Search</Button>
               )}
             </div>
           ) : options.map((t) => (
@@ -312,18 +312,18 @@ export const MessageActions: React.FC<{
               <DropdownMenuItem onSelect={onTogglePin}>
                 {pinned
                   ? <><PinOff className="w-3.5 h-3.5 mr-2" /> Unpin</>
-                  : <><Pin className="w-3.5 h-3.5 mr-2" /> Pin to top</>}
+                  : <><Pin className="w-3.5 h-3.5 mr-2" /> Pin to Top</>}
               </DropdownMenuItem>
             )}
             {onToggleStar && (
               <DropdownMenuItem onSelect={onToggleStar}>
                 <Star className={`w-3.5 h-3.5 mr-2 ${starred ? 'fill-current' : ''}`} />
-                {starred ? 'Remove star' : 'Star'}
+                {starred ? 'Remove Star' : 'Star'}
               </DropdownMenuItem>
             )}
             {onAddToNote && (
               <DropdownMenuItem onSelect={onAddToNote}>
-                <StickyNoteIcon className="w-3.5 h-3.5 mr-2" /> Add text to note
+                <StickyNoteIcon className="w-3.5 h-3.5 mr-2" /> Add Text to Note
               </DropdownMenuItem>
             )}
             {onDelete && (
@@ -333,7 +333,7 @@ export const MessageActions: React.FC<{
                     phone — the provider gives us no unsend — and "Delete" alone would have the
                     operator believe they had retracted something they had not. */}
                 <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">
-                  <Trash2 className="w-3.5 h-3.5 mr-2" /> Remove from this inbox
+                  <Trash2 className="w-3.5 h-3.5 mr-2" /> Remove from This Inbox
                 </DropdownMenuItem>
               </>
             )}
@@ -579,7 +579,7 @@ export const MessageBubble: React.FC<{
                   className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-primary transition-colors"
                   title="Answer this person by DM instead of publicly under the post"
                 >
-                  <Reply className="w-3 h-3" /> Reply privately
+                  <Reply className="w-3 h-3" /> Reply Privately
                 </button>
               )}
               {onToggleHidden && (

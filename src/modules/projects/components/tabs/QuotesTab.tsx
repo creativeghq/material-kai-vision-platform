@@ -119,7 +119,7 @@ const QuoteList: React.FC<Pick<QuotesTabProps, 'projectId' | 'canManage'>> = ({ 
           icon={FileText}
           title="No quotes attached to this project yet"
           description={canManage ? 'A quote created here is filed under this project, so its budget tracks against actual.' : 'Quotes sent to you for this project appear here.'}
-          action={canManage ? <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4 mr-1" /> New quote</Button> : undefined}
+          action={canManage ? <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4 mr-1" /> New Quote</Button> : undefined}
         />
         {createModal}
       </Card>
@@ -130,7 +130,7 @@ const QuoteList: React.FC<Pick<QuotesTabProps, 'projectId' | 'canManage'>> = ({ 
     <div className="space-y-3">
       {canManage && (
         <div className="flex justify-end">
-          <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4 mr-1" /> New quote</Button>
+          <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4 mr-1" /> New Quote</Button>
         </div>
       )}
       {createModal}

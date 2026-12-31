@@ -222,7 +222,7 @@ const PayInvoicePage: React.FC = () => {
         <div className="mt-4 flex justify-center gap-2">
           <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Refresh</Button>
           <Button onClick={() => { window.location.href = `${window.location.origin}/pay/${token}`; }}>
-            <CreditCard className="h-4 w-4" /> Try again
+            <CreditCard className="h-4 w-4" /> Try Again
           </Button>
         </div>
       </div>,
@@ -236,7 +236,7 @@ const PayInvoicePage: React.FC = () => {
         <h1 className="mt-4 text-xl font-semibold">Payment cancelled</h1>
         <p className="mt-2 text-sm text-muted-foreground">You closed the checkout window. Nothing was charged.</p>
         <Button className="mt-6" onClick={() => window.location.assign(`/pay/${token}`)}>
-          <CreditCard className="h-4 w-4" /> Try again
+          <CreditCard className="h-4 w-4" /> Try Again
         </Button>
       </div>,
     );

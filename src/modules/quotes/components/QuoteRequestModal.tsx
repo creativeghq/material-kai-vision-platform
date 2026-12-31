@@ -335,7 +335,7 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
                 onClick={() => setShowTimelineModal(true)}
               >
                 <GitBranch className="h-4 w-4" />
-                View timeline
+                View Timeline
               </Button>
             )}
             {quote.status !== 'accepted' && quote.status !== 'rejected' && (

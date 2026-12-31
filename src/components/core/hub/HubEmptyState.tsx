@@ -31,7 +31,7 @@ export const HubEmptyState: React.FC<HubEmptyStateProps> = (props) => {
       className={props.className}
       title="This did not load"
       description="Part of this page could not be read, so we cannot say if there is anything here. Nothing was lost."
-      action={<Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Try again</Button>}
+      action={<Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Try Again</Button>}
     />
   );
 };

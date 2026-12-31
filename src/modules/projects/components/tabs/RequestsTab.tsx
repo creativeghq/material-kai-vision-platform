@@ -180,7 +180,7 @@ export const RequestsTab: React.FC<{
             <Checkbox checked={showClosed} onCheckedChange={(v) => setShowClosed(!!v)} /> Show closed
           </label>
           <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> Raise request
+            <Plus className="h-3.5 w-3.5 mr-1" /> Raise Request
           </Button>
         </div>
       </CardHeader>
@@ -191,7 +191,7 @@ export const RequestsTab: React.FC<{
               icon={MessageSquare}
               title="No requests yet"
               description="A request is a question, a change or an approval raised on this project, with its replies kept in one thread."
-              action={<Button onClick={() => setCreating(true)}><Plus className="h-4 w-4 mr-1" /> Raise request</Button>}
+              action={<Button onClick={() => setCreating(true)}><Plus className="h-4 w-4 mr-1" /> Raise Request</Button>}
             />
           ) : (
             <HubEmptyState
@@ -199,7 +199,7 @@ export const RequestsTab: React.FC<{
               icon={MessageSquare}
               title="Nothing open"
               description="Every request on this project is closed."
-              action={<Button variant="outline" onClick={() => setShowClosed(true)}>Show closed</Button>}
+              action={<Button variant="outline" onClick={() => setShowClosed(true)}>Show Closed</Button>}
             />
           )
         ) : (
@@ -282,8 +282,8 @@ export const RequestsTab: React.FC<{
                             : 'text-muted-foreground'
                         }`}>
                           {!REQUEST_CLOSED_STATUSES.includes(r.status) && r.due_at < todayLocalISO()
-                            ? `Answer was needed by ${formatDate(r.due_at)}`
-                            : `Answer needed by ${formatDate(r.due_at)}`}
+                            ? `Answer Was Needed by ${formatDate(r.due_at)}`
+                            : `Answer Needed by ${formatDate(r.due_at)}`}
                         </p>
                       )}
                     </button>
@@ -619,7 +619,7 @@ const NewRequestDialog: React.FC<{
                     className="mt-2 text-xs underline text-muted-foreground hover:text-foreground"
                     onClick={() => setDismissed(true)}
                   >
-                    Mine is a different question
+                    Mine Is a Different Question
                   </button>
                 </div>
               </div>
@@ -646,7 +646,7 @@ const NewRequestDialog: React.FC<{
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Raise request'}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Raise Request'}
             </Button>
           </div>
         </div>

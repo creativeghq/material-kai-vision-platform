@@ -133,7 +133,7 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
           <div className="flex items-center justify-between mb-2">
             <span className="font-semibold text-foreground text-xs">Colors</span>
             <Button size="sm" variant="ghost" className="gap-1.5 h-7 text-xs" onClick={resetColors}>
-              <RotateCcw className="h-3 w-3" /> Reset to defaults
+              <RotateCcw className="h-3 w-3" /> Reset to Defaults
             </Button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -186,7 +186,7 @@ export function InvoiceTemplateCard({ workspaceId }: { workspaceId: string }) {
         <div className="flex justify-end">
           <Button size="sm" onClick={save} disabled={saving}>
             {saving && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
-            Save template
+            Save Template
           </Button>
         </div>
       </CardContent>

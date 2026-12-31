@@ -229,7 +229,7 @@ export const ProductAttachments: React.FC = () => {
             <CardTitle>Product Attachments</CardTitle>
             <Button onClick={handleCreate}>
               <Plus className="h-4 w-4 mr-2" />
-              Link document to product
+              Link Document to Product
             </Button>
           </div>
         </CardHeader>
@@ -241,7 +241,7 @@ export const ProductAttachments: React.FC = () => {
               icon={LinkIcon}
               title="No product attachments yet"
               description="Tie a document to the product it describes — a spec sheet, an installation guide, a warranty — and it shows on that product everywhere."
-              action={<Button size="sm" onClick={handleCreate}><Plus className="h-4 w-4 mr-2" />Link document to product</Button>}
+              action={<Button size="sm" onClick={handleCreate}><Plus className="h-4 w-4 mr-2" />Link Document to Product</Button>}
             />
           ) : (
             <Table>
@@ -373,7 +373,7 @@ export const ProductAttachments: React.FC = () => {
               <Button variant="outline" onClick={() => setShowEditor(false)}>
                 <X />Cancel
               </Button>
-              <Button onClick={handleSave}><Link2 />Create link</Button>
+              <Button onClick={handleSave}><Link2 />Create Link</Button>
             </div>
           </div>
         </DialogContent>

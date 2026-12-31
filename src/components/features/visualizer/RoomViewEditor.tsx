@@ -383,7 +383,7 @@ export const RoomViewEditor: React.FC<Props> = ({
                             quantity: order.quantity,
                             notes: `${labels.get(surface.key)}, ${PATTERN_LABELS[choice.pattern]}, ${choice.groutWidthMm} mm joint (${coverage.wastagePercent}% cutting allowance)`,
                           })}>
-                          <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />Add {order.quantity} {unitSuffix(order.unit)} to a quote
+                          <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />Add {order.quantity} {unitSuffix(order.unit)} to a Quote
                         </Button>
                       ) : (
                         <p className="mt-1 text-[11px] text-muted-foreground">
@@ -401,7 +401,7 @@ export const RoomViewEditor: React.FC<Props> = ({
         <div className="flex gap-2">
           <Button size="sm" onClick={save} disabled={saving || specs.length === 0 || !assets}>
             {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
-            {existing ? 'Save changes' : 'Save to moodboard'}
+            {existing ? 'Save Changes' : 'Save to Moodboard'}
           </Button>
           <Button size="sm" variant="ghost" onClick={onCancel}><X />Cancel</Button>
         </div>

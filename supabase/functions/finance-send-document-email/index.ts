@@ -135,7 +135,7 @@ Deno.serve(withApiLogging('finance-send-document-email', async (req) => {
       <p>Dear ${esc(party.name) || (isPo ? 'supplier' : 'customer')},</p>
       <p>${intro}</p>
       ${rows ? `<table style="margin:16px 0;border-collapse:collapse">${rows}</table>` : ''}
-      ${viewUrl ? `<p style="margin:18px 0"><a href="${esc(viewUrl)}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">View online »</a></p>` : ''}
+      ${viewUrl ? `<p style="margin:18px 0"><a href="${esc(viewUrl)}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">View Online »</a></p>` : ''}
       ${doc.fiscal_mark ? `<p style="margin:4px 0;color:#666">myDATA MARK: <strong>${esc(doc.fiscal_mark)}</strong></p>` : ''}
       ${doc.fiscal_aade_qr_url ? `<p style="margin:12px 0"><a href="${esc(doc.fiscal_aade_qr_url)}" style="color:#7a1f5c">Verify on myDATA (government) »</a></p>` : ''}
       ${isPo ? '' : customerAccountLinkHtml(customerAccountUrl(email, doc.workspace_id))}

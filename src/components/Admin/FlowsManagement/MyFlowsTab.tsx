@@ -263,15 +263,15 @@ export const MyFlowsTab: React.FC<MyFlowsTabProps> = ({ flows, loading, stats, o
         </div>
         <Button onClick={() => setShowCreateDialog(true)} className="gap-2">
           <Plus className="h-4 w-4" />
-          Create flow
+          Create Flow
         </Button>
       </div>
 
       {flows.length === 0 ? (
         <HubEmptyState icon={Zap} title="No flows yet" description="Create a flow, then add its trigger and actions in the builder."
-          action={<Button size="sm" onClick={() => setShowCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />Create flow</Button>} />
+          action={<Button size="sm" onClick={() => setShowCreateDialog(true)}><Plus className="h-4 w-4 mr-1" />Create Flow</Button>} />
       ) : sorted.length === 0 ? (
-        <HubEmptyState variant="filtered" title="No flows match these filters" action={activeCount > 0 ? <Button size="sm" variant="outline" onClick={reset}>Clear filters</Button> : undefined} />
+        <HubEmptyState variant="filtered" title="No flows match these filters" action={activeCount > 0 ? <Button size="sm" variant="outline" onClick={reset}>Clear Filters</Button> : undefined} />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {sorted.map((flow) => {
@@ -333,22 +333,22 @@ export const MyFlowsTab: React.FC<MyFlowsTabProps> = ({ flows, loading, stats, o
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => void handleDuplicate(flow)}><Copy className="h-4 w-4 mr-2" />Duplicate</DropdownMenuItem>
                           <DropdownMenuItem onClick={() => void handleToggleGlobal(flow)}>
-                            {flow.is_global ? <><Building2 className="h-4 w-4 mr-2" />Make workspace-only</> : <><Globe className="h-4 w-4 mr-2" />Make global action</>}
+                            {flow.is_global ? <><Building2 className="h-4 w-4 mr-2" />Make Workspace-Only</> : <><Globe className="h-4 w-4 mr-2" />Make Global Action</>}
                           </DropdownMenuItem>
                           {flow.is_global && (
                             <DropdownMenuItem onClick={() => void handleToggleTenantConfigurable(flow)}>
                               {flow.tenant_configurable
-                                ? <><EyeOff className="h-4 w-4 mr-2" />Hide from workspace owners</>
-                                : <><SlidersHorizontal className="h-4 w-4 mr-2" />Let workspaces switch this off</>}
+                                ? <><EyeOff className="h-4 w-4 mr-2" />Hide from Workspace Owners</>
+                                : <><SlidersHorizontal className="h-4 w-4 mr-2" />Let Workspaces Switch This Off</>}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem onClick={() => void handleToggleLock(flow)}>
-                            {flow.is_locked ? <><Unlock className="h-4 w-4 mr-2" />Unlock (allow delete)</> : <><Lock className="h-4 w-4 mr-2" />Lock (prevent delete)</>}
+                            {flow.is_locked ? <><Unlock className="h-4 w-4 mr-2" />Unlock (Allow Delete)</> : <><Lock className="h-4 w-4 mr-2" />Lock (Prevent Delete)</>}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onClick={() => setPendingDelete(flow)} disabled={flow.is_locked} className="text-destructive">
                             <Trash2 className="h-4 w-4 mr-2" />
-                            {flow.is_locked ? 'Delete (locked)' : 'Delete'}
+                            {flow.is_locked ? 'Delete (Locked)' : 'Delete'}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -379,7 +379,7 @@ export const MyFlowsTab: React.FC<MyFlowsTabProps> = ({ flows, loading, stats, o
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
-            <Button onClick={() => void handleCreate()} disabled={creating}>{creating ? 'Creating…' : 'Create flow'}</Button>
+            <Button onClick={() => void handleCreate()} disabled={creating}>{creating ? 'Creating…' : 'Create Flow'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

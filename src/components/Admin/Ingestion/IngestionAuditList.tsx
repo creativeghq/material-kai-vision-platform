@@ -41,7 +41,7 @@ export const IngestionAuditList: React.FC<Props> = ({
         icon={ShieldCheck}
         title="Nothing needs attention"
         description={`All ${countOf(hiddenClean, 'audited document')} passed or were marked clean.`}
-        action={onShowClean ? <Button variant="outline" size="sm" onClick={onShowClean}>Show all documents</Button> : undefined}
+        action={onShowClean ? <Button variant="outline" size="sm" onClick={onShowClean}>Show All Documents</Button> : undefined}
       />
     ) : (
       <HubEmptyState
@@ -104,14 +104,14 @@ export const IngestionAuditList: React.FC<Props> = ({
                     <div className="flex flex-wrap justify-end gap-1">
                       {onRecheck && (
                         <Button variant="ghost" size="sm" disabled={rechecking} onClick={() => onRecheck(row)}>
-                          {rechecking ? 'Checking…' : 'Re-check'}
+                          {rechecking ? 'Checking…' : 'Re-Check'}
                         </Button>
                       )}
                       {row.acknowledged_at ? (
                         row.status !== 'passed' && <span className="self-center text-xs text-muted-foreground">Marked clean {formatDate(row.acknowledged_at)}</span>
                       ) : canAcknowledge(row.status) && onAcknowledge ? (
                         <Button variant="outline" size="sm" disabled={acknowledgingId === row.id} onClick={() => onAcknowledge(row)}>
-                          Mark clean
+                          Mark Clean
                         </Button>
                       ) : null}
                     </div>

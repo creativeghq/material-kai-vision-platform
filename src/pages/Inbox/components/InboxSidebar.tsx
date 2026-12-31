@@ -91,7 +91,7 @@ export const InboxSidebar: React.FC<{ s: InboxPageState }> = ({ s }) => {
       {isPlatformOperator && (
         <div className="px-3 pt-3">
           <Button variant={allWorkspaces ? 'default' : 'outline'} size="sm" className="w-full" onClick={thenClose(() => setAllWorkspaces((v) => !v))}>
-            <Globe className="w-4 h-4 mr-1.5" /> All workspaces
+            <Globe className="w-4 h-4 mr-1.5" /> All Workspaces
           </Button>
         </div>
       )}
@@ -251,7 +251,7 @@ export const InboxSidebar: React.FC<{ s: InboxPageState }> = ({ s }) => {
                                text-muted-foreground hover:bg-surface-hover hover:text-foreground text-left"
                   >
                     <Plus className="w-3 h-3 shrink-0" />
-                    Create your first label
+                    Create Your First Label
                   </button>
                 )}
               />

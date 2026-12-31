@@ -233,7 +233,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
                 {q.view_url && (
                   <Button size="sm" variant={q.status === 'quoted' ? 'secondary' : 'ghost'} className="h-7 gap-1 shrink-0" asChild>
                     <a href={q.view_url} target="_blank" rel="noreferrer">
-                      <ExternalLink className="h-3.5 w-3.5" /> <span className="text-xs">{q.status === 'quoted' ? 'Review & accept' : 'Open'}</span>
+                      <ExternalLink className="h-3.5 w-3.5" /> <span className="text-xs">{q.status === 'quoted' ? 'Review & Accept' : 'Open'}</span>
                     </a>
                   </Button>
                 )}
@@ -499,7 +499,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
                 <span className="flex items-center gap-2">
                   <Button size="sm" variant="ghost" className="h-7" disabled={reordering} onClick={() => setPreview(null)}><X />Cancel</Button>
                   <Button size="sm" className="h-7" disabled={reordering} onClick={submitReorder}>
-                    {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Confirm reorder
+                    {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Confirm Reorder
                   </Button>
                 </span>
               </div>
@@ -508,7 +508,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
             <div className="mt-2 flex justify-end">
               <Button size="sm" variant="outline" disabled={reordering} onClick={orderAgain}>
                 {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Repeat className="h-3.5 w-3.5" />}
-                Order again
+                Order Again
               </Button>
             </div>
           )}

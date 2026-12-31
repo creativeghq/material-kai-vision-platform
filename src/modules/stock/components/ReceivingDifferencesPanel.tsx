@@ -104,10 +104,10 @@ export const ReceivingDifferencesPanel: React.FC<{ workspaceId: string; canFile:
       <div className="flex justify-end gap-1">
         {busy === d.inbound_document_id && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         {!d.receiving_note && (
-          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void openNote(d)}><FilePlus className="h-4 w-4" />Draft receiving note</Button>
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void openNote(d)}><FilePlus className="h-4 w-4" />Draft Receiving Note</Button>
         )}
         {!d.supplier_claim && (
-          <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void openClaim(d)}><FilePlus className="h-4 w-4" />Draft claim</Button>
+          <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void openClaim(d)}><FilePlus className="h-4 w-4" />Draft Claim</Button>
         )}
       </div>
     ) : <span className="text-xs text-muted-foreground">Finance files these</span>) },
@@ -142,8 +142,8 @@ export const ReceivingDifferencesPanel: React.FC<{ workspaceId: string; canFile:
           icon: ClipboardList, title: openOnly ? 'No open differences' : 'No differences recorded',
           description: 'Differences appear here when a counted delivery does not match the supplier’s document.',
           action: openOnly
-            ? <Button size="sm" variant="outline" onClick={() => setOpenOnly(false)}><List className="h-4 w-4" />Show all</Button>
-            : <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=supplier"><PackageCheck className="h-4 w-4" />Open supplier movements</Link></Button>,
+            ? <Button size="sm" variant="outline" onClick={() => setOpenOnly(false)}><List className="h-4 w-4" />Show All</Button>
+            : <Button size="sm" variant="outline" asChild><Link to="/warehouse?tab=supplier"><PackageCheck className="h-4 w-4" />Open Supplier Movements</Link></Button>,
         }}
       />
     </div>

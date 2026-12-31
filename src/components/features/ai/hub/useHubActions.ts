@@ -338,7 +338,7 @@ export function useHubActions(h: HubState) {
   // (photo-first → inputs → generate) instead of setting a mode + canned prompt.
   const launchInteriorQuickStart = useCallback((label: string) => {
     const tk = TOOLKITS.find((t) => t.id === 'generation');
-    const qs = tk?.quick_starts?.find((q) => q.label === label);
+    const qs = tk?.quick_starts?.find((q) => q.label.toLowerCase() === label.toLowerCase());
     if (tk && qs) handleQuickStart(qs, tk);
   }, [handleQuickStart]);
 

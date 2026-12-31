@@ -210,7 +210,7 @@ export const EmailTemplatesTab: React.FC = () => {
           >
             <Button onClick={() => setShowCreateModal(true)}>
               <Plus className="mr-2 h-4 w-4" />
-              Create template
+              Create Template
             </Button>
           </FilterBar>
         }
@@ -230,7 +230,7 @@ export const EmailTemplatesTab: React.FC = () => {
                 icon={Mail}
                 title="No templates yet"
                 description="A template is a reusable email — a quote follow-up, an order confirmation, a review request — with the record's own values merged in when it sends."
-                action={<Button size="sm" onClick={() => setShowCreateModal(true)}><Plus /> Create template</Button>}
+                action={<Button size="sm" onClick={() => setShowCreateModal(true)}><Plus /> Create Template</Button>}
               />
             ) : (
               <HubEmptyState
@@ -238,7 +238,7 @@ export const EmailTemplatesTab: React.FC = () => {
                 icon={Mail}
                 title="No templates match the current filters"
                 description="Widen the filter to see the rest of your templates."
-                action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear Filters</Button>}
               />
             )}
           </div>

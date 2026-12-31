@@ -252,7 +252,7 @@ export const ChannelsBillingDetail: React.FC = () => {
                         <HubEmptyState
                           variant="filtered"
                           title="No charges match these filters"
-                          action={<Button variant="outline" size="sm" onClick={chargeTable.reset}>Clear filters</Button>}
+                          action={<Button variant="outline" size="sm" onClick={chargeTable.reset}>Clear Filters</Button>}
                         />
                       </TableCell>
                     </TableRow>
@@ -332,7 +332,7 @@ export const ChannelsBillingDetail: React.FC = () => {
                         <HubEmptyState
                           variant="filtered"
                           title="No rows match these filters"
-                          action={<Button variant="outline" size="sm" onClick={reconTable.reset}>Clear filters</Button>}
+                          action={<Button variant="outline" size="sm" onClick={reconTable.reset}>Clear Filters</Button>}
                         />
                       </TableCell>
                     </TableRow>

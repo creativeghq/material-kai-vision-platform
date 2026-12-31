@@ -93,10 +93,10 @@ export const ActionConfirmationCard: React.FC<Props> = ({
       {status === 'pending' ? (
         <div className="mt-3.5 flex items-center justify-end gap-2">
           <Button size="sm" variant="outline" className="gap-1.5" onClick={onDecline}>
-            <X className="h-3.5 w-3.5" /> {many ? 'Decline all' : 'Decline'}
+            <X className="h-3.5 w-3.5" /> {many ? 'Decline All' : 'Decline'}
           </Button>
           <Button size="sm" variant={danger ? 'destructive' : 'default'} className="gap-1.5" onClick={onApprove}>
-            <Check className="h-3.5 w-3.5" /> {many ? `Approve all ${items.length}` : 'Approve'}
+            <Check className="h-3.5 w-3.5" /> {many ? `Approve All ${items.length}` : 'Approve'}
           </Button>
         </div>
       ) : (

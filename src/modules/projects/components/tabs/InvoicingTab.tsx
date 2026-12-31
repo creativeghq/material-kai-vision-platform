@@ -132,7 +132,7 @@ export const InvoicingTab: React.FC<{
   const mixed = (summary?.currencies.length ?? 0) > 1;
   const attachButton = (
     <Button size="sm" variant="outline" onClick={() => setAttaching(true)}>
-      <Paperclip className="h-4 w-4" />Attach an invoice
+      <Paperclip className="h-4 w-4" />Attach an Invoice
     </Button>
   );
 
@@ -157,7 +157,7 @@ export const InvoicingTab: React.FC<{
               {attachButton}
               <Button size="sm" onClick={openNew} disabled={acceptedQuotes.length === 0}
                 title={acceptedQuotes.length === 0 ? 'An invoice starts from an accepted quote' : undefined}>
-                <Plus className="h-4 w-4" />New invoice
+                <Plus className="h-4 w-4" />New Invoice
               </Button>
             </div>
           )}
@@ -280,7 +280,7 @@ export const InvoicingTab: React.FC<{
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}><X />Cancel</Button>
-            <Button onClick={create} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Create draft</Button>
+            <Button onClick={create} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Create Draft</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

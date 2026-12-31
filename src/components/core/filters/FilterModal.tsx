@@ -362,13 +362,13 @@ export const FilterModal: React.FC<FilterModalProps> = ({
 
         <div className="flex items-center justify-between border-t border-border/60 px-5 py-3">
           <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" disabled={total === 0} onClick={() => setDraft({})}>
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Clear all
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Clear All
           </Button>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}><X />Cancel</Button>
             <Button size="sm" onClick={() => { onApply(draft); onOpenChange(false); }}>
               <Check className="mr-1.5 h-3.5 w-3.5" />
-              {preview != null ? `Show ${preview} result${preview === 1 ? '' : 's'}` : 'Apply filters'}
+              {preview != null ? `Show ${preview} Result${preview === 1 ? '' : 's'}` : 'Apply Filters'}
             </Button>
           </div>
         </div>

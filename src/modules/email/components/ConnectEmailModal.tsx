@@ -47,11 +47,11 @@ export const ConnectEmailModal: React.FC<{
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Not now</Button>
+          <Button variant="ghost" onClick={onClose}>Not Now</Button>
           <Button
             onClick={() => { onClose(); navigate(CONNECT_EMAIL_PATH); }}
           >
-            Connect email <ArrowRight className="h-4 w-4 ml-1.5" />
+            Connect Email <ArrowRight className="h-4 w-4 ml-1.5" />
           </Button>
         </DialogFooter>
       </DialogContent>

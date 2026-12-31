@@ -127,7 +127,7 @@ export const SupplierPricingSection: React.FC<Props> = ({ productId, workspaceId
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </Button>
           <Button size="sm" className="h-8" onClick={() => setEditing('new')}>
-            <Plus /> Add supplier
+            <Plus /> Add Supplier
           </Button>
         </div>
       </CardHeader>
@@ -141,7 +141,7 @@ export const SupplierPricingSection: React.FC<Props> = ({ productId, workspaceId
             icon={Truck}
             title="No suppliers yet"
             description="Record who you buy this product from and what they charge. With more than one, the cheapest available source is the one that prices a quote."
-            action={<Button size="sm" onClick={() => setEditing('new')}><Plus /> Add supplier</Button>}
+            action={<Button size="sm" onClick={() => setEditing('new')}><Plus /> Add Supplier</Button>}
           />
         ) : (
           <div className="table-scroll">

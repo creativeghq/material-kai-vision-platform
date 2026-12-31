@@ -131,7 +131,7 @@ export const CrmPhonesCard: React.FC<Props> = ({ workspaceId, companyId, contact
           {rows.length > 0 && <Badge variant="secondary">{rows.length}</Badge>}
         </CardTitle>
         {editingId === null && (!!companyId || !!contactId) && (
-          <Button size="sm" variant="outline" onClick={startAdd}><Plus className="h-3.5 w-3.5 mr-1" />Add number</Button>
+          <Button size="sm" variant="outline" onClick={startAdd}><Plus className="h-3.5 w-3.5 mr-1" />Add Number</Button>
         )}
       </CardHeader>
       <CardContent className="space-y-3">
@@ -168,7 +168,7 @@ export const CrmPhonesCard: React.FC<Props> = ({ workspaceId, companyId, contact
                 icon={Phone}
                 title="No extra numbers yet"
                 description="Beyond the main number on the record — reception, the warehouse, accounts, an after-hours line. Each one gets its own name, so whoever is calling knows which to use."
-                action={<Button size="sm" onClick={startAdd}><Plus className="h-3.5 w-3.5 mr-1" />Add number</Button>}
+                action={<Button size="sm" onClick={startAdd}><Plus className="h-3.5 w-3.5 mr-1" />Add Number</Button>}
               />
             )}
           </>

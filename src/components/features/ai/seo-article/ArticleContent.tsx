@@ -83,7 +83,7 @@ export function ArticleContent({ markdown, title, metaDescription, wordCount, re
           <>
             <Button variant="ghost" size="sm" onClick={cancelEdit} disabled={saving}>Cancel</Button>
             <Button size="sm" onClick={commitEdit} disabled={saving || !draft?.trim()}>
-              {saving ? 'Saving…' : 'Save and re-score'}
+              {saving ? 'Saving…' : 'Save and Re-Score'}
             </Button>
           </>
         ) : (

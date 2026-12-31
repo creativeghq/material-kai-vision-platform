@@ -315,10 +315,10 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuItem onSelect={() => setSelectedIds(new Set(visibleThreads.map((t) => t.id)))}>
-                  Select all ({visibleThreads.length})
+                  Select All ({visibleThreads.length})
                 </DropdownMenuItem>
                 {view !== 'archived' && (
-                  <DropdownMenuItem onSelect={() => runBulkAction('assign_me')}>Assign to me</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => runBulkAction('assign_me')}>Assign to Me</DropdownMenuItem>
                 )}
                 {view !== 'archived' && wsLabels.map((l) => (
                   <DropdownMenuItem key={l.id} onSelect={() => runBulkAction('label', l.id)}>
@@ -379,7 +379,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               onCheckedChange={(v) => setSelectedIds(v === true ? new Set(visibleThreads.map((t) => t.id)) : new Set())}
             />
             <span className="font-medium tabular-nums mr-1">{selectedIds.size} selected</span>
-            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkAction('read')}>Mark read</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkAction('read')}>Mark Read</Button>
             {statusTab === 'closed' && view === 'all'
               ? <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkAction('open')}>Reopen</Button>
               : <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkAction('done')}>Done</Button>}
@@ -397,7 +397,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkAction('assign_me')}>Assign to me</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bulkBusy} onClick={() => runBulkAction('assign_me')}>Assign to Me</Button>
             {view !== 'archived' && <BulkFollowUp disabled={bulkBusy} onPlan={(plan) => runBulkAction('follow_up', undefined, plan)} />}
             {view !== 'archived' ? (
               <Button size="sm" variant="outline" className="h-7 text-xs hover:text-destructive" disabled={bulkBusy} title="Delete — moves to Archived for 30 days, then permanently removed" onClick={() => runBulkAction('archive')}>
@@ -412,7 +412,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button size="sm" variant="outline" className="h-7 text-xs text-destructive hover:text-destructive" disabled={bulkBusy}>
-                        <Trash2 className="w-3.5 h-3.5 mr-1" />Delete forever
+                        <Trash2 className="w-3.5 h-3.5 mr-1" />Delete Forever
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
@@ -425,7 +425,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => { void runBulkAction('delete_forever'); }}>Delete forever</AlertDialogAction>
+                        <AlertDialogAction onClick={() => { void runBulkAction('delete_forever'); }}>Delete Forever</AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
@@ -457,7 +457,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               <div role="tablist" aria-label="Follow-up kind" className="flex items-center gap-3 text-xs">
                 {(['boomerang', 'outreach'] as const).map((k) => (
                   <button key={k} role="tab" aria-selected={followUpKind === k} onClick={() => setFollowUpKind(k)} className="py-1">
-                    {k === 'boomerang' ? 'Boomerang' : 'Automatic outreach'}
+                    {k === 'boomerang' ? 'Boomerang' : 'Automatic Outreach'}
                     {followUpCounts && <span className="text-muted-foreground tabular-nums"> {followUpCounts[k]}{nextCursor && followUpCounts[k] > 0 ? '+' : ''}</span>}
                   </button>
                 ))}
@@ -545,14 +545,14 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
               variant="filtered"
               title="No conversations match your search"
               description={`Nothing matching “${query}”${showArchived ? ' in the archive' : ''}.`}
-              action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear search</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => setQuery('')}>Clear Search</Button>}
             />
           ) : narrowed ? (
             <HubEmptyState
               icon={MessageSquare}
               variant="filtered"
               title="No conversations match your filters"
-              action={<Button size="sm" variant="outline" onClick={() => setFilterValues(view === 'unread' ? { unread: true } : {})}><X className="w-3.5 h-3.5 mr-1.5" />Clear filters</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => setFilterValues(view === 'unread' ? { unread: true } : {})}><X className="w-3.5 h-3.5 mr-1.5" />Clear Filters</Button>}
             />
           ) : (
             <HubEmptyState
@@ -617,7 +617,7 @@ export const ThreadListPane: React.FC<{ s: InboxPageState }> = ({ s }) => {
         {!loadingThreads && nextCursor && (
           <div className="p-3 flex justify-center">
             <Button size="sm" variant="outline" onClick={loadMoreThreads} disabled={loadingMore}>
-              {loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Load older conversations'}
+              {loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Load Older Conversations'}
             </Button>
           </div>
         )}

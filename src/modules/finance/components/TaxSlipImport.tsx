@@ -180,7 +180,7 @@ export const TaxSlipImport: React.FC<{
   return (
     <>
       {reading ? (
-        <Button size="sm" variant="outline" disabled><Loader2 className="mr-1 h-4 w-4 animate-spin" /> Reading the slip…</Button>
+        <Button size="sm" variant="outline" disabled><Loader2 className="mr-1 h-4 w-4 animate-spin" /> Reading the Slip…</Button>
       ) : trigger}
       <input
         ref={inputRef}
@@ -269,7 +269,7 @@ export const TaxSlipImport: React.FC<{
                       </FormField>
                     </FormGrid>
                   ))}
-                  <Button size="sm" variant="ghost" onClick={() => set({ instalments: [...draft.instalments, { amount: '', dueOn: '' }] })}>Add instalment</Button>
+                  <Button size="sm" variant="ghost" onClick={() => set({ instalments: [...draft.instalments, { amount: '', dueOn: '' }] })}>Add Instalment</Button>
                 </FormSection>
               )}
             </div>
@@ -277,7 +277,7 @@ export const TaxSlipImport: React.FC<{
           <DialogFooter>
             <Button variant="outline" onClick={close} disabled={saving}>Cancel</Button>
             <Button onClick={() => void save()} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : draft?.kind === 'vat' ? 'Record return' : 'Save'}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : draft?.kind === 'vat' ? 'Record Return' : 'Save'}
             </Button>
           </DialogFooter>
         </DialogContent>

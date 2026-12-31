@@ -56,7 +56,7 @@ export const ShowroomScenesPage: React.FC = () => {
     }
   };
 
-  const newButton = <Button size="sm" onClick={() => setOpen(true)}><Plus className="mr-1.5 h-4 w-4" />New scene</Button>;
+  const newButton = <Button size="sm" onClick={() => setOpen(true)}><Plus className="mr-1.5 h-4 w-4" />New Scene</Button>;
 
   return (
     <div className="min-h-screen">
@@ -121,7 +121,7 @@ export const ShowroomScenesPage: React.FC = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}><X />Cancel</Button>
             <Button onClick={create} disabled={saving || !file || !name.trim()}>
-              {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Create scene
+              {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Create Scene
             </Button>
           </DialogFooter>
         </DialogContent>

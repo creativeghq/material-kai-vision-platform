@@ -78,7 +78,7 @@ export const FollowUpPopover: React.FC<{
       <PopoverContent align="end" className="w-[26rem] max-w-[calc(100vw-2rem)] p-0 max-h-[80vh] overflow-y-auto">
         <div role="tablist" aria-label="Follow Up" className="flex items-center gap-4 px-3 border-b border-hairline sticky top-0 bg-popover z-10">
           <button role="tab" aria-selected={tab === 'boomerang'} onClick={() => setTab('boomerang')} className="text-xs py-2">Boomerang</button>
-          <button role="tab" aria-selected={tab === 'outreach'} onClick={() => setTab('outreach')} className="text-xs py-2">Automatic outreach</button>
+          <button role="tab" aria-selected={tab === 'outreach'} onClick={() => setTab('outreach')} className="text-xs py-2">Automatic Outreach</button>
         </div>
         {tab === 'boomerang' ? (
           <div className="p-3 space-y-3">
@@ -87,7 +87,7 @@ export const FollowUpPopover: React.FC<{
               <div className="flex items-center gap-2 text-xs rounded-sm border border-hairline px-2 py-1.5">
                 <AlarmClock className="w-3.5 h-3.5 shrink-0" />
                 <span className="flex-1">Back on {stamp(boomerangAt)}</span>
-                <Button size="sm" variant="ghost" className="h-6 text-xs" disabled={busy} onClick={() => run(onClearBoomerang)}>Bring back now</Button>
+                <Button size="sm" variant="ghost" className="h-6 text-xs" disabled={busy} onClick={() => run(onClearBoomerang)}>Bring Back Now</Button>
               </div>
             )}
             {showNote && (
@@ -120,7 +120,7 @@ export const FollowUpPopover: React.FC<{
                   {o.preview && <span className="block text-muted-foreground truncate">{o.preview}</span>}
                 </span>
                 {o.sequence_id && outreach.filter((x) => x.sequence_id === o.sequence_id).length > 1 && (
-                  <button type="button" disabled={busy} onClick={() => run(() => onCancelOutreach(o, true), false)} className="text-[11px] text-muted-foreground hover:text-foreground">Cancel all</button>
+                  <button type="button" disabled={busy} onClick={() => run(() => onCancelOutreach(o, true), false)} className="text-[11px] text-muted-foreground hover:text-foreground">Cancel All</button>
                 )}
                 <button type="button" title="Cancel this follow-up" disabled={busy} onClick={() => run(() => onCancelOutreach(o, false), false)} className="text-muted-foreground hover:text-foreground"><X className="w-3.5 h-3.5" /></button>
               </div>

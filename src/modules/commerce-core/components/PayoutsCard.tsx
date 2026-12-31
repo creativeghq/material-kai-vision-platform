@@ -133,7 +133,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
         </div>
         {!adding && connections.length > 0 && (
           <Button size="sm" variant="outline" onClick={() => { setAdding(true); setForm((f) => ({ ...f, connection_id: connections[0].id })); }}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> Record a payout
+            <Plus className="mr-1 h-3.5 w-3.5" /> Record a Payout
           </Button>
         )}
       </CardHeader>
@@ -178,7 +178,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
               <Input id={`${uid}-net`} type="number" step="0.01" value={form.net} onChange={(e) => setForm((f) => ({ ...f, net: e.target.value }))} placeholder="gross − fees" />
             </div>
             <div className="flex items-end gap-2">
-              <Button size="sm" onClick={submit}>Save and match</Button>
+              <Button size="sm" onClick={submit}>Save and Match</Button>
               <Button size="sm" variant="ghost" onClick={() => setAdding(false)}><X />Cancel</Button>
             </div>
           </div>
@@ -192,7 +192,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
               ? 'Connect a sales channel first — a payout belongs to one.'
               : 'When the channel transfers your money, record the gross, the commission and the net. The orders it covers settle, and the commission lands as a cost instead of quietly reducing your margin.'}
             action={connections.length > 0
-              ? <Button size="sm" onClick={() => { setAdding(true); setForm((f) => ({ ...f, connection_id: connections[0].id })); }}><Plus className="mr-1 h-3.5 w-3.5" /> Record a payout</Button>
+              ? <Button size="sm" onClick={() => { setAdding(true); setForm((f) => ({ ...f, connection_id: connections[0].id })); }}><Plus className="mr-1 h-3.5 w-3.5" /> Record a Payout</Button>
               : undefined}
           />
         ) : rows.map((p) => (
@@ -211,7 +211,7 @@ export const PayoutsCard: React.FC<{ workspaceId: string; connections: StoreConn
                 {p.status !== 'reconciled' && (
                   <>
                     <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => suggest(p)}>
-                      <Wand2 className="mr-1 h-3 w-3" /> Match orders
+                      <Wand2 className="mr-1 h-3 w-3" /> Match Orders
                     </Button>
                     <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => reconcile(p)}>
                       <Check className="mr-1 h-3 w-3" /> Settle

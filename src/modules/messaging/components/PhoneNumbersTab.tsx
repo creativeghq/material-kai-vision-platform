@@ -316,7 +316,7 @@ export const PhoneNumbersTab: React.FC = () => {
               <Button onClick={() => void retry()} disabled={retrying}>
                 {retrying
                   ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Retrying</>
-                  : <><RotateCw className="mr-2 h-4 w-4" /> Retry the charge</>}
+                  : <><RotateCw className="mr-2 h-4 w-4" /> Retry the Charge</>}
               </Button>
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -512,7 +512,7 @@ export const PhoneNumbersTab: React.FC = () => {
               <Button variant="outline" className="w-full" onClick={() => void search()} disabled={searching || !country}>
                 {searching
                   ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Searching…</>
-                  : <><Search className="h-4 w-4 mr-1" /> Check availability</>}
+                  : <><Search className="h-4 w-4 mr-1" /> Check Availability</>}
               </Button>
             </div>
           </div>
@@ -566,7 +566,7 @@ export const PhoneNumbersTab: React.FC = () => {
                 </p>
                 <Button asChild variant="secondary" size="sm" className="mt-2">
                   <a href={pending.url} target="_blank" rel="noopener noreferrer">
-                    {pending.kind === 'checkout' ? 'Complete payment' : 'Open KYC form'}
+                    {pending.kind === 'checkout' ? 'Complete Payment' : 'Open KYC Form'}
                     <ExternalLink className="ml-1 h-3 w-3" />
                   </a>
                 </Button>
@@ -579,11 +579,11 @@ export const PhoneNumbersTab: React.FC = () => {
               <Button onClick={() => void buy()} disabled={buying || !country || !price}>
                 {buying
                   ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Buying…</>
-                  : <>Buy a {countries.find(c => c.value === country)?.label ?? country} number</>}
+                  : <>Buy a {countries.find(c => c.value === country)?.label ?? country} Number</>}
               </Button>
               {price?.needsKyc && (
                 <Button variant="outline" onClick={() => void openKycLink()} disabled={kycBusy || !country}>
-                  {kycBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Identity check link
+                  {kycBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Identity Check Link
                 </Button>
               )}
               <span className="text-xs text-muted-foreground">

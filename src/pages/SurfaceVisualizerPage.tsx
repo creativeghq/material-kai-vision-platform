@@ -222,7 +222,7 @@ export default function SurfaceVisualizerPage() {
                           ))}
                         </div>
                         <Button size="sm" variant="outline" onClick={() => setEditing((v) => !v)}>
-                          {editing ? 'Done marking' : 'Mark a surface'}
+                          {editing ? 'Done Marking' : 'Mark a Surface'}
                         </Button>
                       </div>
                     )}
@@ -238,7 +238,7 @@ export default function SurfaceVisualizerPage() {
                         variant="empty"
                         title="No product to tile yet"
                         description="A product needs a photo of its face and, ideally, a recorded format. Add one and come back."
-                        action={<Button asChild size="sm"><Link to="/discover?tab=products">Open products</Link></Button>}
+                        action={<Button asChild size="sm"><Link to="/discover?tab=products">Open Products</Link></Button>}
                       />
                     ) : (
                       <SurfaceVisualizer

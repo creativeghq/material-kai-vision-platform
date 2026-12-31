@@ -339,7 +339,7 @@ export const PropertyFormDialog: React.FC<{
           <Button variant="outline" onClick={() => onOpenChange(false)}><X className="h-4 w-4" />Cancel</Button>
           <Button onClick={save} disabled={saving || loading}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {propertyId ? 'Save changes' : 'Add property'}
+            {propertyId ? 'Save Changes' : 'Add Property'}
           </Button>
         </DialogFooter>
       </DialogContent>

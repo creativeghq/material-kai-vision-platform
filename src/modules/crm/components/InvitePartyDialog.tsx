@@ -377,7 +377,7 @@ export const InvitePartyDialog: React.FC<Props> = ({
               || (dest === 'records' && Object.keys(picked).length === 0)}
           >
             {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-            {busy ? 'Sending…' : link ? 'Send again' : 'Send invitation'}
+            {busy ? 'Sending…' : link ? 'Send Again' : 'Send Invitation'}
           </Button>
         </div>
       </DialogContent>

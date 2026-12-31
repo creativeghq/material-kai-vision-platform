@@ -88,7 +88,7 @@ export const WebsiteIndexNowPanel: React.FC<{ website: UserWebsite }> = ({ websi
   };
 
   if (error) {
-    return <HubEmptyState icon={Zap} title="IndexNow is unavailable right now" description={error} action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />;
+    return <HubEmptyState icon={Zap} title="IndexNow is unavailable right now" description={error} action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>} />;
   }
   if (!state) {
     return <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading IndexNow…</div>;
@@ -114,7 +114,7 @@ export const WebsiteIndexNowPanel: React.FC<{ website: UserWebsite }> = ({ websi
             </div>
             <Button onClick={() => void verify()} disabled={busy !== null}>
               {busy === 'verify' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-1 h-4 w-4" />}
-              {state.verified_at ? 'Verify again' : 'Verify key file'}
+              {state.verified_at ? 'Verify Again' : 'Verify Key File'}
             </Button>
           </div>
         </CardHeader>
@@ -169,7 +169,7 @@ export const WebsiteIndexNowPanel: React.FC<{ website: UserWebsite }> = ({ websi
               icon={Send}
               title="Nothing submitted yet"
               description={state.verified_at ? 'Publish an article or submit a page above.' : 'Verify the key file, then publish an article or submit a page.'}
-              action={state.verified_at ? undefined : <Button variant="outline" onClick={() => void verify()} disabled={busy !== null}>Verify key file</Button>}
+              action={state.verified_at ? undefined : <Button variant="outline" onClick={() => void verify()} disabled={busy !== null}>Verify Key File</Button>}
             />
           ) : (
             <Table>

@@ -141,7 +141,7 @@ export const RecordVatReturnDialog: React.FC<{
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={save} disabled={invalid || saving}>
             {saving && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-            Save return
+            Save Return
           </Button>
         </DialogFooter>
       </DialogContent>

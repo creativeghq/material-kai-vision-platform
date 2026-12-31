@@ -267,7 +267,7 @@ export function ArticleSuggestionsPanel({ articleId, extra, onChanged }: {
   const suggestButton = (
     <Button size="sm" variant="secondary" onClick={generate} disabled={generating} className="gap-1.5">
       {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-      {generating ? 'Thinking' : 'Suggest improvements'}
+      {generating ? 'Thinking' : 'Suggest Improvements'}
     </Button>
   );
 
@@ -288,7 +288,7 @@ export function ArticleSuggestionsPanel({ articleId, extra, onChanged }: {
         <ReaderExpectations coverage={coverage} checks={checks} />
         <Button size="sm" variant="outline" onClick={checkAnswers} disabled={checkingAnswers} className="gap-1.5">
           {checkingAnswers ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bot className="h-3.5 w-3.5" />}
-          {checkingAnswers ? 'Checking' : 'Check AI answers'}
+          {checkingAnswers ? 'Checking' : 'Check AI Answers'}
         </Button>
       </div>
 

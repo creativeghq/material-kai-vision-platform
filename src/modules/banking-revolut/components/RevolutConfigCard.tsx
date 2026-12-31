@@ -224,7 +224,7 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
           ) : (
             <Button size="sm" onClick={generateKeys} disabled={busy !== null}>
               {busy === 'Generate keys' ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
-              Generate keys
+              Generate Keys
             </Button>
           )}
         </div>
@@ -279,20 +279,20 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
                 : <span className="text-warning">· webhook missing</span>}
               <Button size="sm" variant="outline" onClick={syncNow} disabled={busy !== null}>
                 {busy === 'Sync' ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <RefreshCw className="mr-1 h-3 w-3" />}
-                Sync now
+                Sync Now
               </Button>
               {!status.webhook_ready && (
-                <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => run('Register webhook', async () => { await callRevolutApi('register-webhook', workspaceId); await refresh(); })}><Webhook className="h-4 w-4" />Register webhook</Button>
+                <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => run('Register webhook', async () => { await callRevolutApi('register-webhook', workspaceId); await refresh(); })}><Webhook className="h-4 w-4" />Register Webhook</Button>
               )}
               <HubMoreMenu busy={busy !== null && busy !== 'Sync'}>
                 {status.webhook_ready && (
-                  <DropdownMenuItem disabled={busy !== null} onSelect={() => void run('Register webhook', async () => { await callRevolutApi('register-webhook', workspaceId); await refresh(); })}><Webhook />Re-register webhook</DropdownMenuItem>
+                  <DropdownMenuItem disabled={busy !== null} onSelect={() => void run('Register webhook', async () => { await callRevolutApi('register-webhook', workspaceId); await refresh(); })}><Webhook />Re-Register Webhook</DropdownMenuItem>
                 )}
                 <DropdownMenuItem disabled={busy !== null}
                   onSelect={() => void run('Sync labels', async () => {
                     const out = await callRevolutApi<{ created: number; total: number }>('sync-labels', workspaceId);
                     toast({ title: 'Labels synced', description: `${out.created} new ${out.created === 1 ? 'label' : 'labels'} of ${out.total} categories.` });
-                  })}><Tags />Sync labels</DropdownMenuItem>
+                  })}><Tags />Sync Labels</DropdownMenuItem>
                 <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => void disconnect()}><Unplug />Disconnect</DropdownMenuItem>
               </HubMoreMenu>
             </div>
@@ -321,7 +321,7 @@ export const RevolutConfigCard: React.FC<Props> = ({ workspaceId }) => {
               </div>
               <Button size="sm" variant="outline" onClick={loadAccounts} disabled={busy !== null}>
                 {busy === 'Load accounts' ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <RefreshCw className="mr-1 h-3 w-3" />}
-                Resync accounts
+                Resync Accounts
               </Button>
             </div>
             {accounts === null ? (

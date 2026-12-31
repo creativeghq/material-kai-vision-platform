@@ -159,7 +159,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
         <Collapsible open={showGuide} onOpenChange={setGuideOpen}>
           <CollapsibleTrigger asChild>
             <button type="button" className="flex w-full items-center gap-2 text-left text-xs font-medium text-foreground">
-              <Info className="h-3.5 w-3.5 text-primary" /> How this works
+              <Info className="h-3.5 w-3.5 text-primary" /> How This Works
               <ChevronDown className={`ml-auto h-3.5 w-3.5 transition-transform ${showGuide ? 'rotate-180' : ''}`} />
             </button>
           </CollapsibleTrigger>
@@ -246,7 +246,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                 </p>
                 <Button size="sm" variant="secondary" onClick={prefill} disabled={busy}>
                   {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Wand2 className="mr-1 h-3 w-3" />}
-                  Prefill statutory rates
+                  Prefill Statutory Rates
                 </Button>
               </div>
             )}
@@ -333,7 +333,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
             {relevant.length < rates.length && (
               <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setShowAll((v) => !v)}>
                 <ChevronDown className={`mr-1 h-3 w-3 transition-transform ${showAll ? 'rotate-180' : ''}`} />
-                {showAll ? 'Show only categories in use' : `Show all ${rates.length} categories`}
+                {showAll ? 'Show Only Categories in Use' : `Show All ${rates.length} Categories`}
               </Button>
             )}
 
@@ -363,7 +363,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                         type="button" className="text-primary underline-offset-2 hover:underline"
                         onClick={() => setDraft((d) => d && ({ ...d, percent: String(d.row.statutory_rate_percent) }))}
                       >
-                        Use the statutory {formatRate(draft.row.statutory_rate_percent)}
+                        Use the Statutory {formatRate(draft.row.statutory_rate_percent)}
                       </button>
                     ) : undefined}
                   >
@@ -408,7 +408,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
               <DialogFooter>
                 <Button variant="outline" onClick={() => setDraft(null)} disabled={busy}><X />Cancel</Button>
                 <Button onClick={save} disabled={busy || draft.percent === '' || !draft.from}>
-                  {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} Save rate
+                  {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} Save Rate
                 </Button>
               </DialogFooter>
             </>

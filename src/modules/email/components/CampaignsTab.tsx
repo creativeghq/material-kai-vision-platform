@@ -221,7 +221,7 @@ export const CampaignsTab: React.FC = () => {
         actions={
           <Button onClick={() => setShowCreateModal(true)}>
             <Plus className="h-4 w-4 mr-2" />
-            Create campaign
+            Create Campaign
           </Button>
         }
       />
@@ -235,7 +235,7 @@ export const CampaignsTab: React.FC = () => {
             action={
               <Button onClick={() => setShowCreateModal(true)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Create campaign
+                Create Campaign
               </Button>
             }
           />
@@ -264,7 +264,7 @@ export const CampaignsTab: React.FC = () => {
               <HubEmptyState
                 variant="filtered"
                 title="No campaigns match"
-                action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.reset}><FilterX />Clear Filters</Button>}
               />
             }
           />

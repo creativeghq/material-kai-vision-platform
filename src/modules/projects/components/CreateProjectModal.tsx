@@ -282,7 +282,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                 </span>
               ) : (
                 <Button type="button" variant="ghost" size="sm" disabled={processing} onClick={() => setTemplatePickerOpen(true)}>
-                  <Layers className="h-4 w-4 mr-1.5" /> Start from a template
+                  <Layers className="h-4 w-4 mr-1.5" /> Start from a Template
                 </Button>
               )}
               {template && <span className="text-muted-foreground">Its rooms and task list are added when you create.</span>}
@@ -332,7 +332,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             aria-expanded={showMore}
           >
             <ChevronDown className={cn('h-4 w-4 transition-transform', showMore && 'rotate-180')} />
-            {showMore ? 'Fewer details' : 'More details — description, category, rooms, deadline, budget'}
+            {showMore ? 'Fewer Details' : 'More Details — Description, Category, Rooms, Deadline, Budget'}
           </button>
 
           {showMore && (
@@ -359,7 +359,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                         disabled={processing}
                         className="inline-flex items-center gap-1 hover:text-foreground"
                       >
-                        <Tags className="h-3 w-3" /> Manage categories
+                        <Tags className="h-3 w-3" /> Manage Categories
                       </button>
                     )}
                   >
@@ -465,7 +465,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
           <Button onClick={handleCreate} disabled={processing}>
             {processing
               ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Creating...</>
-              : <><Plus className="h-4 w-4 mr-2" />Create project</>}
+              : <><Plus className="h-4 w-4 mr-2" />Create Project</>}
           </Button>
         </DialogFooter>
       </DialogContent>

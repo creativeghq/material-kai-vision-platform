@@ -82,7 +82,7 @@ export const WebsiteHealthPanel: React.FC<{ website: UserWebsite }> = ({ website
           </div>
           <Button variant="outline" size="sm" onClick={run} disabled={running}>
             {running ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1" />}
-            {health ? 'Re-check' : 'Run check'}<RunPrice websiteId={website.id} collector="site_audit" />
+            {health ? 'Re-Check' : 'Run Check'}<RunPrice websiteId={website.id} collector="site_audit" />
           </Button>
         </CardHeader>
         <CardContent>

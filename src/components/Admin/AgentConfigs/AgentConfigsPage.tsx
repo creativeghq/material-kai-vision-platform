@@ -271,7 +271,7 @@ export const AgentConfigsPage: React.FC = () => {
                   </Button>
                   <Button onClick={() => setCreatingPrompt(true)} size="sm">
                     <Plus className="h-4 w-4 mr-2" />
-                    New prompt
+                    New Prompt
                   </Button>
                 </div>
               </CardHeader>
@@ -283,7 +283,7 @@ export const AgentConfigsPage: React.FC = () => {
                     icon={FileText}
                     title="No prompts yet"
                     description="Create the first prompt here; every row in prompts appears in this list to edit."
-                    action={<Button size="sm" onClick={() => setCreatingPrompt(true)}><Plus className="h-4 w-4 mr-2" />New prompt</Button>}
+                    action={<Button size="sm" onClick={() => setCreatingPrompt(true)}><Plus className="h-4 w-4 mr-2" />New Prompt</Button>}
                   />
                 ) : (
                   <>
@@ -326,7 +326,7 @@ export const AgentConfigsPage: React.FC = () => {
                               <HubEmptyState
                                 variant="filtered"
                                 title="No prompts match these filters"
-                                action={<Button variant="outline" size="sm" onClick={promptTable.reset}>Clear filters</Button>}
+                                action={<Button variant="outline" size="sm" onClick={promptTable.reset}>Clear Filters</Button>}
                               />
                             </TableCell>
                           </TableRow>
@@ -428,7 +428,7 @@ export const AgentConfigsPage: React.FC = () => {
                       description="This prompt has not been edited since it was seeded."
                       action={historyFor ? (
                         <Button size="sm" variant="outline" onClick={() => { const p = historyFor; setHistoryFor(null); handleEdit(p); }}>
-                          Edit prompt
+                          Edit Prompt
                         </Button>
                       ) : undefined}
                     />
@@ -500,7 +500,7 @@ export const AgentConfigsPage: React.FC = () => {
                   </Button>
                   <Button variant="destructive" onClick={() => void handleDelete(true)} disabled={deleting}>
                     <Trash2 className="h-4 w-4 mr-2" />
-                    {deleting ? 'Deleting...' : 'Delete permanently'}
+                    {deleting ? 'Deleting...' : 'Delete Permanently'}
                   </Button>
                 </DialogFooter>
               </DialogContent>

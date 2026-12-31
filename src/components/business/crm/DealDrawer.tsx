@@ -197,7 +197,7 @@ export const DealDrawer: React.FC<Props> = ({ deal, stages, canManage, onClose, 
               <Button asChild size="sm" variant="outline" className="mt-2 w-full">
                 <Link to={partyHref} onClick={onClose}>
                   {deal.contact_id ? <User /> : <Building2 />}
-                  Open the CRM record
+                  Open the CRM Record
                   <ExternalLink className="ml-auto h-3.5 w-3.5" />
                 </Link>
               </Button>
@@ -227,7 +227,7 @@ export const DealDrawer: React.FC<Props> = ({ deal, stages, canManage, onClose, 
                     Saves to <span className="font-semibold text-foreground">{noteTarget.name}</span>&rsquo;s record too.
                   </p>
                   <Button size="sm" onClick={addNote} disabled={saving || !draft.trim()}>
-                    {saving && <Loader2 className="animate-spin" />} Add note
+                    {saving && <Loader2 className="animate-spin" />} Add Note
                   </Button>
                 </div>
               </div>
@@ -246,7 +246,7 @@ export const DealDrawer: React.FC<Props> = ({ deal, stages, canManage, onClose, 
                   }
                   action={
                     canManage && noteTarget
-                      ? <Button size="sm" onClick={() => noteFieldRef.current?.focus()}><StickyNote /> Write the first note</Button>
+                      ? <Button size="sm" onClick={() => noteFieldRef.current?.focus()}><StickyNote /> Write the First Note</Button>
                       : undefined
                   }
                 />
@@ -304,7 +304,7 @@ export const DealDrawer: React.FC<Props> = ({ deal, stages, canManage, onClose, 
               icon={User}
               title="No party linked"
               description="A deal is always attached to a contact or a company. Edit it to link one, and notes written here will reach their record."
-              action={canManage ? <Button size="sm" onClick={onEdit}><Pencil /> Edit deal</Button> : undefined}
+              action={canManage ? <Button size="sm" onClick={onEdit}><Pencil /> Edit Deal</Button> : undefined}
             />
           )}
         </div>

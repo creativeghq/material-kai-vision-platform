@@ -981,7 +981,7 @@ describe('the agent can ask a structured question', () => {
     // The dismiss control must never be disabled: a required field must not be able to trap the
     // user in a question the agent could have answered itself. That is the whole distinction
     // between this card and the confirmation gate.
-    const labelAt = card.indexOf('Decide for me');
+    const labelAt = card.indexOf('Decide for Me');
     const openAt = card.lastIndexOf('<Button', labelAt);
     expect(openAt, 'the dismiss label must sit inside a <Button>').toBeGreaterThan(-1);
     const dismissBlock = card.slice(openAt, labelAt);

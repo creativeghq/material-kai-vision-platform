@@ -263,11 +263,11 @@ export const ReturnToSupplierDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           {openDraftId ? (
-            <Button onClick={() => { onOpenChange(false); navigate(deliveryNoteUrl(openDraftId)); }}>Open the draft</Button>
+            <Button onClick={() => { onOpenChange(false); navigate(deliveryNoteUrl(openDraftId)); }}>Open the Draft</Button>
           ) : (
             <Button onClick={submit} disabled={busy || !lines || picked.length === 0 || problems.length > 0}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Undo2 className="mr-2 h-4 w-4" />}
-              Draft return note
+              Draft Return Note
             </Button>
           )}
         </DialogFooter>

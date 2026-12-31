@@ -102,12 +102,12 @@ export const KitchenEstimatePanel: React.FC<{ thread: InboxThread }> = ({ thread
               </a>
             )}
             <Button size="sm" disabled={busy} onClick={makeQuote}>
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Create quote'}
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Create Quote'}
             </Button>
           </div>
         ) : (
           <Button size="sm" className="w-full mt-1" disabled={busy} onClick={approve}>
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Create project & plan'}
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Create Project & Plan'}
           </Button>
         )}
       </div>
@@ -354,7 +354,7 @@ export const IntakeLineEditor: React.FC<{
       </div>
 
       <Button size="sm" variant="outline" className="w-full mb-3" onClick={addLine} disabled={saving}>
-        <Plus className="w-3.5 h-3.5 mr-1.5" /> Add a line
+        <Plus className="w-3.5 h-3.5 mr-1.5" /> Add a Line
       </Button>
 
       <div className="flex items-center justify-between text-sm border-t border-hairline pt-2.5 mb-3">
@@ -366,7 +366,7 @@ export const IntakeLineEditor: React.FC<{
 
       <div className="flex gap-2">
         <Button size="sm" className="flex-1" disabled={saving || busy} onClick={save}>
-          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save lines'}
+          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save Lines'}
         </Button>
         <Button size="sm" variant="ghost" disabled={saving} onClick={onCancel}>Cancel</Button>
       </div>
@@ -547,7 +547,7 @@ export const OrderIntakePanel: React.FC<{
           )}
 
           <Button size="sm" variant="outline" className="w-full mb-3" disabled={busy} onClick={() => setEditing(true)}>
-            <Settings2 className="w-3.5 h-3.5 mr-1.5" /> Edit lines
+            <Settings2 className="w-3.5 h-3.5 mr-1.5" /> Edit Lines
           </Button>
 
           {needsCustomer && (
@@ -557,7 +557,7 @@ export const OrderIntakePanel: React.FC<{
               </p>
               {context?.contact?.id && (
                 <Button size="sm" variant="secondary" className="w-full" disabled={busy} onClick={assignThreadContact}>
-                  Use {context.contact.name || 'this contact'}
+                  Use {context.contact.name || 'This Contact'}
                 </Button>
               )}
             </div>
@@ -571,7 +571,7 @@ export const OrderIntakePanel: React.FC<{
                 disabled={busy || needsCustomer}
                 onClick={approve}
               >
-                {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Approve as pre-order'}
+                {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Approve as Pre-Order'}
               </Button>
               <Button size="sm" variant="ghost" disabled={busy} onClick={reject}>
                 Dismiss

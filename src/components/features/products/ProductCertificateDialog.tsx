@@ -137,7 +137,7 @@ export function ProductCertificateDialog({ productId, draft, onClose, onSaved }:
         <DialogFooter>
           <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button onClick={() => void save()} disabled={saving || !form.standard.trim()}>
-            {saving ? 'Saving…' : 'Save certificate'}
+            {saving ? 'Saving…' : 'Save Certificate'}
           </Button>
         </DialogFooter>
       </DialogContent>

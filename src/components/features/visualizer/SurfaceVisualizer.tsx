@@ -357,10 +357,10 @@ export const SurfaceVisualizer: React.FC<Props> = ({
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setInstallOpen(true)} disabled={!surface || !product}>
-            <Play className="mr-1.5 h-3.5 w-3.5" />See it installed
+            <Play className="mr-1.5 h-3.5 w-3.5" />See It Installed
           </Button>
           <Button size="sm" variant="outline" onClick={() => setSaveOpen(true)} disabled={!rendered}>
-            <BookmarkPlus className="mr-1.5 h-3.5 w-3.5" />Save to moodboard
+            <BookmarkPlus className="mr-1.5 h-3.5 w-3.5" />Save to Moodboard
           </Button>
         </div>
         <SaveToMoodboardDialog
@@ -390,10 +390,10 @@ export const SurfaceVisualizer: React.FC<Props> = ({
         {!compact && (
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={download} disabled={!rendered}><Download className="mr-1.5 h-3.5 w-3.5" />Download</Button>
-            <Button size="sm" variant="outline" onClick={copyLink} disabled={!rendered}><Link2 className="mr-1.5 h-3.5 w-3.5" />Copy link</Button>
+            <Button size="sm" variant="outline" onClick={copyLink} disabled={!rendered}><Link2 className="mr-1.5 h-3.5 w-3.5" />Copy Link</Button>
             <Button size="sm" variant="secondary" onClick={renderPhotoreal} disabled={!rendered || photorealBusy}>
               {photorealBusy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1.5 h-3.5 w-3.5" />}
-              Render photoreal (AI)
+              Render Photoreal (AI)
             </Button>
           </div>
         )}
@@ -480,7 +480,7 @@ export const SurfaceVisualizer: React.FC<Props> = ({
             compact={compact}
             priceLine={order ? (
               <Button size="sm" variant="outline" className="mt-1 h-7 w-full text-xs" onClick={() => setQuoteOpen(true)}>
-                <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />Add {order.quantity} {unitSuffix(order.unit)} to a quote
+                <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />Add {order.quantity} {unitSuffix(order.unit)} to a Quote
               </Button>
             ) : (
               <p className="mt-1 text-[11px] text-muted-foreground">

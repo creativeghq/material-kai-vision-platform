@@ -82,11 +82,11 @@ export const CompanyLogo: React.FC<Props> = ({ companyId, name, website, logo_pa
         }} />
       <div className="flex flex-wrap gap-1.5">
         <Button type="button" size="sm" variant="outline" disabled={!!busy} onClick={() => input.current?.click()}>
-          {icon('upload', Upload)}{path ? 'Replace logo' : 'Upload logo'}
+          {icon('upload', Upload)}{path ? 'Replace Logo' : 'Upload Logo'}
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={!!busy || !website} title={website ? undefined : 'Add the website first'}
           onClick={() => void run('find', () => companyLogoService.find(companyId))}>
-          {icon('find', Globe)}Get from website
+          {icon('find', Globe)}Get from Website
         </Button>
         {path && (
           <Button type="button" size="sm" variant="ghost" disabled={!!busy} aria-label="Remove logo" title="Remove logo"

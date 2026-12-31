@@ -131,7 +131,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
               variant={filter === 'all' ? 'empty' : 'filtered'}
               title={filter === 'all' ? 'No matches in this search yet' : `No jobs marked as ${filter} yet`}
               description={filter === 'all' ? 'Jobs appear here after the search runs.' : 'Mark a job from the list or from the findings in the chat.'}
-              action={filter === 'all' || counts.all === 0 ? undefined : <Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show all jobs</Button>}
+              action={filter === 'all' || counts.all === 0 ? undefined : <Button size="sm" variant="outline" onClick={() => setFilter('all')}><List className="h-4 w-4" />Show All Jobs</Button>}
             />
           ) : (
             <div className="max-h-[420px] overflow-y-auto pr-1">
@@ -200,7 +200,7 @@ export function JobResearchSavedJobsPanel({ trackedJobId }: JobResearchSavedJobs
                       onClick={() => onWrongMatch(l)}
                       title="Tell the classifier this was wrong"
                     >
-                      <TriangleAlert className="h-3 w-3 mr-1" />Wrong match
+                      <TriangleAlert className="h-3 w-3 mr-1" />Wrong Match
                     </Button>
                   </div>
                 </div>

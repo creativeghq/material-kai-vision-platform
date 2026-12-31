@@ -89,7 +89,7 @@ const PublicAccountStatementPage: React.FC = () => {
                 )}
                 <Button type="submit" className="w-full" disabled={busy}>
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                  View statement
+                  View Statement
                 </Button>
               </form>
             </CardContent>
@@ -148,7 +148,7 @@ const PublicAccountStatementPage: React.FC = () => {
                   ]}
                 />
                 {httpUrlOrNull(data.payment_link_url) && Number(data.outstanding ?? 0) > 0 && (
-                  <Button asChild><a href={httpUrlOrNull(data.payment_link_url)!}><CreditCard className="h-4 w-4" /> Pay balance {formatMoney(Number(data.outstanding), data.currency)}</a></Button>
+                  <Button asChild><a href={httpUrlOrNull(data.payment_link_url)!}><CreditCard className="h-4 w-4" /> Pay Balance {formatMoney(Number(data.outstanding), data.currency)}</a></Button>
                 )}
               </div>
 

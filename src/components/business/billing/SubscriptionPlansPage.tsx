@@ -219,7 +219,7 @@ export const SubscriptionPlansPage: React.FC = () => {
                   <Button
                     onClick={() => setSelfHostingOpen(true)}
                   >
-                    <Mail />Request self hosting
+                    <Mail />Request Self Hosting
                   </Button>
                 ) : plan.price_in_cents === 0 && !isCurrentPlan ? null : (
                 <Button
@@ -249,7 +249,7 @@ export const SubscriptionPlansPage: React.FC = () => {
         <HubEmptyState
           icon={CreditCard}
           title="No subscription plans available"
-          action={<Button variant="outline" onClick={() => void loadData()}><RefreshCw />Try again</Button>}
+          action={<Button variant="outline" onClick={() => void loadData()}><RefreshCw />Try Again</Button>}
         />
       )}
       </div>

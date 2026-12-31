@@ -341,7 +341,7 @@ export const MaterialCategoriesTab: React.FC = () => {
           </div>
           <Button onClick={() => openCreate()} className="shrink-0">
             <Plus className="h-4 w-4 mr-2" />
-            New category
+            New Category
           </Button>
         </div>
       </CardHeader>
@@ -356,7 +356,7 @@ export const MaterialCategoriesTab: React.FC = () => {
             icon={CornerDownRight}
             title="No categories yet"
             description="Categories drive the field registry — what fields a product of that kind has, what unit it defaults to, and how it renders."
-            action={<Button size="sm" onClick={() => openCreate()}><Plus className="h-4 w-4 mr-2" />New category</Button>}
+            action={<Button size="sm" onClick={() => openCreate()}><Plus className="h-4 w-4 mr-2" />New Category</Button>}
           />
         ) : (
           <Table>
@@ -537,7 +537,7 @@ export const MaterialCategoriesTab: React.FC = () => {
             </Button>
             <Button onClick={handleSave} disabled={saving}>
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-              {isEditing ? 'Save changes' : 'Create category'}
+              {isEditing ? 'Save Changes' : 'Create Category'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -582,7 +582,7 @@ export const MaterialCategoriesTab: React.FC = () => {
           </div>
           <Button onClick={addAlias} disabled={aliasBusy} className="h-9">
             {aliasBusy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-            Add alias
+            Add Alias
           </Button>
         </div>
 

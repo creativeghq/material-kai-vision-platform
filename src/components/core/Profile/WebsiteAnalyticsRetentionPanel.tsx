@@ -137,7 +137,7 @@ export const WebsiteAnalyticsRetentionPanel: React.FC<{ website: UserWebsite }> 
                   <tr>
                     <td colSpan={periods.length + 2} className="px-2 py-6 text-center text-muted-foreground">
                       No cohort matches that search.{' '}
-                      <button type="button" className="text-primary hover:underline" onClick={() => setSearch('')}>Clear search</button>
+                      <button type="button" className="text-primary hover:underline" onClick={() => setSearch('')}>Clear Search</button>
                     </td>
                   </tr>
                 )}

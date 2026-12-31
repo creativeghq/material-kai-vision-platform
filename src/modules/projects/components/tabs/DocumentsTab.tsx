@@ -120,7 +120,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
         </div>
         {isOwner && (
           <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus /> New document
+            <Plus /> New Document
           </Button>
         )}
       </CardHeader>
@@ -132,7 +132,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
             description={isOwner
               ? 'Create the document first, then upload revisions against it. Clients always see the current revision, never an older one.'
               : 'Drawings and documents shared with you will appear here.'}
-            action={isOwner ? <Button size="sm" onClick={() => setCreating(true)}><Plus /> New document</Button> : undefined}
+            action={isOwner ? <Button size="sm" onClick={() => setCreating(true)}><Plus /> New Document</Button> : undefined}
           />
         ) : (
           <div className="divide-y divide-hairline">
@@ -193,7 +193,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                             </button>
                             {isOwner && (
                               <button type="button" className="text-xs text-muted-foreground hover:text-primary" onClick={() => makeCurrent(r)}>
-                                Make current
+                                Make Current
                               </button>
                             )}
                           </div>
@@ -215,7 +215,7 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                         size="sm" variant="outline"
                         onClick={() => void openMarkup(d, d.current!)}
                       >
-                        <PenLine className="h-4 w-4" />Mark up
+                        <PenLine className="h-4 w-4" />Mark Up
                       </Button>
                     )}
                     {isOwner && (
@@ -223,9 +223,9 @@ export const DocumentsTab: React.FC<{ projectId: string; isOwner: boolean }> = (
                         {d.current && d.kind === 'drawing' && (
                           <DropdownMenuItem onSelect={() => navigate(projectSectionPath(projectId, 'takeoff', { revision: d.current!.id }))}><ScanLine />Open in Takeoff</DropdownMenuItem>
                         )}
-                        <DropdownMenuItem onSelect={() => setUploadFor(d)}><Upload />Upload revision</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => setEditing(d)}><Pencil />Edit details</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => void toggleVisible(d)}>{d.client_visible ? <EyeOff /> : <Eye />}{d.client_visible ? 'Hide from the client' : 'Show to the client'}</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setUploadFor(d)}><Upload />Upload Revision</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setEditing(d)}><Pencil />Edit Details</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => void toggleVisible(d)}>{d.client_visible ? <EyeOff /> : <Eye />}{d.client_visible ? 'Hide from the Client' : 'Show to the Client'}</DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(d)}><Trash2 />Delete</DropdownMenuItem>
                       </HubMoreMenu>
                     )}
@@ -417,7 +417,7 @@ const NewDocumentDialog: React.FC<{ projectId: string; onClose: () => void; onSa
                 <span className="truncate">Will be filed as the first revision: <span className="font-medium">{scannedFile.name}</span></span>
                 <button type="button" className="ml-auto shrink-0 text-muted-foreground underline"
                   onClick={() => setScannedFile(null)} disabled={saving}>
-                  Don&apos;t attach
+                  Don&apos;t Attach
                 </button>
               </p>
             )}

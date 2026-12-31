@@ -231,7 +231,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
           <div className="flex items-center justify-between">
             <CardTitle>Categories</CardTitle>
             <Button onClick={handleCreate} size="sm">
-              <Plus /> New category
+              <Plus /> New Category
             </Button>
           </div>
         </CardHeader>
@@ -243,7 +243,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
               icon={FolderTree}
               title="No categories yet"
               description="A category is how a reader finds a document without already knowing its title. Create the first one and documents can be filed into it."
-              action={<Button size="sm" onClick={handleCreate}><Plus /> New category</Button>}
+              action={<Button size="sm" onClick={handleCreate}><Plus /> New Category</Button>}
             />
           ) : (
             <Table>
@@ -311,13 +311,13 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
                           <Button variant="ghost" size="sm" onClick={() => handleEdit(category)}><Edit className="h-4 w-4" />Edit</Button>
                           <HubMoreMenu compact label="More Actions">
                             {onViewDocuments && (
-                              <DropdownMenuItem onSelect={() => onViewDocuments(category.id)}><ListFilter />View documents</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => onViewDocuments(category.id)}><ListFilter />View Documents</DropdownMenuItem>
                             )}
                             {category.access_level === 'public' && (
-                              <DropdownMenuItem onSelect={() => window.open('/knowledge-base', '_blank')}><ExternalLink />View on the public knowledge base</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => window.open('/knowledge-base', '_blank')}><ExternalLink />View on the Public Knowledge Base</DropdownMenuItem>
                             )}
                             <DropdownMenuItem disabled={isCategoryLocked(category)} onSelect={() => void handleDelete(category)}>
-                              {isCategoryLocked(category) ? <Lock /> : <Trash2 />}{isCategoryLocked(category) ? 'Locked, agents read this category' : 'Delete'}
+                              {isCategoryLocked(category) ? <Lock /> : <Trash2 />}{isCategoryLocked(category) ? 'Locked, Agents Read This Category' : 'Delete'}
                             </DropdownMenuItem>
                           </HubMoreMenu>
                         </div>

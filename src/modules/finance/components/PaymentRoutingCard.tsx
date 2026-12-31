@@ -89,10 +89,10 @@ export const PaymentRoutingCard: React.FC<{ workspaceId: string }> = ({ workspac
             <div className="flex gap-2">
               <Button size="sm" onClick={onboard} disabled={busy}>
                 {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ExternalLink className="h-4 w-4 mr-2" />}
-                {config?.stripe_connect_account_id ? 'Continue Stripe onboarding' : 'Set up Stripe payouts'}
+                {config?.stripe_connect_account_id ? 'Continue Stripe Onboarding' : 'Set up Stripe Payouts'}
               </Button>
               {config?.stripe_connect_account_id && (
-                <Button size="sm" variant="outline" onClick={refresh} disabled={busy}><RefreshCw className="h-4 w-4 mr-1" /> Refresh status</Button>
+                <Button size="sm" variant="outline" onClick={refresh} disabled={busy}><RefreshCw className="h-4 w-4 mr-1" /> Refresh Status</Button>
               )}
             </div>
           </>

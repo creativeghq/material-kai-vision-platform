@@ -104,7 +104,7 @@ const ConfigCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
               toast({ title: 'Webhook active', description: 'Completed checkouts now settle invoices automatically.' });
             })}>
             {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
-            {status.webhook_ready ? 'Re-register webhook' : 'Activate webhook'}
+            {status.webhook_ready ? 'Re-Register Webhook' : 'Activate Webhook'}
           </Button>
           {status.webhook_ready && <span className="text-xs text-success">webhook active</span>}
         </div>

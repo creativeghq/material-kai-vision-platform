@@ -88,7 +88,7 @@ export const ProjectStockCard: React.FC<{ projectId: string; onOpenSection?: (ta
             className="py-6"
             title="No stock held for this job"
             description="Material is reserved by a quote or a confirmed sales order on the project, not by the project itself."
-            action={onOpenSection ? <Button size="sm" variant="outline" onClick={() => onOpenSection('quotes')}>Open quotes</Button> : undefined}
+            action={onOpenSection ? <Button size="sm" variant="outline" onClick={() => onOpenSection('quotes')}>Open Quotes</Button> : undefined}
           />
         ) : (
           <div className="table-scroll">

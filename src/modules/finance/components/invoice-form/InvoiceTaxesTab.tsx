@@ -69,7 +69,7 @@ export const InvoiceTaxesTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
             reduces_payable: defaultReducesPayable(2),
           }])}
         >
-          Add charge
+          Add Charge
         </Button>
       )}
     >

@@ -30,7 +30,7 @@ export const OrderInvoicesTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="ghost" className="h-6 text-xs" disabled={saving}>
-                <FileText className="h-3 w-3 mr-1" /> Create document <ChevronDown className="h-3 w-3 ml-1" />
+                <FileText className="h-3 w-3 mr-1" /> Create Document <ChevronDown className="h-3 w-3 ml-1" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">{salesDocumentItems}</DropdownMenuContent>
@@ -45,7 +45,7 @@ export const OrderInvoicesTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
             <>
               A purchase is documented by the supplier’s own bill, not an invoice you issue.
               <button type="button" className="text-foreground underline underline-offset-2 hover:text-primary" onClick={() => setActiveTab('expenses')}>
-                Book it under Expenses
+                Book It Under Expenses
               </button>
             </>
           )}
@@ -64,7 +64,7 @@ export const OrderInvoicesTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
                 disabled={sendingBack === iv.id}
                 onClick={() => sendBackToStore(iv.id)}
               >
-                {sendingBack === iv.id ? 'Sending…' : 'Send to channel'}
+                {sendingBack === iv.id ? 'Sending…' : 'Send to Channel'}
               </Button>
             )}
           </span>

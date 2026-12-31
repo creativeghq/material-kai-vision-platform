@@ -42,7 +42,7 @@ export const VisitChargeCell: React.FC<{ visit: VisitBilling; onEdit: () => void
         </>
       )}
       <button type="button" className="text-primary hover:underline" onClick={onEdit}>
-        {visit.billing_status === 'unpriced' ? 'Set charge' : 'Change'}
+        {visit.billing_status === 'unpriced' ? 'Set Charge' : 'Change'}
       </button>
     </span>
   );
@@ -130,7 +130,7 @@ export const VisitChargeDialog: React.FC<{ visit: VisitBilling; onClose: () => v
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Button type="button" size="sm" variant="outline" disabled={lines.length >= 30}
                 onClick={() => setLines([...lines, { key: Math.max(...lines.map((l) => l.key)) + 1, kind: 'parts', description: '', quantity: '1', unit_price: '' }])}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> Add line
+                <Plus className="mr-1 h-3.5 w-3.5" /> Add Line
               </Button>
               <span className="text-sm">Net total <span className="font-semibold tabular-nums">{formatMoney(net)}</span></span>
             </div>

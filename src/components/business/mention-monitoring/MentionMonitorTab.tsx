@@ -788,7 +788,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                       <Bot className={`h-3 w-3 mr-1 ${probing ? 'animate-spin' : ''}`} />
                       {probing
                         ? 'Probing...'
-                        : `Run probe (${tracked?.probe_tier === 'frontier' ? 60 : 15} cr)`}
+                        : `Run Probe (${tracked?.probe_tier === 'frontier' ? 60 : 15} cr)`}
                     </Button>
                   </div>
                 )}
@@ -1064,7 +1064,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                 </div>
                 <Button size="sm" variant="outline" onClick={() => void loadOpportunities()} disabled={oppsLoading}>
                   <Sparkles className={`h-3 w-3 mr-1 ${oppsLoading ? 'animate-spin' : ''}`} />
-                  {oppsLoading ? 'Scanning…' : opps ? 'Rescan' : 'Scan now'}
+                  {oppsLoading ? 'Scanning…' : opps ? 'Rescan' : 'Scan Now'}
                 </Button>
               </div>
               <Card className="dashboard-card">

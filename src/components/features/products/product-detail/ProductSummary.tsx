@@ -349,7 +349,7 @@ export const ProductSummary: React.FC<{ h: ProductDetail }> = ({ h }) => {
             onClick={() => { onGenerateVideo(currentImage.url); onClose(); }}
           >
             <Video className="h-3.5 w-3.5" />
-            Generate video
+            Generate Video
           </Button>
         </div>
       )}

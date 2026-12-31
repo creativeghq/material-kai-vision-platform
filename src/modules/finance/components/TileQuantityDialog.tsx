@@ -159,7 +159,7 @@ export const TileQuantityDialog: React.FC<{
             type="button" size="sm" variant="outline"
             onClick={() => setRooms((rs) => [...rs, blankRoom()])}
           >
-            <Plus className="mr-1 h-3 w-3" /> Another room
+            <Plus className="mr-1 h-3 w-3" /> Another Room
           </Button>
         </div>
 
@@ -219,7 +219,7 @@ export const TileQuantityDialog: React.FC<{
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={apply} disabled={!canApply}>Use this quantity</Button>
+          <Button onClick={apply} disabled={!canApply}>Use This Quantity</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

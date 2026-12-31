@@ -128,8 +128,8 @@ export default function RealEstatePage() {
 
   const actions = canManage ? (
     <>
-      <Button onClick={createDraft} disabled={creating}><Plus className="h-4 w-4" />New listing</Button>
-      <Button variant="outline" onClick={() => setTemplatePickerOpen(true)}><Layers className="h-4 w-4" />From template</Button>
+      <Button onClick={createDraft} disabled={creating}><Plus className="h-4 w-4" />New Listing</Button>
+      <Button variant="outline" onClick={() => setTemplatePickerOpen(true)}><Layers className="h-4 w-4" />From Template</Button>
     </>
   ) : undefined;
   const hidden = new Set([...(canManage ? [] : ['syndication']), ...(isWsAdmin ? [] : ['settings'])]);
@@ -301,7 +301,7 @@ const FeedCard: React.FC<{ ws: string | null }> = ({ ws }) => {
             <code className={`block ${CODE}`}>{s.feed_enabled ? url : 'Enable the feed to reveal the URL'}</code>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" disabled={!s.feed_enabled} onClick={() => { void navigator.clipboard.writeText(url); toast({ title: 'Feed URL copied' }); }}><Copy className="h-4 w-4" />Copy URL</Button>
-              <Button variant="ghost" size="sm" disabled={busy} title="Rotate token" onClick={() => void say(() => realEstateService.rotateFeedToken(ws), 'Token rotated — update your portals')}><RefreshCw className="h-4 w-4" />Rotate token</Button>
+              <Button variant="ghost" size="sm" disabled={busy} title="Rotate token" onClick={() => void say(() => realEstateService.rotateFeedToken(ws), 'Token rotated — update your portals')}><RefreshCw className="h-4 w-4" />Rotate Token</Button>
             </div>
           </div>
         )}
@@ -328,7 +328,7 @@ const FeedCard: React.FC<{ ws: string | null }> = ({ ws }) => {
               <Button variant="outline" size="sm" disabled={!s.inbound_lead_token || !s.inbound_leads_enabled}
                 onClick={() => { void navigator.clipboard.writeText(inboundLeadUrl(s.inbound_lead_token as string)); toast({ title: 'Inbound URL copied' }); }}><Copy className="h-4 w-4" />Copy URL</Button>
               <Button variant="ghost" size="sm" disabled={busy}
-                onClick={() => void say(() => realEstateService.rotateInboundToken(ws), s.inbound_lead_token ? 'Token rotated — re-point your forwarders' : 'Token generated')}><RefreshCw className="h-4 w-4" />{s.inbound_lead_token ? 'Rotate token' : 'Generate token'}</Button>
+                onClick={() => void say(() => realEstateService.rotateInboundToken(ws), s.inbound_lead_token ? 'Token rotated — re-point your forwarders' : 'Token generated')}><RefreshCw className="h-4 w-4" />{s.inbound_lead_token ? 'Rotate Token' : 'Generate Token'}</Button>
             </div>
           </div>
         )}
@@ -382,7 +382,7 @@ const ListingsPanel: React.FC<{ ws: string | null; canManage: boolean; creating:
     useFilters<PropertyListItem>(listed, filterGroups);
 
   const importer = <ImportListingsDialog ws={ws} open={importOpen} onOpenChange={setImportOpen} onImported={load} />;
-  const importButton = <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}><Upload className="h-4 w-4" />Import listings</Button>;
+  const importButton = <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}><Upload className="h-4 w-4" />Import Listings</Button>;
 
   if (error || rows === null) return <LoadState error={error} title="Listings could not be loaded" unknown="How many there are is unknown." onRetry={load} />;
   if (rows.length === 0) return (
@@ -391,7 +391,7 @@ const ListingsPanel: React.FC<{ ws: string | null; canManage: boolean; creating:
         icon={Building2}
         title="No listings yet"
         description={canManage ? 'Create your first property, or import the book you already have.' : 'Nobody has added a property yet.'}
-        action={canManage ? <><Button variant="secondary" size="sm" onClick={onCreate} disabled={creating}><Plus className="h-4 w-4" />New listing</Button>{importButton}</> : undefined}
+        action={canManage ? <><Button variant="secondary" size="sm" onClick={onCreate} disabled={creating}><Plus className="h-4 w-4" />New Listing</Button>{importButton}</> : undefined}
       />
       {importer}
     </>
@@ -467,7 +467,7 @@ const ScheduleViewingButton: React.FC<{ ws: string; onAdded: () => void }> = ({ 
   };
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Schedule viewing</Button>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Schedule Viewing</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Schedule a Viewing</DialogTitle></DialogHeader>
@@ -520,7 +520,7 @@ const AddBuyerButton: React.FC<{ ws: string; onAdded: () => void }> = ({ ws, onA
   const field = (k: string, ph: string, t = 'text') => <Input type={t} aria-label={ph} placeholder={ph} value={c[k] ?? ''} onChange={(e) => setC((p) => ({ ...p, [k]: e.target.value }))} />;
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Add buyer</Button>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Add Buyer</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Add a Buyer</DialogTitle></DialogHeader>
@@ -534,7 +534,7 @@ const AddBuyerButton: React.FC<{ ws: string; onAdded: () => void }> = ({ ws, onA
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}><X className="h-4 w-4" />Cancel</Button>
-            <Button onClick={save} disabled={!contactId || busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Add buyer</Button>
+            <Button onClick={save} disabled={!contactId || busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Add Buyer</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

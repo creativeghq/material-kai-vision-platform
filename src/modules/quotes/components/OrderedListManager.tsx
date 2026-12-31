@@ -170,7 +170,7 @@ export function OrderedListManager<T extends OrderedItem>({ config, embedded, ca
     <HubEmptyState
       icon={Icon}
       title={`Could not load the ${noun}s`}
-      action={<Button size="sm" variant="outline" onClick={() => void reload()}><RefreshCw />Try again</Button>}
+      action={<Button size="sm" variant="outline" onClick={() => void reload()}><RefreshCw />Try Again</Button>}
     />
   ) : (
     <div className={embedded ? 'border rounded-lg' : 'bg-card rounded-md border border-hairline'}>

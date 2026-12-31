@@ -252,7 +252,7 @@ export default function SignalsPage() {
   ];
 
   const newSignal = availableKinds.length ? (
-    <Button onClick={() => setEditor({ open: true, initial: null })}><Plus className="h-4 w-4" />New signal</Button>
+    <Button onClick={() => setEditor({ open: true, initial: null })}><Plus className="h-4 w-4" />New Signal</Button>
   ) : null;
   const header = (
     <PageHeader icon={Radar} title="Signals"
@@ -302,7 +302,7 @@ export default function SignalsPage() {
         {loadError ? (
           <Card><CardContent className="p-0">
             <HubEmptyState icon={Radar} title="Could not load signals" description={loadError}
-              action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
+              action={<Button variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>} />
           </CardContent></Card>
         ) : null}
 
@@ -326,11 +326,11 @@ export default function SignalsPage() {
                   action={newSignal} />
               ) : signalFilter !== 'all' ? (
                 <HubEmptyState variant="filtered" icon={Radar} title="This signal has no open matches"
-                  action={<Button variant="outline" onClick={() => setSignalFilter('all')}>Show all signals</Button>} />
+                  action={<Button variant="outline" onClick={() => setSignalFilter('all')}>Show All Signals</Button>} />
               ) : (
                 <HubEmptyState icon={Radar} title="No new matches"
                   description={`Your signals are checked every hour against ${coverage?.companies_checked ?? 0} companies read so far.`}
-                  action={<Button variant="outline" onClick={() => setTab('explore')}>Explore the corpus</Button>} />
+                  action={<Button variant="outline" onClick={() => setTab('explore')}>Explore the Corpus</Button>} />
               )} />
           </div>
         ) : null}
@@ -392,7 +392,7 @@ export default function SignalsPage() {
                       kind: exploreKind, name: '',
                       filter: { [SIGNAL_FILTER_KEY[exploreKind]]: exploreValues, crm_only: exploreCrmOnly },
                     } })}>
-                    <Plus className="h-4 w-4" />Save as signal
+                    <Plus className="h-4 w-4" />Save as Signal
                   </Button>
                 </div>
               </CardContent>
@@ -407,7 +407,7 @@ export default function SignalsPage() {
                     description={exploreResult.status === 'not_collected'
                       ? 'The corpus is still being built. Company websites are read hourly.'
                       : `Searched ${exploreResult.coverage.companies_checked} companies read so far, ${exploreResult.coverage.companies_with_board} with a readable job board. Widen the period or the terms.`}
-                    action={<Button variant="outline" onClick={() => setExploreDays('365')}>Search the last year</Button>} />} />
+                    action={<Button variant="outline" onClick={() => setExploreDays('365')}>Search the Last Year</Button>} />} />
               </div>
             ) : null}
           </div>

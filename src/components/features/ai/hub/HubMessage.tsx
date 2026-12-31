@@ -102,7 +102,7 @@ export const HubMessage: React.FC<{ h: Hub; message: Message }> = ({ h, message 
                       balance: message.creditBalance ?? null,
                     })}
                   >
-                    <Coins className="mr-1 h-4 w-4" /> Top up
+                    <Coins className="mr-1 h-4 w-4" /> Top Up
                   </Button>
                 </div>
               ) : message.role === 'assistant' ? (

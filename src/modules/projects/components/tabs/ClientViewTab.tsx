@@ -321,7 +321,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
         subtitle="Bundle sheets from any of this project's moodboards into one client-ready PDF + online presentation."
         actions={!editorOpen && (
           <Button onClick={openCreate}>
-            <Plus className="h-4 w-4 mr-1" /> New client view
+            <Plus className="h-4 w-4 mr-1" /> New Client View
           </Button>
         )}
       />
@@ -470,9 +470,9 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
             <div className="flex flex-wrap gap-2 pt-1">
               <Button onClick={() => save(true)} disabled={saving}>
                 {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <FileText className="h-4 w-4 mr-1" />}
-                Save &amp; generate PDF
+                Save &amp; Generate PDF
               </Button>
-              <Button variant="outline" onClick={() => save(false)} disabled={saving}>Save draft</Button>
+              <Button variant="outline" onClick={() => save(false)} disabled={saving}>Save Draft</Button>
               <Button variant="ghost" onClick={() => setEditorOpen(false)}><X />Cancel</Button>
             </div>
           </CardContent>
@@ -487,7 +487,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
               icon={Presentation}
               title="No client views yet"
               description="Bundle this project's sheets into one client-ready PDF and a shareable online presentation."
-              action={<Button onClick={openCreate}><Plus className="h-4 w-4 mr-1" /> New client view</Button>}
+              action={<Button onClick={openCreate}><Plus className="h-4 w-4 mr-1" /> New Client View</Button>}
             />
           </CardContent>
         </Card>
@@ -533,8 +533,8 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                       )}
                       {view.public_share_enabled ? (
                         <>
-                          <Button size="sm" variant="outline" onClick={() => copyExisting(view)}><Link2 className="h-3.5 w-3.5" />Copy link</Button>
-                          <Button size="sm" variant="outline" onClick={() => setSending(view)}><Mail className="h-3.5 w-3.5" />Send by email</Button>
+                          <Button size="sm" variant="outline" onClick={() => copyExisting(view)}><Link2 className="h-3.5 w-3.5" />Copy Link</Button>
+                          <Button size="sm" variant="outline" onClick={() => setSending(view)}><Mail className="h-3.5 w-3.5" />Send by Email</Button>
                         </>
                       ) : (
                         <Button size="sm" variant="outline" disabled={busyId === view.id || !view.pdf_storage_path} onClick={() => share(view)}>
@@ -549,12 +549,12 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                         )}
                         {view.public_share_enabled && view.public_share_token && (
                           <DropdownMenuItem asChild>
-                            <a href={`/cv/${view.public_share_token}`} target="_blank" rel="noreferrer"><ExternalLink />Open client page</a>
+                            <a href={`/cv/${view.public_share_token}`} target="_blank" rel="noreferrer"><ExternalLink />Open Client Page</a>
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
                         {view.public_share_enabled && (
-                          <DropdownMenuItem disabled={busyId === view.id} onSelect={() => void revoke(view)}><X />Disable link</DropdownMenuItem>
+                          <DropdownMenuItem disabled={busyId === view.id} onSelect={() => void revoke(view)}><X />Disable Link</DropdownMenuItem>
                         )}
                         <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busyId === view.id} onSelect={() => void remove(view)}><Trash2 />Delete</DropdownMenuItem>
                       </HubMoreMenu>

@@ -73,7 +73,7 @@ const LabelsMenu: React.FC<{ s: InboxPageState }> = ({ s }) => {
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className={`h-8 gap-1.5 text-xs max-w-[11rem] ${labelIds.length ? picked : ''}`}>
           {one ? <span className={`w-2 h-2 rounded-full shrink-0 ${labelDot(one.color)}`} /> : <Tag className="w-3.5 h-3.5 shrink-0" />}
-          <span className="truncate">{one ? one.name : labelIds.length ? `${labelIds.length} labels` : 'Labels'}</span><ChevronDown className="w-3 h-3 shrink-0" />
+          <span className="truncate">{one ? one.name : labelIds.length ? `${labelIds.length} Labels` : 'Labels'}</span><ChevronDown className="w-3 h-3 shrink-0" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-1.5">
@@ -99,7 +99,7 @@ const LabelsMenu: React.FC<{ s: InboxPageState }> = ({ s }) => {
           <div className="mt-1 flex items-center justify-between gap-2 border-t border-hairline px-1 pt-1.5">
             {manage && activeWorkspaceId ? (
               <LabelManagerPopover workspaceId={activeWorkspaceId} labels={wsLabels} onChanged={changed}
-                trigger={<Button variant="ghost" size="sm" className="h-7 text-xs"><Plus className="w-3.5 h-3.5 mr-1" />New label</Button>} />
+                trigger={<Button variant="ghost" size="sm" className="h-7 text-xs"><Plus className="w-3.5 h-3.5 mr-1" />New Label</Button>} />
             ) : <span />}
             {labelIds.length > 0 && (
               <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => set([])}><X className="w-3.5 h-3.5 mr-1" />Clear</Button>
@@ -175,7 +175,7 @@ export const InboxActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
     <>
       {allWorkspaces && (
         <Button variant="outline" size="sm" className={`h-9 ${picked}`} title="Show only this workspace" onClick={() => setAllWorkspaces(false)}>
-          <Globe className="w-4 h-4 mr-1.5" />All workspaces<X className="w-3.5 h-3.5 ml-1.5" />
+          <Globe className="w-4 h-4 mr-1.5" />All Workspaces<X className="w-3.5 h-3.5 ml-1.5" />
         </Button>
       )}
       {isMember && mode !== 'whatsapp' && rulesWaiting > 0 && (
@@ -194,15 +194,15 @@ export const InboxActions: React.FC<{ s: InboxPageState }> = ({ s }) => {
           <Button variant="outline" size="icon" className="h-9 w-9" title="More" aria-label="More"><MoreHorizontal className="w-4 h-4" /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuItem onSelect={() => { inboxSettings.close(); setShowMessageSearch(true); }}><TextSearch className="w-4 h-4 mr-2" />Search messages</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { inboxSettings.close(); setShowMessageSearch(true); }}><TextSearch className="w-4 h-4 mr-2" />Search Messages</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setShowScheduled(true)}><CalendarClock className="w-4 h-4 mr-2" />Scheduled</DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link to="/profile?tab=social-accounts&section=wa-templates"><FileText className="w-4 h-4 mr-2" />Message templates</Link>
+            <Link to="/profile?tab=social-accounts&section=wa-templates"><FileText className="w-4 h-4 mr-2" />Message Templates</Link>
           </DropdownMenuItem>
           {address && (
             <DropdownMenuItem onSelect={() => { void navigator.clipboard.writeText(address); toast({ title: 'Address copied' }); }}>
               <Copy className="w-4 h-4 mr-2 shrink-0" />
-              <span className="min-w-0"><span className="block">Copy your address</span><span className="block truncate text-xs text-muted-foreground">{address}</span></span>
+              <span className="min-w-0"><span className="block">Copy Your Address</span><span className="block truncate text-xs text-muted-foreground">{address}</span></span>
             </DropdownMenuItem>
           )}
           {isPlatformOperator && (

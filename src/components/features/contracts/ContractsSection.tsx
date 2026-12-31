@@ -281,7 +281,7 @@ export const ContractsSection: React.FC<{
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold flex items-center gap-2"><FileSignature className="h-4 w-4" /> {heading}</h3>
         {canCreate && (
-          <Button size="sm" variant="outline" onClick={openCreate}><Plus /> New contract</Button>
+          <Button size="sm" variant="outline" onClick={openCreate}><Plus /> New Contract</Button>
         )}
       </div>
 
@@ -307,7 +307,7 @@ export const ContractsSection: React.FC<{
             description="Widen the search or clear a filter to see the rest."
             action={
               <Button size="sm" variant="outline" onClick={resetFilters}>
-                <FilterX />Clear filters
+                <FilterX />Clear Filters
               </Button>
             }
           />
@@ -316,7 +316,7 @@ export const ContractsSection: React.FC<{
             icon={FileSignature}
             title="No contracts yet"
             description="Contracts are signable agreements — draft one, send a signing link, and the signed PDF is stored against the record."
-            action={canCreate ? <Button size="sm" onClick={openCreate}><Plus /> New contract</Button> : undefined}
+            action={canCreate ? <Button size="sm" onClick={openCreate}><Plus /> New Contract</Button> : undefined}
           />
         )
       ) : (
@@ -350,7 +350,7 @@ export const ContractsSection: React.FC<{
                   <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => send(c)} title="Generate signing link"><Send className="h-3.5 w-3.5 mr-1" /> Send</Button>
                 )}
                 {c.status === 'sent' && c.sign_token && (
-                  <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => copyLink(c)} title="Copy signing link"><Link2 className="h-3.5 w-3.5 mr-1" /> Copy link</Button>
+                  <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => copyLink(c)} title="Copy signing link"><Link2 className="h-3.5 w-3.5 mr-1" /> Copy Link</Button>
                 )}
                 {c.status === 'signed' && (
                   <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => downloadPdf(c)} disabled={pdfBusy === c.id} title="Download the signed contract PDF">
@@ -374,7 +374,7 @@ export const ContractsSection: React.FC<{
           <DialogHeader><DialogTitle>New {CONTEXT_LABEL[createContext]} Contract</DialogTitle></DialogHeader>
           <div className="space-y-5">
             <Button variant="outline" className="w-full" disabled={busy} onClick={() => setTemplatePickerOpen(true)}>
-              <Layers className="h-4 w-4 mr-2" /> Start from a template
+              <Layers className="h-4 w-4 mr-2" /> Start from a Template
             </Button>
             <FormSection title="Contract">
               <FormGrid>

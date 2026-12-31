@@ -60,7 +60,7 @@ export const FactoryPricePanel: React.FC<Props> = ({ workspaceId, companyId, sup
   if (failed) {
     return (
       <HubEmptyState variant="error" title="The price lists could not be read"
-        action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
+        action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>} />
     );
   }
   if (!data) return <div className="flex justify-center py-8"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>;
@@ -192,7 +192,7 @@ const SupplierDefault: React.FC<{ workspaceId: string; supplier: string; named: 
           await priceTermsService.setListTerms(workspaceId, supplier, null, { percents: parsed ?? [] });
           setText('');
         })}>
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Set default'}
+        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Set Default'}
       </Button>
       <p className="basis-full text-xs text-muted-foreground">Used on lists without their own discount, and on new lists from this supplier.</p>
     </div>
@@ -280,7 +280,7 @@ const SellingCard: React.FC<{
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
           </Button>
           <Button size="sm" variant="outline" disabled={dirty || !!progress} onClick={() => void go(true)}>
-            {progress ? <><Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />{progress}</> : 'Check product prices'}
+            {progress ? <><Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />{progress}</> : 'Check Product Prices'}
           </Button>
         </div>
 
@@ -295,7 +295,7 @@ const SellingCard: React.FC<{
               <div className="flex gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setPreview(null)}><X />Close</Button>
                 <Button size="sm" variant="secondary" disabled={!ready || !!progress} onClick={() => void go(false)}>
-                  Save {ready} {ready === 1 ? 'price' : 'prices'}
+                  Save {ready} {ready === 1 ? 'Price' : 'Prices'}
                 </Button>
               </div>
             </div>
@@ -407,12 +407,12 @@ const PricesCard: React.FC<{ workspaceId: string; data: FactoryPricing }> = ({ w
       <CardContent className="p-0">
         {failed ? (
           <HubEmptyState variant="error" title="The prices could not be read"
-            action={<Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}><RefreshCw />Try again</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}><RefreshCw />Try Again</Button>} />
         ) : !result ? (
           <div className="flex justify-center py-8"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
         ) : result.rows.length === 0 ? (
           <HubEmptyState variant="filtered" title="No price matches"
-            action={<Button size="sm" variant="outline" onClick={() => { setSearch(''); setDoc(ANY); }}><FilterX />Clear filters</Button>} />
+            action={<Button size="sm" variant="outline" onClick={() => { setSearch(''); setDoc(ANY); }}><FilterX />Clear Filters</Button>} />
         ) : (
           <>
             <Table>
@@ -468,11 +468,11 @@ const LinkPriceLists: React.FC<{ workspaceId: string; companyId: string; data: F
   };
 
   if (!all) {
-    if (data.lists.length) return <Button size="sm" variant="outline" onClick={() => void open()}>Change linked price lists</Button>;
+    if (data.lists.length) return <Button size="sm" variant="outline" onClick={() => void open()}>Change Linked Price Lists</Button>;
     return (
       <HubEmptyState icon={FileText} title="No price list is linked to this factory"
         description="If its prices come from an agent or another company, choose that price list here."
-        action={<Button size="sm" variant="outline" onClick={() => void open()}>Choose a price list</Button>} />
+        action={<Button size="sm" variant="outline" onClick={() => void open()}>Choose a Price List</Button>} />
     );
   }
   const words = search.trim().toLowerCase();

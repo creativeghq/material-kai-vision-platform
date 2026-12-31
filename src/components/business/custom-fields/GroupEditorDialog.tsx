@@ -125,7 +125,7 @@ export const GroupEditorDialog: React.FC<Props> = ({ open, onOpenChange, workspa
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}><X />Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{group ? 'Save group' : 'Create group'}</Button>
+          <Button onClick={save} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{group ? 'Save Group' : 'Create Group'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

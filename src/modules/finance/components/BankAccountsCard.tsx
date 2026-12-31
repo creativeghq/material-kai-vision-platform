@@ -159,7 +159,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
             Define where money sits. When you record a payment you pick the account it lands in (or is paid from), and each account's balance updates here — opening balance plus money in, minus money out.
           </p>
           <Button size="sm" variant="outline" className="shrink-0" onClick={openAdd}>
-            <Plus className="h-3 w-3 mr-1" /> Add account
+            <Plus className="h-3 w-3 mr-1" /> Add Account
           </Button>
         </div>
 
@@ -170,7 +170,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
             icon={Landmark}
             title="No accounts yet"
             description="An account is where money sits. Add one and every payment you record can say which account it landed in — or came out of."
-            action={<Button size="sm" onClick={openAdd}><Plus /> Add account</Button>}
+            action={<Button size="sm" onClick={openAdd}><Plus /> Add Account</Button>}
           />
         ) : (
           <div className="space-y-1">
@@ -288,7 +288,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
             <Button variant="ghost" onClick={() => setEditing(null)} disabled={busy}><X className="h-3.5 w-3.5" /> Cancel</Button>
             <Button onClick={submit} disabled={busy}>
               {busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : null}
-              {editing?.id ? 'Save changes' : 'Add account'}
+              {editing?.id ? 'Save Changes' : 'Add Account'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -224,7 +224,7 @@ const RowCard: React.FC<{
         {error && <div className="text-xs text-destructive">{error}</div>}
 
         <div className="flex justify-end gap-2">
-          <Button size="sm" variant="outline" disabled={!readyToUse || busy} onClick={() => use('net')}>Use net</Button>
+          <Button size="sm" variant="outline" disabled={!readyToUse || busy} onClick={() => use('net')}>Use Net</Button>
           {!netOnly && <Button size="sm" disabled={!readyToUse || busy || gross == null} onClick={() => use('gross')}>Use incl. VAT</Button>}
         </div>
       </CardContent>

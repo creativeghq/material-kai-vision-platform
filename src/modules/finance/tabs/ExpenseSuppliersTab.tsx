@@ -291,14 +291,14 @@ export const ExpenseSuppliersTab: React.FC<{
                           icon={Inbox}
                           title="No supplier documents yet"
                           description="Nothing has been filed against you in myDATA. Documents appear here after the Expenses inbox syncs — which is also where the ΑΑΔΕ connection is set up."
-                          action={<Button asChild size="sm"><Link to={financeTabUrl(FINANCE_TAB.expenses)}>Open the Expenses inbox</Link></Button>}
+                          action={<Button asChild size="sm"><Link to={financeTabUrl(FINANCE_TAB.expenses)}>Open the Expenses Inbox</Link></Button>}
                         />
                       ) : (
                         <HubEmptyState
                           variant="filtered"
                           title="No supplier matches"
                           description={`${rows.length} supplier${rows.length === 1 ? '' : 's'} ${rows.length === 1 ? 'is' : 'are'} in the inbox — the current filters exclude ${rows.length === 1 ? 'it' : 'them all'}.`}
-                          action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear filters</Button>}
+                          action={<Button size="sm" variant="outline" onClick={resetFilters}>Clear Filters</Button>}
                         />
                       )}
                     </td></tr>

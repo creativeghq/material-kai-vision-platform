@@ -444,7 +444,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
                   disabled={!mapAccountId || !mapWalletId || mappedAccountIsRevolut || saving}
                   onClick={() => void linkWallet()}
                 >
-                  Use this wallet
+                  Use This Wallet
                 </Button>
               </div>
             )}
@@ -452,7 +452,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
 
           <Button onClick={() => void save()} disabled={saving} size="sm">
             {saving && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
-            Save credentials
+            Save Credentials
           </Button>
         </div>
 
@@ -566,11 +566,11 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" asChild>
               <a href="https://developer.viva.com/webhooks-for-payments/setting-up-webhooks/" target="_blank" rel="noreferrer">
-                Viva's guide <ExternalLink className="h-3 w-3 ml-1" />
+                Viva's Guide <ExternalLink className="h-3 w-3 ml-1" />
               </a>
             </Button>
             <Button variant="ghost" size="sm" onClick={() => void refresh()}>
-              Check status
+              Check Status
             </Button>
           </div>
           {!webhookReady && (
@@ -592,7 +592,7 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
           </p>
           <Button variant="outline" size="sm" onClick={() => void runTest()} disabled={testing || !credsReady}>
             {testing && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
-            Test connection
+            Test Connection
           </Button>
 
           {testResult && (

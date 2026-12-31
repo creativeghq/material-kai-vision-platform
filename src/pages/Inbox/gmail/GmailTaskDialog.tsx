@@ -74,7 +74,7 @@ export const GmailTaskDialog: React.FC<{
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} disabled={busy || !projectId || !title.trim()}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create task'}</Button>
+          <Button onClick={save} disabled={busy || !projectId || !title.trim()}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Task'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

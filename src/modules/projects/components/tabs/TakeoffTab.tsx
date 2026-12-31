@@ -90,7 +90,7 @@ export const TakeoffTab: React.FC<{ projectId: string }> = ({ projectId }) => {
   const selected = drawings.find((d) => d.revision_id === selectedId) ?? drawings[0] ?? null;
   const uploadButton = (
     <Button size="sm" onClick={() => fileInput.current?.click()} disabled={uploading}>
-      {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Add drawings
+      {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Add Drawings
     </Button>
   );
 
@@ -148,12 +148,12 @@ export const TakeoffTab: React.FC<{ projectId: string }> = ({ projectId }) => {
                       <td className="px-3 py-2 text-right tabular-nums">{d.confirmed || '—'}</td>
                       <td className="whitespace-nowrap px-5 py-2 text-right">
                         <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setNewRevFor(d); }}>
-                          <FilePlus2 className="h-3.5 w-3.5" /> New revision
+                          <FilePlus2 className="h-3.5 w-3.5" /> New Revision
                         </Button>
                         <Button size="sm" variant="ghost" disabled={busy === d.revision_id || d.takeoff_status === 'running'}
                           onClick={(e) => { e.stopPropagation(); void analyze(d.revision_id); }}>
                           {busy === d.revision_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                          {d.takeoff_status ? 'Re-analyse' : 'Analyse'}
+                          {d.takeoff_status ? 'Re-Analyse' : 'Analyse'}
                         </Button>
                       </td>
                     </tr>

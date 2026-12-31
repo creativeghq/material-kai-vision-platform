@@ -25,7 +25,7 @@ export const OPERATIONS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_my_hr', fixedArgs: { action: 'my_timeoff' } },
       },
       {
-        label: 'Request time off', description: 'Submit a leave request for approval', icon: 'CalendarPlus',
+        label: 'Request Time Off', description: 'Submit a leave request for approval', icon: 'CalendarPlus',
         prompt: 'Request time off.',
         done: 'I\'ve submitted your time-off request for approval.',
         run: { tool: 'manage_my_hr', fixedArgs: { action: 'request_timeoff' } },
@@ -59,25 +59,25 @@ export const OPERATIONS_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['manage_hr'],
     quick_starts: [
       {
-        label: "Who's on leave", description: 'Approved absences this week', icon: 'CalendarOff',
+        label: "Who's on Leave", description: 'Approved absences this week', icon: 'CalendarOff',
         prompt: "Who's on leave this week?",
         done: "I've pulled up who's away this week.",
         run: { tool: 'manage_hr', fixedArgs: { action: 'who_is_on_leave' } },
       },
       {
-        label: 'HR overview', description: 'Headcount, on-leave-today, pending requests', icon: 'LayoutDashboard',
+        label: 'HR Overview', description: 'Headcount, on-leave-today, pending requests', icon: 'LayoutDashboard',
         prompt: 'Give me an HR overview.',
         done: 'I\'ve pulled together the HR overview.',
         run: { tool: 'manage_hr', fixedArgs: { action: 'overview' } },
       },
       {
-        label: 'List employees', description: 'The team roster with absence totals', icon: 'ListChecks',
+        label: 'List Employees', description: 'The team roster with absence totals', icon: 'ListChecks',
         prompt: 'List my employees.',
         done: 'I\'ve pulled up the team roster.',
         run: { tool: 'manage_hr', fixedArgs: { action: 'list_employees' } },
       },
       {
-        label: 'Record absence', description: 'Log a sick/vacation day (pending approval)', icon: 'CalendarPlus',
+        label: 'Record Absence', description: 'Log a sick/vacation day (pending approval)', icon: 'CalendarPlus',
         prompt: 'Record an absence for an employee.',
         done: 'I\'ve recorded that absence — it\'s pending approval.',
         promptTemplate: 'Record a {{absence_type}} day for {{employee}} from {{start_date}} to {{end_date}}.',
@@ -122,7 +122,7 @@ export const OPERATIONS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_stock', fixedArgs: { action: 'overview' } },
       },
       {
-        label: 'Check an item', description: 'On-hand & available for a product', icon: 'Search',
+        label: 'Check an Item', description: 'On-hand & available for a product', icon: 'Search',
         prompt: 'Check stock for an item.',
         done: 'I\'ve checked what\'s on hand for that item.',
         promptTemplate: 'How many "{{item}}" do we have in stock?',
@@ -150,7 +150,7 @@ export const OPERATIONS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_receiving', fixedArgs: { action: 'uninvoiced_notes' } },
       },
       {
-        label: 'Receive stock', description: 'Add received units to an item', icon: 'PackagePlus',
+        label: 'Receive Stock', description: 'Add received units to an item', icon: 'PackagePlus',
         prompt: 'Receive stock for an item.',
         done: 'I\'ve booked those units into stock.',
         promptTemplate: 'Receive {{quantity}} units of "{{item}}" into stock.',
@@ -241,7 +241,7 @@ export const OPERATIONS_TOOLKITS: ToolkitDefinition[] = [
         // param at all, so the single "Specification" box this used to collect was
         // dropped on the floor and the tool ran unfiltered. Prose goes to the agent,
         // which translates "IP65, at least 10mm" into the ranges.
-        label: 'Find by spec', description: 'Look products up by specification', icon: 'FileSearch',
+        label: 'Find by Spec', description: 'Look products up by specification', icon: 'FileSearch',
         prompt: 'Find products by spec.',
         promptTemplate: 'Find products matching this spec: {{spec}}',
         form: [
@@ -253,7 +253,7 @@ export const OPERATIONS_TOOLKITS: ToolkitDefinition[] = [
         // `spec` is a free-form key/value record, and a single text box cannot fill it. The agent
         // turns "a lounge armchair in linen, sunset" into product_type + spec, which is the one
         // translation step a form genuinely cannot do.
-        label: 'Price a spec', description: 'What would this cost?', icon: 'Tag',
+        label: 'Price a Spec', description: 'What would this cost?', icon: 'Tag',
         prompt: 'Price a specification against our catalogue.',
         promptTemplate: 'What would this cost: {{spec}}? If we do not have it, say so rather than estimating.',
         form: [

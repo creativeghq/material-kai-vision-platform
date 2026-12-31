@@ -148,11 +148,11 @@ export const QuickCreatePartyDialog: React.FC<Props> = ({ kind, initialName = ''
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => onCreated(duplicate.id, duplicate.name)}>
-                  Use the existing {label}
+                  Use the Existing {label}
                 </Button>
                 {duplicate.allowOverride && (
                   <Button size="sm" variant="outline" disabled={busy} onClick={() => void submit(true)}>
-                    Create anyway
+                    Create Anyway
                   </Button>
                 )}
               </div>

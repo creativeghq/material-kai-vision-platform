@@ -179,7 +179,7 @@ export default function FlowsPage() {
           actions={
             <Button variant="outline" onClick={closeBuilder} className="gap-2">
               <ArrowLeft className="h-4 w-4" />
-              Back to automations
+              Back to Automations
             </Button>
           }
         />
@@ -208,7 +208,7 @@ export default function FlowsPage() {
             </Button>
             <Button onClick={createNew} className="gap-2">
               <Plus className="h-4 w-4" />
-              New automation
+              New Automation
             </Button>
           </>
         ) : undefined}
@@ -245,7 +245,7 @@ export default function FlowsPage() {
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button onClick={createNew} className="gap-2">
                   <Plus className="h-4 w-4" />
-                  New automation
+                  New Automation
                 </Button>
                 <Button variant="outline" onClick={createViaAgent} className="gap-2">
                   <Sparkles className="h-4 w-4" />
@@ -328,7 +328,7 @@ export default function FlowsPage() {
                             onClick={() => navigate('/profile?tab=keys')}
                           >
                             <Mail className="h-3.5 w-3.5" />
-                            Connect your email
+                            Connect Your Email
                           </Button>
                         )}
                       </div>

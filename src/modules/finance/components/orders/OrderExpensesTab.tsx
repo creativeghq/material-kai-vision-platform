@@ -116,7 +116,7 @@ export const OrderExpensesTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
                 } finally { setSaving(false); }
               }}
             >
-              <Link2 className="h-3 w-3 mr-1" /> It covers this sale
+              <Link2 className="h-3 w-3 mr-1" /> It Covers This Sale
             </Button>
           </div>
         ))}
@@ -134,7 +134,7 @@ export const OrderExpensesTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
           <span>Suppliers on this job — purchase orders raised for this sale</span>
           {order.status !== 'cancelled' && (
             <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setProformaOpen(true)}>
-              <Plus className="h-3 w-3 mr-1" /> Add supplier proforma
+              <Plus className="h-3 w-3 mr-1" /> Add Supplier Proforma
             </Button>
           )}
         </div>
@@ -187,10 +187,10 @@ export const OrderExpensesTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
               already sitting in Payables — the transport invoice that landed a week late. */}
           <span className="flex items-center gap-1">
             <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => { setExpensePrefill(orderSupplierPrefill()); setExpenseOpen(true); }}>
-              <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Add {(fin?.supplierBills.length ?? 0) > 0 ? 'another' : 'expense'}
+              <ArrowUpRight className="h-3 w-3 mr-1 text-[hsl(var(--text-failed))]" /> Add {(fin?.supplierBills.length ?? 0) > 0 ? 'Another' : 'Expense'}
             </Button>
             <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setLinkExpenseOpen(true)}>
-              <Link2 className="h-3 w-3 mr-1" /> Attach existing
+              <Link2 className="h-3 w-3 mr-1" /> Attach Existing
             </Button>
           </span>
         </div>

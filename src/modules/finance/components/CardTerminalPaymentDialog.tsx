@@ -194,12 +194,12 @@ export const CardTerminalPaymentDialog: React.FC<Props> = ({
           {!signatureId ? (
             <Button onClick={sign} disabled={busy || !terminal}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CreditCard className="h-4 w-4 mr-2" />}
-              Sign for the terminal
+              Sign for the Terminal
             </Button>
           ) : (
             <Button onClick={complete} disabled={busy || !txnId.trim()}>
               {busy && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              Terminal approved — file it
+              Terminal Approved — File It
             </Button>
           )}
         </DialogFooter>

@@ -15,7 +15,7 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Find factories', description: 'Real plants from the EU industrial register',
+        label: 'Find Factories', description: 'Real plants from the EU industrial register',
         icon: 'Factory',
         prompt: 'Find metal-processing factories in Poland',
         done: 'Here are the plants on the EU industrial register.',
@@ -41,7 +41,7 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Find companies',
+        label: 'Find Companies',
         description: 'Any company type, proven from its own site',
         prompt: 'Find companies of a chosen type in a target market.',
         done: 'Here are the companies I found, with the unverified ones listed separately.',
@@ -55,7 +55,7 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Find manufacturers',
+        label: 'Find Manufacturers',
         description: 'Factories in a target market',
         prompt: 'Find manufacturers in a target market.',
         done: 'Here are the manufacturers I found, with the unverified ones listed separately.',
@@ -69,7 +69,7 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Find stock / surplus traders',
+        label: 'Find Stock / Surplus Traders',
         description: 'End-of-series, second-choice and liquidation sellers',
         prompt: 'Find stock and surplus traders in a target market.',
         done: 'Here are the stock and surplus traders I found, with the unverified ones listed separately.',
@@ -83,7 +83,7 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Enrich a company', description: 'Apollo data for a known domain', icon: 'Building2',
+        label: 'Enrich a Company', description: 'Apollo data for a known domain', icon: 'Building2',
         prompt: 'Pull Apollo enrichment for a single company.',
         done: 'I\'ve pulled the Apollo enrichment for that domain.',
         promptTemplate: 'Pull Apollo enrichment for {{domain}}.',
@@ -97,7 +97,7 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Find contacts', description: 'Decision-maker emails for a company', icon: 'Mail',
+        label: 'Find Contacts', description: 'Decision-maker emails for a company', icon: 'Mail',
         prompt: 'Find decision-maker emails at a company.',
         done: 'I\'ve found decision-maker contacts there.',
         promptTemplate: 'Find decision-maker contacts ({{titles}}) at {{domain}}.',
@@ -211,7 +211,7 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
     tool_ids: ['ingest_catalog', 'ingestion_report', 'import_catalog_data'],
     quick_starts: [
       {
-        label: 'Ingest a catalogue', description: 'Attach the PDF; it stops after discovery for your review', icon: 'Wrench',
+        label: 'Ingest a Catalogue', description: 'Attach the PDF; it stops after discovery for your review', icon: 'Wrench',
         prompt: 'Ingest the attached catalogue PDF. Stop after discovery so I can review the products, and do not embed yet.',
         done: 'I\'ve asked to start the ingestion.',
         promptTemplate: 'Ingest the attached catalogue PDF as "{{title}}" in category {{category}}. Stop after discovery for review and do not embed yet.',
@@ -251,7 +251,7 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Import an XML feed', description: 'Attach the XML or give its link; it maps the fields and asks before importing', icon: 'Wrench',
+        label: 'Import an XML Feed', description: 'Attach the XML or give its link; it maps the fields and asks before importing', icon: 'Wrench',
         prompt: 'Import the attached XML product feed. Detect its fields and show me the mapping and one preview product before importing.',
         done: 'Reading the feed now.',
         promptTemplate: 'Import the XML product feed {{source}} into category {{category}}. Detect its fields and show me the mapping and one preview product before importing.',
@@ -261,12 +261,12 @@ export const CATALOGUE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Import a CSV sheet', description: 'Attach the CSV; it counts the rows and asks before writing', icon: 'Wrench',
+        label: 'Import a CSV Sheet', description: 'Attach the CSV; it counts the rows and asks before writing', icon: 'Wrench',
         prompt: 'Import the attached CSV product sheet into the catalogue.',
         done: 'Reading the sheet now.',
       },
       {
-        label: 'Export the catalogue', description: 'A CSV download link to every product (ask for JSON or XML in chat)', icon: 'Wrench',
+        label: 'Export the Catalogue', description: 'A CSV download link to every product (ask for JSON or XML in chat)', icon: 'Wrench',
         prompt: 'Export the catalogue as CSV and give me the download link.',
         done: 'Here is the export.',
         run: { tool: 'import_catalog_data', fixedArgs: { action: 'export', format: 'csv' } },

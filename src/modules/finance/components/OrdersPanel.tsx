@@ -324,20 +324,20 @@ export const OrdersPanel: React.FC<{
             {/* One entry point, one dropdown — the order kind is an explicit choice in the menu
                 (a "pre-order" is just a sales order saved as a draft). */}
             {fixedType === 'purchase' ? (
-              <Button size="sm" variant="outline" onClick={() => openCreate('purchase', true)}><Plus className="h-4 w-4 mr-1" /> New purchase order</Button>
+              <Button size="sm" variant="outline" onClick={() => openCreate('purchase', true)}><Plus className="h-4 w-4 mr-1" /> New Purchase Order</Button>
             ) : <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm"><Plus className="h-4 w-4 mr-1" /> New order <ChevronDown className="h-4 w-4 ml-1" /></Button>
+                <Button size="sm"><Plus className="h-4 w-4 mr-1" /> New Order <ChevronDown className="h-4 w-4 ml-1" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
                 {showSales && (
                   <DropdownMenuItem onClick={() => openCreate('sales', false)}>
-                    <ShoppingCart className="h-3.5 w-3.5 mr-2" /> Sales order
+                    <ShoppingCart className="h-3.5 w-3.5 mr-2" /> Sales Order
                   </DropdownMenuItem>
                 )}
                 {showPurchase && (
                   <DropdownMenuItem onClick={() => openCreate('purchase', false)}>
-                    <Package className="h-3.5 w-3.5 mr-2" /> Purchase order
+                    <Package className="h-3.5 w-3.5 mr-2" /> Purchase Order
                   </DropdownMenuItem>
                 )}
                 {/* Pre-order is a sales draft — only offered where selling is offered. */}
@@ -345,7 +345,7 @@ export const OrdersPanel: React.FC<{
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => openCreate('sales', true)}>
-                      <FileClock className="h-3.5 w-3.5 mr-2" /> Pre-order <span className="ml-1 text-xs text-muted-foreground">(draft)</span>
+                      <FileClock className="h-3.5 w-3.5 mr-2" /> Pre-Order <span className="ml-1 text-xs text-muted-foreground">(Draft)</span>
                     </DropdownMenuItem>
                   </>
                 )}
@@ -363,7 +363,7 @@ export const OrdersPanel: React.FC<{
                 icon={ShoppingCart}
                 title={`No orders match “${searchQ}”`}
                 description="Clear the search to see every order on this workspace."
-                action={<Button size="sm" variant="outline" onClick={() => { setFilterValues((v) => ({ ...v, q: '' })); setSearchQ(''); }}>Clear search</Button>}
+                action={<Button size="sm" variant="outline" onClick={() => { setFilterValues((v) => ({ ...v, q: '' })); setSearchQ(''); }}>Clear Search</Button>}
               />
             ) : (
               <HubEmptyState
@@ -374,8 +374,8 @@ export const OrdersPanel: React.FC<{
                   : 'An accepted quote turns into an order automatically. You can also raise one directly — a sales order for what a customer owes you, a purchase order for what you owe a supplier.'}
                 action={
                   <>
-                    {showSales && <Button size="sm" onClick={() => openCreate('sales', false)}><Plus /> New sales order</Button>}
-                    {showPurchase && <Button size="sm" variant="outline" onClick={() => openCreate('purchase', fixedType === 'purchase')}><Plus /> New purchase order</Button>}
+                    {showSales && <Button size="sm" onClick={() => openCreate('sales', false)}><Plus /> New Sales Order</Button>}
+                    {showPurchase && <Button size="sm" variant="outline" onClick={() => openCreate('purchase', fixedType === 'purchase')}><Plus /> New Purchase Order</Button>}
                   </>
                 }
               />

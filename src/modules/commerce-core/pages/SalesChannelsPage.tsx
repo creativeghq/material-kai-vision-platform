@@ -258,7 +258,7 @@ export default function SalesChannelsPage() {
         icon={Plug}
         title="Sales Channels"
         subtitle="Marketplaces and webshops that send orders into Finance."
-        actions={<Button onClick={startAdd}><Plus className="mr-1.5 h-4 w-4" /> Connect a channel</Button>}
+        actions={<Button onClick={startAdd}><Plus className="mr-1.5 h-4 w-4" /> Connect a Channel</Button>}
       >
         <HubTabNav page
           aria-label="Channel views"
@@ -333,7 +333,7 @@ export default function SalesChannelsPage() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button onClick={submit}>Save connection</Button>
+                  <Button onClick={submit}>Save Connection</Button>
                   <Button variant="ghost" onClick={() => setAdding(false)}><X />Cancel</Button>
                 </div>
               </CardContent>
@@ -345,7 +345,7 @@ export default function SalesChannelsPage() {
               icon={Plug}
               title={platformFilter ? `No ${PLATFORM_LABEL[platformFilter as CommercePlatform] ?? platformFilter} connection yet` : 'No sales channel connected yet'}
               description="Connect a marketplace or webshop and its orders land in Finance as ordinary sales orders, with cost and category already on them."
-              action={<Button onClick={startAdd}><Plus className="mr-1.5 h-4 w-4" /> Connect a channel</Button>}
+              action={<Button onClick={startAdd}><Plus className="mr-1.5 h-4 w-4" /> Connect a Channel</Button>}
             />
           ) : visible.map((row, fieldIdx) => (
             <Card key={row.id}>
@@ -437,12 +437,12 @@ export default function SalesChannelsPage() {
                   <span>{row.last_sync_at ? `Last sync ${formatDate(row.last_sync_at, { withTime: true })}` : 'Never synced'}</span>
                   {rotating !== row.id && (
                     <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => startRotate(row)}>
-                      {row.has_credentials ? 'Replace credentials' : 'Add credentials'}
+                      {row.has_credentials ? 'Replace Credentials' : 'Add Credentials'}
                     </Button>
                   )}
                   <Button size="sm" variant="ghost" className="h-7 px-2 text-xs"
                     onClick={() => setSettingsFor(settingsFor === row.id ? null : row.id)}>
-                    {settingsFor === row.id ? 'Hide settings' : 'Settings'}
+                    {settingsFor === row.id ? 'Hide Settings' : 'Settings'}
                   </Button>
                 </div>
 
@@ -459,7 +459,7 @@ export default function SalesChannelsPage() {
                 <CardTitle className="flex items-center gap-2"><Rss className="h-4 w-4" aria-hidden="true" /> Product feeds</CardTitle>
                 <CardDescription>The XML a marketplace polls to list your catalogue. Anyone holding the link can read your published products, so rotate it to revoke.</CardDescription>
               </div>
-              {!addingFeed && <Button size="sm" variant="outline" onClick={() => { setAddingFeed(true); setFeedName(''); }}><Plus className="mr-1 h-3.5 w-3.5" /> New feed</Button>}
+              {!addingFeed && <Button size="sm" variant="outline" onClick={() => { setAddingFeed(true); setFeedName(''); }}><Plus className="mr-1 h-3.5 w-3.5" /> New Feed</Button>}
             </CardHeader>
             <CardContent className="space-y-3">
               {storefrontOpen === false && (
@@ -513,7 +513,7 @@ export default function SalesChannelsPage() {
                   icon={Rss}
                   title="No feed yet"
                   description="A feed lists your published products as XML so a marketplace can import them. Skroutz and BestPrice each need their own dialect; Google, Shopify and WooCommerce share one."
-                  action={<Button size="sm" onClick={() => { setAddingFeed(true); setFeedName(''); }}><Plus className="mr-1 h-3.5 w-3.5" /> New feed</Button>}
+                  action={<Button size="sm" onClick={() => { setAddingFeed(true); setFeedName(''); }}><Plus className="mr-1 h-3.5 w-3.5" /> New Feed</Button>}
                 />
               ) : feeds.map((f) => (
                 <div key={f.id} className="space-y-2 border-t border-hairline pt-3 first:border-0 first:pt-0">
@@ -539,7 +539,7 @@ export default function SalesChannelsPage() {
                     </p>
                     <Button size="sm" variant="ghost" className="h-6 px-2 text-xs"
                       onClick={() => setFeedEditing(feedEditing === f.id ? null : f.id)}>
-                      {feedEditing === f.id ? 'Done' : 'Choose what it lists'}
+                      {feedEditing === f.id ? 'Done' : 'Choose What It Lists'}
                     </Button>
                   </div>
 
@@ -616,7 +616,7 @@ export default function SalesChannelsPage() {
                             <HubEmptyState
                               variant="filtered"
                               title="No activity matches"
-                              action={<Button size="sm" variant="outline" onClick={logTable.reset}><FilterX />Clear filters</Button>}
+                              action={<Button size="sm" variant="outline" onClick={logTable.reset}><FilterX />Clear Filters</Button>}
                             />
                           </td>
                         </tr>

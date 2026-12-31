@@ -1,12 +1,12 @@
 const SMALL = new Set('a an and as at but by for from if in into of on or per than the to up via vs with without'.split(' '));
 const SMALL_INSIDE_A_HYPHENATED_WORD = new Set(['to', 'and', 'of', 'the', 'a']);
-const KEEP_AS_WRITTEN = new Set(['kg', 'cm', 'mm', 'km', 'ms', 'px', 'pcs', 'kw', 'kwh', 'mb', 'gb', 'sqm', 'art.', 'par.', 'a.', 'vs.', 'e.g.', 'i.e.', 'incl.', 'excl.', 'etc.', 'no.', 'optional', 'required', 'https', 'http']);
+const KEEP_AS_WRITTEN = new Set(['kg', 'cm', 'mm', 'km', 'ms', 'px', 'pcs', 'cr', 'kw', 'kwh', 'mb', 'gb', 'sqm', 'art.', 'par.', 'a.', 'vs.', 'e.g.', 'i.e.', 'incl.', 'excl.', 'etc.', 'no.', 'optional', 'required', 'https', 'http']);
 
 const capWord = (word, first) => {
   const m = /^([^A-Za-z0-9]*)([a-z][a-z']*\.?)([^A-Za-z0-9]*)$/.exec(word);
   if (!m) return word;
   const [, pre, core, post] = m;
-  if (core.length === 1 || KEEP_AS_WRITTEN.has(core)) return word;
+  if (pre.endsWith('.') || core.length === 1 || KEEP_AS_WRITTEN.has(core)) return word;
   if (!first && !pre && SMALL.has(core)) return word;
   return pre + core[0].toUpperCase() + core.slice(1) + post;
 };

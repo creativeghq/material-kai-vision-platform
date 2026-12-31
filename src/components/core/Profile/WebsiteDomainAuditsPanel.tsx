@@ -39,7 +39,7 @@ export const WebsiteDomainAuditsPanel: React.FC<{ website: UserWebsite }> = ({ w
 
   const button = (
     <Button size="sm" variant="outline" disabled={busy} onClick={() => void collect()}>
-      {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />} Take a snapshot now<RunPrice websiteId={website.id} collector="domain_tracking" />
+      {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />} Take a Snapshot Now<RunPrice websiteId={website.id} collector="domain_tracking" />
     </Button>
   );
 

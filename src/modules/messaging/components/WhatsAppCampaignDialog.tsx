@@ -227,7 +227,7 @@ export const WhatsAppCampaignDialog: React.FC<{ workspaceId: string; onClose: ()
           <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           {!missingSetup && (
             <Button onClick={() => { void create(); }} disabled={!canCreate}>
-              {busy && <Loader2 className="w-4 h-4 animate-spin" />}{sendAt ? 'Schedule campaign' : 'Create draft'}
+              {busy && <Loader2 className="w-4 h-4 animate-spin" />}{sendAt ? 'Schedule Campaign' : 'Create Draft'}
             </Button>
           )}
         </DialogFooter>

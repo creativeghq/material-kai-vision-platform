@@ -176,7 +176,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs text-muted-foreground">Numbering series &amp; next number</span>
                           {addingFor !== t.code && (
-                            <Button size="sm" variant="outline" onClick={() => startAdd(t.code)}><Plus className="h-3.5 w-3.5 mr-1" /> Add series</Button>
+                            <Button size="sm" variant="outline" onClick={() => startAdd(t.code)}><Plus className="h-3.5 w-3.5 mr-1" /> Add Series</Button>
                           )}
                         </div>
 

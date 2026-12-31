@@ -148,7 +148,7 @@ export const HrToday: React.FC<{
               </div>
             ))}
           </dl>
-          <Button variant="outline" size="sm" className="self-start border-white/30 text-white hover:bg-white/10 hover:text-white" onClick={() => onTab('timeoff')}><Plane className="h-4 w-4" />Open time off</Button>
+          <Button variant="outline" size="sm" className="self-start border-white/30 text-white hover:bg-white/10 hover:text-white" onClick={() => onTab('timeoff')}><Plane className="h-4 w-4" />Open Time Off</Button>
         </section>
       </div>
     </div>

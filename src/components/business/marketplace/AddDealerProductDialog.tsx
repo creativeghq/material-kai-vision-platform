@@ -201,7 +201,7 @@ export const AddDealerProductDialog: React.FC<{
                     </p>
                     <button type="button" className="text-[10px] text-muted-foreground hover:text-foreground"
                       onClick={() => { setDupeDismissed(true); setDupes([]); }}>
-                      It&apos;s different
+                      It&apos;s Different
                     </button>
                   </div>
                   {!dupes[0].hasCatalogAccess && (
@@ -210,8 +210,8 @@ export const AddDealerProductDialog: React.FC<{
                       onClick={() => requestAccess(dupes[0].factoryName)}>
                       <span className="text-xs">
                         {requested === (dupes[0].factoryName ?? '*')
-                          ? 'Request sent'
-                          : `Request access${dupes[0].factoryName ? ` to ${dupes[0].factoryName}` : ''}`}
+                          ? 'Request Sent'
+                          : `Request Access${dupes[0].factoryName ? ` to ${dupes[0].factoryName}` : ''}`}
                       </span>
                     </Button>
                   )}
@@ -333,7 +333,7 @@ export const AddDealerProductDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}><X />Cancel</Button>
           <Button onClick={handleSave} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Create product
+            {busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Create Product
           </Button>
         </DialogFooter>
       </DialogContent>

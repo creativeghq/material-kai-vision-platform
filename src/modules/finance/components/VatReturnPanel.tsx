@@ -426,7 +426,7 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                     holds loses that deduction unless the extra is declared on a myDATA document.
                   </p>
                   {isWorkspaceManager && (
-                    <Button size="sm" onClick={openPeriod} disabled={busy}><CheckCircle2 className="h-3.5 w-3.5" />Open this period</Button>
+                    <Button size="sm" onClick={openPeriod} disabled={busy}><CheckCircle2 className="h-3.5 w-3.5" />Open This Period</Button>
                   )}
                 </div>
               ) : (
@@ -452,13 +452,13 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                       {isWorkspaceManager && (verdict.expense_excess ?? 0) > 0 && (
                         <Button size="sm" variant="outline" disabled={busy}
                           onClick={() => declare('expense', verdict.expense_excess as number)}>
-                          Record a 14.30 deviation for {formatMoney(verdict.expense_excess as number)}
+                          Record a 14.30 Deviation for {formatMoney(verdict.expense_excess as number)}
                         </Button>
                       )}
                       {isWorkspaceManager && (verdict.income_shortfall ?? 0) > 0 && (
                         <Button size="sm" variant="outline" disabled={busy}
                           onClick={() => declare('income', verdict.income_shortfall as number)}>
-                          Record an 11.4 deviation for {formatMoney(verdict.income_shortfall as number)}
+                          Record an 11.4 Deviation for {formatMoney(verdict.income_shortfall as number)}
                         </Button>
                       )}
                     </div>
@@ -487,16 +487,16 @@ export const VatReturnPanel: React.FC<{ workspaceId: string; filingFrequency: Va
                   {isWorkspaceManager && (
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" onClick={openPeriod} disabled={busy}>
-                        <RefreshCw className="mr-1 h-3.5 w-3.5" /> Re-read the figures
+                        <RefreshCw className="mr-1 h-3.5 w-3.5" /> Re-Read the Figures
                       </Button>
                       {period.status !== 'reconciled' && period.status !== 'submitted' && (
                         <Button size="sm" variant="outline" onClick={() => setStatus('reconciled')} disabled={busy}>
-                          Mark reconciled
+                          Mark Reconciled
                         </Button>
                       )}
                       {period.status !== 'submitted' ? (
                         <Button size="sm" onClick={() => setStatus('submitted')} disabled={busy}>
-                          <Send className="mr-1 h-3.5 w-3.5" /> Mark as filed
+                          <Send className="mr-1 h-3.5 w-3.5" /> Mark as Filed
                         </Button>
                       ) : (
                         <Button size="sm" variant="outline" onClick={() => setStatus('reconciled')} disabled={busy}>

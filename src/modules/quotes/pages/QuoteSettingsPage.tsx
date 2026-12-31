@@ -144,7 +144,7 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
             <Button variant="outline" size="sm" asChild>
               <Link to="/profile?tab=keys">
                 <ExternalLink className="h-4 w-4" />
-                Edit template
+                Edit Template
               </Link>
             </Button>
             <Button variant="outline" size="sm" onClick={handlePreview} disabled={previewing}>

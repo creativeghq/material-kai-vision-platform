@@ -121,7 +121,7 @@ export const SelfHostingRequestDialog: React.FC<Props> = ({ open, onClose }) => 
           <Button onClick={() => void submit()} disabled={sending}>
             {sending
               ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending…</>
-              : <><Send className="h-4 w-4" /> Send request</>}
+              : <><Send className="h-4 w-4" /> Send Request</>}
           </Button>
         </DialogFooter>
       </DialogContent>

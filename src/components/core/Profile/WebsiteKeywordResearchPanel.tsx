@@ -209,8 +209,8 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
           </CardDescription>
           </div>
           <Button size="sm" variant="outline" className="shrink-0"
-            onClick={() => launchQuickStart('seo-research', 'Research a keyword', website.id)}>
-            <Plus className="w-3.5 h-3.5 mr-1" />New research
+            onClick={() => launchQuickStart('seo-research', 'Research a Keyword', website.id)}>
+            <Plus className="w-3.5 h-3.5 mr-1" />New Research
           </Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -222,8 +222,8 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
               title="No keyword research yet"
               description="A research pass captures the whole results page for a keyword — AI Overview citations, image and local packs, People Also Ask, and who ranks now."
               action={
-                <Button size="sm" onClick={() => launchQuickStart('seo-research', 'Research a keyword', website.id)}>
-                  <Plus className="w-3.5 h-3.5 mr-1" />New research
+                <Button size="sm" onClick={() => launchQuickStart('seo-research', 'Research a Keyword', website.id)}>
+                  <Plus className="w-3.5 h-3.5 mr-1" />New Research
                 </Button>
               }
             />
@@ -242,7 +242,7 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
                 icon={SearchX}
                 title="No research matches these filters"
                 description={`All ${research.length} runs are still here; the search or a column filter is hiding them.`}
-                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear filters</Button>}
+                action={<Button size="sm" variant="outline" onClick={t.clear}><FilterX />Clear Filters</Button>}
               />
             ) : (
             <div className="table-scroll">
@@ -381,7 +381,7 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
                       action={
                         <Button size="sm" onClick={() => void fetchIdeas()} disabled={ideasBusy || !!pageIdeas}>
                           {ideasBusy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Search className="mr-1 h-3.5 w-3.5" />}
-                          Get keyword ideas
+                          Get Keyword Ideas
                         </Button>
                       }
                     />
@@ -421,7 +421,7 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
                     {!pageIdeas && (
                       <Button size="sm" variant="outline" onClick={() => void fetchIdeas()} disabled={ideasBusy}>
                         {ideasBusy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Search className="mr-1 h-3.5 w-3.5" />}
-                        Get ideas
+                        Get Ideas
                       </Button>
                     )}
                   </div>

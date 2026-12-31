@@ -144,11 +144,11 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
       actions={(
         <>
           <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShowRender(false)}><Layers className="h-3.5 w-3.5" />Back to 3D</Button>
-          <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => go((c) => c.setPose(viewingRender.camera as unknown as Parameters<SceneCanvasHandle['setPose']>[0]))}><Eye className="h-3.5 w-3.5" />Edit from this view</Button>
+          <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => go((c) => c.setPose(viewingRender.camera as unknown as Parameters<SceneCanvasHandle['setPose']>[0]))}><Eye className="h-3.5 w-3.5" />Edit from This View</Button>
           <HubMoreMenu>
-            <DropdownMenuItem onSelect={() => setAreaEditing(true)}><Paintbrush />Change an area</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setAreaEditing(true)}><Paintbrush />Change an Area</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => openDrawings(drawings.set, false)}><FileText />Drawings</DropdownMenuItem>
-            <DropdownMenuItem asChild><a href={viewingRender.image_url} target="_blank" rel="noreferrer"><Maximize2 />Full size</a></DropdownMenuItem>
+            <DropdownMenuItem asChild><a href={viewingRender.image_url} target="_blank" rel="noreferrer"><Maximize2 />Full Size</a></DropdownMenuItem>
           </HubMoreMenu>
         </>
       )}
@@ -257,7 +257,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
               icon={Box}
               title={stalledRead ? 'The image was never finished reading' : scene.extract_status === 'failed' ? 'The image could not be read' : 'No room yet'}
               description={stalledRead ? 'Read it again; the credits of the attempt that stopped are returned.' : scene.extract_status === 'failed' ? (scene.extract_error ?? undefined) : 'Add a rectangular room to start.'}
-              action={stalledRead ? <Button onClick={() => void readAgain()}>Read again</Button> : <Button onClick={async () => { try { await sceneStudioService.addRectRoom(scene.id, 5000, 4000, 'Room'); void load(); } catch (e) { fail('The room could not be added', e); } }}>Add a 5 × 4 m room</Button>}
+              action={stalledRead ? <Button onClick={() => void readAgain()}>Read Again</Button> : <Button onClick={async () => { try { await sceneStudioService.addRectRoom(scene.id, 5000, 4000, 'Room'); void load(); } catch (e) { fail('The room could not be added', e); } }}>Add a 5 × 4 m Room</Button>}
             />
           ) : planView ? (
             <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>}>
@@ -361,7 +361,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
             </DialogHeader>
             <DialogFooter>
               <Button variant="outline" onClick={() => setRereadOpen(false)}>Cancel</Button>
-              <Button className="gap-1.5" onClick={() => { setRereadOpen(false); void readAgain(); }}><RefreshCw className="h-4 w-4" />Read again</Button>
+              <Button className="gap-1.5" onClick={() => { setRereadOpen(false); void readAgain(); }}><RefreshCw className="h-4 w-4" />Read Again</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

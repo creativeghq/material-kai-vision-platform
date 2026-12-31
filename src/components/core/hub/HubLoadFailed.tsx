@@ -11,7 +11,7 @@ export const HubLoadFailed: React.FC<{ what: string; onRetry: () => void; classN
     variant="error"
     title={`${what} could not be loaded`}
     description="Nothing was changed. Check your connection and try again."
-    action={<Button variant="outline" onClick={onRetry}><RefreshCw />Try again</Button>}
+    action={<Button variant="outline" onClick={onRetry}><RefreshCw />Try Again</Button>}
     className={className}
   />
 );

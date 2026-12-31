@@ -258,7 +258,7 @@ export default function PublicShowroomScenePage() {
                 <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
                 {formError && <p className="text-xs text-destructive">{formError}</p>}
                 <div className="flex gap-2">
-                  <Button type="submit" size="sm" disabled={sending}>{sending ? 'Sending…' : 'Send enquiry'}</Button>
+                  <Button type="submit" size="sm" disabled={sending}>{sending ? 'Sending…' : 'Send Enquiry'}</Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => setEnquiring(false)}><X />Cancel</Button>
                 </div>
               </form>

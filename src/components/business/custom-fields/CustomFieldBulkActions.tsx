@@ -121,7 +121,7 @@ export function CustomFieldBulkActions<T extends { id: string }>({ recordType, r
   return (
     <>
       {writable.length > 0 && (
-        <Button variant="outline" size="sm" disabled={busy} onClick={openDialog}><PencilLine className="mr-1 h-4 w-4" />Set field</Button>
+        <Button variant="outline" size="sm" disabled={busy} onClick={openDialog}><PencilLine className="mr-1 h-4 w-4" />Set Field</Button>
       )}
       <Button variant="outline" size="sm" disabled={busy} onClick={() => void exportRows()}><Download className="mr-1 h-4 w-4" />Export</Button>
       <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>

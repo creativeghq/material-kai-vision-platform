@@ -323,7 +323,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" title="More">
                 <MoreHorizontal className="h-4 w-4" />
-                <span className="sr-only">More actions</span>
+                <span className="sr-only">More Actions</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -331,7 +331,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
                 {previewing[w.id]
                   ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   : <FileSearch className="mr-2 h-4 w-4" />}
-                Preview (sample 5 pages)
+                Preview (Sample 5 Pages)
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => openEdit(w)}>
                 <Pencil className="mr-2 h-4 w-4" /> Edit
@@ -361,10 +361,10 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
             </CardDescription>
           </div>
           <div className="flex shrink-0 flex-wrap justify-end gap-2">
-            <Button asChild variant="outline" size="sm"><Link to={brandPageUrl(null)}><Palette className="h-4 w-4" />Company brand</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link to={brandPageUrl(null)}><Palette className="h-4 w-4" />Company Brand</Link></Button>
             <Button onClick={openAdd} size="sm">
               <Plus className="w-4 h-4 mr-1" />
-              Add website
+              Add Website
             </Button>
           </div>
         </CardHeader>
@@ -381,7 +381,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
                 icon={Globe}
                 title="No websites connected yet"
                 description="Connect a site's sitemap and generated SEO articles can link to pages you already have, instead of inventing URLs."
-                action={<Button size="sm" onClick={openAdd}><Plus /> Add website</Button>}
+                action={<Button size="sm" onClick={openAdd}><Plus /> Add Website</Button>}
               />
             }
           />
@@ -549,7 +549,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
               disabled={!previewResult?.result.ok}
             >
               <RefreshCw className="w-4 h-4 mr-1" />
-              Proceed with full crawl
+              Proceed with Full Crawl
             </Button>
           </DialogFooter>
         </DialogContent>

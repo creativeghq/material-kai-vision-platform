@@ -133,7 +133,7 @@ const MentionMonitoringDashboard: React.FC = () => {
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Reload
             </Button>
             <Button onClick={() => setCreating(true)}>
-              <Plus className="h-4 w-4" /> Track a subject
+              <Plus className="h-4 w-4" /> Track a Subject
             </Button>
           </>
         )}
@@ -165,10 +165,10 @@ const MentionMonitoringDashboard: React.FC = () => {
                   ? `${rows.length} subject${rows.length === 1 ? ' is' : 's are'} tracked — the current filters exclude ${rows.length === 1 ? 'it' : 'them all'}.`
                   : 'Track a brand or a keyword to see where it turns up in news, blogs and AI answers.'}
                 action={rows.length ? (
-                  <Button variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear filters</Button>
+                  <Button variant="outline" onClick={() => setFilterValues({})}><FilterX />Clear Filters</Button>
                 ) : (
                   <Button onClick={() => setCreating(true)}>
-                    <Plus className="h-4 w-4" /> Track a subject
+                    <Plus className="h-4 w-4" /> Track a Subject
                   </Button>
                 )}
               />

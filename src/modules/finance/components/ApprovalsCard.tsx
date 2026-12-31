@@ -150,7 +150,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
           </CardDescription>
         </div>
         <Button size="sm" variant="outline" onClick={() => setDraft(blankPolicy(workspaceId))}>
-          <Plus className="mr-2 h-3.5 w-3.5" /> New band
+          <Plus className="mr-2 h-3.5 w-3.5" /> New Band
         </Button>
       </CardHeader>
 
@@ -175,7 +175,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
             description="Until a band exists nothing is checked — which is not the same as everything being approved."
             action={(
               <Button size="sm" onClick={() => setDraft(blankPolicy(workspaceId))}>
-                <Plus className="mr-2 h-3.5 w-3.5" /> New band
+                <Plus className="mr-2 h-3.5 w-3.5" /> New Band
               </Button>
             )}
           />
@@ -351,7 +351,7 @@ export const ApprovalsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }
             )}
 
             <div className="flex items-end gap-2 sm:col-span-3">
-              <Button size="sm" onClick={savePolicy} disabled={busy}><Check className="h-3.5 w-3.5" /> Save band</Button>
+              <Button size="sm" onClick={savePolicy} disabled={busy}><Check className="h-3.5 w-3.5" /> Save Band</Button>
               <Button size="sm" variant="ghost" onClick={() => setDraft(null)}><X className="h-3.5 w-3.5" /> Cancel</Button>
             </div>
           </div>

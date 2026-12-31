@@ -287,7 +287,7 @@ export const KeywordDiscoveryCard: React.FC<{
             icon={AlertTriangle}
             title="Could not load the candidates"
             description={loadError ?? 'The candidate list could not be loaded.'}
-            action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>}
+            action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>}
           />
         </CardContent>
       </Card>
@@ -395,14 +395,14 @@ export const KeywordDiscoveryCard: React.FC<{
                     {unsorted > 0 && (
                       <Button size="sm" variant="outline" onClick={() => void sortByBuyer()} disabled={!!busy} title="Judges who types each query: a buyer, someone researching, or not a customer. Charged at the real cost.">
                         {busy === 'intents' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}
-                        Find the buyers in {sortPrice?.this_run ?? unsorted}
-                        {sortPrice ? <span className="ml-1 text-xs font-normal text-muted-foreground">· up to {formatNumber(sortPrice.max_credits)} cr</span> : null}
+                        Find the Buyers in {sortPrice?.this_run ?? unsorted}
+                        {sortPrice ? <span className="ml-1 text-xs font-normal text-muted-foreground">· Up to {formatNumber(sortPrice.max_credits)} cr</span> : null}
                       </Button>
                     )}
                     {eligibleNow.length > 0 && (
                       <Button size="sm" onClick={() => void track(eligibleNow)} disabled={!!busy}>
                         {busy === 'bulk' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1 h-3.5 w-3.5" />}
-                        Track the {eligibleNow.length} that qualify
+                        Track the {eligibleNow.length} That Qualify
                       </Button>
                     )}
                     </>
@@ -529,7 +529,7 @@ export const KeywordDiscoveryCard: React.FC<{
                     description="The queries are still there — the search box or a column filter is excluding them."
                     action={
                       <Button size="sm" variant="outline" onClick={() => { setSearch(''); setReasons([]); setIntents([]); }}>
-                        <FilterX />Clear filters
+                        <FilterX />Clear Filters
                       </Button>
                     }
                   />

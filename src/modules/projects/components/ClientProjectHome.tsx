@@ -97,7 +97,7 @@ export const ClientProjectHome: React.FC<{
                   icon={Inbox}
                   label="Waiting on You"
                   title={`${waiting.length} ${waiting.length === 1 ? 'request needs' : 'requests need'} your answer.`}
-                  action={<Button onClick={() => go('requests')}><ArrowRight className="h-4 w-4" />Open requests</Button>}
+                  action={<Button onClick={() => go('requests')}><ArrowRight className="h-4 w-4" />Open Requests</Button>}
                 >
                   <ul className="space-y-1">
                     {waiting.slice(0, 5).map((r) => (

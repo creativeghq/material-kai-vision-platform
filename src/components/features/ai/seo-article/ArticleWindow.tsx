@@ -48,7 +48,7 @@ export function ArticleNotice({ h }: { h: ArticleState }) {
       <p className="text-sm text-muted-foreground">{h.loadError ? `The article could not be read: ${h.loadError}` : 'Article not found'}</p>
       {h.loadError && (
         <Button variant="outline" size="sm" className="mt-2" onClick={() => void h.reloadArticle()}>
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />Try again
+          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />Try Again
         </Button>
       )}
     </div>

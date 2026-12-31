@@ -82,7 +82,7 @@ export const WriterBenchPanel: React.FC = () => {
       <Input className="h-9 w-80" placeholder="Completed article id" value={articleId} onChange={(e) => setArticleId(e.target.value)} />
       <Button variant="outline" onClick={freeze} disabled={!articleId.trim() || busy !== null}>
         {busy === 'freeze' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FlaskConical className="mr-1 h-4 w-4" />}
-        Freeze as case
+        Freeze as Case
       </Button>
     </div>
   );
@@ -157,7 +157,7 @@ export const WriterBenchPanel: React.FC = () => {
                             <TableCell className="text-right">
                               {r.status === 'completed' && c.baseline_run_id !== r.id && (
                                 <Button size="sm" variant="ghost" onClick={() => void act(`base:${r.id}`, { op: 'set_baseline', run_id: r.id }, 'Baseline updated')} disabled={busy !== null}>
-                                  Make baseline
+                                  Make Baseline
                                 </Button>
                               )}
                             </TableCell>

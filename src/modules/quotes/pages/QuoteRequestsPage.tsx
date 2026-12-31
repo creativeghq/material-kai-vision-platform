@@ -112,14 +112,14 @@ export const QuoteRequestsPage: React.FC = () => {
         icon={FileText}
         title="Quote Requests"
         subtitle="Manage your material quote requests"
-        actions={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />New quote request</Button>}
+        actions={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />New Quote Request</Button>}
       />
       <div className="p-4 sm:p-6">
         {quoteRequests.length === 0 ? (
           <HubEmptyState
             icon={FileText}
             title="No quote requests yet"
-            action={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />Create your first quote request</Button>}
+            action={<Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" />Create Your First Quote Request</Button>}
           />
         ) : (
           <div className="dashboard-card overflow-hidden p-0">

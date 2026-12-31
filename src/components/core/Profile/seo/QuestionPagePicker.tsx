@@ -112,7 +112,7 @@ export const QuestionPagePicker: React.FC<{
                 variant="filtered"
                 title="Nothing matches that search"
                 description="Only crawled pages that load can be picked. Try a shorter word from the title or the address."
-                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear search</Button>}
+                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear Search</Button>}
               />
             ) : (
               <HubEmptyState
@@ -121,7 +121,7 @@ export const QuestionPagePicker: React.FC<{
                 description="Search for the page above. If no page fits, the question deserves a page of its own: write it, recrawl, then come back."
                 action={(
                   <Button size="sm" variant="outline" asChild>
-                    <a href={`/websites/${websiteId}?section=articles`}>Write an article for it</a>
+                    <a href={`/websites/${websiteId}?section=articles`}>Write an Article for It</a>
                   </Button>
                 )}
               />
@@ -159,7 +159,7 @@ export const QuestionPagePicker: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={onClose}><X />Cancel</Button>
           <Button onClick={() => void save()} disabled={!target || saving}>
-            {saving && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}{target ? 'Add to this page' : 'Pick a page first'}
+            {saving && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}{target ? 'Add to This Page' : 'Pick a Page First'}
           </Button>
         </DialogFooter>
       </DialogContent>

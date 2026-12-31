@@ -78,7 +78,7 @@ export const NewInvoiceDialog: React.FC<NewInvoiceDialogProps> = (props) => {
             <div className="flex items-center justify-between px-4 h-10 shrink-0 border-b border-hairline">
               <span className="text-xs font-semibold text-muted-foreground">Live Preview</span>
               <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" onClick={() => setShowPreview(true)}>
-                <Eye className="h-3.5 w-3.5" /> Full size
+                <Eye className="h-3.5 w-3.5" /> Full Size
               </Button>
             </div>
             <div className="flex-1 overflow-auto p-4 no-card-hover">
@@ -90,7 +90,7 @@ export const NewInvoiceDialog: React.FC<NewInvoiceDialogProps> = (props) => {
         <DialogFooter className="grid grid-cols-2 border-t border-hairline px-5 py-3 shrink-0 sm:flex sm:justify-start">
           <Button variant="outline" className="sm:mr-auto" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
           <Button variant="outline" onClick={() => setShowPreview(true)} disabled={busy}><Eye className="h-4 w-4 mr-1.5" /> Preview</Button>
-          <Button variant="outline" onClick={() => handleSave(true)} disabled={busy || docTypes.length === 0 || (!!editInvoiceId && !editing)} title={identityLocked ? 'Save the changes without sending to AADE' : 'Save without a legal number — open it later to edit and issue'}>{identityLocked ? 'Save changes' : 'Save draft'}</Button>
+          <Button variant="outline" onClick={() => handleSave(true)} disabled={busy || docTypes.length === 0 || (!!editInvoiceId && !editing)} title={identityLocked ? 'Save the changes without sending to AADE' : 'Save without a legal number — open it later to edit and issue'}>{identityLocked ? 'Save Changes' : 'Save Draft'}</Button>
           {/* #443: an unclassifiable delivery destination blocks the same way a buyer-risk
               hard block does. A wrong VAT rate is a valid percentage — nothing downstream can
               catch it, and it reaches AADE that way. */}
@@ -106,7 +106,7 @@ export const NewInvoiceDialog: React.FC<NewInvoiceDialogProps> = (props) => {
                   ? 'The delivery destination could not be classified for VAT — give it a postcode'
                   : (buyerRisk.hardBlocked ? buyerRisk.blocks.join('; ') : undefined)
             }
-          >{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : identityLocked ? 'Save & send to AADE' : editing ? 'Save & issue' : 'Create invoice'}</Button>
+          >{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : identityLocked ? 'Save & Send to AADE' : editing ? 'Save & Issue' : 'Create Invoice'}</Button>
         </DialogFooter>
 
         {/* Full styled-template preview overlay (Oxygen-style "Προεπισκόπηση") */}
@@ -114,7 +114,7 @@ export const NewInvoiceDialog: React.FC<NewInvoiceDialogProps> = (props) => {
           <div className="absolute inset-0 z-50 flex flex-col bg-surface-sunken">
             <div className="flex items-center justify-between border-b border-hairline bg-background px-4 h-14 shrink-0">
               <span className="text-sm font-medium">Invoice preview</span>
-              <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setShowPreview(false)}><ChevronLeft className="h-4 w-4" /> Back to edit</Button>
+              <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setShowPreview(false)}><ChevronLeft className="h-4 w-4" /> Back to Edit</Button>
             </div>
             <div className="flex-1 overflow-auto flex justify-center px-6 py-6 no-card-hover">
               <div className="h-fit"><InvoiceDocument spec={previewSpec} colors={previewColors} data={previewData} /></div>

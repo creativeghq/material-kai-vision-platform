@@ -267,13 +267,13 @@ export const RunCanvas: React.FC<RunCanvasProps> = ({
                         || step.status === 'unreported') && (
                         <Button size="sm" variant="outline" className="h-7 text-xs"
                           onClick={() => onStepAction(stepId, 'rerun')}>
-                          <RefreshCw className="mr-1 h-3 w-3" /> Re-run
+                          <RefreshCw className="mr-1 h-3 w-3" /> Re-Run
                         </Button>
                       )}
                       {stepDef.awaits_user_input && step.status !== 'running' && (
                         <Button size="sm" variant="outline" className="h-7 text-xs"
                           onClick={() => onStepAction(stepId, 'edit_input')}>
-                          <PencilLine className="mr-1 h-3 w-3" /> Edit input
+                          <PencilLine className="mr-1 h-3 w-3" /> Edit Input
                         </Button>
                       )}
                       {stepDef.skippable && (step.status === 'pending' || step.status === 'awaiting_input') && (
@@ -342,7 +342,7 @@ export const RunCanvas: React.FC<RunCanvasProps> = ({
               </p>
               {onRetry && (
                 <Button size="sm" variant="outline" className="mt-2 h-7 text-xs" onClick={onRetry}>
-                  <RefreshCw className="mr-1 h-3 w-3" /> Try again
+                  <RefreshCw className="mr-1 h-3 w-3" /> Try Again
                 </Button>
               )}
             </div>

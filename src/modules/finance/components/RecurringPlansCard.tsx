@@ -191,7 +191,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
         note="Money that leaves on a schedule. Each one appears as a planned payment when it falls due — nothing is booked and no money moves until you settle it."
         actions={canOperateFinance && (
             <Button size="sm" onClick={() => setOpen(true)}>
-              <Plus className="mr-1 h-3.5 w-3.5" /> Add recurring
+              <Plus className="mr-1 h-3.5 w-3.5" /> Add Recurring
             </Button>
         )}
       >
@@ -207,7 +207,7 @@ export const RecurringPlansCard: React.FC<{ workspaceId: string }> = ({ workspac
               title="Nothing recurring yet"
               description="Rent, utilities, an accountant's retainer — anything that leaves on a schedule. Add it once and it shows up in Planning each period instead of being typed again."
               action={canOperateFinance
-                ? <Button size="sm" onClick={() => setOpen(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Add recurring</Button>
+                ? <Button size="sm" onClick={() => setOpen(true)}><Plus className="mr-1 h-3.5 w-3.5" /> Add Recurring</Button>
                 : undefined}
             />
           ) : (

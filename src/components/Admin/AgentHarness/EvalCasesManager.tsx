@@ -288,7 +288,7 @@ export const EvalCasesManager: React.FC<{
         {draft ? (
           <div className="space-y-5">
             <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => { setDraft(null); setErrors([]); }}>
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to cases
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Cases
             </Button>
 
             <FormSection title="Identity">
@@ -371,7 +371,7 @@ export const EvalCasesManager: React.FC<{
               <Button variant="outline" onClick={() => { setDraft(null); setErrors([]); }} disabled={saving}>Cancel</Button>
               <Button onClick={() => void save()} disabled={saving}>
                 {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                {draft.id ? 'Save case' : 'Create case'}
+                {draft.id ? 'Save Case' : 'Create Case'}
               </Button>
             </div>
           </div>
@@ -379,7 +379,7 @@ export const EvalCasesManager: React.FC<{
           <div className="space-y-3">
             <div className="flex justify-end">
               <Button size="sm" className="gap-1.5" onClick={() => { setErrors([]); setDraft(emptyDraft(nextSort)); }}>
-                <Plus className="h-3.5 w-3.5" /> New case
+                <Plus className="h-3.5 w-3.5" /> New Case
               </Button>
             </div>
             {loading ? (
@@ -392,7 +392,7 @@ export const EvalCasesManager: React.FC<{
               <HubEmptyState
                 title="No eval cases yet"
                 description="A case is one question plus what a correct answer must and must not do."
-                action={<Button size="sm" onClick={() => setDraft(emptyDraft(10))}>New case</Button>}
+                action={<Button size="sm" onClick={() => setDraft(emptyDraft(10))}>New Case</Button>}
               />
             ) : (
               <Table>

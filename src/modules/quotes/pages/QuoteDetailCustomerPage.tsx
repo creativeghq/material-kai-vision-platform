@@ -233,7 +233,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
           icon={ShoppingCart}
           title="Quote Not Found"
           description="The requested quote could not be found."
-          action={<Button variant="outline" onClick={() => navigate('/quotes')}><ArrowLeft className="h-4 w-4" />All quotes</Button>}
+          action={<Button variant="outline" onClick={() => navigate('/quotes')}><ArrowLeft className="h-4 w-4" />All Quotes</Button>}
         />
       </div>
     );
@@ -322,7 +322,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                 size="sm"
               >
                 {payingNow ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-                Pay {formatMoney(openInvoice.amount_due, openInvoice.currency)} by card
+                Pay {formatMoney(openInvoice.amount_due, openInvoice.currency)} by Card
               </Button>
             )}
             {(quote.items?.length || quote.total_items || 0) > 0 && (
@@ -338,7 +338,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
             )}
             <QuoteMoreMenu quoteId={quote.id} quoteNumber={quote.quote_number} viewContext="customer"
               hasPdf={(quote.items?.length || quote.total_items || 0) > 0}>
-              <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers />Save as template</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setSaveTemplateOpen(true)}><Layers />Save as Template</DropdownMenuItem>
             </QuoteMoreMenu>
           </>
         }

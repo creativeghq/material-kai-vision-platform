@@ -139,7 +139,7 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
         subtitle="Design reusable email templates for your campaigns."
         actions={
           <Button onClick={() => { setName(''); setDescription(''); setShowCreate(true); }}>
-            <Plus className="h-4 w-4 mr-2" /> New template
+            <Plus className="h-4 w-4 mr-2" /> New Template
           </Button>
         }
       />
@@ -151,7 +151,7 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
           icon={FileText}
           title="No templates yet"
           description="Create your first email template to build a campaign."
-          action={<Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> New template</Button>}
+          action={<Button onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> New Template</Button>}
         />
       ) : (
         <div className="dashboard-card overflow-hidden !p-0">
@@ -208,7 +208,7 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
                             </span>
                           ) : (
                             <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
-                              <Mail className="h-3 w-3" /> Use for…
+                              <Mail className="h-3 w-3" /> Use For…
                             </span>
                           )}
                         </Button>

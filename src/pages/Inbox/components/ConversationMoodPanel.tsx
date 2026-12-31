@@ -89,7 +89,7 @@ export const ConversationMoodPanel: React.FC<{ thread: InboxThread; isMember: bo
               waiting for, and how to answer. The assistant uses the same reading.
             </p>
             <Button size="sm" onClick={() => run(false)} disabled={busy}>
-              {busy ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Reading…</> : 'Analyse conversation'}
+              {busy ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Reading…</> : 'Analyse Conversation'}
             </Button>
           </div>
         )}
@@ -193,7 +193,7 @@ export const ConversationMoodPanel: React.FC<{ thread: InboxThread; isMember: bo
                 Read {countOf(sentiment.message_count, 'message')} · {formatDate(sentiment.analysed_at)} {formatTime(sentiment.analysed_at)}
               </span>
               <Button size="sm" variant="outline" onClick={() => run(true)} disabled={busy}>
-                {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Re-read'}
+                {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Re-Read'}
               </Button>
             </div>
           </>

@@ -97,7 +97,7 @@ export const CommissionSplitsCard: React.FC<{ ws: string | null; saleId: string;
           </Button>
           {canManage && !draft && (
             <Button size="sm" variant="outline" onClick={() => setDraft({ party_type: 'listing_agent', basis: 'pct', pct: '50', fixed_amount: '', label: '' })}>
-              <Plus className="h-4 w-4" />Add split
+              <Plus className="h-4 w-4" />Add Split
             </Button>
           )}
         </div>
@@ -111,7 +111,7 @@ export const CommissionSplitsCard: React.FC<{ ws: string | null; saleId: string;
             action={canManage ? (
               <Button size="sm" variant="outline"
                 onClick={() => setDraft({ party_type: 'listing_agent', basis: 'pct', pct: '50', fixed_amount: '', label: '' })}>
-                <Plus className="h-4 w-4" />Add split
+                <Plus className="h-4 w-4" />Add Split
               </Button>
             ) : undefined}
           />

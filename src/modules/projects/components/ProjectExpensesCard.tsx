@@ -86,10 +86,10 @@ export const ProjectExpensesCard: React.FC<{
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => setLinking(true)}>
-            <Link2 className="h-3.5 w-3.5 mr-1" /> Link existing
+            <Link2 className="h-3.5 w-3.5 mr-1" /> Link Existing
           </Button>
           <Button size="sm" onClick={() => setAdding(true)}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> Add expense
+            <Plus className="h-3.5 w-3.5 mr-1" /> Add Expense
           </Button>
         </div>
       </CardHeader>
@@ -99,14 +99,14 @@ export const ProjectExpensesCard: React.FC<{
         ) : failed ? (
           <div className="space-y-2 p-5 text-sm text-primary">
             <p>The expenses on this project could not be loaded. They are unknown, not none.</p>
-            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>
+            <Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>
           </div>
         ) : items.length === 0 ? (
           <HubEmptyState
             icon={Receipt}
             title="No expenses on this project"
             description="Add a claim here, or link card spend that has already been imported."
-            action={<Button size="sm" onClick={() => setAdding(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Add expense</Button>}
+            action={<Button size="sm" onClick={() => setAdding(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Add Expense</Button>}
           />
         ) : (
           <div className="divide-y divide-hairline">
@@ -230,7 +230,7 @@ const AddProjectExpenseDialog: React.FC<{
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" size="sm" onClick={onClose}><X />Cancel</Button>
             <Button size="sm" onClick={save} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Add expense'}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Add Expense'}
             </Button>
           </div>
         </div>
@@ -286,7 +286,7 @@ const LinkExpenseDialog: React.FC<{
           <div className="max-h-80 overflow-auto rounded-md border border-hairline divide-y divide-hairline">
             {shown.length === 0 && (
               <HubEmptyState variant="filtered" className="py-6" title="No expenses match your search"
-                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><X className="h-4 w-4" />Clear search</Button>} />
+                action={<Button size="sm" variant="outline" onClick={() => setSearch('')}><X className="h-4 w-4" />Clear Search</Button>} />
             )}
             {shown.map((c) => (
               <div key={c.id} className="flex items-center gap-2 p-3">

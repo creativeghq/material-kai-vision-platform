@@ -116,7 +116,7 @@ export const CustomerPriceTermsCard: React.FC<{ subject: TermsSubject; subjectId
   if (failed) {
     return (
       <HubEmptyState variant="error" title="The discounts could not be read"
-        action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try again</Button>} />
+        action={<Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw />Try Again</Button>} />
     );
   }
   const most = room?.max_pct == null ? null : Math.max(0, Number(room.max_pct));

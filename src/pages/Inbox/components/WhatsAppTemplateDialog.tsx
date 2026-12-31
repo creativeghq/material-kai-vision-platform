@@ -63,7 +63,7 @@ export const WhatsAppTemplateDialog: React.FC<{
         ) : templates.length === 0 ? (
           <div className="text-sm text-muted-foreground space-y-2 py-2">
             <p>This workspace has no Meta-approved WhatsApp templates yet.</p>
-            <Button asChild variant="outline" size="sm"><Link to="/profile?tab=social-accounts&section=wa-templates">Create a template</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link to="/profile?tab=social-accounts&section=wa-templates">Create a Template</Link></Button>
           </div>
         ) : (
           <div className="space-y-3">
@@ -93,7 +93,7 @@ export const WhatsAppTemplateDialog: React.FC<{
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={send} disabled={busy || !ready}>
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send template'}
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send Template'}
           </Button>
         </DialogFooter>
       </DialogContent>

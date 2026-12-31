@@ -165,7 +165,7 @@ export const ListingsOverview: React.FC<{
                   action={<Button variant="outline" onClick={() => onTab('listings')}><Plus className="h-4 w-4" />Go to Listings</Button>} />
               ) : shown.length === 0 ? (
                 <HubEmptyState variant="filtered" icon={Building2} title="No listings of this kind"
-                  action={<Button variant="outline" onClick={() => setKind('all')}><RefreshCw className="h-4 w-4" />Show all</Button>} />
+                  action={<Button variant="outline" onClick={() => setKind('all')}><RefreshCw className="h-4 w-4" />Show All</Button>} />
               ) : <ListingsTable rows={shown} covers={covers} perPage={8} />}
             </HubSection>
           </div>

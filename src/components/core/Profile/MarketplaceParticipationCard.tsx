@@ -87,7 +87,7 @@ export const MarketplaceParticipationCard: React.FC = () => {
               {status === 'rejected' ? 'Your previous application was declined. You can re-apply.' : 'Your workspace is not on the marketplace yet.'}
             </span>
             <Button disabled={busy} onClick={apply}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send />{status === 'rejected' ? 'Re-apply' : 'Apply to join'}</>}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send />{status === 'rejected' ? 'Re-Apply' : 'Apply to Join'}</>}
             </Button>
           </div>
         ) : status === 'pending' ? (
@@ -109,7 +109,7 @@ export const MarketplaceParticipationCard: React.FC = () => {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-destructive">Application declined.</span>
-            <Button disabled={busy} onClick={apply}>Re-apply</Button>
+            <Button disabled={busy} onClick={apply}>Re-Apply</Button>
           </div>
         )}
       </CardContent>
