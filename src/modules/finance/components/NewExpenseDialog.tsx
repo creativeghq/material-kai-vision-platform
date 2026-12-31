@@ -782,7 +782,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
             <FormGrid>
               <FormField
                 label="Category"
-                hint={expenseCats.length === 0 ? 'Add expense categories in Finance → Settings → Catalogue → Categories (Import Defaults).' : undefined}
+                hint={expenseCats.length === 0 ? 'Add expense categories in Settings → Finance Categories (Import defaults).' : undefined}
               >
                 <Select value={categoryId} onValueChange={setCategoryId}>
                   <SelectTrigger><SelectValue placeholder={expenseCats.length ? 'Pick a category' : 'No expense categories'} /></SelectTrigger>
@@ -916,7 +916,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
             </FormGrid>
           </FormSection>
 
-          <div className="flex items-center gap-2" title="Left out of every total, Payables and the supplier statement included. VAT, myDATA and the bank balance still count it.">
+          <div className="flex items-center gap-2" title="Left out of P&amp;L, expense and profit totals. VAT, balances and cash still count it.">
             <Switch id="newexpense-exclude-pnl" checked={excludeFromPnl} onCheckedChange={setExcludeFromPnl} />
             <Label htmlFor="newexpense-exclude-pnl" className="text-xs text-muted-foreground">Exclude from P&amp;L</Label>
           </div>

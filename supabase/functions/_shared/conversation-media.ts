@@ -65,14 +65,6 @@ export function collectConversationMedia(messages: unknown[], gridTiles: Record<
 /** The stills an image tool can take as its source, oldest first. */
 export const stillsOf = (media: ConversationMedia[]): string[] => media.filter((x) => x.kind !== 'video').map((x) => x.url);
 
-/** What a moodboard can take from this turn, newest last. An upload counts only once it is in our own storage. */
-export function savableMedia(generated: Array<{ kind: string; url: string; label: string }>, uploads: string[], attachedNow: boolean, storageBase: string): Array<{ kind: string; url: string; label: string }> {
-  const mine = uploads
-    .filter((url) => !!storageBase && url.startsWith(`${storageBase}/storage/v1/object/public/`))
-    .map((url) => ({ kind: 'upload', url, label: 'Uploaded Photo' }));
-  return attachedNow ? [...generated, ...mine] : [...mine, ...generated];
-}
-
 /** The [CONTEXT] block: the last few results by kind, so the agent can pass the one the user means. */
 export function conversationMediaContext(media: ConversationMedia[], max = 6): string {
   if (!media.length) return '';

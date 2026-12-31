@@ -3,6 +3,7 @@
  * wired in the finance-inbound-sync poller (activates with per-tenant AADE creds); this
  * client reads what's been pulled and turns a doc into a supplier bill / warehouse intake.
  */
+import type { FilingState } from '@/modules/finance/expenseFiling';
 import { supabase } from '@/integrations/supabase/client';
 import { blobToBase64 } from '@/services/voiceDictationService';
 import { edgeErrorMessage } from '@/utils/edgeError';
@@ -126,10 +127,47 @@ export interface IssuerProfile {
 }
 
 /** Which inlet delivered the document. The axis is the CHANNEL, never the country. */
-export type InboundSource = 'mydata' | 'mydata_self' | 'email' | 'upload' | 'peppol' | 'api';
+export type InboundSource = 'mydata' | 'mydata_self' | 'email' | 'upload' | 'peppol' | 'api' | 'platform';
 
 /** Where the line detail came from — a different fact from where the money record came from. */
 export type InboundLinesSource = 'mydata' | 'user' | 'document' | 'none';
+
+export interface ExpenseClassificationEntry {
+  line_number?: number;
+  classification_type?: string | null;
+  classification_category?: string | null;
+  amount?: number;
+}
+
+interface FiledAddress { street?: string | null; number?: string | null; postal_code?: string | null; city?: string | null }
+
+interface FiledExpense {
+  doc_type: string; issuer_country: string; issuer_address: FiledAddress | null;
+  vat_category: number | null; expenses_classification: ExpenseClassificationEntry[] | null;
+}
+
+export interface ExpenseFilingPrefill {
+  filing: (FiledExpense & { series: string; aa: string; issuer_vat: string; issuer_name: string; vat_exemption_category: number | null }) | null;
+  last_filed: (FiledExpense & { mark: string; issue_date: string }) | null;
+  last_error: string | null;
+  net_eur: number | null;
+}
+
+export interface ExpenseFilingInput {
+  doc_type: string; issuer_vat: string; issuer_name: string; issuer_country: string;
+  street: string; street_number: string; postal_code: string; city: string;
+  series: string; aa: string; received_on: string | null;
+  vat_category: number; vat_exemption_category: number | null;
+  classification_category: string; classification_type: string | null; vat_classification: string | null;
+}
+
+export interface ExpenseCombination { doc_type: string; category: string; e3_type: string }
+
+export interface ExpenseFilingQueueRow {
+  doc_id: string; source: string; supplier: string | null; document_number: string | null;
+  received_on: string; received_on_known: boolean; days_since_received: number; due_on: string;
+  state: FilingState; last_error: string | null;
+}
 
 export interface InboundIngestResult {
   outcome: 'attached' | 'created' | 'matched_existing' | 'already_ingested' | 'unreadable';
@@ -155,6 +193,8 @@ export interface InboundDocument {
   lines_source: InboundLinesSource;
   lines_reconciled: boolean;
   /** The MARK under which WE registered this in myDATA. NULL when the supplier filed it. */
+  /** Set by the list host from the filing queue; never a column. */
+  filing?: ExpenseFilingQueueRow;
   mydata_mark: string | null;
   /** Derived in SQL from `mydata_mark` — never stored twice. */
   reported_to_mydata: boolean;
@@ -1018,11 +1058,29 @@ export const inboundService = {
     return data as { id: string };
   },
 
-  async sendToMydata(workspaceId: string, documentId: string): Promise<{
+  async expenseFilingQueue(workspaceId: string): Promise<ExpenseFilingQueueRow[]> {
+    const { data, error } = await (supabase as any).rpc('get_expense_filing_queue', { p_workspace_id: workspaceId });
+    if (error) throw error;
+    return (data ?? []) as ExpenseFilingQueueRow[];
+  },
+
+  async expenseFilingPrefill(documentId: string): Promise<ExpenseFilingPrefill> {
+    const { data, error } = await (supabase as any).rpc('get_expense_filing_prefill', { p_doc_id: documentId });
+    if (error) throw error;
+    return data as ExpenseFilingPrefill;
+  },
+
+  async expenseCombinations(): Promise<ExpenseCombination[]> {
+    const { data, error } = await (supabase as any).from('mydata_expense_combinations').select('doc_type, category, e3_type');
+    if (error) throw error;
+    return (data ?? []) as ExpenseCombination[];
+  },
+
+  async sendToMydata(workspaceId: string, documentId: string, filing?: ExpenseFilingInput): Promise<{
     ok: boolean; mark?: string; uid?: string; errors?: string[];
   }> {
     const { data, error } = await supabase.functions.invoke('finance-mydata-send', {
-      body: { action: 'send', workspace_id: workspaceId, document_id: documentId },
+      body: { action: 'send', workspace_id: workspaceId, document_id: documentId, ...(filing ? { filing } : {}) },
     });
     if (error) throw await edgeError(error);
     return data as { ok: boolean; mark?: string; uid?: string; errors?: string[] };

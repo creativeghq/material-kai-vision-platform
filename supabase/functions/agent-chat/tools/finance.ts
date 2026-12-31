@@ -53,6 +53,7 @@ export const FINANCE_TOOLS = [
     pay_bill_via_revolut: (m, c) => m.createPayBillViaRevolutTool(c.userId, c.workspaceId, c.userJwt, c.onChunk),
     get_expense_payments: (m, c) => m.createGetExpensePaymentsTool(c.userId, c.workspaceId, c.onChunk),
     attach_expense_document: (m, c) => m.createAttachExpenseDocumentTool(c.userId, c.workspaceId, c.userJwt, c.onChunk),
+    file_foreign_purchase: (m, c) => m.createFileForeignPurchaseTool(c.userId, c.workspaceId, c.userJwt, c.onChunk),
     list_mydata_expenses: async (m, c) => m.createMydataExpensesTool(
       c.userId, c.workspaceId, c.userJwt, await c.typedText(), c.directToolName === 'list_mydata_expenses', c.onChunk,
     ),

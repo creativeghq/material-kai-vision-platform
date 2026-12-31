@@ -882,7 +882,6 @@ export async function handleExpansion(action: string, ctx: Ctx): Promise<Respons
       }
       const { data: created, error } = await supabase.rpc('hr_create_payroll_run', {
         p_workspace_id: workspaceId, p_period: period, p_currency: runCurrency, p_created_by: userId, p_items: items,
-        p_replace_draft: body?.replace_draft === true,
       });
       if (error) { if ((error as any).code === '23505') return json({ error: `A payroll run for ${period} already exists.` }, 409); throw new HttpError(400, error.message); }
       return json({ run: (created as any).run, items: (created as any).items }, 201);

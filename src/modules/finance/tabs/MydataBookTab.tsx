@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { rangeForPeriod } from '@/modules/finance/reportPeriod';
+import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { BookVsLedgerView } from '@/modules/finance/components/BookVsLedgerView';
 import { IssuedElsewherePanel } from '@/modules/finance/components/IssuedElsewherePanel';
 import { VatReturnsView } from '@/modules/finance/components/VatReturnsView';
@@ -121,7 +122,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
       const res = await mydataBookService.refresh({ dateFrom: range.from, dateTo: range.to });
       const mine = res.workspaces?.find((w) => w.workspaceId === workspaceId) ?? res.workspaces?.[0];
       if (res.skipped === 'not_connected') {
-        toast({ title: 'No ΑΑΔΕ credentials', description: 'Add them in Profile → Keys → Finance & Tax first.', variant: 'destructive' });
+        toast({ title: 'No ΑΑΔΕ credentials', description: 'Add them in Settings → Documents first.', variant: 'destructive' });
       } else if (mine?.error) {
         // AADE rate-limits these endpoints hard and the retry window is longer than a
         // request may live, so the wait is reported rather than absorbed by a spinner.
@@ -392,7 +393,7 @@ export const MydataBookTab: React.FC<Props> = ({ workspaceId }) => {
               icon={BookOpen}
               title="No ΑΑΔΕ credentials for this workspace"
               description="The book is read with your own Special Access Codes. Add them and the mirror fills in."
-              action={<Button asChild size="sm"><Link to="/profile?tab=keys&section=finance">Open Profile → Keys</Link></Button>}
+              action={<Button asChild size="sm"><Link to={financeTabUrl(FINANCE_TAB.settings)}>Open Settings → Documents</Link></Button>}
             />
           ) : neverCollected ? (
             <HubEmptyState

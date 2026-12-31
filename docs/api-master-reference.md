@@ -35,7 +35,7 @@ Default rate limits: 60 req/min user (standard), 30 req/min user (streaming), we
 
 ---
 
-## 1. Supabase Edge Functions (199)
+## 1. Supabase Edge Functions (200)
 
 Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}`
 
@@ -117,6 +117,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | `finance-mydata-delivery` | JWT / kai_* | Files a recorded movement lifecycle leg (ΨΔΑ Phase Β1) with myDATA and reads a movement's AADE status |
 | `finance-mydata-send` | JWT / kai_* | Transmits an expense document you recorded here straight to myDATA |
 | `finance-pay-invoice` | JWT / kai_* / token / public | Create a Stripe Checkout session or pay-link for an invoice |
+| `finance-peppol` | JWT / kai_* | Sends and receives invoices through Peppol on the workspace's own Storecove account |
 | `finance-reminders-cron` | cron | Cron: emit planned-payment and VAT-return-ready flow events. |
 | `finance-send-document-email` | JWT | Email a credit note, delivery note or order to its party, with its online link |
 | `finance-send-invoice-email` | JWT / kai_* | Email an invoice to its customer with optional PDF attachment |

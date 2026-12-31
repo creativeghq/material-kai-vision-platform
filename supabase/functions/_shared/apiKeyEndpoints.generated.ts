@@ -29,6 +29,7 @@ export const API_KEY_ENDPOINTS: ReadonlySet<string> = new Set([
   'finance-mydata-delivery',
   'finance-mydata-send',
   'finance-pay-invoice',
+  'finance-peppol',
   'finance-send-invoice-email',
   'finance-send-payment',
   'finance-send-statement',

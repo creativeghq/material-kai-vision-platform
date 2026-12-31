@@ -24,7 +24,7 @@ type ReportKind =
   | 'spend_per_supplier' | 'payments_out_per_counterparty' | 'payments_in_per_counterparty'
   | 'top_customer_outstanding' | 'top_supplier_outstanding'
   | 'vat_return' | 'vat_by_code' | 'mydata_reconciliation' | 'myf'
-  | 'intrastat_dispatch' | 'intrastat_arrival'
+  | 'intrastat_dispatch' | 'intrastat_arrival' | 'eu_sales_reporting'
   | 'lost_revenue' | 'lost_revenue_by_reason'
   | 'open_tasks';
 
@@ -59,6 +59,7 @@ const REPORTS: { value: ReportKind; label: string; group: ReportGroup; period: '
   // VAT / tax
   { value: 'vat_return', label: 'VAT analysis (by rate)', group: 'vat', period: 'range' },
   { value: 'vat_by_code', label: 'VAT analysis (by myDATA code)', group: 'vat', period: 'range' },
+  { value: 'eu_sales_reporting', label: 'EU Sales: Days to Report', group: 'vat', period: 'range' },
   { value: 'mydata_reconciliation', label: 'myDATA reconciliation', group: 'vat', period: 'range' },
   { value: 'myf', label: 'MYF summary (per counterparty)', group: 'vat', period: 'range' },
   // Statutory statistical return for intra-EU goods movements. Rows come out one per
@@ -173,6 +174,8 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
           data = await financeService.getVatByCode(workspaceId, range.from, range.to); break;
         case 'mydata_reconciliation':
           data = await financeService.getMyDataReconciliation(workspaceId, range.from, range.to); break;
+        case 'eu_sales_reporting':
+          data = await financeService.reportEuSales(workspaceId, range.from, range.to); break;
         case 'myf':
           data = await financeService.reportMyf(workspaceId, range.from, range.to); break;
         case 'open_tasks':
@@ -423,6 +426,8 @@ function primarySortKey(report: ReportKind): string {
       return 'gross';
     case 'mydata_reconciliation':
       return 'issued_at';
+    case 'eu_sales_reporting':
+      return 'days_taken';
     case 'open_tasks':
       return 'scheduled_for';
   }
@@ -596,6 +601,12 @@ function computeTotals(report: ReportKind, rows: any[]): { label: string; value:
         { label: 'Counterparties', value: String(rows.length) },
       ];
     }
+    case 'eu_sales_reporting':
+      return [
+        { label: 'EU Sales', value: String(rows.length) },
+        { label: 'Late or Overdue', value: String(rows.filter((r) => r.verdict === 'late' || r.verdict === 'overdue').length) },
+        ...moneyTotals(rows, 'total_net', 'Net Value'),
+      ];
     case 'open_tasks':
       return [{ label: 'Open Tasks', value: String(rows.length) }];
     case 'lost_revenue':
@@ -630,6 +641,21 @@ function renderReport(
         String(r.payment_count ?? 0),
         formatMoney(Number(r.total_paid || 0), r.currency || 'EUR'),
       ])} />
+    );
+  }
+  if (report === 'eu_sales_reporting') {
+    const verdict: Record<string, string> = { in_time: 'In Time', late: 'Late', overdue: 'Overdue', open: 'Not Reported Yet' };
+    return (
+      <>
+        <p className="px-4 py-3 text-xs text-muted-foreground">
+          From 1 July 2030 each sale to an EU business is issued and reported within 10 days of the supply, and the VIES statement ends.
+          Until then this shows how close you already are.
+        </p>
+        <Table headers={['Invoice', 'Customer', 'Supply', 'Reported', 'Days', 'Verdict', 'Net']} rows={rows.map((r: any) => [
+          r.number || '—', r.customer ?? '—', formatDate(r.event_on), r.reported_on ? formatDate(r.reported_on) : '—',
+          r.days_taken == null ? '—' : String(r.days_taken), verdict[r.verdict] ?? 'Unknown', formatMoney(Number(r.total_net || 0), r.currency || 'EUR'),
+        ])} />
+      </>
     );
   }
   if (report === 'owner_payments') {

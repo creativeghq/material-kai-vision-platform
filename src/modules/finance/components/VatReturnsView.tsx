@@ -134,7 +134,7 @@ export const VatReturnsView: React.FC<Props> = ({ workspaceId, reloadToken, onRe
           icon={Landmark}
           title="No ΑΑΔΕ credentials for this workspace"
           description="AADE's VAT figures are read with your own Special Access Codes."
-          action={<Button asChild size="sm"><Link to="/profile?tab=keys&section=finance">Open Profile → Keys</Link></Button>}
+          action={<Button asChild size="sm"><Link to={financeTabUrl(FINANCE_TAB.settings)}>Open Settings → Documents</Link></Button>}
         />
       ) : neverFetched ? (
         <HubEmptyState

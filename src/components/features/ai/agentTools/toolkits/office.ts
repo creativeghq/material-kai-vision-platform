@@ -417,7 +417,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     // operator root. None of its four tools has an `AgentToolEntry` either, so the command palette
     // did not list them individually — Expenses was unreachable from both browse surfaces.
     moduleSlug: 'sales-finance',
-    tool_ids: ['record_expense', 'list_recent_expenses', 'pay_expense', 'get_expense_payments', 'list_mydata_expenses', 'pay_bill_via_revolut', 'attach_expense_document'],
+    tool_ids: ['record_expense', 'list_recent_expenses', 'pay_expense', 'get_expense_payments', 'list_mydata_expenses', 'pay_bill_via_revolut', 'attach_expense_document', 'file_foreign_purchase'],
     quick_starts: [
       {
         label: 'Recent Expenses', description: 'What we have booked', icon: 'ListChecks',
@@ -449,6 +449,12 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Which suppliers have filed documents against us on myDATA, and how much is still unfiled?',
         done: 'Here are the suppliers filing against us on myDATA.',
         run: { tool: 'list_mydata_expenses', fixedArgs: { action: 'suppliers' } },
+      },
+      {
+        label: 'Not Filed with ΑΑΔΕ', description: 'Foreign purchases waiting for you', icon: 'Landmark',
+        prompt: 'Which purchases from abroad have we not filed with ΑΑΔΕ yet?',
+        done: 'These purchases from abroad are not filed with ΑΑΔΕ yet.',
+        run: { tool: 'file_foreign_purchase', fixedArgs: { action: 'list' } },
       },
       { label: 'Attach a Document', description: 'Link it to orders and payments', prompt: 'Show me what a received supplier document is attached to, and what it could be attached to. Ask me which document.', icon: 'Inbox' },
       { label: 'Pay an Expense', description: 'Settle a supplier bill', prompt: 'I want to pay an expense — show me what is unpaid.', icon: 'Banknote' },

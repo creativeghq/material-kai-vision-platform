@@ -101,7 +101,7 @@ export function OvertimeSection({ workspaceId, canManage }: { workspaceId: strin
       const r = await hrService.approveOvertime(workspaceId, o.id, approved);
       toast({
         title: approved ? 'Overtime approved for payroll' : 'Approval withdrawn',
-        description: r.payroll_run_exists ? `A ${o.work_date.slice(0, 7)} payroll draft already exists. Open it in Payroll and press Recalculate to pick this change up.` : undefined,
+        description: r.payroll_run_exists ? `A ${o.work_date.slice(0, 7)} payroll run already exists — recreate it to pick this change up.` : undefined,
       });
       load();
     } catch (e) { toast({ title: 'Could not change approval', description: (e as Error).message, variant: 'destructive' }); }

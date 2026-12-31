@@ -3,7 +3,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { loadImage } from '@/lib/scene/sceneCompositing';
 import { keepOnlyMarkedArea, REGION_EDIT_CREDITS } from '@/components/features/ai/regionEdit';
 import { edgeError } from '@/utils/edgeError';
-import { finishKey, finishName, productColors } from '../finishes';
+import { PRODUCT_IMAGE_SELECT, getProductImageUrl } from '@/utils/productMetadata';
 import { getErrorMessage } from '@/utils/errorText';
 
 export type SceneRow = Database['public']['Tables']['showroom_scenes']['Row'];
@@ -11,8 +11,7 @@ export type ZoneRow = Database['public']['Tables']['showroom_scene_zones']['Row'
 export type VariantRow = Database['public']['Tables']['showroom_scene_variants']['Row'];
 
 export interface SceneSummary extends SceneRow { zones: number; variants_ok: number; variants_total: number }
-/** One finish on offer: a product in one of its colours, or the product itself when it has none. */
-export interface ProductChip { key: string; productId: string; color: string | null; name: string; imageUrl: string | null }
+export interface ProductChip { id: string; name: string; imageUrl: string | null }
 export interface SceneDetail { scene: SceneRow; zones: ZoneRow[]; variants: VariantRow[]; products: Record<string, ProductChip> }
 
 export { REGION_EDIT_CREDITS };
@@ -63,21 +62,6 @@ export async function createScene(input: { workspaceId: string; name: string; ca
   return data;
 }
 
-/** Swatch-first image per finish, from the same derivation the quote lines use. */
-async function finishChips(finishes: Pick<ProductChip, 'productId' | 'color' | 'name'>[]): Promise<ProductChip[]> {
-  if (finishes.length === 0) return [];
-  const { data, error } = await supabase.rpc('get_product_variant_images', {
-    p_pairs: finishes.map((f) => ({ product_id: f.productId, ...(f.color ? { color: f.color } : {}) })),
-  });
-  if (error) throw error;
-  const images = new Map((data as { product_id: string; variant_key: string | null; image_url: string | null }[] ?? [])
-    .map((r) => [`${r.product_id}|${r.variant_key ?? ''}`, r.image_url]));
-  return finishes.map((f) => ({
-    key: finishKey(f.productId, f.color), productId: f.productId, color: f.color, name: finishName(f.name, f.color),
-    imageUrl: images.get(`${f.productId}|${f.color ? `color=${f.color.trim().toLowerCase()}` : ''}`) ?? null,
-  }));
-}
-
 export async function getScene(sceneId: string): Promise<SceneDetail | null> {
   const { data: scene, error } = await supabase.from('showroom_scenes').select('*').eq('id', sceneId).maybeSingle();
   if (error) throw error;
@@ -91,12 +75,11 @@ export async function getScene(sceneId: string): Promise<SceneDetail | null> {
   const productIds = [...new Set((variants.data ?? []).map((v) => v.product_id))];
   const products: Record<string, ProductChip> = {};
   if (productIds.length) {
-    const { data, error: pErr } = await supabase.from('products').select('id, name').in('id', productIds);
+    const { data, error: pErr } = await supabase.from('products').select(`id, name, metadata, ${PRODUCT_IMAGE_SELECT}`).in('id', productIds);
     if (pErr) throw pErr;
-    const names = new Map((data ?? []).map((p) => [p.id, p.name ?? 'Untitled product']));
-    const finishes = new Map<string, Pick<ProductChip, 'productId' | 'color' | 'name'>>((variants.data ?? []).filter((v) => names.has(v.product_id))
-      .map((v) => [finishKey(v.product_id, v.color), { productId: v.product_id, color: v.color, name: names.get(v.product_id)! }]));
-    for (const chip of await finishChips([...finishes.values()])) products[chip.key] = chip;
+    for (const p of (data ?? []) as unknown as Array<{ id: string; name: string | null }>) {
+      products[p.id] = { id: p.id, name: p.name ?? 'Untitled product', imageUrl: getProductImageUrl(p as never) };
+    }
   }
   return { scene, zones: zones.data ?? [], variants: variants.data ?? [], products };
 }
@@ -105,15 +88,10 @@ export async function searchProducts(workspaceId: string, term: string): Promise
   const q = term.trim();
   if (!q) return [];
   const escaped = q.replace(/[%_]/g, (m) => `\\${m}`);
-  const { data, error } = await supabase.from('products').select('id, name, image_product_associations(variant_attributes)')
-    .eq('workspace_id', workspaceId).ilike('name', `%${escaped}%`).order('name').limit(30);
+  const { data, error } = await supabase.from('products').select(`id, name, metadata, ${PRODUCT_IMAGE_SELECT}`).eq('workspace_id', workspaceId).ilike('name', `%${escaped}%`).limit(30);
   if (error) throw error;
-  const rows = (data ?? []) as unknown as { id: string; name: string | null; image_product_associations: { variant_attributes: unknown }[] | null }[];
-  return finishChips(rows.flatMap((p) => {
-    const name = p.name ?? 'Untitled product';
-    const colors = productColors(p.image_product_associations);
-    return (colors.length ? colors : [null]).map((color) => ({ productId: p.id, color, name }));
-  }));
+  return ((data ?? []) as unknown as Array<{ id: string; name: string | null }>)
+    .map((p) => ({ id: p.id, name: p.name ?? 'Untitled product', imageUrl: getProductImageUrl(p as never) }));
 }
 
 async function maskCentroid(maskDataUrl: string): Promise<{ x: number; y: number }> {
@@ -153,11 +131,11 @@ export async function deleteZone(zoneId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function addVariants(scene: SceneRow, zoneId: string, finishes: Pick<ProductChip, 'productId' | 'color'>[]): Promise<void> {
-  if (finishes.length === 0) return;
+export async function addVariants(scene: SceneRow, zoneId: string, productIds: string[]): Promise<void> {
+  if (productIds.length === 0) return;
   const { error } = await supabase.from('showroom_scene_variants').upsert(
-    finishes.map((f) => ({ scene_id: scene.id, zone_id: zoneId, workspace_id: scene.workspace_id, product_id: f.productId, color: f.color })),
-    { onConflict: 'zone_id,product_id,color', ignoreDuplicates: true },
+    productIds.map((product_id) => ({ scene_id: scene.id, zone_id: zoneId, workspace_id: scene.workspace_id, product_id })),
+    { onConflict: 'zone_id,product_id', ignoreDuplicates: true },
   );
   if (error) throw error;
 }

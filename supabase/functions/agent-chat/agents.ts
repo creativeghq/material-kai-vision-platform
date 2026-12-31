@@ -178,7 +178,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Travel (#398): fares only, never a booking; free allowance or the workspace's own key
       'search_flights', 'add_flight_to_trip_card', 'list_my_trips', 'record_trip_booking',
       // Business operating expenses → categorized supplier bill (Payables/AP + P&L); 0 cr
-      'record_expense', 'list_recent_expenses', 'pay_expense', 'get_expense_payments', 'pay_bill_via_revolut', 'attach_expense_document',
+      'record_expense', 'list_recent_expenses', 'pay_expense', 'get_expense_payments', 'pay_bill_via_revolut', 'attach_expense_document', 'file_foreign_purchase',
       // The myDATA/ΑΑΔΕ expenses feed itself — a much larger set than what we have booked.
       'list_mydata_expenses',
       // Company assets register (vehicles/phones/cards/laptops) shared with Finance + HR; 0 cr — DB-only
@@ -445,7 +445,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Finance reads + confirm-gated invoice issue (Trinity is the finance agent)
       'manage_finance',
       // Business operating expenses → categorized supplier bill (Payables/AP + P&L)
-      'record_expense', 'list_recent_expenses', 'pay_expense', 'get_expense_payments', 'pay_bill_via_revolut', 'attach_expense_document',
+      'record_expense', 'list_recent_expenses', 'pay_expense', 'get_expense_payments', 'pay_bill_via_revolut', 'attach_expense_document', 'file_foreign_purchase',
       // The myDATA/ΑΑΔΕ expenses feed itself — a much larger set than what we have booked.
       'list_mydata_expenses',
       // Contracts & e-signature (finance/legal domain)

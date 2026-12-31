@@ -4,7 +4,6 @@ import {
   FileText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GENERATION_CREDIT_COSTS } from '@/config/imageGenerationCredits';
 import type { Hub } from '@/components/features/ai/hub/useAgentHub';
 
 /** What the next message carries. */
@@ -292,7 +291,7 @@ export const HubAttachments: React.FC<{ h: Hub }> = ({ h }) => {
               <button
                 onClick={() => launchInteriorQuickStart('Stage a room')}
                 className="flex items-center gap-1 px-2.5 py-1 border text-xs font-medium transition-colors border-hairline bg-card text-foreground hover:bg-accent"
-                title={`Virtually stage this room with AI-generated furniture (${GENERATION_CREDIT_COSTS['gemini-nano-banana-3']} credits)`}
+                title="Virtually stage this room with AI-generated furniture (20 credits)"
               >
                 <Sparkles className="w-3 h-3" />
                 Stage Room

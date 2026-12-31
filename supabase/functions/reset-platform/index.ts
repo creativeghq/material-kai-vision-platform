@@ -257,6 +257,7 @@ const NEVER_CLEAR = new Set<string>([
   'finance_settings', 'finance_branches', 'finance_categories', 'pricing_rules',
   'trip_expense_items', 'trip_expense_reports',
   'workspace_fiscal_bindings', 'workspace_inbound_credentials',
+  'peppol_transmissions', 'workspace_peppol_credentials',
   'workspace_payment_config', 'workspace_storefront', 'workspace_doc_type',
   'workspace_module_entitlements',
   // Secrets & API keys (api_keys is the CASCADE root for all external tracking)

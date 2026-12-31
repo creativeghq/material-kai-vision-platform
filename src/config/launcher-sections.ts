@@ -232,6 +232,7 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Full Site Audit', to: '/agent-hub?capability=seo-composite', icon: BadgeCheck, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'AI Visibility', to: '/agent-hub?capability=ai-visibility', icon: Bot, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Google Ads', to: '/google-ads', icon: Megaphone, moduleSlug: 'google-ads', requireAnyCapability: ['marketing.seo'] },
+    { label: 'Showroom Scenes', to: '/showroom-scenes', icon: Images, moduleSlug: 'showroom-scenes', requireAnyCapability: ['moodboards.use'] },
   ],
   'creative-studio': [
     { label: 'Plans', to: '/creative-studio?tab=plans', icon: ClipboardList },
@@ -439,7 +440,6 @@ export const LAUNCHER_HUB_SHORTCUTS: Record<HubId, LauncherSection[]> = {
     { label: 'Project Templates', to: '/templates?type=project', icon: LayoutTemplate },
   ],
   studio: [
-    { label: 'Showroom Scenes', to: '/showroom-scenes', icon: Images, moduleSlug: 'showroom-scenes', requireAnyCapability: ['moodboards.use'] },
     { label: 'Kitchen Calculator', to: '/tools/kitchen-cost', icon: Calculator },
     { label: 'Identify a Material', to: '/agent-hub?capability=visual-search', icon: ScanLine },
     { label: 'Moodboard Templates', to: '/templates?type=moodboard', icon: LayoutTemplate },

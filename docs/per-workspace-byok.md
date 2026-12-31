@@ -21,7 +21,7 @@ Every BYOK card self-gates via RLS (finance-manager or workspace-admin, per cred
 
 ---
 
-## 2. The four BYOK cards
+## 2. The BYOK cards
 
 ### Email sender (Resend or send.io) — `workspace_email_config` (PK `workspace_id`)
 Bring your own provider key + verified sender so invoices, statements, quotes and catalog emails go out from your own domain. `provider` (`resend` | `sendio`, ids in [`src/modules/email/emailProviders.ts`](../src/modules/email/emailProviders.ts), mirrored to Deno) picks which one sends; each provider keeps its own key column, so switching back does not ask for the key again. send.io speaks Resend's wire format for `/emails`, `/emails/{id}`, `/audiences` and contacts, so every call is the same request sent to `apiBase`. `email_logs.provider` records who accepted each send — a message id is only meaningful there, and the campaign stats poll skips ids from a provider the workspace has since left.
@@ -61,6 +61,19 @@ myDATA **REST API** credentials for the received-documents poller ([`finance-inb
 | `enabled` | toggle |
 
 > `Ocp-Apim-Subscription-Key` is AADE myDATA's Azure-APIM **gateway** header — there is **no Azure Document Intelligence** in this flow. This inbox has **no platform default**: myDATA tags every received document to a specific issuer, so each workspace **must** supply its own credentials.
+
+### Peppol (Storecove) — `workspace_peppol_credentials` (PK `workspace_id`)
+The access point account [`finance-peppol`](../supabase/functions/finance-peppol/index.ts) sends and receives through. Needs `workspace.manage`; the key is checked against Storecove before it is saved.
+
+| Column | Notes |
+|---|---|
+| `legal_entity_id` | the business inside the Storecove account; a document for any other one is refused |
+| `api_key_secret_id` | the key, in Supabase Vault; read only by the service role through `peppol_credentials` |
+| `key_hint` | last four characters, for the card |
+| `identifiers` | the Peppol addresses Storecove reports for the business |
+| `enabled`, `last_received_at`, `last_error` | toggle and last run |
+
+> There is **no platform default**. Use one Storecove account per business: its queue of waiting documents is shared by the whole account.
 
 ### Ergani — `workspace_ergani_credentials` (PK `workspace_id`)
 Ergani II Web API credentials so the platform files work-card punches, leaves, E3 hires and schedules under the tenant's own e-EFKA "Ergani" account. Shared client: [`_shared/ergani/client.ts`](../supabase/functions/_shared/ergani/client.ts).

@@ -555,7 +555,7 @@ class HrService {
     if (error) throw error;
     return { runs: (data ?? []) as PayrollRun[] };
   }
-  async createPayrollRun(ws: string, input: { period: string; currency?: string; replace_draft?: boolean }): Promise<{ run: PayrollRun; items: number }> {
+  async createPayrollRun(ws: string, input: { period: string; currency?: string }): Promise<{ run: PayrollRun; items: number }> {
     const { data, error } = await supabase.functions.invoke('hr-api', { body: { action: 'create-payroll-run', workspace_id: ws, ...input } });
     if (!error) return data as { run: PayrollRun; items: number };
     const parsed = await parseEdgeError(error);

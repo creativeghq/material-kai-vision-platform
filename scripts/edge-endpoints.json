@@ -2079,6 +2079,52 @@
         "document_id": {
           "type": "string",
           "description": "The inbound_documents row to transmit (send only)"
+        },
+        "filing": {
+          "type": "object",
+          "description": "The reviewed 14.x filing for a purchase from abroad: doc_type, issuer_vat, issuer_name, issuer_country, series, aa, classification_category, classification_type, vat_classification, vat_category, vat_exemption_category, received_on, address fields. Omit to resend what was prepared before."
+        }
+      }
+    }
+  },
+  {
+    "name": "finance-peppol",
+    "tag": "Finance",
+    "summary": "Sends and receives invoices through Peppol on the workspace's own Storecove account",
+    "description": "`receive` saves waiting documents as received expenses (source `peppol`) without any AI reading. `send` transmits an issued invoice that already has its MARK; when the customer is not on Peppol the answer carries `not_listed: true` and nothing is sent. `status` checks delivery. `credentials` saves or disconnects the account and needs workspace administration.",
+    "security": [
+      "supabaseJwt",
+      "apiKeyPartner"
+    ],
+    "methods": [
+      "POST"
+    ],
+    "request": {
+      "content_type": "application/json",
+      "fields": {
+        "action": {
+          "type": "string",
+          "description": "'receive', 'send', 'status' or 'credentials'"
+        },
+        "workspace_id": {
+          "type": "string",
+          "description": "The workspace"
+        },
+        "invoice_id": {
+          "type": "string",
+          "description": "The invoice (send and status)"
+        },
+        "api_key": {
+          "type": "string",
+          "description": "Storecove API key (credentials)"
+        },
+        "legal_entity_id": {
+          "type": "integer",
+          "description": "Storecove legal entity ID (credentials)"
+        },
+        "disconnect": {
+          "type": "boolean",
+          "description": "Disconnect the account (credentials)"
         }
       }
     }
@@ -12881,12 +12927,6 @@
             "type": "string",
             "required": false,
             "desc": "Run currency (default EUR)"
-          },
-          {
-            "name": "replace_draft",
-            "type": "boolean",
-            "required": false,
-            "desc": "Replace this period's draft run with a fresh calculation; an approved, paid or posted run is refused"
           }
         ],
         "response": "{ run, items }"

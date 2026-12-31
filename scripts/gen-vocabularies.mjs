@@ -11,7 +11,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** [source, target] pairs, repo-relative. One line per vocabulary. */
 export const VOCABULARIES = [
   ['src/modules/myaade/basicRec.ts', 'supabase/functions/_shared/aade/basicRec.generated.ts'],
-  ['src/config/imageGenerationCredits.ts', 'supabase/functions/_shared/imageGenerationCredits.generated.ts'],
   ['src/lib/euVatFormat.ts', 'supabase/functions/_shared/euVatFormat.generated.ts'],
   ['src/config/insightTopics.ts', 'supabase/functions/_shared/insightTopics.generated.ts'],
   ['src/auth/roleCapabilities.ts', 'supabase/functions/_shared/roleCapabilities.generated.ts'],
@@ -251,6 +250,10 @@ export const VOCABULARIES = [
     // #391 — trip-expense card type.
     'src/modules/finance/tripExpenseVocabulary.ts',
     'supabase/functions/_shared/tripExpenseVocabulary.generated.ts',
+  ],
+  [
+    'src/modules/finance/expenseFiling.ts',
+    'supabase/functions/_shared/finance/expenseFiling.generated.ts',
   ],
   [
     'src/modules/finance/expenseCategoryVocabulary.ts',

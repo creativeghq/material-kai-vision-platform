@@ -14,6 +14,7 @@ import { mydataTypeName, mydataTypeRank } from '@/modules/finance/components/myd
 import { expenseKindCopy, vatTreatmentCopy, originLabel } from '@/modules/finance/expenseSegments';
 import { inboundStatusLabel } from '@/modules/finance/components/inboundStatus';
 import { inboundDetailLabel, inboundSourceLabel, invoicedTotal } from '@/modules/finance/utils/inboundProvenance';
+import { FILING_STATE_LABEL, type FilingState } from '@/modules/finance/expenseFiling';
 import { humanizeLabel } from '@/utils/humanize';
 import type { FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
 
@@ -230,6 +231,11 @@ export function buildDocumentFilters(
               key: 'status', type: 'multi', label: 'Handled',
               options: optionsFromRows(rows, (r) => r.status, inboundStatusLabel),
               accessor: (r) => r.status,
+            },
+            {
+              key: 'filing_state', type: 'multi', label: 'ΑΑΔΕ Filing',
+              options: optionsFromRows(rows, (r) => r.filing_state, (s) => FILING_STATE_LABEL[s as FilingState] ?? s),
+              accessor: (r) => r.filing_state,
             },
             {
               // The actionable one. A document with no nameable lines cannot be received to

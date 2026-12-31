@@ -171,6 +171,7 @@ export const AGENT_RESULT_TITLES: Record<string, string> = {
   expenses_list: 'Recent Expenses',
   expense_paid: 'Expense Paid',
   expense_payments: 'Payments on this expense',
+  foreign_purchases_to_file: 'Foreign Purchases to File with ΑΑΔΕ',
   expense_document_attachments: 'What this document is attached to',
   // Company assets (shared Finance + HR register)
   company_assets_list: 'Company Assets',

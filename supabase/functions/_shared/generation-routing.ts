@@ -1,11 +1,18 @@
 /** One derivation for "which image model runs, and what does it cost". */
-import { GENERATION_CREDIT_COSTS } from './imageGenerationCredits.generated.ts';
 
 export type GenerationTier = 'fast' | 'grok' | 'chatgpt';
 export type RoutedProvider = 'gemini' | 'grok' | 'openai';
 export type GeminiImageModelId = 'gemini-nano-banana-3';
 
-export { GENERATION_CREDIT_COSTS };
+/** The ONLY place a credit figure for image generation is written. */
+export const GENERATION_CREDIT_COSTS: Record<string, number> = {
+  'gemini-nano-banana-3': 6,
+  'grok-aurora': 15,
+  // gpt-image-1 at the medium 1024px tier ($0.042/image, ai_model_pricing) — between
+  // Gemini Flash ($0.067 → 6) and Grok ($0.07 → 15) on cost, priced at 10 so the
+  // ChatGPT tile is neither the cheap default nor the premium one.
+  'gpt-image-1': 10,
+};
 
 /**
  * Label → `ai_model_pricing.model_key`, for the one case where the two differ.

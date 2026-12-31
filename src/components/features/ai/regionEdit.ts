@@ -1,10 +1,9 @@
 import { supabase } from '@/integrations/supabase/client';
-import { GENERATION_CREDIT_COSTS } from '@/config/imageGenerationCredits';
 import { compositeMasked, loadImage, paintedMask } from '@/lib/scene/sceneCompositing';
 import type { RegionEditResult } from './RegionEditCanvas';
 
-/** What generate-region-edit charges. */
-export const REGION_EDIT_CREDITS = GENERATION_CREDIT_COSTS['gemini-nano-banana-3'];
+/** What generate-region-edit charges: one gemini flash-tier image (`GENERATION_CREDIT_COSTS`). */
+export const REGION_EDIT_CREDITS = 6;
 
 /** The model redraws the whole photo, so the edit is laid back over the original inside the painted area only. */
 export async function keepOnlyMarkedArea(

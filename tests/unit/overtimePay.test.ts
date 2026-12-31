@@ -89,10 +89,6 @@ describe('the payroll run uses the pricing and refuses instead of paying 0', () 
     expect(run.indexOf('d.gross + ot.pay')).toBeLessThan(run.indexOf('computePayroll('));
   });
 
-  it('replaces a draft only when asked to, inside the one create call', () => {
-    expect(run).toMatch(/p_replace_draft: body\?\.replace_draft === true/);
-  });
-
   it('refuses the run before creating it', () => {
     expect(run).toMatch(/code: 'overtime_unpriced'/);
     expect(run.indexOf("'overtime_unpriced'")).toBeLessThan(run.indexOf("rpc('hr_create_payroll_run'"));

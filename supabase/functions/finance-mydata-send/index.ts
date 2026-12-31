@@ -43,39 +43,38 @@ async function post(creds: Creds, path: string, body: string): Promise<Response>
   }
 }
 
-function linesFor(doc: any): ExpenseLine[] {
-  const classifications: any[] = Array.isArray(doc.expenses_classification) ? doc.expenses_classification : [];
-  const byLine = new Map<number, any>();
-  for (const c of classifications) byLine.set(Number(c.line_number ?? 1), c);
+type Classified = { line_number?: number; classification_type?: string | null; classification_category?: string | null; amount?: number };
 
-  const docLines: any[] = Array.isArray(doc.lines) && doc.lines.length ? doc.lines : [];
-  if (!docLines.length) {
-    const c = byLine.get(1) ?? classifications[0] ?? {};
-    return [{
-      lineNumber: 1,
-      netValue: Number(doc.total_net ?? 0),
-      vatCategory: Number(doc.vat_category ?? (Number(doc.total_vat ?? 0) > 0 ? 1 : 7)),
-      vatAmount: Number(doc.total_vat ?? 0),
-      vatExemptionCategory: doc.vat_exemption_category ? Number(doc.vat_exemption_category) : undefined,
-      classificationType: c.classification_type ?? undefined,
-      classificationCategory: String(c.classification_category ?? ''),
-      itemDescr: doc.issuer_name ?? undefined,
-    }];
-  }
+function linesFor(doc: any): ExpenseLine[] {
+  const given: Classified[] = Array.isArray(doc.expenses_classification) ? doc.expenses_classification : [];
+  const of = (lineNumber: number, net: number) => given
+    .filter((c) => Number(c.line_number ?? 1) === lineNumber)
+    .map((c) => ({
+      type: c.classification_type ?? undefined,
+      category: c.classification_category ?? undefined,
+      amount: Number(c.amount ?? net),
+    }));
+  const docLines: any[] = Array.isArray(doc.lines) && doc.lines.length ? doc.lines : [{
+    line_number: 1, net_value: doc.total_net, vat_amount: doc.total_vat,
+    vat_category: doc.vat_category, vat_exemption_category: doc.vat_exemption_category,
+  }];
   return docLines.map((l: any, i: number) => {
-    const c = byLine.get(Number(l.line_number ?? i + 1)) ?? {};
+    const lineNumber = Number(l.line_number ?? i + 1);
+    const netValue = Number(l.net_value ?? 0);
     return {
-      lineNumber: Number(l.line_number ?? i + 1),
-      netValue: Number(l.net_value ?? l.net ?? 0),
+      lineNumber,
+      netValue,
       vatCategory: Number(l.vat_category ?? (Number(l.vat_amount ?? 0) > 0 ? 1 : 7)),
       vatAmount: Number(l.vat_amount ?? 0),
       vatExemptionCategory: l.vat_exemption_category ? Number(l.vat_exemption_category) : undefined,
-      classificationType: c.classification_type ?? undefined,
-      classificationCategory: String(c.classification_category ?? ''),
-      itemDescr: l.item_description ?? undefined,
+      classifications: of(lineNumber, netValue),
     };
   });
 }
+
+const addressFor = (a: any) => (a?.postal_code && a?.city
+  ? { street: a.street ?? undefined, number: a.number ?? undefined, postalCode: String(a.postal_code), city: String(a.city) }
+  : undefined);
 
 Deno.serve(withApiLogging('finance-mydata-send', async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -117,6 +116,12 @@ Deno.serve(withApiLogging('finance-mydata-send', async (req) => {
       const docId = String(body?.document_id ?? '');
       if (!docId) throw new HttpError(400, 'document_id is required');
 
+      if (body?.filing) {
+        const { error: prepErr } = await auth.supabaseAsUser!
+          .rpc('prepare_expense_filing', { p_doc_id: docId, p_filing: body.filing });
+        if (prepErr) throw new HttpError(prepErr.code === 'P0002' ? 404 : 400, prepErr.message);
+      }
+
       const { data: blockers, error: blockErr } = await auth.supabaseAsUser!
         .rpc('expense_document_send_blockers', { p_doc_id: docId });
       if (blockErr) throw new HttpError(500, blockErr.message);
@@ -130,28 +135,31 @@ Deno.serve(withApiLogging('finance-mydata-send', async (req) => {
       if (!doc) throw new HttpError(404, 'not found');
 
       const { data: fs } = await service
-        .from('finance_settings').select('business_vat, business_name')
+        .from('finance_settings').select('business_vat')
         .eq('workspace_id', workspaceId).maybeSingle();
       const ourVat = String(fs?.business_vat ?? '').replace(/\D/g, '');
       if (!ourVat) throw new HttpError(400, 'Your own ΑΦΜ is not set.');
 
-      const isEntity = String(doc.doc_type ?? '').split('.')[0] === '17';
+      // What a person reviewed, when the document came to us as something else than a myDATA entry.
+      const filed = doc.mydata_filing ? { ...doc.mydata_filing, lines: null } : doc;
+      const isEntity = String(filed.doc_type ?? '').split('.')[0] === '17';
       const input: ExpenseEnvelopeInput = {
-        invoiceType: String(doc.doc_type),
-        series: String(doc.series),
-        aa: String(doc.aa),
-        issueDate: String(doc.issue_date),
-        currency: doc.currency ?? 'EUR',
+        invoiceType: String(filed.doc_type),
+        series: String(filed.series),
+        aa: String(filed.aa),
+        issueDate: String(filed.issue_date),
+        currency: doc.mydata_filing ? 'EUR' : doc.currency ?? 'EUR',
         issuer: isEntity
-          ? { vatNumber: ourVat, country: 'GR', branch: 0, name: fs?.business_name ?? undefined }
+          ? { vatNumber: ourVat, country: 'GR', branch: 0 }
           : {
-            vatNumber: String(doc.issuer_vat ?? '').trim(),
-            country: mydataCountry(doc.issuer_country),
+            vatNumber: mydataCountry(filed.issuer_country) === 'GR' ? String(filed.issuer_vat ?? '').replace(/\D/g, '') : String(filed.issuer_vat ?? '').trim(),
+            country: mydataCountry(filed.issuer_country),
             branch: 0,
-            name: doc.issuer_name ?? undefined,
+            name: filed.issuer_name ?? undefined,
+            address: addressFor(filed.issuer_address),
           },
         counterpart: isEntity ? undefined : { vatNumber: ourVat, country: 'GR', branch: 0 },
-        lines: linesFor(doc),
+        lines: linesFor(filed),
       };
 
       const problems = expenseEnvelopeProblems(input);
@@ -159,49 +167,45 @@ Deno.serve(withApiLogging('finance-mydata-send', async (req) => {
 
       const creds = await credentialsFor(service, workspaceId);
 
-      // Rule 4: claim before filing. A filing in flight, or one whose outcome is unknown, blocks a
-      // re-send until a person has checked myDATA; a failed one may be retried.
-      const staleIso = new Date(Date.now() - 10 * 60_000).toISOString();
+      // Rule 4: claim before filing. A filing in flight or without an answer blocks a re-send until the
+      // sync has asked ΑΑΔΕ whether it holds the document; a refused one may be retried.
       const { data: claimed, error: claimErr } = await service.from('inbound_documents')
         .update({ transmit_attempted_at: new Date().toISOString(), transmit_error: 'transmitting' })
         .eq('id', docId).eq('workspace_id', workspaceId)
         .is('mydata_mark', null)
-        .or(`transmit_attempted_at.is.null,and(transmit_error.not.is.null,transmit_error.neq.transmitting,transmit_error.not.like.indeterminate*),and(transmit_error.eq.transmitting,transmit_attempted_at.lt.${staleIso})`)
+        .or('transmit_attempted_at.is.null,and(transmit_error.not.is.null,transmit_error.neq.transmitting,transmit_error.not.like.indeterminate*)')
         .select('id');
       if (claimErr) throw new HttpError(500, claimErr.message);
       if (!claimed?.length) {
-        throw new HttpError(409, 'This document is already being filed, has been filed, or its last filing has an unknown outcome. Check myDATA before sending again.');
+        throw new HttpError(409, 'This document is already being filed, has been filed, or its last filing has an unknown outcome. Fetch from myAADE before sending again.');
       }
 
-      let res: Response;
+      let outcome: ReturnType<typeof parseSendResponse>;
       try {
-        res = await post(creds, 'SendInvoices', buildExpenseEnvelope(input));
+        const res = await post(creds, 'SendInvoices', buildExpenseEnvelope(input));
+        outcome = parseSendResponse(res.status, await res.text());
+        if (outcome.indeterminate) throw new Error(outcome.errors.join(' '));
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
+        if (e instanceof HttpError) {
+          await service.from('inbound_documents').update({ transmit_error: msg.slice(0, 500), updated_at: new Date().toISOString() })
+            .eq('id', docId).eq('workspace_id', workspaceId);
+          throw e;
+        }
         await service.from('inbound_documents').update({
           transmit_error: `indeterminate: ${msg.slice(0, 200)} — ΑΑΔΕ may have accepted it; check myDATA before re-sending`,
           updated_at: new Date().toISOString(),
         }).eq('id', docId).eq('workspace_id', workspaceId);
-        throw new HttpError(502, 'The filing did not get an answer from ΑΑΔΕ. It may have been accepted — check myDATA before sending again.');
+        throw new HttpError(502, 'The filing did not get an answer from ΑΑΔΕ. It may have been accepted. Fetch from myAADE before sending again.');
       }
-      const outcome = parseSendResponse(res.status, await res.text().catch(() => ''));
 
-      const { error: stampErr } = await service.from('inbound_documents').update({
-        transmit_attempted_at: new Date().toISOString(),
-        transmit_error: outcome.ok ? null : outcome.errors.join(' · '),
-        ...(outcome.ok
-          ? {
-            mydata_mark: outcome.mark,
-            source_ref: {
-              ...(doc.source_ref ?? {}),
-              mark: outcome.mark,
-              uid: outcome.uid ?? doc.uid ?? null,
-              authentication_code: outcome.authenticationCode ?? doc.authentication_code ?? null,
-            },
-          }
-          : {}),
-        updated_at: new Date().toISOString(),
-      }).eq('id', docId).eq('workspace_id', workspaceId);
+      const { error: stampErr } = outcome.ok
+        ? await service.rpc('stamp_expense_filing', {
+          p_doc_id: docId, p_mark: outcome.mark, p_uid: outcome.uid ?? null, p_filed: doc.mydata_filing ?? {},
+        })
+        : await service.from('inbound_documents').update({
+          transmit_error: outcome.errors.join(' · ').slice(0, 1000), updated_at: new Date().toISOString(),
+        }).eq('id', docId).eq('workspace_id', workspaceId);
       if (stampErr) {
         if (outcome.ok) {
           throw new HttpError(500, `Filed with ΑΑΔΕ (MARK ${outcome.mark}) but the MARK could not be saved here: ${stampErr.message}. Do not send again.`);

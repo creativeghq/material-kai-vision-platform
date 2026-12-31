@@ -10,6 +10,7 @@ export const INBOUND_SOURCE_LABEL: Record<InboundSource, string> = {
   upload: 'Upload',
   peppol: 'Peppol',
   api: 'Supplier API',
+  platform: 'Recorded Here',
 };
 
 /** The short form that fits in a table row. `mydata` gets none — it is the unremarkable case. */
@@ -19,6 +20,7 @@ export const INBOUND_SOURCE_CHIP: Partial<Record<InboundSource, string>> = {
   upload: 'Upload',
   peppol: 'Peppol',
   api: 'Supplier API',
+  platform: 'Recorded Here',
 };
 
 export function inboundSourceLabel(source: string | null | undefined): string {

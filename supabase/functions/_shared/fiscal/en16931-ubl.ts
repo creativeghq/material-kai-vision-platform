@@ -10,12 +10,31 @@ import { MYDATA_PAYMENT_CODE } from '../paymentVocabulary.generated.ts';
 import { mydataExemptionLabel } from '../finance/vat-exemptions.ts';
 
 export const EN16931_CUSTOMIZATION_ID = 'urn:cen.eu:en16931:2017';
+export const PEPPOL_BIS_CUSTOMIZATION_ID = 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0';
+const PEPPOL_BIS_PROFILE_ID = 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
 const EAS_GREEK_VAT = '9933';
 const CENT = 0.01;
 
 export type En16931Result =
   | { ok: true; xml: string; fileName: string; kind: 'invoice' | 'credit_note'; warnings: string[] }
   | { ok: false; refusals: string[] };
+
+export interface PeppolDelivery {
+  buyerEndpoint: { scheme: string; id: string };
+  buyerReference: string;
+  /** The MARK: a Greek seller's Peppol invoice must cite it, so it is filed first. */
+  mark: string;
+  verificationUrl?: string;
+  dueDate?: string;
+  deliveryDate?: string;
+  deliveryCountry?: string;
+  iban?: string;
+  bic?: string;
+}
+
+// GR-R-001-5 knows no cross-border type, so the document number names the family;
+// the VAT category (K, AE, G) states the supply and the MARK names the real filing.
+const PEPPOL_GREEK_TYPE: Record<string, string> = { '1.1': '1.1', '1.2': '1.1', '1.3': '1.1', '2.1': '2.1', '2.2': '2.1' };
 
 const INVOICE_TYPES = new Set(['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '11.1', '11.2']);
 const CREDIT_NOTE_TYPES = new Set(['5.1', '5.2', '11.4']);
@@ -48,22 +67,32 @@ const present = (v: unknown): boolean => v !== undefined && v !== null && String
 /** VIES prefix, not ISO: Greece is `EL` in a VAT identifier and `GR` in a country element. */
 const vatId = (p: FiscalParty): string => {
   const cc = p.country === 'GR' ? 'EL' : p.country;
-  return `${cc}${p.vatNumber}`.replace(/\s/g, '');
+  const bare = String(p.vatNumber ?? '').replace(/\s/g, '').toUpperCase();
+  return bare.startsWith(cc) ? bare : `${cc}${bare}`;
 };
 
-interface Group { code: 'S' | 'E' | 'Z'; percent: number; exemption?: number; taxable: number; tax: number }
+interface Group { code: 'S' | 'E' | 'Z' | 'K' | 'AE' | 'G'; percent: number; exemption?: number; taxable: number; tax: number }
 
-function categoryOf(l: FiscalLine): Pick<Group, 'code' | 'percent' | 'exemption'> {
+const ZERO_ABROAD: Record<string, { code: 'K' | 'AE' | 'G'; vatex: string }> = {
+  '1.2': { code: 'K', vatex: 'VATEX-EU-IC' },
+  '2.2': { code: 'AE', vatex: 'VATEX-EU-AE' },
+  '1.3': { code: 'G', vatex: 'VATEX-EU-G' },
+};
+const VATEX: Record<string, string> = Object.fromEntries(Object.values(ZERO_ABROAD).map((z) => [z.code, z.vatex]));
+
+function categoryOf(l: FiscalLine, invoiceType: string): Pick<Group, 'code' | 'percent' | 'exemption'> {
+  const abroad = l.vatPercent > 0 ? undefined : ZERO_ABROAD[invoiceType];
+  if (abroad) return { code: abroad.code, percent: 0, exemption: l.vatExemptionCategory };
   if (l.vatPercent > 0) return { code: 'S', percent: l.vatPercent };
   if (l.vatExemptionCategory) return { code: 'E', percent: 0, exemption: l.vatExemptionCategory };
   return { code: 'Z', percent: 0 };
 }
 
-function partyXml(tag: string, p: FiscalParty): string {
+function partyXml(tag: string, p: FiscalParty, endpoint = p.country === 'GR' ? { scheme: EAS_GREEK_VAT, id: vatId(p) } : undefined): string {
   const a = p.address;
   const street = [a?.street, a?.number].filter(present).join(' ');
   return `<cac:${tag}><cac:Party>`
-    + `<cbc:EndpointID schemeID="${EAS_GREEK_VAT}">${xmlText(vatId(p))}</cbc:EndpointID>`
+    + (endpoint ? `<cbc:EndpointID schemeID="${xmlText(endpoint.scheme)}">${xmlText(endpoint.id)}</cbc:EndpointID>` : '')
     + `<cac:PartyName><cbc:Name>${xmlText(p.name)}</cbc:Name></cac:PartyName>`
     + '<cac:PostalAddress>'
     + (street ? `<cbc:StreetName>${xmlText(street)}</cbc:StreetName>` : '')
@@ -79,13 +108,14 @@ function partyXml(tag: string, p: FiscalParty): string {
 
 function taxCategoryXml(g: Pick<Group, 'code' | 'percent' | 'exemption'>): string {
   return `<cac:TaxCategory><cbc:ID>${g.code}</cbc:ID><cbc:Percent>${qty(g.percent)}</cbc:Percent>`
-    + (g.code === 'E'
-      ? `<cbc:TaxExemptionReason>${xmlText(mydataExemptionLabel(g.exemption!))}</cbc:TaxExemptionReason>`
+    + (VATEX[g.code] ? `<cbc:TaxExemptionReasonCode>${VATEX[g.code]}</cbc:TaxExemptionReasonCode>` : '')
+    + (mydataExemptionLabel(g.exemption)
+      ? `<cbc:TaxExemptionReason>${xmlText(mydataExemptionLabel(g.exemption))}</cbc:TaxExemptionReason>`
       : '')
     + '<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory>';
 }
 
-export function serialiseEn16931Ubl(input: FiscalInvoiceInput): En16931Result {
+export function serialiseEn16931Ubl(input: FiscalInvoiceInput, peppol?: PeppolDelivery): En16931Result {
   const { header, issuer, counterpart, lines } = input;
   const refusals: string[] = [];
   const warnings: string[] = [];
@@ -99,6 +129,16 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput): En16931Result {
   if (!present(issuer.country) || !present(counterpart.country)) refusals.push('Seller and buyer need a country (BR-09, BR-11).');
   if (lines.length === 0) refusals.push('The document has no lines (BR-16).');
   if (input.taxesTotals?.length) refusals.push('Document-level myDATA taxes have no EN 16931 field in this version.');
+
+  if (peppol) {
+    if (isCredit) refusals.push('A credit note is not sent through Peppol from here yet.');
+    else if (!PEPPOL_GREEK_TYPE[header.invoiceType]) refusals.push(`Document type ${header.invoiceType} is not one Peppol accepts from a Greek seller.`);
+    if (!/^\d{9}$/.test(issuer.vatNumber)) refusals.push('The seller needs a 9-digit ΑΦΜ.');
+    if (!/^\d+$/.test(peppol.mark)) refusals.push('The invoice has no MARK yet. File it with ΑΑΔΕ first.');
+    if (!present(header.aa)) refusals.push('The invoice has no number.');
+    if (ZERO_ABROAD[header.invoiceType] && !present(counterpart.vatNumber)) refusals.push('The buyer has no VAT number.');
+    if (header.invoiceType === '1.2' && !present(peppol.deliveryCountry)) refusals.push('An intra-community supply needs the country it was delivered to (BR-IC-12).');
+  }
 
   const nonVat = (l: FiscalLine) => [l.withheldAmount, l.feesAmount, l.stampDutyAmount, l.otherTaxesAmount, l.deductionsAmount]
     .some((v) => (v ?? 0) > 0);
@@ -115,7 +155,7 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput): En16931Result {
     if (Math.abs(l.quantity * l.unitPrice - gross) > CENT) {
       refusals.push(`Line ${l.lineNumber}: quantity × unit price (${amt(l.quantity * l.unitPrice)}) is not net + discount (${amt(gross)}).`);
     }
-    const c = categoryOf(l);
+    const c = categoryOf(l, header.invoiceType);
     if (c.code === 'E' && !mydataExemptionLabel(c.exemption)) {
       refusals.push(`Line ${l.lineNumber}: exemption category ${c.exemption} is not in the myDATA table (BR-E-10).`);
     }
@@ -150,9 +190,12 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput): En16931Result {
   const lineTag = isCredit ? 'CreditNoteLine' : 'InvoiceLine';
   const qtyTag = isCredit ? 'CreditedQuantity' : 'InvoicedQuantity';
   const number = `${header.series ?? ''} ${header.aa ?? ''}`.trim();
+  const documentId = peppol
+    ? [issuer.vatNumber, header.issueDate.split('-').reverse().join('/'), issuer.branch ?? 0, PEPPOL_GREEK_TYPE[header.invoiceType], header.series?.trim() || '0', header.aa.trim()].join('|')
+    : number;
 
   const lineXml = lines.map((l) => {
-    const c = categoryOf(l);
+    const c = categoryOf(l, header.invoiceType);
     const unit = UNIT_CODE[String(l.measurementUnitLabel ?? '').trim().toLowerCase()] ?? 'C62';
     return `<cac:${lineTag}><cbc:ID>${l.lineNumber}</cbc:ID>`
       + `<cbc:${qtyTag} unitCode="${unit}">${qty(l.quantity)}</cbc:${qtyTag}>`
@@ -174,15 +217,29 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput): En16931Result {
   const means = (input.paymentMethods ?? []).find((p) => PAYMENT_MEANS_CODE[p.type]);
   const xml = '<?xml version="1.0" encoding="UTF-8"?>'
     + `<${root} xmlns="urn:oasis:names:specification:ubl:schema:xsd:${root}-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">`
-    + `<cbc:CustomizationID>${EN16931_CUSTOMIZATION_ID}</cbc:CustomizationID>`
-    + `<cbc:ID>${xmlText(number)}</cbc:ID>`
+    + `<cbc:CustomizationID>${peppol ? PEPPOL_BIS_CUSTOMIZATION_ID : EN16931_CUSTOMIZATION_ID}</cbc:CustomizationID>`
+    + (peppol ? `<cbc:ProfileID>${PEPPOL_BIS_PROFILE_ID}</cbc:ProfileID>` : '')
+    + `<cbc:ID>${xmlText(documentId)}</cbc:ID>`
     + `<cbc:IssueDate>${xmlText(header.issueDate)}</cbc:IssueDate>`
+    + (peppol ? `<cbc:DueDate>${xmlText(peppol.dueDate ?? header.issueDate)}</cbc:DueDate>` : '')
     + `<cbc:${root}TypeCode>${isCredit ? '381' : '380'}</cbc:${root}TypeCode>`
     + (present(input.documentComments) ? `<cbc:Note>${xmlText(input.documentComments)}</cbc:Note>` : '')
     + `<cbc:DocumentCurrencyCode>${cur}</cbc:DocumentCurrencyCode>`
-    + partyXml('AccountingSupplierParty', issuer)
-    + partyXml('AccountingCustomerParty', counterpart)
-    + (means ? `<cac:PaymentMeans><cbc:PaymentMeansCode>${PAYMENT_MEANS_CODE[means.type]}</cbc:PaymentMeansCode></cac:PaymentMeans>` : '')
+    + (peppol
+      ? `<cbc:BuyerReference>${xmlText(peppol.buyerReference)}</cbc:BuyerReference>`
+        + `<cac:AdditionalDocumentReference><cbc:ID>${xmlText(peppol.mark)}</cbc:ID><cbc:DocumentDescription>##M.AR.K##</cbc:DocumentDescription></cac:AdditionalDocumentReference>`
+        + (peppol.verificationUrl
+          ? `<cac:AdditionalDocumentReference><cbc:ID>${xmlText(peppol.mark)}</cbc:ID><cbc:DocumentDescription>##INVOICE|URL##</cbc:DocumentDescription><cac:Attachment><cac:ExternalReference><cbc:URI>${xmlText(peppol.verificationUrl)}</cbc:URI></cac:ExternalReference></cac:Attachment></cac:AdditionalDocumentReference>`
+          : '')
+      : '')
+    + partyXml('AccountingSupplierParty', issuer, peppol && { scheme: EAS_GREEK_VAT, id: issuer.vatNumber })
+    + partyXml('AccountingCustomerParty', counterpart, peppol?.buyerEndpoint)
+    + (peppol && present(peppol.deliveryCountry)
+      ? `<cac:Delivery><cbc:ActualDeliveryDate>${xmlText(peppol.deliveryDate ?? header.issueDate)}</cbc:ActualDeliveryDate><cac:DeliveryLocation><cac:Address><cac:Country><cbc:IdentificationCode>${xmlText(peppol.deliveryCountry)}</cbc:IdentificationCode></cac:Country></cac:Address></cac:DeliveryLocation></cac:Delivery>`
+      : '')
+    + (peppol?.iban
+      ? `<cac:PaymentMeans><cbc:PaymentMeansCode>30</cbc:PaymentMeansCode><cac:PayeeFinancialAccount><cbc:ID>${xmlText(peppol.iban.replace(/\s/g, ''))}</cbc:ID>${peppol.bic ? `<cac:FinancialInstitutionBranch><cbc:ID>${xmlText(peppol.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ''}</cac:PayeeFinancialAccount></cac:PaymentMeans>`
+      : means && !peppol ? `<cac:PaymentMeans><cbc:PaymentMeansCode>${PAYMENT_MEANS_CODE[means.type]}</cbc:PaymentMeansCode></cac:PaymentMeans>` : '')
     + `<cac:TaxTotal>${money('TaxAmount', totalVat)}`
     + [...groups.values()].map((g) =>
       `<cac:TaxSubtotal>${money('TaxableAmount', g.taxable)}${money('TaxAmount', g.tax)}${taxCategoryXml(g)}</cac:TaxSubtotal>`).join('')

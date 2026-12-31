@@ -146,7 +146,7 @@ export const createManageClientViewTool = (userId: string, workspaceId: string, 
 const MEDIA_TYPES = ['image', 'video'] as const;
 
 export const createSaveToMoodboardTool = (userId: string, workspaceId: string, jwt: string | undefined, conversationMedia: Array<{ kind: string; url: string; label: string }> = []) => tool(
-  async ({ moodboard, media_url, title, create_new }) => {
+  async ({ moodboard, media_url, title }) => {
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Saving needs a signed-in user.' });
     const sb = callerDbClient(jwt, userId, workspaceId);
     const q = sb.from('moodboards').select('id, title, project_id').eq('user_id', userId).order('updated_at', { ascending: false }).limit(20);
@@ -154,36 +154,27 @@ export const createSaveToMoodboardTool = (userId: string, workspaceId: string, j
     if (error) return JSON.stringify({ success: false, error: error.message });
     const boards = (data ?? []) as Array<{ id: string; title: string }>;
     const exact = moodboard ? boards.find((b) => b.title.toLowerCase() === moodboard.trim().toLowerCase()) : undefined;
-    const making = create_new === true && !!moodboard?.trim() && !UUID.test(moodboard.trim()) && !exact;
-    if (!making && (!moodboard || !boards.length || (boards.length > 1 && !exact))) {
-      return JSON.stringify({ success: false, error: moodboard ? (boards.length ? 'More than one moodboard matches; name one exactly.' : `No moodboard of yours called "${moodboard}". If the user wants a new one, call again with create_new: true.`) : 'Name the moodboard.', moodboards: boards.map((b) => b.title) });
+    if (!moodboard || !boards.length || (boards.length > 1 && !exact)) {
+      return JSON.stringify({ success: false, error: moodboard ? (boards.length ? 'More than one moodboard matches; name one exactly.' : `No moodboard of yours called "${moodboard}".`) : 'Name the moodboard.', moodboards: boards.map((b) => b.title) });
     }
+    const board = exact ?? boards[0];
     const media = media_url ? conversationMedia.find((m) => m.url === media_url) : conversationMedia.at(-1);
-    if (!media && (media_url || !making)) return JSON.stringify({ success: false, error: media_url ? 'That URL is not a result of this conversation; only its results and the photos the user attached can be saved.' : 'There is no picture in this conversation yet.' });
-    let board = exact ?? boards[0];
-    if (making) {
-      const { data: made, error: makeErr } = await sb.from('moodboards').insert({ user_id: userId, title: moodboard.trim().slice(0, 200) }).select('id, title').single();
-      if (makeErr || !made) return JSON.stringify({ success: false, error: makeErr?.message ?? 'The moodboard could not be created.' });
-      board = made as { id: string; title: string };
-    }
-    if (!media) return JSON.stringify({ success: true, moodboard: board.title, moodboard_id: board.id, created: true, link: `/moodboard/${board.id}`, message: `Created the moodboard ${board.title}. It is empty.` });
+    if (!media) return JSON.stringify({ success: false, error: media_url ? 'That URL is not a result of this conversation; only generated results can be saved.' : 'Nothing has been generated in this conversation yet.' });
     const media_type = media.kind === 'video' ? MEDIA_TYPES[1] : MEDIA_TYPES[0];
     const { data: last } = await sb.from('moodboard_items').select('position').eq('moodboard_id', board.id).order('position', { ascending: false }).limit(1);
     const position = (((last ?? [])[0] as { position?: number } | undefined)?.position ?? -1) + 1;
     const { error: insErr } = await sb.from('moodboard_items').insert({
       moodboard_id: board.id, material_id: null, media_url: media.url, media_type, media_title: (title?.trim() || media.label).slice(0, 200), position, notes: null,
     });
-    if (insErr) return JSON.stringify({ success: false, error: making ? `The moodboard ${board.title} was created, but the picture was not added: ${insErr.message}` : insErr.message });
-    return JSON.stringify({ success: true, moodboard: board.title, moodboard_id: board.id, created: making, saved: media.url, media_type, link: `/moodboard/${board.id}`, message: `${making ? 'Created' : 'Saved to'} ${board.title}${making ? ' with the picture in it' : ''}; its sheets can now use it.` });
+    if (insErr) return JSON.stringify({ success: false, error: insErr.message });
+    return JSON.stringify({ success: true, moodboard: board.title, saved: media.url, media_type, link: `/moodboard/${board.id}`, message: `Saved to ${board.title}; its sheets can now use it.` });
   },
   {
     name: 'save_to_moodboard',
-    description: 'Saves a result of this conversation (a render, staged room, scene render, materials board, grid tile or video) or a photo the user attached to one of the user\'s moodboards, so its sheets and client views can use it. '
-      + 'Also the way to CREATE a moodboard: create_new with its title, with or without a picture. '
-      + 'media_url picks which one (from the results listed in context); without it the newest is saved, and a photo attached to this message counts as the newest.',
+    description: 'Saves a result of this conversation (a render, staged room, scene render, materials board, grid tile or video) to one of the user\'s moodboards, so its sheets and client views can use it. '
+      + 'media_url picks which one (from the results listed in context); without it the newest result is saved.',
     schema: z.object({
       moodboard: z.string().max(200).describe('The moodboard, by title or id.'),
-      create_new: z.boolean().optional().describe('True when the user asked for a new moodboard with this title.'),
       media_url: z.string().url().optional().describe('The result to save; default the newest.'),
       title: z.string().max(200).optional().describe('A caption for it on the board.'),
     }),

@@ -6,6 +6,7 @@ import { inboundService, type InboundDocument } from '@/modules/finance/services
 import { InboundDocActionsMenu } from '@/modules/finance/components/InboundDocActionsMenu';
 import { InboundDocPreviewDialog } from '@/modules/finance/components/InboundDocPreviewDialog';
 import { CompleteLinesDialog } from '@/modules/finance/components/CompleteLinesDialog';
+import { FileExpenseDialog } from '@/modules/finance/components/FileExpenseDialog';
 import { ExpensePaymentsDialog } from '@/modules/finance/components/ExpensePaymentsDialog';
 import { ReceiveToWarehouseDialog } from '@/modules/finance/components/ReceiveToWarehouseDialog';
 import { ReturnToSupplierDialog } from '@/modules/finance/components/ReturnToSupplierDialog';
@@ -67,6 +68,7 @@ export function useInboundDocActions({
   /** Being booked against a purchase order that already exists. */
   const [billOrderDoc, setBillOrderDoc] = useState<InboundDocument | null>(null);
   const [previewDoc, setPreviewDoc] = useState<InboundDocument | null>(null);
+  const [filingDoc, setFilingDoc] = useState<InboundDocument | null>(null);
   const [settleDoc, setSettleDoc] = useState<InboundDocument | null>(null);
   /** The bill whose ledger is open, when the host did not claim that job. */
   const [paymentsBillId, setPaymentsBillId] = useState<string | null>(null);
@@ -171,6 +173,7 @@ export function useInboundDocActions({
       onReturnToSupplier={() => setReturnDoc(doc)}
       onAddLineDetail={() => setDetailDoc(doc)}
       onDismiss={() => dismiss(doc.id)}
+      onFileWithAade={() => setFilingDoc(doc)}
       onSettle={() => setSettleDoc(doc)}
       onUnsettle={() => void unsettle(doc.id)}
       onChanged={onChanged}
@@ -188,6 +191,14 @@ export function useInboundDocActions({
           open
           onOpenChange={(v) => { if (!v) setSettleDoc(null); }}
           onSettled={onChanged}
+        />
+      )}
+      {workspaceId && filingDoc && (
+        <FileExpenseDialog
+          workspaceId={workspaceId}
+          documentId={filingDoc.id}
+          onOpenChange={(v) => { if (!v) setFilingDoc(null); }}
+          onFiled={onChanged}
         />
       )}
       {previewDoc && (
@@ -239,7 +250,7 @@ export function useInboundDocActions({
           preset={{ orderType: 'purchase', draft: false }}
           prefill={{
             currency: orderDoc.currency,
-            notes: `From myDATA ${orderDoc.series ?? ''}${orderDoc.aa ? ` ${orderDoc.aa}` : ''} · MARK ${orderDoc.mark}`.trim(),
+            notes: `From ${orderDoc.mark ? 'myDATA' : 'supplier document'} ${orderDoc.series ?? ''}${orderDoc.aa ? ` ${orderDoc.aa}` : ''}${orderDoc.mark ? ` · MARK ${orderDoc.mark}` : ''}`.trim(),
             lines: orderLinesFromDoc(orderDoc),
             fromDocument: true,
             inboundDocumentId: orderDoc.id,

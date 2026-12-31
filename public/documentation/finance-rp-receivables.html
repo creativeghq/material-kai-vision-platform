@@ -61,7 +61,7 @@
 
   <h2>Turn an order into an invoice</h2>
   <p>Press <strong>Open Order</strong>, then <strong>Create Invoice</strong> (or <strong>Create Receipt</strong> for a private customer). If a draft is already there, the button reads <strong>Review and Issue Invoice</strong>. An accepted quote becomes an order first, so the invoice is always made from the order.</p>
-  <div class="callout warn"><p><strong>Issue the draft.</strong> While the invoice is a draft, the order stays in this list as not invoiced. When you issue, the invoice row replaces it.</p></div>
+  <div class="callout warn"><p><strong>Issue the draft.</strong> Once an order has a draft invoice, the order leaves this list, and the invoice joins it only when issued.</p></div>
 
   <h2>Customer credit</h2>
   <p>A <strong>Customer credit</strong> row is money you hold, for example an overpayment. <strong>Open Ledger</strong> shows where it came from. If the customer also has open invoices, the money goes to the oldest one first and no credit appears. This is why Receivables and the customer's statement agree.</p>
@@ -71,7 +71,7 @@
     <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
     <tbody>
       <tr><td>An invoice is missing</td><td>It is still a draft, or it is excluded from P&amp;L.</td></tr>
-      <tr><td>An order is missing</td><td>It is a draft order with no payment, or its invoice was issued and is listed instead.</td></tr>
+      <tr><td>An order is missing</td><td>It is a draft with no payment, or it has a draft invoice.</td></tr>
       <tr><td>A customer paid but still shows as late</td><td>Look in the bank feed under <strong>Needs Review</strong> and <strong>Unmatched</strong>.</td></tr>
       <tr><td>The payment went to the wrong invoice</td><td>Money on account clears the oldest item first. Open the payment in <a href="finance-rp-payments.html">Payments</a> to see what it settled.</td></tr>
       <tr><td>An order looks late too early</td><td>It uses your default terms. Set its real date on the row.</td></tr>

@@ -101,6 +101,12 @@ export const reportsMethods = {
     return (data ?? []) as LostRevenueByReasonRow[];
   },
 
+  async reportEuSales(workspaceId: string, from: string, to: string): Promise<unknown[]> {
+    const { data, error } = await supabase.rpc('get_eu_sales_reporting' as never, { p_workspace_id: workspaceId, p_from: from, p_to: to } as never);
+    if (error) throw error;
+    return (data ?? []) as unknown[];
+  },
+
   async reportOpenTasks(workspaceId: string): Promise<OpenTaskRow[]> {
     const { data, error } = await supabase.rpc('report_open_tasks', { p_workspace_id: workspaceId });
     if (error) throw error;

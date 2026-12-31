@@ -1101,6 +1101,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "document_id": {
         "type": "string",
         "description": "The inbound_documents row to transmit (send only)"
+      },
+      "filing": {
+        "type": "object",
+        "description": "The reviewed 14.x filing for a purchase from abroad: doc_type, issuer_vat, issuer_name, issuer_country, series, aa, clas"
       }
     }
   },
@@ -1132,6 +1136,41 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "cancel_url": {
         "type": "string",
         "description": "Redirect URL on payment cancellation."
+      }
+    }
+  },
+  {
+    "name": "finance-peppol",
+    "tag": "Finance",
+    "methods": [
+      "POST"
+    ],
+    "summary": "Sends and receives invoices through Peppol on the workspace's own Storecove account",
+    "description": "`receive` saves waiting documents as received expenses (source `peppol`) without any AI reading. `send` transmits an issued invoice that already has its MARK; when the customer is not on Peppol the answer carries `not_listed: true` and nothing is sent. `status` checks delivery. `credentials` saves or disconnects the account and needs workspace administration.",
+    "fields": {
+      "action": {
+        "type": "string",
+        "description": "'receive', 'send', 'status' or 'credentials'"
+      },
+      "workspace_id": {
+        "type": "string",
+        "description": "The workspace"
+      },
+      "invoice_id": {
+        "type": "string",
+        "description": "The invoice (send and status)"
+      },
+      "api_key": {
+        "type": "string",
+        "description": "Storecove API key (credentials)"
+      },
+      "legal_entity_id": {
+        "type": "integer",
+        "description": "Storecove legal entity ID (credentials)"
+      },
+      "disconnect": {
+        "type": "boolean",
+        "description": "Disconnect the account (credentials)"
       }
     }
   },
@@ -2284,10 +2323,6 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "currency": {
         "type": "string",
         "description": "Run currency (default EUR)"
-      },
-      "replace_draft": {
-        "type": "boolean",
-        "description": "Replace this period's draft run with a fresh calculation; an approved, paid or posted run is refused"
       },
       "run_id": {
         "type": "string",

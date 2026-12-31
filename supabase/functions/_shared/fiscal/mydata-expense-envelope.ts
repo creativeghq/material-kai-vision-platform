@@ -5,6 +5,13 @@ export interface ExpenseParty {
   country: string;
   branch: number;
   name?: string;
+  address?: { street?: string; number?: string; postalCode: string; city: string };
+}
+
+export interface ExpenseClassification {
+  type?: string;
+  category?: string;
+  amount: number;
 }
 
 export interface ExpenseLine {
@@ -13,8 +20,8 @@ export interface ExpenseLine {
   vatCategory: number;
   vatAmount: number;
   vatExemptionCategory?: number;
-  classificationType?: string;
-  classificationCategory: string;
+  /** The E3 line and, on a self-assessed purchase, the VAT_36x line beside it. */
+  classifications: ExpenseClassification[];
   itemDescr?: string;
 }
 
@@ -35,16 +42,36 @@ const esc = (v: string): string =>
 
 const money = (n: number): string => (Math.round(n * 100) / 100).toFixed(2);
 
+// ΑΑΔΕ refuses a name or address on a Greek party (errors 219, 220) and wants the VAT without its prefix.
 function party(tag: string, p: ExpenseParty): string {
+  const greek = p.country === 'GR';
+  const a = greek ? undefined : p.address;
   return [
     `<${tag}>`,
     `<vatNumber>${esc(p.vatNumber)}</vatNumber>`,
     `<country>${esc(p.country)}</country>`,
     `<branch>${Number(p.branch) || 0}</branch>`,
-    p.name ? `<name>${esc(p.name)}</name>` : '',
+    p.name && !greek ? `<name>${esc(p.name)}</name>` : '',
+    a ? [
+      '<address>',
+      a.street ? `<street>${esc(a.street)}</street>` : '',
+      a.number ? `<number>${esc(a.number)}</number>` : '',
+      `<postalCode>${esc(a.postalCode)}</postalCode>`,
+      `<city>${esc(a.city)}</city>`,
+      '</address>',
+    ].join('') : '',
     `</${tag}>`,
   ].join('');
 }
+
+const classification = (c: ExpenseClassification, id: number): string => [
+  '<expensesClassification>',
+  c.type ? `<ecls:classificationType>${esc(c.type)}</ecls:classificationType>` : '',
+  c.category ? `<ecls:classificationCategory>${esc(c.category)}</ecls:classificationCategory>` : '',
+  `<ecls:amount>${money(c.amount)}</ecls:amount>`,
+  `<ecls:id>${id}</ecls:id>`,
+  '</expensesClassification>',
+].join('');
 
 function row(l: ExpenseLine): string {
   return [
@@ -55,11 +82,7 @@ function row(l: ExpenseLine): string {
     `<vatCategory>${l.vatCategory}</vatCategory>`,
     `<vatAmount>${money(l.vatAmount)}</vatAmount>`,
     l.vatExemptionCategory ? `<vatExemptionCategory>${l.vatExemptionCategory}</vatExemptionCategory>` : '',
-    '<expensesClassification>',
-    l.classificationType ? `<ecls:classificationType>${esc(l.classificationType)}</ecls:classificationType>` : '',
-    `<ecls:classificationCategory>${esc(l.classificationCategory)}</ecls:classificationCategory>`,
-    `<ecls:amount>${money(l.netValue)}</ecls:amount>`,
-    '</expensesClassification>',
+    ...l.classifications.map((c, i) => classification(c, i + 1)),
     '</invoiceDetails>',
   ].join('');
 }
@@ -74,10 +97,11 @@ export function expenseEnvelopeProblems(input: ExpenseEnvelopeInput): string[] {
     if (l.vatCategory === 7 && !l.vatExemptionCategory) {
       problems.push(`line ${l.lineNumber} is 0% VAT and states no exemption article`);
     }
-    if (!l.classificationCategory) {
+    if (!l.classifications.some((c) => c.category)) {
       problems.push(`line ${l.lineNumber} has no expense classification category`);
     }
   }
+  if (input.currency && input.currency !== 'EUR') problems.push('a filing is stated in euro');
   if (!input.issuer?.vatNumber) problems.push('the issuer has no VAT number');
   return problems;
 }
@@ -85,12 +109,11 @@ export function expenseEnvelopeProblems(input: ExpenseEnvelopeInput): string[] {
 export function buildExpenseEnvelope(input: ExpenseEnvelopeInput): string {
   const net = input.lines.reduce((s, l) => s + l.netValue, 0);
   const vat = input.lines.reduce((s, l) => s + l.vatAmount, 0);
-  const byCategory = new Map<string, { type?: string; category: string; amount: number }>();
-  for (const l of input.lines) {
-    const key = `${l.classificationType ?? ''}|${l.classificationCategory}`;
-    const at = byCategory.get(key)
-      ?? { type: l.classificationType, category: l.classificationCategory, amount: 0 };
-    at.amount += l.netValue;
+  const byCategory = new Map<string, ExpenseClassification>();
+  for (const c of input.lines.flatMap((l) => l.classifications)) {
+    const key = `${c.type ?? ''}|${c.category ?? ''}`;
+    const at = byCategory.get(key) ?? { ...c, amount: 0 };
+    at.amount += c.amount;
     byCategory.set(key, at);
   }
 
@@ -119,13 +142,7 @@ export function buildExpenseEnvelope(input: ExpenseEnvelopeInput): string {
     '<totalOtherTaxesAmount>0.00</totalOtherTaxesAmount>',
     '<totalDeductionsAmount>0.00</totalDeductionsAmount>',
     `<totalGrossValue>${money(net + vat)}</totalGrossValue>`,
-    ...[...byCategory.values()].map((v) => [
-      '<expensesClassification>',
-      v.type ? `<ecls:classificationType>${esc(v.type)}</ecls:classificationType>` : '',
-      `<ecls:classificationCategory>${esc(v.category)}</ecls:classificationCategory>`,
-      `<ecls:amount>${money(v.amount)}</ecls:amount>`,
-      '</expensesClassification>',
-    ].join('')),
+    ...[...byCategory.values()].map((c, i) => classification(c, i + 1)),
     '</invoiceSummary>',
     '</invoice>',
     '</InvoicesDoc>',
@@ -134,28 +151,34 @@ export function buildExpenseEnvelope(input: ExpenseEnvelopeInput): string {
 
 export interface SendOutcome {
   ok: boolean;
+  /** Neither a MARK nor a reason: the document may or may not be filed. */
+  indeterminate: boolean;
   mark?: string;
   uid?: string;
-  authenticationCode?: string;
   errors: string[];
   status: number;
-  raw: string;
 }
 
-export function parseSendResponse(status: number, body: string): SendOutcome {
-  const one = (tag: string) => body.match(new RegExp(`<${tag}>([^<]*)</${tag}>`, 'i'))?.[1];
-  const errors = [...body.matchAll(/<message>([^<]*)<\/message>/gi)].map((m) => m[1]);
-  const codes = [...body.matchAll(/<code>([^<]*)<\/code>/gi)].map((m) => m[1]);
-  const mark = one('mark');
-  const ok = status >= 200 && status < 300 && !!mark && errors.length === 0;
+/** ResponseDoc (response-v2.0.2.xsd). The MARK is `invoiceMark`; there is no `mark` element. */
+export function parseSendResponse(status: number, raw: string): SendOutcome {
+  const body = raw.includes('&lt;') && !/<(?:\w+:)?response[\s>]/i.test(raw)
+    ? raw.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+    : raw;
+  const all = (tag: string) => [...body.matchAll(new RegExp(`<(?:\\w+:)?${tag}>([^<]*)</(?:\\w+:)?${tag}>`, 'gi'))].map((m) => m[1].trim());
+  const messages = all('message');
+  const codes = all('code');
+  const mark = all('invoiceMark')[0] || undefined;
+  const statusCode = all('statusCode')[0];
+  const ok = !!mark && messages.length === 0 && (!statusCode || /^success$/i.test(statusCode));
+  const refused = messages.length > 0 || (!!statusCode && !/^success$/i.test(statusCode)) || (status >= 400 && status < 500);
   return {
     ok,
-    mark: mark ?? undefined,
-    uid: one('invoiceUid') ?? one('uid') ?? undefined,
-    authenticationCode: one('authenticationCode') ?? undefined,
-    errors: errors.length ? errors.map((m, i) => (codes[i] ? `${codes[i]}: ${m}` : m))
-      : (ok ? [] : [`myDATA answered ${status} with no MARK`]),
+    indeterminate: !ok && !refused,
+    mark,
+    uid: all('invoiceUid')[0] || undefined,
+    errors: ok ? []
+      : messages.length ? messages.map((m, i) => (codes[i] ? `${codes[i]}: ${m}` : m))
+        : [`myDATA answered ${status}${statusCode ? ` ${statusCode}` : ''} with no MARK`],
     status,
-    raw: body,
   };
 }

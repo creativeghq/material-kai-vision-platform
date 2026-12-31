@@ -8,6 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { todayLocalISO } from '@/utils/datetime';
 import { invoicingSetupService, type RefRow } from '@/services/invoicingSetupService';
+import { MYDATA_EXEMPTION_CATEGORIES } from '@/lib/mydataExemptionCategories';
+import { FileExpenseDialog } from '@/modules/finance/components/FileExpenseDialog';
+import { MYDATA_VAT_RATE as VAT_RATE } from '@/modules/finance/expenseFiling';
 import { inboundService } from '@/modules/finance/services/inboundService';
 import { getErrorMessage } from '@/utils/errorText';
 
@@ -16,7 +19,6 @@ const VAT_CATEGORIES: Array<{ code: number; label: string }> = [
   { code: 4, label: '17%' }, { code: 5, label: '9%' }, { code: 6, label: '4%' },
   { code: 7, label: 'Without VAT' }, { code: 8, label: 'No VAT clause (art. 43b)' },
 ];
-const VAT_RATE: Record<number, number> = { 1: 24, 2: 13, 3: 6, 4: 17, 5: 9, 6: 4, 7: 0, 8: 0 };
 
 interface Props {
   workspaceId: string;
@@ -31,7 +33,8 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
   const [types, setTypes] = React.useState<RefRow[]>([]);
   const [expTypes, setExpTypes] = React.useState<RefRow[]>([]);
   const [expCats, setExpCats] = React.useState<RefRow[]>([]);
-  const [exemptions, setExemptions] = React.useState<RefRow[]>([]);
+  /** A purchase from abroad is reviewed in the filing dialog, which knows what ΑΑΔΕ accepts for it. */
+  const [filingId, setFilingId] = React.useState<string | null>(null);
 
   const [form, setForm] = React.useState({
     docType: '16.1',
@@ -63,14 +66,14 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
       invoicingSetupService.listReference('invoice_type'),
       invoicingSetupService.listReference('expense_classification_type'),
       invoicingSetupService.listReference('expense_classification_category'),
-      invoicingSetupService.listReference('vat_exemption_category').catch(() => [] as RefRow[]),
-    ]).then(([t, et, ec, ex]) => {
+    ]).then(([t, et, ec]) => {
       setTypes(t.filter((r) => r.direction === 'received' || r.direction === 'entity'));
-      setExpTypes(et); setExpCats(ec); setExemptions(ex);
+      setExpTypes(et); setExpCats(ec);
     }).catch(() => undefined);
   }, [open]);
 
   const isEntity = form.docType.startsWith('17.');
+  const isForeign = ['14.1', '14.2', '14.3', '14.4'].includes(form.docType);
   const needsExemption = form.vatCategory === '7';
   const zeroRated = (VAT_RATE[Number(form.vatCategory)] ?? 0) === 0;
   const total = Number(form.net || 0) + Number(form.vatAmount || 0);
@@ -113,6 +116,8 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
       });
       if (!andSend) {
         toast({ title: 'Recorded', description: 'It is in Expenses, and not filed with ΑΑΔΕ yet.' });
+      } else if (isForeign) {
+        setFilingId(doc.id);
       } else {
         const out = await inboundService.sendToMydata(workspaceId, doc.id);
         if (!out.ok) {
@@ -135,6 +140,17 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
       });
     } finally { setBusy(false); }
   };
+
+  if (filingId) {
+    return (
+      <FileExpenseDialog
+        workspaceId={workspaceId}
+        documentId={filingId}
+        onOpenChange={(o) => { if (!o) setFilingId(null); }}
+        onFiled={() => onRecorded?.()}
+      />
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
@@ -215,7 +231,7 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
                   <Select value={form.vatExemption} onValueChange={(v) => set('vatExemption', v)}>
                     <SelectTrigger id="xd-exempt" className="h-9"><SelectValue placeholder="Choose the article…" /></SelectTrigger>
                     <SelectContent>
-                      {exemptions.map((e) => <SelectItem key={e.code} value={e.code}>{e.code} — {e.description}</SelectItem>)}
+                      {MYDATA_EXEMPTION_CATEGORIES.map((e) => <SelectItem key={e.code} value={String(e.code)}>{e.code} — {e.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </FormField>
@@ -260,7 +276,7 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
           </Button>
           <Button onClick={() => void save(true)} disabled={busy || !form.classificationCategory}>
             {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
-            Record and File with ΑΑΔΕ
+            {isForeign ? 'Record and Review Filing' : 'Record and File with ΑΑΔΕ'}
           </Button>
         </DialogFooter>
       </DialogContent>

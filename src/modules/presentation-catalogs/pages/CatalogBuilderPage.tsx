@@ -392,7 +392,7 @@ export const CatalogBuilderPage: React.FC = () => {
         <TabsContent value="builder" className="space-y-3 mt-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <p className="text-xs text-muted-foreground">
-              Every field here saves when you leave it. On a published catalogue the change shows on the public page at once.
+              Every field here saves when you leave it. Changes reach the public page next time you publish.
             </p>
             <Button size="sm" variant="outline" onClick={handleAddSection}>
               <Plus className="mr-2 h-4 w-4" /> Add Section

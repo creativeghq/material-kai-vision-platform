@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Loader2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -9,11 +9,10 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
-import { finishName } from '@/modules/showroom-scenes/finishes';
 import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface ShowroomPrice { amount: number; currency: string | null; unit: string | null }
-interface ShowroomVariant { id: string; product_id: string; product_name: string; color: string | null; swatch_url: string | null; in_store: boolean; bucket: string; path: string; price: ShowroomPrice | null }
+interface ShowroomVariant { id: string; product_id: string; product_name: string; bucket: string; path: string; price: ShowroomPrice | null }
 interface ShowroomZone {
   id: string; label: string; hotspot_x: number; hotspot_y: number;
   mask: { bucket: string; path: string };
@@ -22,7 +21,6 @@ interface ShowroomZone {
 interface ShowroomScene {
   id: string; name: string; category: string | null;
   base: { bucket: string; path: string };
-  store_slug: string | null;
   zones: ShowroomZone[];
 }
 
@@ -45,8 +43,6 @@ const loadImage = (url: string) => {
   }
   return hit;
 };
-
-const nameOf = (v: ShowroomVariant) => finishName(v.product_name, v.color);
 
 const UNIT_LABEL: Record<string, string> = { m2: 'm²', m: 'm', pcs: 'piece', piece: 'piece' };
 
@@ -146,7 +142,7 @@ export default function PublicShowroomScenePage() {
     if (!scene) return;
     const f = new FormData(e.currentTarget);
     if (f.get('website')) { setSent(true); return; }
-    const lines = chosen.map((c) => `${c.zone.label}: ${nameOf(c.variant)}`).join('\n');
+    const lines = chosen.map((c) => `${c.zone.label}: ${c.variant.product_name}`).join('\n');
     const note = String(f.get('message') ?? '').trim();
     setSending(true);
     setFormError(null);
@@ -217,12 +213,11 @@ export default function PublicShowroomScenePage() {
                   <button
                     key={v.id}
                     type="button"
-                    aria-pressed={v.id === picks[zone.id]}
                     onClick={() => pick(zone, v)}
                     className={cn('overflow-hidden rounded-sm border text-left', v.id === picks[zone.id] ? 'border-primary' : 'border-hairline')}
                   >
-                    <img src={v.swatch_url ?? publicUrl(v.bucket, v.path)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                    <span className="block truncate px-1.5 pt-1 text-xs" title={nameOf(v)}>{nameOf(v)}</span>
+                    <img src={publicUrl(v.bucket, v.path)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                    <span className="block truncate px-1.5 pt-1 text-xs">{v.product_name}</span>
                     <span className="block truncate px-1.5 pb-1 text-xs text-muted-foreground tabular-nums">{formatPrice(v.price)}</span>
                   </button>
                 ))}
@@ -237,11 +232,7 @@ export default function PublicShowroomScenePage() {
             <ul className="space-y-1 text-sm">
               {chosen.map((c) => (
                 <li key={c.zone.id} className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate">
-                    {c.zone.label}: {scene.store_slug && c.variant.in_store
-                      ? <Link className="underline underline-offset-2" to={`/store/${scene.store_slug}?product=${c.variant.product_id}`}>{nameOf(c.variant)}</Link>
-                      : nameOf(c.variant)}
-                  </span>
+                  <span className="min-w-0 truncate">{c.zone.label}: {c.variant.product_name}</span>
                   <span className="shrink-0 text-muted-foreground tabular-nums">{formatPrice(c.variant.price)}</span>
                 </li>
               ))}

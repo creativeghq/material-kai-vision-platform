@@ -1,5 +1,5 @@
 import { useId, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Plus, Loader2, Wallet, ChevronLeft, CheckCircle2, Banknote, ArrowUpRight, Settings2, FileText, Check, X, RefreshCw, Undo2 } from 'lucide-react';
+import { Plus, Loader2, Wallet, ChevronLeft, CheckCircle2, Banknote, ArrowUpRight, Settings2, FileText, Check, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
@@ -98,7 +98,7 @@ export function PayrollSection({ workspaceId, canManage }: { workspaceId: string
 
   if (loading) return <Skeleton className="h-64 w-full" />;
   if (!workspaceId) return null;
-  if (openRun) return <PayrollRunDetail workspaceId={workspaceId} runId={openRun} canManage={canManage} onBack={() => { setOpenRun(null); load(); }} onReplaced={setOpenRun} />;
+  if (openRun) return <PayrollRunDetail workspaceId={workspaceId} runId={openRun} canManage={canManage} onBack={() => { setOpenRun(null); load(); }} />;
 
   return (
     <div className="space-y-4">
@@ -175,7 +175,7 @@ export function PayrollSection({ workspaceId, canManage }: { workspaceId: string
   );
 }
 
-function PayrollRunDetail({ workspaceId, runId, canManage, onBack, onReplaced }: { workspaceId: string; runId: string; canManage: boolean; onBack: () => void; onReplaced: (runId: string) => void }) {
+function PayrollRunDetail({ workspaceId, runId, canManage, onBack }: { workspaceId: string; runId: string; canManage: boolean; onBack: () => void }) {
   const { toast } = useToast();
   const [run, setRun] = useState<PayrollRun | null>(null);
   const [items, setItems] = useState<PayrollItem[]>([]);
@@ -223,17 +223,6 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack, onReplaced }:
     catch (e) { toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' }); }
     finally { release(); setBusy(false); }
   };
-  const recalculate = async () => {
-    if (!run || !confirm(`Recalculate ${run.period} from today's salaries, absences and approved overtime? Amounts you typed on this draft are replaced.`)) return;
-    if (!claim()) return;
-    setBusy(true);
-    try {
-      const r = await hrService.createPayrollRun(workspaceId, { period: run.period, currency: run.currency, replace_draft: true });
-      toast({ title: 'Payroll recalculated', description: `${r.items} ${r.items === 1 ? 'employee' : 'employees'} in ${run.period}.` });
-      onReplaced(r.run.id);
-    } catch (e) { toast({ title: 'Could not recalculate', description: (e as Error).message, variant: 'destructive' }); }
-    finally { release(); setBusy(false); }
-  };
   const postFinance = async () => {
     if (!claim()) return;
     setBusy(true);
@@ -270,8 +259,6 @@ function PayrollRunDetail({ workspaceId, runId, canManage, onBack, onReplaced }:
         </div>
         {canManage && (
           <div className="flex items-center gap-2">
-            {run.status === 'draft' && <Button size="sm" variant="outline" disabled={busy} onClick={recalculate}><RefreshCw className="h-4 w-4" />Recalculate</Button>}
-            {run.status === 'approved' && !run.posted_finance_ref && <Button size="sm" variant="outline" disabled={busy} onClick={() => setStatus('draft')}><Undo2 className="h-4 w-4" />Back to Draft</Button>}
             {run.status === 'draft' && <Button size="sm" disabled={busy} onClick={() => setStatus('approved')}><CheckCircle2 className="h-4 w-4" />Approve</Button>}
             {run.status === 'approved' && <Button size="sm" disabled={busy} onClick={() => setStatus('paid')}><Banknote className="h-4 w-4" />Mark Paid</Button>}
             {run.status !== 'draft' && !run.posted_finance_ref && <Button size="sm" variant="outline" disabled={busy} onClick={postFinance}><ArrowUpRight className="h-4 w-4" />Post to Finance</Button>}

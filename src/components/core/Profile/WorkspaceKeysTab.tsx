@@ -20,6 +20,7 @@ import { RevolutConfigCard } from '@/modules/banking-revolut/components/RevolutC
 import { RevolutMerchantSettingsPanel } from '@/modules/payments-revolut/components/RevolutMerchantSettingsPanel';
 import { PaymentRoutingCard } from '@/modules/finance/components/PaymentRoutingCard';
 import { WorkspacePdfTemplateCard } from '@/components/core/Profile/WorkspacePdfTemplateCard';
+import { PeppolKeyCard } from '@/modules/finance/components/PeppolKeyCard';
 import { InboundSetupCard } from '@/modules/finance/components/InboundSetupCard';
 import { ErganiCredentialsCard } from '@/modules/hr/components/ErganiCredentialsCard';
 import { ShippingCredentialsCard } from '@/modules/stock/components/ShippingCredentialsCard';
@@ -200,6 +201,7 @@ export const WorkspaceKeysTab: React.FC = () => {
             <p className="text-xs font-medium text-muted-foreground">Tax & e-Invoicing</p>
             <AadeCredentialsCard workspaceId={activeWorkspaceId} />
             <InboundSetupCard workspaceId={activeWorkspaceId} />
+            <PeppolKeyCard workspaceId={activeWorkspaceId} />
             <p className="pt-2 text-xs font-medium text-muted-foreground">Checkout Providers — how buyers pay you</p>
             <VivaConfigCard workspaceId={activeWorkspaceId} />
             <RevolutMerchantSettingsPanel />

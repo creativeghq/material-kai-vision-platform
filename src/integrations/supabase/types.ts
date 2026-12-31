@@ -96,7 +96,6 @@ export type Database = {
         Row: {
           cache_status: string
           claimed_at: string | null
-          color: string | null
           created_at: string
           credits_debited: number | null
           error: string | null
@@ -112,7 +111,6 @@ export type Database = {
         Insert: {
           cache_status?: string
           claimed_at?: string | null
-          color?: string | null
           created_at?: string
           credits_debited?: number | null
           error?: string | null
@@ -128,7 +126,6 @@ export type Database = {
         Update: {
           cache_status?: string
           claimed_at?: string | null
-          color?: string | null
           created_at?: string
           credits_debited?: number | null
           error?: string | null
@@ -13391,6 +13388,7 @@ export type Database = {
           issuer_name: string | null
           issuer_vat: string | null
           lines: Json
+          mydata_filing: Json | null
           mark: string
           move_purpose: string | null
           payment_methods: Json | null
@@ -13436,6 +13434,7 @@ export type Database = {
           issuer_name?: string | null
           issuer_vat?: string | null
           lines?: Json
+          mydata_filing?: Json | null
           mark: string
           move_purpose?: string | null
           payment_methods?: Json | null
@@ -13481,6 +13480,7 @@ export type Database = {
           issuer_name?: string | null
           issuer_vat?: string | null
           lines?: Json
+          mydata_filing?: Json | null
           mark?: string
           move_purpose?: string | null
           payment_methods?: Json | null
@@ -19090,6 +19090,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mydata_expense_combinations: {
+        Row: {
+          category: string
+          doc_type: string
+          e3_type: string
+        }
+        Insert: {
+          category: string
+          doc_type: string
+          e3_type?: string
+        }
+        Update: {
+          category?: string
+          doc_type?: string
+          e3_type?: string
+        }
+        Relationships: []
       }
       mydata_reference: {
         Row: {
@@ -35906,6 +35924,102 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      workspace_peppol_credentials: {
+        Row: {
+          api_key_secret_id: string | null
+          created_at: string
+          enabled: boolean
+          identifiers: string[]
+          key_hint: string | null
+          last_error: string | null
+          last_received_at: string | null
+          legal_entity_id: number
+          legal_entity_name: string | null
+          provider: string
+          updated_at: string
+          updated_by: string | null
+          verified_at: string | null
+          workspace_id: string
+        }
+        Insert: {
+          api_key_secret_id?: string | null
+          created_at?: string
+          enabled?: boolean
+          identifiers?: string[]
+          key_hint?: string | null
+          last_error?: string | null
+          last_received_at?: string | null
+          legal_entity_id: number
+          legal_entity_name?: string | null
+          provider?: string
+          updated_at?: string
+          updated_by?: string | null
+          verified_at?: string | null
+          workspace_id: string
+        }
+        Update: {
+          api_key_secret_id?: string | null
+          created_at?: string
+          enabled?: boolean
+          identifiers?: string[]
+          key_hint?: string | null
+          last_error?: string | null
+          last_received_at?: string | null
+          legal_entity_id?: number
+          legal_entity_name?: string | null
+          provider?: string
+          updated_at?: string
+          updated_by?: string | null
+          verified_at?: string | null
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      peppol_transmissions: {
+        Row: {
+          created_at: string
+          error: string | null
+          evidence: Json | null
+          id: string
+          idempotency_guid: string
+          invoice_id: string
+          receiver: string
+          sent_by: string | null
+          status: string
+          submission_guid: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          evidence?: Json | null
+          id?: string
+          idempotency_guid?: string
+          invoice_id: string
+          receiver: string
+          sent_by?: string | null
+          status?: string
+          submission_guid?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          evidence?: Json | null
+          id?: string
+          idempotency_guid?: string
+          invoice_id?: string
+          receiver?: string
+          sent_by?: string | null
+          status?: string
+          submission_guid?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
       }
       workspace_inbound_credentials: {
         Row: {

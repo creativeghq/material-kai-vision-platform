@@ -107,6 +107,7 @@ export const createHeatPumpSizingTool = (onChunk: ChunkSink) => {
   );
 };
 
+// ── Heating-cost comparison ───────────────────────────────────────────────
 export const createHeatingCostComparisonTool = (onChunk: ChunkSink) => {
   return tool(
     async (input: {
@@ -233,6 +234,7 @@ export const createProductLabTool = (supabase: any) => {
   );
 };
 
+// ── Interior design cost ──────────────────────────────────────────────────
 export const createInteriorDesignCostTool = (onChunk: ChunkSink) => {
   return tool(
     async (input: { project_area_m2: number; property_type: InteriorPropertyType; design_package: InteriorPackage }) => {
@@ -267,6 +269,7 @@ export const createInteriorDesignCostTool = (onChunk: ChunkSink) => {
   );
 };
 
+// ── Tile quantity ─────────────────────────────────────────────────────────
 export const createTileQuantityTool = (onChunk: ChunkSink) => {
   return tool(
     async (input: {
@@ -313,6 +316,7 @@ export const createTileQuantityTool = (onChunk: ChunkSink) => {
   );
 };
 
+// ── Kitchen cost ──────────────────────────────────────────────────────────
 
 const KITCHEN_PROJECT_TYPE = 'kitchen_cabinets';
 
@@ -494,6 +498,7 @@ export const createKitchenCostTool = (supabase: any, onChunk: ChunkSink) => {
   );
 };
 
+// ── Tile floor: quantity of a product, from typed rooms or a confirmed drawing takeoff ──
 type TileRoom = { label: string; area_m2: number; width_m: number | null; depth_m: number | null; source: string };
 type TileProduct = { id: string; name: string; size_keys: string[] | null };
 
@@ -719,6 +724,7 @@ export const createTileInstallationTool = (
   );
 };
 
+// ── Renovation project plan ───────────────────────────────────────────────
 export const createProjectPlanEstimateTool = (supabase: any, onChunk: ChunkSink) => {
   return tool(
     async (input: {

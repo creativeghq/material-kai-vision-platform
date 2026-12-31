@@ -8,6 +8,7 @@ import { findOrCreateParty } from '../crm-party.ts';
 import { localISODateIn } from '../calendar.ts';
 import { postgrestSafeIlikeTerm } from '../order-intake/match.ts';
 import { stageApproval } from './approval-gate.ts';
+import { FILING_STATE_LABEL, MYDATA_VAT_RATE, expenseFilingType, vatReturnField, type FilingState } from '../finance/expenseFiling.generated.ts';
 import { PAYMENT_METHODS } from '../paymentVocabulary.generated.ts';
 
 // `tool` is typed non-generically ON PURPOSE. Inferring it pulls @langchain/core's generic
@@ -600,6 +601,128 @@ export const createAttachExpenseDocumentTool = (userId: string, workspaceId: str
       target_kind: z.enum(['feed_line', 'payment']).optional().describe('For attach_payment: the kind of that candidate, as listed by show.'),
       amount: z.number().positive().optional().describe('For attach_payment: how much of the payment goes on this document. Defaults to as much as both sides allow.'),
       net_amount: z.number().positive().optional().describe('For attach_order when the document already has an order: how much of its net belongs to this one.'),
+      confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
+    }),
+  });
+
+// ───────────────────────────── file_foreign_purchase ─────────────────────────────
+
+export const createFileForeignPurchaseTool = (userId: string, workspaceId: string, userJwt: string | undefined, onChunk?: (c: any) => void) =>
+  tool(async ({ action, document, purchase, category, e3_type, vat_category, exemption_article, received_on, confirm }: {
+    action: 'list' | 'file'; document?: string; purchase?: 'goods' | 'services'; category?: string; e3_type?: string;
+    vat_category?: number; exemption_article?: number; received_on?: string; confirm?: boolean;
+  }) => {
+    const denied = await moduleGate(workspaceId, 'sales-finance');
+    if (denied) return denied;
+    try {
+      const db = callerDbClient(userJwt, userId, workspaceId);
+      const fail = (error: string, extra: Record<string, unknown> = {}) => JSON.stringify({ success: false, error, ...extra });
+      if (action === 'list') {
+        const { data, error } = await db.rpc('get_expense_filing_queue', { p_workspace_id: workspaceId });
+        if (error) throw error;
+        const documents = ((data ?? []) as any[]).map((d) => ({
+          id: d.doc_id, supplier: d.supplier, number: d.document_number, issued: d.issue_date, net: d.total_net, currency: d.currency,
+          received: d.received_on, days_since_received: d.days_since_received, state: FILING_STATE_LABEL[d.state as FilingState] ?? d.state, last_error: d.last_error,
+        }));
+        const payload = { count: documents.length, documents: documents.slice(0, 50) };
+        onChunk?.({ type: 'foreign_purchases_to_file', data: payload });
+        return JSON.stringify({ success: true, ...payload });
+      }
+
+      if (!document) return fail('Which document? Call action "list" to see what is not filed.');
+      const found = await findInboundDocument(db, workspaceId, document);
+      if (found.length === 0) return fail(`No received document matches "${document}".`);
+      if (found.length > 1) {
+        return fail(`More than one received document matches "${document}". Ask which one, and pass its id.`, {
+          candidates: found.slice(0, 8).map((d) => ({ id: d.id, number: `${d.series ?? ''} ${d.aa ?? ''}`.trim(), issuer: d.issuer_name, date: d.issue_date, gross: d.total_gross })),
+        });
+      }
+      const [docRes, preRes, comboRes] = await Promise.all([
+        db.from('inbound_documents').select('id, mark, mydata_mark, issuer_name, issuer_vat, issuer_country, issuer_address, supplier_invoice_number, series, aa, currency, total_net').eq('id', found[0].id).single(),
+        db.rpc('get_expense_filing_prefill', { p_doc_id: found[0].id }),
+        db.from('mydata_expense_combinations').select('doc_type, category, e3_type'),
+      ]);
+      for (const r of [docRes, preRes, comboRes]) if (r.error) throw r.error;
+      const doc = docRes.data as any;
+      if (doc.mark || doc.mydata_mark) return fail(`ΑΑΔΕ already holds this document (MARK ${doc.mark ?? doc.mydata_mark}).`);
+      const pre = preRes.data as any;
+      const from = pre?.filing ?? pre?.last_filed ?? null;
+      const inEu = pre?.supplier_is_eu === true;
+      const kind = purchase ?? (['14.3', '14.4'].includes(from?.doc_type) ? 'services' : from ? 'goods' : null);
+      if (!kind) return fail('Ask whether this was goods or services.', { needs: 'purchase' });
+      const docType = expenseFilingType(kind, inEu);
+      const classes = (from?.doc_type === docType ? from?.expenses_classification ?? [] : []) as any[];
+      const lastE3 = classes.find((c) => !String(c.classification_type ?? '').startsWith('VAT_'));
+      const cat = category ?? lastE3?.classification_category ?? classes[0]?.classification_category;
+      const combos = ((comboRes.data ?? []) as any[]).filter((c) => c.doc_type === docType);
+      const describe = async (kindName: string, codes: string[]) => {
+        const { data } = await db.from('mydata_reference').select('code, description').eq('kind', kindName).in('code', codes);
+        return codes.map((code) => ({ code, label: ((data ?? []) as any[]).find((r) => r.code === code)?.description ?? code }));
+      };
+      if (!cat || !combos.some((c) => c.category === cat)) {
+        return fail('Ask which expense category this is. Offer the names, not the codes.', {
+          needs: 'category', options: await describe('expense_classification_category', [...new Set(combos.map((c) => c.category as string))]),
+        });
+      }
+      const e3Options = combos.filter((c) => c.category === cat && c.e3_type).map((c) => c.e3_type as string);
+      const e3 = e3_type ?? (category && category !== lastE3?.classification_category ? undefined : lastE3?.classification_type) ?? (e3Options.length === 1 ? e3Options[0] : undefined);
+      if (e3Options.length > 0 && !(e3 && e3Options.includes(e3))) {
+        return fail('Ask which E3 line this belongs to. Offer the names, not the codes.', { needs: 'e3_type', options: await describe('expense_classification_type', e3Options) });
+      }
+      const vatCat = vat_category ?? from?.vat_category ?? 1;
+      if (vatCat === 7 && !exemption_article) return fail('A purchase without VAT needs its exemption article (myDATA code).', { needs: 'exemption_article' });
+      const address = pre?.filing?.issuer_address ?? doc.issuer_address ?? pre?.last_filed?.issuer_address ?? {};
+      const number = pre?.filing?.aa ?? doc.aa ?? doc.supplier_invoice_number;
+      const missing = [!doc.issuer_vat && 'the supplier\'s VAT number', !doc.issuer_country && 'the supplier\'s country', !number && 'the invoice number'].filter(Boolean);
+      if (missing.length) return fail(`The document is missing ${missing.join(', ')}. Open it in Finance → Expenses and use "File with ΑΑΔΕ" to fill it in.`);
+      if (pre?.net_eur == null) return fail('There is no exchange rate for this document\'s date.');
+
+      const rate = MYDATA_VAT_RATE[vatCat] ?? 0;
+      const vat = Math.round(Number(pre.net_eur) * rate) / 100;
+      if (confirm !== true) {
+        const [catLabel] = await describe('expense_classification_category', [cat]);
+        return stageApproval(onChunk, {
+          tool: 'file_foreign_purchase',
+          input: { action: 'file', document: doc.id, purchase: kind, category: cat, e3_type: e3, vat_category: vatCat, exemption_article, received_on },
+          title: `File ${number} from ${doc.issuer_name ?? doc.issuer_vat} with ΑΑΔΕ?`,
+          summary: `This files a purchase of ${kind} from ${inEu ? 'the EU' : 'outside the EU'} for €${Number(pre.net_eur).toFixed(2)} net, with €${vat.toFixed(2)} VAT you declare yourself (${rate}%), under "${catLabel.label}". It creates a tax record. Only a cancellation at ΑΑΔΕ undoes it.`,
+          danger: true,
+          toolkit_id: 'expenses',
+        });
+      }
+      if (!userJwt) return fail('Filing needs a signed-in user.');
+      const resp = await fetch(`${SUPABASE_URL}/functions/v1/finance-mydata-send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userJwt}` },
+        body: JSON.stringify({
+          action: 'send', workspace_id: workspaceId, document_id: doc.id,
+          filing: {
+            doc_type: docType, issuer_vat: doc.issuer_vat, issuer_name: doc.issuer_name ?? '', issuer_country: doc.issuer_country,
+            street: address?.street ?? '', street_number: address?.number ?? '', postal_code: address?.postal_code ?? '', city: address?.city ?? '',
+            series: pre?.filing?.series ?? doc.series ?? '', aa: number, received_on: received_on ?? null,
+            vat_category: vatCat, vat_exemption_category: vatCat === 7 ? exemption_article : null,
+            classification_category: cat, classification_type: e3 ?? null, vat_classification: vatReturnField(kind, inEu, cat),
+          },
+        }),
+      });
+      const out = await resp.json().catch(() => ({})) as Record<string, any>;
+      if (!resp.ok || out.ok === false) return fail(out.errors?.join(' · ') || out.error || `The filing did not go through (${resp.status}).`);
+      return JSON.stringify({ success: true, filed: true, mark: out.mark });
+    } catch (e: any) {
+      return JSON.stringify({ success: false, error: e?.message || 'Could not file this purchase' });
+    }
+  }, {
+    name: 'file_foreign_purchase',
+    description: 'Purchases from suppliers abroad that are not yet filed with ΑΑΔΕ (myDATA 14.x), with how many days ago each arrived, and filing one. A foreign supplier does not file for us, so we do. Use "list" for "what have we not filed?". Use "file" to file one: it reuses the category of the last filing for that supplier, or says what to ask. Filing always asks the user to Approve first. Greek suppliers file their own invoices, so never use it for them.',
+    schema: z.object({
+      action: z.enum(['list', 'file']).describe('Show what is not filed, or file one document.'),
+      document: z.string().optional().describe('For file: the document id, number or supplier name'),
+      purchase: z.enum(['goods', 'services']).optional().describe('For file: what was bought. Leave out to reuse the last filing for this supplier.'),
+      category: z.string().optional().describe('For file: the expense category code, from the options this tool returned'),
+      e3_type: z.string().optional().describe('For file: the E3 line code, from the options this tool returned'),
+      vat_category: z.number().int().min(1).max(8).optional().describe('For file: myDATA VAT category, 1 = 24% (default), 2 = 13%, 3 = 6%, 7 = without VAT'),
+      exemption_article: z.number().int().optional().describe('For file with VAT category 7: the myDATA exemption code'),
+      received_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('For file: the day the document arrived, YYYY-MM-DD, when the user says it'),
       confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),
     }),
   });

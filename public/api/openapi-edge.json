@@ -4502,6 +4502,116 @@
                   "document_id": {
                     "type": "string",
                     "description": "The inbound_documents row to transmit (send only)"
+                  },
+                  "filing": {
+                    "type": "object",
+                    "description": "The reviewed 14.x filing for a purchase from abroad: doc_type, issuer_vat, issuer_name, issuer_country, series, aa, classification_category, classification_type, vat_classification, vat_category, vat_exemption_category, received_on, address fields. Omit to resend what was prepared before."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance-peppol": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Sends and receives invoices through Peppol on the workspace's own Storecove account",
+        "operationId": "post_finance_peppol",
+        "description": "`receive` saves waiting documents as received expenses (source `peppol`) without any AI reading. `send` transmits an issued invoice that already has its MARK; when the customer is not on Peppol the answer carries `not_listed: true` and nothing is sent. `status` checks delivery. `credentials` saves or disconnects the account and needs workspace administration.",
+        "security": [
+          {
+            "supabaseJwt": []
+          },
+          {
+            "apiKeyPartner": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "description": "'receive', 'send', 'status' or 'credentials'"
+                  },
+                  "workspace_id": {
+                    "type": "string",
+                    "description": "The workspace"
+                  },
+                  "invoice_id": {
+                    "type": "string",
+                    "description": "The invoice (send and status)"
+                  },
+                  "api_key": {
+                    "type": "string",
+                    "description": "Storecove API key (credentials)"
+                  },
+                  "legal_entity_id": {
+                    "type": "integer",
+                    "description": "Storecove legal entity ID (credentials)"
+                  },
+                  "disconnect": {
+                    "type": "boolean",
+                    "description": "Disconnect the account (credentials)"
                   }
                 }
               }
@@ -23097,10 +23207,6 @@
                       "currency": {
                         "type": "string",
                         "description": "Run currency (default EUR)"
-                      },
-                      "replace_draft": {
-                        "type": "boolean",
-                        "description": "Replace this period's draft run with a fresh calculation; an approved, paid or posted run is refused"
                       }
                     },
                     "description": "Returns: { run, items }"

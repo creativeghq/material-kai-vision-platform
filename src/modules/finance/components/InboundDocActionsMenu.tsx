@@ -8,7 +8,7 @@
  */
 import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MoreVertical, Building2, ListPlus, PackagePlus, PackageMinus, Trash2, Loader2, Eye, Wallet, ShoppingCart, Receipt, Link2, BadgeCheck, Undo2, Send, FileUp, FileText, FileOutput, CheckCircle2, EyeOff } from 'lucide-react';
+import { MoreVertical, Building2, ListPlus, PackagePlus, PackageMinus, Trash2, Loader2, Eye, Wallet, ShoppingCart, Receipt, Link2, BadgeCheck, Undo2, Send, FileUp, FileText, FileOutput, CheckCircle2, EyeOff, Landmark } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/utils/decimal';
 import { inboundService } from '@/modules/finance/services/inboundService';
@@ -21,6 +21,7 @@ import {
 import { usePermissions } from '@/hooks/usePermissions';
 import { AddIssuerToCrmDialog } from '@/modules/finance/components/AddIssuerToCrmDialog';
 import type { InboundDocument } from '@/modules/finance/services/inboundService';
+import { filingBlockedReason } from '@/modules/finance/expenseFiling';
 import { docFamily, isCancelledDocument, isDuplicateTransmission, isPayrollDocument, needsLineDetail } from '@/modules/finance/utils/inboundProvenance';
 
 interface Props {
@@ -70,12 +71,15 @@ interface Props {
   /** Opens the complete-the-document editor. Absent where the surface cannot host a dialog. */
   onAddLineDetail?: () => void;
   onDismiss: () => void;
+  /** Review and file a foreign purchase ourselves. Absent → not offered. */
+  onFileWithAade?: () => void;
   onChanged?: () => void;
 }
 
-export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy, crmCompanyId, onPreview, onRecordPayment, onSendPayment, onCreateOrder, hasOrder, onBillExistingOrder, onInvoiceCustomer, onOpenPayments, onReceiveStock, onReturnToSupplier, onAddLineDetail, onDismiss, onSettle, onUnsettle, onChanged }) => {
+export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy, crmCompanyId, onPreview, onRecordPayment, onSendPayment, onCreateOrder, hasOrder, onBillExistingOrder, onInvoiceCustomer, onOpenPayments, onReceiveStock, onReturnToSupplier, onAddLineDetail, onDismiss, onFileWithAade, onSettle, onUnsettle, onChanged }) => {
   const settledOutside = !!(doc as { settled_outside_at?: string | null }).settled_outside_at;
   const navigate = useNavigate();
+  const filingBlocked = filingBlockedReason(doc);
   const { isAccountant } = usePermissions();
 
   // ONE goods receipt per purchase. Receiving the document and receiving the purchase order it
@@ -255,6 +259,12 @@ export const InboundDocActionsMenu: React.FC<Props> = ({ doc, workspaceId, busy,
           {unconfirmed && (
             <DropdownMenuItem onClick={() => void confirm()} disabled={docBusy}>
               <CheckCircle2 className="h-4 w-4 mr-2" /> Confirm Document
+            </DropdownMenuItem>
+          )}
+
+          {onFileWithAade && filingBlocked !== 'ΑΑΔΕ already holds this document.' && (
+            <DropdownMenuItem onClick={onFileWithAade} disabled={filingBlocked !== null} title={filingBlocked ?? undefined}>
+              <Landmark className="h-4 w-4 mr-2" /> File with ΑΑΔΕ&hellip;
             </DropdownMenuItem>
           )}
 

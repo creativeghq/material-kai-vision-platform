@@ -5,6 +5,8 @@
  * aren't configured yet, so it can be scheduled now and "switches on" the moment the operator
  * pastes credentials.
  */
+import { peppolCredentials } from '../_shared/peppol/storecove.ts';
+import { receivePeppol, type PeppolReceived } from '../_shared/peppol/receive.ts';
 import { createClient } from '@supabase/supabase-js';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { authenticate, listWorkspaceIdsWithCapability } from '../_shared/auth.ts';
@@ -301,6 +303,18 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
     /** Documents INSERTED by this run — the only ones auto-convert is allowed to touch. */
     const freshDocIds: string[] = [];
 
+    // By MARK alone: a MARK is unique at ΑΑΔΕ, whichever inlet brought the document here.
+    const recordCancellation = async (mark: string, cancelledBy: string): Promise<number> => {
+      const { data: upd, error: cErr } = await supabase
+        .from('inbound_documents')
+        .update({ cancelled_by_mark: cancelledBy })
+        .eq('workspace_id', workspaceId).eq('mark', mark)
+        .is('cancelled_by_mark', null)
+        .select('id');
+      if (cErr) console.error('[inbound-sync] cancellation update failed', mark, cErr.message);
+      return (upd ?? []).length;
+    };
+
     /**
      * Parse and upsert one endpoint's documents.
      *
@@ -317,6 +331,20 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       /** Counted, not silently dropped: on the transmitted endpoint most documents are our own
        *  sales and skipping them is correct, but the number has to be visible. */
       const skippedByFamily: Record<string, number> = {};
+      let adopted = 0;
+      let unmatched = false;
+      // A document ΑΑΔΕ returns may already be here by another route: Peppol, or filed from the app.
+      const heldElsewhere = new Set<string>();
+      const allMarks = blocks.map((b) => pickTag(b, 'mark')).filter((m): m is string => !!m);
+      for (let i = 0; i < allMarks.length; i += 200) {
+        const { data, error } = await supabase.from('inbound_documents').select('mark')
+          .eq('workspace_id', workspaceId).neq('source', source).in('mark', allMarks.slice(i, i + 200));
+        if (error) {
+          console.error('[inbound-sync] held documents could not be read', source, error.message);
+          return { found: blocks.length, inserted: 0, adopted: 0, maxMark: fromMark, skippedByFamily, cancellationsRecorded };
+        }
+        for (const h of (data ?? []) as { mark: string }[]) heldElsewhere.add(h.mark);
+      }
 
       for (const b of blocks) {
         const mark = pickTag(b, 'mark');
@@ -461,6 +489,33 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
           category_id: defaultCategoryId,
           raw: { xml: b.slice(0, 20000) },
         };
+        if (heldElsewhere.has(mark)) {
+          if (row.cancelled_by_mark) cancellationsRecorded += await recordCancellation(mark, row.cancelled_by_mark);
+          if (Number(mark) > Number(maxMark)) maxMark = mark;
+          continue;
+        }
+        if (source === 'mydata_self' && !row.cancelled_by_mark) {
+          const { data: verdict, error: adoptErr } = await supabase.rpc('adopt_transmitted_document', {
+            p_workspace_id: workspaceId, p_mark: mark, p_uid: uid,
+            p_filed: {
+              doc_type: row.doc_type, series: row.series, aa: row.aa, issue_date: row.issue_date,
+              issuer_vat: issuerVat, issuer_name: row.issuer_name, issuer_country: row.issuer_country,
+              issuer_address: row.issuer_address, total_net: row.total_net, total_vat: row.total_vat,
+              expenses_classification: row.expenses_classification,
+            },
+          });
+          if (adoptErr) {
+            // Left for the next run: inserting it now could book one purchase twice.
+            console.error('[inbound-sync] a filed document could not be matched', mark, adoptErr.message);
+            unmatched = true;
+            continue;
+          }
+          if (verdict === 'adopted') {
+            adopted++;
+            if (Number(mark) > Number(maxMark)) maxMark = mark;
+            continue;
+          }
+        }
         // `.select()` on an ignoreDuplicates upsert returns ONLY the rows actually inserted, which
         // is exactly the set auto-convert may touch: documents polled now, never the backlog.
         const { data: ins, error } = await supabase
@@ -470,16 +525,7 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
         if (error) console.error('[inbound-sync] upsert failed', source, mark, error.message);
         const newId = (ins as Array<{ id: string }> | null)?.[0]?.id;
         // Already held, and AADE now says it was cancelled after we first read it.
-        if (!error && !newId && row.cancelled_by_mark) {
-          const { data: upd, error: cErr } = await supabase
-            .from('inbound_documents')
-            .update({ cancelled_by_mark: row.cancelled_by_mark })
-            .eq('workspace_id', workspaceId).eq('source', source).eq('mark', mark)
-            .is('cancelled_by_mark', null)
-            .select('id');
-          if (cErr) console.error('[inbound-sync] cancellation update failed', source, mark, cErr.message);
-          else cancellationsRecorded += (upd ?? []).length;
-        }
+        if (!error && !newId && row.cancelled_by_mark) cancellationsRecorded += await recordCancellation(mark, row.cancelled_by_mark);
         // `inserted` counts rows that were ACTUALLY WRITTEN, which is the only thing a reader
         // means by "new documents". It used to increment once per non-error upsert — and with
         // `ignoreDuplicates: true` an already-held document is not an error, so the counter was
@@ -489,13 +535,23 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
         if (Number(mark) > Number(maxMark)) maxMark = mark;
       }
 
-      return { found: blocks.length, inserted, maxMark, skippedByFamily, cancellationsRecorded };
+      return { found: blocks.length, inserted, adopted, maxMark: unmatched ? fromMark : maxMark, skippedByFamily, cancellationsRecorded };
     };
 
     const receivedResult = await ingest(received.blocks, 'mydata', watermark);
     const transmittedResult = transmitted.ok
       ? await ingest(transmitted.blocks, 'mydata_self', transmittedWatermark)
       : null;
+
+    // A filing that got no answer: ΑΑΔΕ was just asked for everything we transmitted and does not hold it.
+    if (transmittedResult && !transmitted.capped && !dated && !targetQr) {
+      const { error: relErr } = await supabase.from('inbound_documents')
+        .update({ transmit_error: 'ΑΑΔΕ holds no such document: the last filing did not arrive. It can be filed again.' })
+        .eq('workspace_id', workspaceId).is('mark', null).is('mydata_mark', null)
+        .or('transmit_error.eq.transmitting,transmit_error.like.indeterminate*')
+        .lt('transmit_attempted_at', new Date(Date.now() - 15 * 60_000).toISOString());
+      if (relErr) console.error('[inbound-sync] unanswered filings could not be released', workspaceId, relErr.message);
+    }
 
     // A cancellation lands on the ORIGINAL document's record, whose MARK is already behind the
     // watermark. MARKs are sequential, so "filed in the last N days" is every MARK above the lowest
@@ -506,26 +562,21 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
     const markFloor = async (source: 'mydata' | 'mydata_self'): Promise<string | null> => {
       const since = new Date(Date.now() - RECHECK_FILED_WITHIN_DAYS * 86_400_000).toISOString();
       const { data } = await supabase.from('inbound_documents').select('mark')
-        .eq('workspace_id', workspaceId).eq('source', source).gte('created_at', since)
+        .eq('workspace_id', workspaceId).gte('created_at', since)
+        .in('source', source === 'mydata' ? ['mydata'] : ['mydata_self', 'platform', 'email', 'upload', 'peppol', 'api'])
+        .not('mark', 'is', null)
         .order('mark', { ascending: true }).limit(1);
       const low = (data as Array<{ mark: string }> | null)?.[0]?.mark;
       return low && /^\d+$/.test(low) ? (BigInt(low) - 1n).toString() : null;
     };
     // Updates documents we already hold and inserts nothing.
-    const recordCancellations = async (blocks: string[], source: 'mydata' | 'mydata_self') => {
+    const recordCancellations = async (blocks: string[]) => {
       let n = 0;
       for (const b of blocks) {
         const mark = pickTag(b, 'mark');
         const cancelledBy = pickTag(b, 'cancelledByMark');
         if (!mark || !cancelledBy) continue;
-        const { data: upd, error: cErr } = await supabase
-          .from('inbound_documents')
-          .update({ cancelled_by_mark: cancelledBy })
-          .eq('workspace_id', workspaceId).eq('source', source).eq('mark', mark)
-          .is('cancelled_by_mark', null)
-          .select('id');
-        if (cErr) console.error('[inbound-sync] cancellation update failed', source, mark, cErr.message);
-        else n += (upd ?? []).length;
+        n += await recordCancellation(mark, cancelledBy);
       }
       return n;
     };
@@ -538,7 +589,7 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
         console.error('[inbound-sync] cancellation recheck failed', workspaceId, r.error);
         recheck = { error: r.error ?? 'RequestDocs recheck failed' };
       } else {
-        const n = await recordCancellations(r.blocks, 'mydata');
+        const n = await recordCancellations(r.blocks);
         recheck = { from_mark: receivedFloor, found: r.blocks.length, cancellations_recorded: n, ...(r.capped ? { truncated: true } : {}) };
       }
     }
@@ -548,7 +599,7 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
         console.error('[inbound-sync] transmitted cancellation recheck failed', workspaceId, t.error);
         transmittedRecheck = { error: t.error ?? 'RequestTransmittedDocs recheck failed' };
       } else {
-        const n = await recordCancellations(t.blocks, 'mydata_self');
+        const n = await recordCancellations(t.blocks);
         transmittedRecheck = { from_mark: transmittedFloor, found: t.blocks.length, cancellations_recorded: n, ...(t.capped ? { truncated: true } : {}) };
       }
     }
@@ -653,17 +704,12 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       // Unreadable counts as off: this step costs the workspace credits.
       const autosyncMode = wsFinErr ? 'off' : (wsFin as any)?.warehouse_autosync_mode ?? 'suggest';
       const r2 = (n: number) => Math.round(n * 100) / 100;
-      // `off` means don't read supplier lines at all: no AI call, no credits, no queue.
       const sel = autosyncMode === 'off'
         ? { data: [] as any[], error: null }
         : await supabase.rpc('inbound_docs_needing_extraction', {
             p_workspace_id: workspaceId, p_limit: EXTRACT_BATCH_SIZE,
           });
-      // Surface a failed selection instead of treating it as "nothing to do". Destructuring only
-      // `data` here meant any failure (missing grant, stale PostgREST schema cache, signature
-      // drift) produced null -> empty loop -> extracted = 0, reported as success. That is the
-      // silent-zero shape this whole feature kept dying of; it does not get to hide in the one
-      // place that decides whether ANY work happens.
+      // A failed selection must not read as nothing to do.
       if (sel.error) {
         console.error('[inbound-sync] could not select documents to extract', sel.error.message);
         summary.push({ workspaceId, extraction_error: sel.error.message });
@@ -681,12 +727,7 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
         // Unknown is not "none": extracting again would charge for this document twice.
         if (countErr || (count ?? 0) > 0) continue;
 
-        // Bill on exactly the same terms as the sync above (`mustBill`): a tenant workspace with
-        // an owner pays; the operator's ROOT workspace does not. Extraction used to debit
-        // unconditionally, and root carries `created_by = NULL`, so `debit_credits` answered
-        // "User credits record not found" → `break` on the FIRST document of every run. Result:
-        // 1,731 documents with parsed lines and ZERO pending items, ever — the queue looked
-        // simply "empty" rather than broken, and stock intake from myDATA has never once run.
+        // Same terms as the sync (`mustBill`): the operator's root workspace has no owner to debit.
         if (mustBillExtraction) {
           const { data: debit } = await supabase.rpc('debit_credits', {
             p_user_id: meta!.created_by, p_amount: EXTRACT_CREDIT_COST,
@@ -785,9 +826,14 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       return { extraction_batch: extractionBatch, extracted, auto_stocked: autoStocked, issuers };
     };
 
-    // The cron reports its enrichment counts; the interactive caller is told the work is
-    // running rather than handed a zero, because "0 extracted" and "not finished yet" are
-    // different facts and only one of them means something is wrong.
+    let peppol: PeppolReceived | null = null;
+    if (!dated && !targetQr) {
+      try {
+        const creds = await peppolCredentials(supabase, workspaceId);
+        if (creds) peppol = await receivePeppol(supabase, workspaceId, creds);
+      } catch (e) { console.error('[inbound-sync] Peppol receive failed', workspaceId, String(e)); }
+    }
+
     // Names already known (registry cache, CRM) cost no network call, so the interactive caller
     // gets them BEFORE the response; only live ΓΕΜΗ/ΑΑΔΕ lookups wait for the background.
     let issuersNow: unknown = null;
@@ -807,10 +853,7 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
 
     summary.push({
       workspaceId,
-      // Two different facts, and the caller needs both: `found` is every document this run SAW
-      // across both endpoints, `inserted` is the subset that was actually new to us. A dated
-      // re-pull of a window we already hold is `found: 10, inserted: 0` — a healthy run that
-      // added nothing, which is not the same event as an endpoint that returned nothing.
+      // `found` = every document this run saw, `inserted` = the ones new to us.
       found: receivedResult.found + (transmittedResult?.found ?? 0),
       inserted: receivedResult.inserted + (transmittedResult?.inserted ?? 0),
       received: {
@@ -821,21 +864,18 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
       },
       transmitted: transmitted.ok
         ? {
-            found: transmittedResult!.found, inserted: transmittedResult!.inserted,
+            found: transmittedResult!.found, inserted: transmittedResult!.inserted, adopted: transmittedResult!.adopted,
             pages: transmitted.pages, new_watermark: transmittedResult!.maxMark,
-            // Our own sales, deliberately not ingested — reported so "0 inserted" is never
-            // mistaken for "the endpoint returned nothing".
             skipped_own_sales: transmittedResult!.skippedByFamily,
             ...(transmitted.capped ? { truncated_at_pages: MAX_PAGES } : {}),
           }
         : { error: transmitted.error ?? 'RequestTransmittedDocs failed' },
+      ...(peppol ? { peppol } : {}),
       cancellations_recorded: receivedResult.cancellationsRecorded + (transmittedResult?.cancellationsRecorded ?? 0),
       ...(recheck ? { cancellation_recheck: recheck } : {}),
       ...(transmittedRecheck ? { transmitted_cancellation_recheck: transmittedRecheck } : {}),
       auto_billed: autoBilled,
-      // Reported separately because they are different claims: `aade` is the issuer's own
-      // statement and needs nobody, `suggested` is ours and is waiting on an operator. One
-      // combined number would read as "143 documents joined up" when 132 of them are questions.
+      // `aade` is the issuer's own statement; `suggested` is ours and waits for a person.
       document_links: { aade: aadeLinks, suggested: suggestedLinks, ...(linkError ? { error: linkError } : {}) },
       ...enrichment,
       ...(dated ? { date_from: dateFrom, date_to: dateTo } : {}),
@@ -843,16 +883,9 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
     });
   }
 
-  // Hand the enrichment to the runtime so the isolate outlives the response instead of the
-  // response outliving the gateway's patience. `waitUntil` is the documented way to do this;
-  // `allSettled` because one workspace's failed enrichment must not cancel another's, and
-  // every one of them already reports its own errors to the log.
   const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
   if (deferredEnrichment.length > 0) {
     const pending = Promise.allSettled(deferredEnrichment);
-    // No `waitUntil` (a local `supabase functions serve`, a future runtime) must not mean the
-    // work is silently dropped — awaiting is slower but correct, and it is the same code path
-    // the cron takes anyway.
     if (runtime?.waitUntil) runtime.waitUntil(pending);
     else await pending;
   }

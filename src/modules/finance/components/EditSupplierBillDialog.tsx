@@ -275,7 +275,7 @@ export const EditSupplierBillDialog: React.FC<{
             <FormField label="Notes" optional>
               <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
             </FormField>
-            <label htmlFor="editbill-exclude-pnl" title="Left out of every total, Payables and the supplier statement included. VAT, myDATA and the bank balance still count it." className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <label htmlFor="editbill-exclude-pnl" title="Left out of P&amp;L, expense and profit totals. VAT, balances and cash still count it." className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
               <Checkbox id="editbill-exclude-pnl" className="h-4 w-4" checked={excludeFromPnl} onCheckedChange={(v) => setExcludeFromPnl(v === true)} />
               <span>Exclude from P&amp;L</span>
             </label>

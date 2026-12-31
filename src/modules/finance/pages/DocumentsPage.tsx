@@ -9,7 +9,7 @@ import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import { useSupplierInvoiceUpload } from '@/modules/finance/components/useSupplierInvoiceUpload';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Ban, Loader2, Plus, FileText, Receipt, Wallet, Tags, Repeat, Pause, Play, Trash2, Truck, ChevronDown, ChevronRight, Send, Building2, CreditCard, Code2, Eye, FilePlus2, FileUp } from 'lucide-react';
+import { Ban, Loader2, Plus, FileText, Receipt, Wallet, Tags, Repeat, Pause, Play, Trash2, Truck, ChevronDown, ChevronRight, Send, Building2, CreditCard, Code2, Eye, FilePlus2, FileUp, Landmark, Network } from 'lucide-react';
 import { CardTerminalPaymentDialog } from '@/modules/finance/components/CardTerminalPaymentDialog';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
@@ -62,7 +62,8 @@ import {
   INBOUND_SOURCE_CHIP, inboundDocumentNumber, invoicedTotal, isReverseCharged,
   selfAccountedVat,
 } from '@/modules/finance/utils/inboundProvenance';
-import type { InboundSource, InboundLinkSummary } from '@/modules/finance/services/inboundService';
+import { FILING_STATE_LABEL, daysAgo } from '@/modules/finance/expenseFiling';
+import type { ExpenseFilingQueueRow, InboundSource, InboundLinkSummary } from '@/modules/finance/services/inboundService';
 import { InboundDetailCell } from '@/modules/finance/components/InboundDetailCell';
 import { InboundAttachCell } from '@/modules/finance/components/InboundAttachCell';
 import { InboundLinkedDetailPanel } from '@/modules/finance/components/InboundLinkedDetailPanel';
@@ -85,6 +86,7 @@ import { DeliveryTrailCell } from '@/components/features/finance/DeliveryTrailCe
 import { NoneYet } from '@/components/core/hub/NoneYet';
 import { fetchDeliveryTrails, type DeliveryTrail } from '@/services/documentDeliveryService';
 import { getErrorMessage } from '@/utils/errorText';
+import { peppolService } from '@/modules/finance/services/peppolService';
 
 type DocType = 'invoices' | 'receipts' | 'credit_notes' | 'payments' | 'dispatch' | 'delivery_notes' | 'cheques' | 'expenses';
 
@@ -155,6 +157,8 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
   const [inboundTotal, setInboundTotal] = useState(0);
   /** Best correlation per inbound document — keyed by doc id, empty when there is none. */
   const [inboundLinks, setInboundLinks] = useState<Record<string, InboundLinkSummary>>({});
+  /** Purchases from abroad that are ours to file with ΑΑΔΕ and are not filed. */
+  const [filingQueue, setFilingQueue] = useState<ExpenseFilingQueueRow[]>([]);
   const [recurring, setRecurring] = useState<RecurringExpense[]>([]);
   const [newExpenseOpen, setNewExpenseOpen] = useState(false);
   const [payments, setPayments] = useState<PaymentWithAllocation[]>([]);
@@ -229,7 +233,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
       toast({
         title: 'myDATA sync ran',
         description: res?.skipped
-          ? 'No inbound credentials configured yet (Profile → Keys → Finance & Tax).'
+          ? 'No inbound credentials configured yet (Settings → Documents).'
           : `${range.dateFrom} → ${range.dateTo}: ${added} new document${added === 1 ? '' : 's'}` +
             ` (${seen} in the window at AADE${seen > 0 && added === 0 ? ', all already filed here' : ''}).` +
             (blocked.length > 0
@@ -245,6 +249,26 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
     } catch (err: any) {
       toast({ title: 'Sync failed', description: err?.message, variant: 'destructive' });
     } finally { setSyncing(false); }
+  };
+
+  const [peppolReady, setPeppolReady] = useState(false);
+  const [receivingPeppol, setReceivingPeppol] = useState(false);
+  useEffect(() => {
+    if (!activeWorkspaceId || type !== 'expenses') return;
+    void peppolService.connection(activeWorkspaceId).then((c) => setPeppolReady(!!c?.enabled)).catch(() => setPeppolReady(false));
+  }, [activeWorkspaceId, type]);
+  const receivePeppol = async () => {
+    if (!activeWorkspaceId) return;
+    setReceivingPeppol(true);
+    try {
+      const r = await peppolService.receive(activeWorkspaceId);
+      const got = r.received + r.matched === 0 ? 'Nothing new on Peppol'
+        : `${r.received} new, ${r.matched} already here${r.remaining ? '. More are waiting: check again.' : ''}`;
+      toast({ title: r.error ? 'Peppol stopped early' : 'Peppol checked', description: r.error ? `${got}. ${r.error}` : got, variant: r.error ? 'destructive' : undefined });
+      if (r.received + r.matched > 0) await load();
+    } catch (err) {
+      toast({ title: 'Peppol check failed', description: getErrorMessage(err), variant: 'destructive' });
+    } finally { setReceivingPeppol(false); }
   };
 
   // Read apart from the list, so 3 re-keyed notes cannot look complete with 45 behind them.
@@ -303,7 +327,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
       const guard = <T,>(key: string, pr: Promise<T>, empty: T): Promise<T> =>
         pr.catch((e: any) => { failed[key] = e?.message ?? 'could not be loaded'; return empty; });
       const skip = <T,>(v: T) => Promise.resolve(v);
-      const [inv, cn, scn, inb, pmts, dns, chq, cats, links, rec] = await Promise.all([
+      const [inv, cn, scn, inb, pmts, dns, chq, cats, links, filing, rec] = await Promise.all([
         needs('invoices') ? financeService.listInvoices({ workspaceId: ws }) : skip(null),
         needs('credit_notes') ? financeService.listCreditNotes({ workspaceId: ws }) : skip(null),
         needs('credit_notes') ? financeService.listSupplierCreditNotes({ workspaceId: ws }).catch(() => [] as SupplierCreditNote[]) : skip(null),
@@ -314,6 +338,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
         needs('categories') ? guard('categories', financeCategoriesService.list(ws), [] as FinanceCategory[]) : skip(null),
         // A correlation we could not load leaves the row saying "Needs detail", which is true.
         needs('expenses') ? guard('document_links', inboundService.linkSummary(ws), {} as Record<string, InboundLinkSummary>) : skip(null),
+        needs('expenses') ? guard('filing', inboundService.expenseFilingQueue(ws), [] as ExpenseFilingQueueRow[]) : skip(null),
         // Bill templates only: a plan template would claim to generate a categorised bill.
         needs('expenses') ? financeService.listRecurringExpenses(ws).catch(() => [] as RecurringExpense[]) : skip(null),
       ]);
@@ -331,6 +356,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
         setInboundTotal(inb.total);
       }
       if (links) setInboundLinks(links);
+      if (filing) setFilingQueue(filing);
       if (pmts) setPayments(pmts);
       if (dns) setDeliveryNotes(dns);
       if (chq) setCheques(chq);
@@ -379,15 +405,20 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
       // it is compared on digits so EL800370260 and 800370260 are the same supplier.
       case 'expenses': {
         const want = (issuerVatParam ?? '').replace(/\D/g, '');
-        if (!want) return inbound;
-        return inbound.filter((d) => String(d.issuer_vat ?? '').replace(/\D/g, '') === want);
+        const filingOf = new Map(filingQueue.map((q) => [q.doc_id, q] as const));
+        const all = filingQueue.length === 0 ? inbound : inbound.map((d) => {
+          const q = filingOf.get(d.id);
+          return q ? { ...d, filing_state: q.state, filing: q } : d;
+        });
+        if (!want) return all;
+        return all.filter((d) => String(d.issuer_vat ?? '').replace(/\D/g, '') === want);
       }
       case 'payments': return payments;
       case 'delivery_notes': return deliveryNotes;
       case 'cheques': return cheques;
       default: return [];
     }
-  }, [type, invoices, creditNotes, supplierCreditNotes, creditSide, inbound, payments, deliveryNotes, cheques, issuerVatParam]);
+  }, [type, invoices, creditNotes, supplierCreditNotes, creditSide, inbound, filingQueue, payments, deliveryNotes, cheques, issuerVatParam]);
 
   // myDATA code → name, so the document-type filter offers "Sales Invoice", not a bare "1.1".
   const mydataTypes = useMydataTypeLabels();
@@ -570,9 +601,16 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
         <Button asChild size="sm" variant="outline"><Link to="/pos"><Receipt className="h-3.5 w-3.5 mr-1" /> Open POS</Link></Button>
       )}
       {(type === 'invoices' || type === 'expenses') && canOperateFinance && (
+        <>
+        {type === 'expenses' && peppolReady && (
+          <Button size="sm" variant="outline" disabled={receivingPeppol} onClick={() => void receivePeppol()}>
+            {receivingPeppol ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Network className="h-3.5 w-3.5 mr-1" />} Check Peppol
+          </Button>
+        )}
         <Button size="sm" variant="outline" disabled={syncing} onClick={() => setSyncDialogOpen(true)}>
           {syncing ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Wallet className="h-3.5 w-3.5 mr-1" />} Sync from myDATA
         </Button>
+        </>
       )}
       {(type === 'invoices' || type === 'receipts') && canOperateFinance && (
         <Button size="sm" variant="outline" onClick={() => setCategoryKind('income')} title="Add an internal income category">
@@ -727,6 +765,22 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                       Delivery notes are <strong>not</strong> being matched to the invoices that bill them.
                     </span>
                     <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
+                  </div>
+                )}
+                {type === 'expenses' && loadErrors.filing && (
+                  <p className="mb-3 text-xs text-destructive">
+                    Could not check which purchases from abroad are still to be filed with ΑΑΔΕ: {loadErrors.filing}
+                  </p>
+                )}
+                {type === 'expenses' && !loading && filingQueue.length > 0 && !filterValues.filing_state && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span>
+                      {filingQueue.length === 1 ? 'One purchase from abroad is' : `${filingQueue.length} purchases from abroad are`} not filed with ΑΑΔΕ.
+                      {' '}The oldest arrived {daysAgo(filingQueue[0].days_since_received)}.
+                    </span>
+                    <Button size="sm" variant="outline" onClick={() => setFilterValues((v) => ({ ...v, filing_state: [...new Set(filingQueue.map((q) => q.state))] }))}>
+                      <Landmark className="mr-1 h-3.5 w-3.5" /> Show Them
+                    </Button>
                   </div>
                 )}
                 {loading || wsLoading ? (
@@ -1865,6 +1919,11 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
                 <div className="mt-0.5 text-xs text-muted-foreground"
                      title="The totals and the supplier come from AADE and are not editable; the lines are ours.">
                   {INBOUND_SOURCE_CHIP[(d.source ?? 'mydata') as InboundSource]}
+                </div>
+              )}
+              {d.filing && (
+                <div className="mt-0.5 text-xs text-[hsl(var(--accent-text))]" title={d.filing.last_error ?? undefined}>
+                  {FILING_STATE_LABEL[d.filing.state]} · {d.filing.received_on_known ? 'received' : 'added'} {daysAgo(d.filing.days_since_received)}
                 </div>
               )}
             </td>

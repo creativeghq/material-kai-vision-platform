@@ -10,9 +10,10 @@
 import { getErrorMessage } from '@/utils/errorText';
 import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { peppolService } from '@/modules/finance/services/peppolService';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { saveTextFile } from '@/utils/saveTextFile';
-import { MoreVertical, MoreHorizontal, Eye, CreditCard, Send, Copy, ExternalLink, MessageCircle, Hash, Loader2, RefreshCw, Files, Mail, Pencil, Tag, History, Info, Download, Layers, Briefcase, EyeOff, Trash2, BellRing } from 'lucide-react';
+import { MoreVertical, MoreHorizontal, Eye, CreditCard, Send, Copy, ExternalLink, MessageCircle, Hash, Loader2, RefreshCw, Files, Mail, Pencil, Tag, History, Info, Download, Layers, Briefcase, EyeOff, Trash2, BellRing, Network } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -101,6 +102,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
   // Lazy-load the fiscal fields the caller didn't pass (e.g. aging rows lack them).
   const [loadedStatus, setLoadedStatus] = useState<string | null>(null);
   const hydrate = async () => {
+    if (activeWorkspaceId) void peppolService.connection(activeWorkspaceId).then((c) => setPeppolReady(!!c?.enabled)).catch(() => setPeppolReady(false));
     if (fiscalMark !== undefined && fiscalStatus !== undefined && status !== undefined) return;
     const { data } = await supabase.from('invoices').select('fiscal_mark, fiscal_status, status').eq('id', invoiceId).maybeSingle();
     if (data) { setMark((data as any).fiscal_mark ?? null); setFStatus((data as any).fiscal_status ?? null); setLoadedStatus((data as any).status ?? null); }
@@ -188,6 +190,31 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
     } catch (err: any) {
       if (await handleEmailSendError(err, { workspaceId: activeWorkspaceId, feature: 'invoice' })) return;
       toast({ title: 'Failed', description: err?.message, variant: 'destructive' });
+    }
+  };
+
+  const [peppolReady, setPeppolReady] = useState(false);
+  const sendPeppol = async () => {
+    if (!activeWorkspaceId) return;
+    try {
+      const { transmission: t, check_error } = await peppolService.status(activeWorkspaceId, invoiceId);
+      if (t && (t.status === 'submitted' || t.status === 'delivered')) {
+        toast({
+          title: t.status === 'delivered' ? 'Delivered through Peppol' : 'Sent through Peppol',
+          description: check_error ? `To ${t.receiver}. Delivery could not be checked: ${check_error}` : t.status === 'delivered' ? `To ${t.receiver}` : `To ${t.receiver}. Not confirmed as delivered yet.`,
+        });
+        return;
+      }
+      const out = await peppolService.send(activeWorkspaceId, invoiceId);
+      if (out.ok) { toast({ title: 'Sent through Peppol', description: `To ${out.receiver}` }); return; }
+      if (out.not_listed) {
+        toast({ title: 'Not on Peppol, sending the PDF by email', description: out.error });
+        await sendEmail();
+        return;
+      }
+      toast({ title: 'Not sent', description: out.error, variant: 'destructive' });
+    } catch (err) {
+      toast({ title: 'Not sent', description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -405,6 +432,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
         {!isAccountant && <DropdownMenuItem onClick={duplicateAsDraft}><Files className="h-4 w-4 mr-2" /> Duplicate as Draft</DropdownMenuItem>}
         {!isAccountant && <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}><Layers className="h-4 w-4 mr-2" /> Save as Template</DropdownMenuItem>}
         {!isAccountant && <DropdownMenuItem onClick={sendEmail}><Mail className="h-4 w-4 mr-2" /> Send Email</DropdownMenuItem>}
+        {!isAccountant && peppolReady && mark && <DropdownMenuItem onClick={() => void sendPeppol()}><Network className="h-4 w-4 mr-2" /> Send by Peppol</DropdownMenuItem>}
         {canRemind && <DropdownMenuItem onSelect={() => setReminderOpen(true)}><BellRing className="h-4 w-4 mr-2" /> Email Reminder</DropdownMenuItem>}
         {canDeleteDraft && (
           <>

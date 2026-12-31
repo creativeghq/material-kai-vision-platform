@@ -1,3 +1,4 @@
+import { lookupPeppolDirectory, type PeppolListing } from '../../_shared/peppol/directory.ts';
 import { createClient } from '@supabase/supabase-js';
 
 import { corsHeaders } from '../../_shared/cors.ts';
@@ -495,18 +496,9 @@ export async function handleCompanies(req: Request): Promise<Response> {
       const query = /^[A-Z]{2}[0-9A-Z]/.test(compact) && !/^[0-9]/.test(compact)
         ? compact
         : `${toVatPrefix(company.billing_country_code || company.country_code || 'GR')}${compact}`;
-      let found: { participant: string | null; acceptsInvoices: boolean } | null = null;
+      let found: PeppolListing;
       try {
-        const { text } = await fetchTextGuarded(
-          `https://directory.peppol.eu/search/1.0/json?q=${encodeURIComponent(query)}&rpc=5`,
-          { maxBytes: 512 * 1024, timeoutMs: 15_000, headers: { Accept: 'application/json' } },
-        );
-        const body = JSON.parse(text) as { matches?: Array<{ participantID?: { scheme?: string; value?: string }; docTypes?: Array<{ value?: string }> }> };
-        const m = (body.matches ?? []).find((x) => x.participantID?.value);
-        found = {
-          participant: m ? `${m.participantID!.scheme}::${m.participantID!.value}` : null,
-          acceptsInvoices: !!m?.docTypes?.some((d) => /Invoice-2::Invoice##.*poacc:billing:3\.0/.test(String(d.value ?? ''))),
-        };
+        found = await lookupPeppolDirectory(query);
       } catch (e) {
         return new Response(JSON.stringify({ error: `The Peppol Directory could not be reached: ${e instanceof Error ? e.message : String(e)}` }), { status: 502, headers: corsHeaders });
       }

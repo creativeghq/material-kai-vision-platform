@@ -15,7 +15,7 @@ const rent = (over: Partial<ExpenseEnvelopeInput> = {}): ExpenseEnvelopeInput =>
   counterpart: { vatNumber: '802349569', country: 'GR', branch: 0 },
   lines: [{
     lineNumber: 1, netValue: 250, vatCategory: 7, vatAmount: 0,
-    vatExemptionCategory: 16, classificationCategory: 'category2_5',
+    vatExemptionCategory: 16, classifications: [{ category: 'category2_5', amount: 250 }],
   }],
   ...over,
 });
@@ -51,7 +51,7 @@ describe('the myDATA expense envelope', () => {
 
   it('escapes a party name rather than breaking the document with it', () => {
     const xml = buildExpenseEnvelope(rent({
-      issuer: { vatNumber: '1', country: 'GR', branch: 0, name: 'A & B <Ltd>' },
+      issuer: { vatNumber: '1', country: 'BG', branch: 0, name: 'A & B <Ltd>' },
     }));
     expect(xml).toContain('A &amp; B &lt;Ltd&gt;');
     expect(xml).not.toContain('<Ltd>');
@@ -59,7 +59,7 @@ describe('the myDATA expense envelope', () => {
 
   it('states money to two decimals, never a float', () => {
     const xml = buildExpenseEnvelope(rent({
-      lines: [{ lineNumber: 1, netValue: 0.1 + 0.2, vatCategory: 7, vatAmount: 0, vatExemptionCategory: 16, classificationCategory: 'c' }],
+      lines: [{ lineNumber: 1, netValue: 0.1 + 0.2, vatCategory: 7, vatAmount: 0, vatExemptionCategory: 16, classifications: [{ category: 'c', amount: 0.3 }] }],
     }));
     expect(xml).toContain('<netValue>0.30</netValue>');
     expect(xml).not.toMatch(/0\.30000000000000004/);
@@ -68,8 +68,8 @@ describe('the myDATA expense envelope', () => {
   it('totals the summary classification from the LINES', () => {
     const xml = buildExpenseEnvelope(rent({
       lines: [
-        { lineNumber: 1, netValue: 100, vatCategory: 1, vatAmount: 24, classificationCategory: 'category2_5' },
-        { lineNumber: 2, netValue: 50, vatCategory: 1, vatAmount: 12, classificationCategory: 'category2_5' },
+        { lineNumber: 1, netValue: 100, vatCategory: 1, vatAmount: 24, classifications: [{ category: 'category2_5', amount: 100 }] },
+        { lineNumber: 2, netValue: 50, vatCategory: 1, vatAmount: 12, classifications: [{ category: 'category2_5', amount: 50 }] },
       ],
     }));
     const summary = xml.slice(xml.indexOf('<invoiceSummary>'));
@@ -82,8 +82,8 @@ describe('the myDATA expense envelope', () => {
   it('keeps two different categories apart in the summary', () => {
     const xml = buildExpenseEnvelope(rent({
       lines: [
-        { lineNumber: 1, netValue: 100, vatCategory: 1, vatAmount: 24, classificationCategory: 'category2_5' },
-        { lineNumber: 2, netValue: 40, vatCategory: 1, vatAmount: 9.6, classificationCategory: 'category2_6' },
+        { lineNumber: 1, netValue: 100, vatCategory: 1, vatAmount: 24, classifications: [{ category: 'category2_5', amount: 100 }] },
+        { lineNumber: 2, netValue: 40, vatCategory: 1, vatAmount: 9.6, classifications: [{ category: 'category2_6', amount: 40 }] },
       ],
     }));
     const summary = xml.slice(xml.indexOf('<invoiceSummary>'));
@@ -97,14 +97,14 @@ describe('the myDATA expense envelope', () => {
 describe('what is refused before the call rather than by AADE', () => {
   it('a 0% line with no exemption article', () => {
     const problems = expenseEnvelopeProblems(rent({
-      lines: [{ lineNumber: 1, netValue: 250, vatCategory: 7, vatAmount: 0, classificationCategory: 'c' }],
+      lines: [{ lineNumber: 1, netValue: 250, vatCategory: 7, vatAmount: 0, classifications: [{ category: 'c', amount: 250 }] }],
     }));
     expect(problems.join(' ')).toMatch(/exemption article/);
   });
 
   it('a line with no expense classification', () => {
     const problems = expenseEnvelopeProblems(rent({
-      lines: [{ lineNumber: 1, netValue: 250, vatCategory: 1, vatAmount: 60, classificationCategory: '' }],
+      lines: [{ lineNumber: 1, netValue: 250, vatCategory: 1, vatAmount: 60, classifications: [] }],
     }));
     expect(problems.join(' ')).toMatch(/classification/);
   });
@@ -118,24 +118,61 @@ describe('what is refused before the call rather than by AADE', () => {
   });
 });
 
-describe('reading what AADE answered', () => {
-  it('a MARK is a filing', () => {
-    const out = parseSendResponse(200, '<response><index>1</index><statusCode>Success</statusCode><invoiceUid>ABC</invoiceUid><invoiceMark>400001234567890</invoiceMark><mark>400001234567890</mark></response>');
-    expect(out.ok).toBe(true);
-    expect(out.mark).toBe('400001234567890');
-    expect(out.errors).toEqual([]);
+const acquisition = (): ExpenseEnvelopeInput => ({
+  invoiceType: '14.1', series: '0', aa: '77', issueDate: '2026-12-28',
+  issuer: {
+    vatNumber: 'BG999999999', country: 'BG', branch: 0, name: 'Supplier & Co',
+    address: { street: 'Main', number: '1', postalCode: '1000', city: 'Sofia' },
+  },
+  counterpart: { vatNumber: '802349569', country: 'GR', branch: 0, name: 'Us' },
+  lines: [{
+    lineNumber: 1, netValue: 100, vatCategory: 1, vatAmount: 24,
+    classifications: [
+      { type: 'E3_102_004', category: 'category2_1', amount: 100 },
+      { type: 'VAT_364', category: 'category2_1', amount: 100 },
+    ],
+  }],
+});
+
+describe('a purchase from abroad (14.x)', () => {
+  it('names and addresses the foreign supplier, and never a Greek party (errors 219, 220)', () => {
+    const xml = buildExpenseEnvelope(acquisition());
+    const [issuer, counterpart] = [xml.slice(xml.indexOf('<issuer>'), xml.indexOf('</issuer>')), xml.slice(xml.indexOf('<counterpart>'), xml.indexOf('</counterpart>'))];
+    expect(issuer).toContain('<name>Supplier &amp; Co</name><address><street>Main</street><number>1</number><postalCode>1000</postalCode><city>Sofia</city></address>');
+    expect(counterpart).not.toContain('<name>');
+    expect(buildExpenseEnvelope(rent())).not.toContain('<name>');
   });
 
-  it('a 200 with NO mark is a refusal, not a filing', () => {
-    const out = parseSendResponse(200, '<response><statusCode>ValidationError</statusCode><errors><error><code>214</code><message>Invalid vat category</message></error></errors></response>');
-    expect(out.ok).toBe(false);
+  it('carries the E3 classification AND the VAT return field, on the line and in the summary', () => {
+    const xml = buildExpenseEnvelope(acquisition());
+    expect(xml.match(/E3_102_004/g)).toHaveLength(2);
+    expect(xml.match(/VAT_364/g)).toHaveLength(2);
+  });
+});
+
+describe('reading what AADE answered (response-v2.0.2.xsd)', () => {
+  const success = '<?xml version="1.0"?><ResponseDoc><response><index>1</index><invoiceUid>ABC</invoiceUid><invoiceMark>400001234567890</invoiceMark><statusCode>Success</statusCode></response></ResponseDoc>';
+
+  it('a MARK arrives as invoiceMark and is a filing', () => {
+    const out = parseSendResponse(200, success);
+    expect(out).toMatchObject({ ok: true, indeterminate: false, mark: '400001234567890', uid: 'ABC', errors: [] });
+  });
+
+  it('also when the document arrives escaped inside a string element', () => {
+    const wrapped = `<string>${success.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</string>`;
+    expect(parseSendResponse(200, wrapped).mark).toBe('400001234567890');
+  });
+
+  it('a stated error is a refusal, which may be retried', () => {
+    const out = parseSendResponse(200, '<ResponseDoc><response><errors><error><message>Invalid vat category</message><code>214</code></error></errors><statusCode>ValidationError</statusCode></response></ResponseDoc>');
+    expect(out).toMatchObject({ ok: false, indeterminate: false });
     expect(out.errors.join(' ')).toMatch(/214: Invalid vat category/);
   });
 
-  it('and an empty body is a refusal with a stated reason', () => {
-    const out = parseSendResponse(500, '');
-    expect(out.ok).toBe(false);
-    expect(out.errors[0]).toMatch(/500/);
+  it('no MARK and no reason is UNKNOWN, never a refusal somebody files again', () => {
+    expect(parseSendResponse(504, '')).toMatchObject({ ok: false, indeterminate: true });
+    expect(parseSendResponse(200, '<html>gateway</html>')).toMatchObject({ ok: false, indeterminate: true });
+    expect(parseSendResponse(401, '')).toMatchObject({ ok: false, indeterminate: false });
   });
 });
 
@@ -147,21 +184,12 @@ describe('the write-back after a filing', () => {
     join(__dirname, '..', '..', 'src/modules/finance/services/inboundService.ts'), 'utf8',
   );
 
-  it('never writes a GENERATED column, which Postgres refuses outright', () => {
-    const update = SEND.slice(SEND.indexOf("from('inbound_documents').update("), SEND.indexOf('if (!outcome.ok)'));
-    const at = update.indexOf('source_ref:');
-    expect(at, 'the MARK is no longer written through source_ref').toBeGreaterThan(-1);
-    const topLevel = update.slice(0, at) + update.slice(update.indexOf('},', at) + 2);
-    for (const col of ['mark', 'uid', 'authentication_code']) {
-      expect(topLevel, `${col} is a generated column`)
-        .not.toMatch(new RegExp(`(^|[^_.a-zA-Z])${col}\\s*:`, 'm'));
-    }
-  });
-
-  it('records the attempt whether AADE accepted it or refused it', () => {
-    const update = SEND.slice(SEND.indexOf("from('inbound_documents').update("), SEND.indexOf('if (!outcome.ok)'));
-    expect(update).toMatch(/transmit_attempted_at:/);
-    expect(update).toMatch(/transmit_error:/);
+  it('stamps the MARK through the one function the sync uses too', () => {
+    expect(SEND).toMatch(/outcome\.ok\s*\?\s*await service\.rpc\('stamp_expense_filing'/);
+    const SYNC = readFileSync(join(__dirname, '..', '..', 'supabase/functions/finance-inbound-sync/index.ts'), 'utf8');
+    const at = SYNC.indexOf("rpc('adopt_transmitted_document'");
+    expect(at, 'a document filed from the app would come back as a second expense').toBeGreaterThan(-1);
+    expect(at).toBeLessThan(SYNC.indexOf(".upsert(row, { onConflict: 'workspace_id,source,mark'"));
   });
 
   it('and the recorder writes recorded_by, not a created_by this table has never had', () => {
