@@ -72,7 +72,7 @@ export async function maybeAutoLabel(db: DbClient, threadId: string): Promise<vo
 
     const add = new Map<string, string>();
     // An email reply quotes our own earlier text; only the customer's new words count.
-    const ownWords = thread.channel === 'email' ? stripQuotedEmail(latest.body) : latest.body;
+    const ownWords: string = thread.channel === 'email' ? stripQuotedEmail(latest.body).text : latest.body;
     const text = foldForSearch(ownWords);
     for (const l of rules) {
       if (have.has(l.id)) continue;

@@ -109,3 +109,9 @@ describe('a WhatsApp campaign recipient is sent and billed at most once', () => 
     expect(processor).toMatch(/\.eq\('status', 'sending'\)\.lt\('claimed_at'/);
   });
 });
+
+describe('a keyword label rule reads the words of an email', () => {
+  it('folds the stripped TEXT, never the result object, which reads "[object Object]"', () => {
+    expect(inboxApi).toMatch(/const ownWords: string = [^;]*stripQuotedEmail\(latest\.body\)\.text/);
+  });
+});

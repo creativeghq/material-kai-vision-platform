@@ -36,23 +36,27 @@ export const repairAttachments: Action = async ({ supabaseClient, requestBody, r
 
   let repaired = 0;
   let stillBroken = 0;
+  let tooLarge = 0;
   const errors: string[] = [];
 
   for (const row of (rows ?? []) as Array<{ id: string; thread_id: string; attachments: Array<Record<string, unknown>> }>) {
     const atts = Array.isArray(row.attachments) ? row.attachments : [];
-    const broken = atts.filter((a) => !a.storage_object_path && typeof a.url === 'string' && a.url);
-    if (!broken.length) continue;
+    if (!atts.some((a) => !a.storage_object_path && typeof a.url === 'string' && a.url)) continue;
 
     try {
-      const fixed = await materialiseInlineAttachments(supabaseClient, row.thread_id, broken);
-      const ok = fixed.filter((a) => a.storage_object_path);
-      if (!ok.length) { stillBroken++; continue; }
+      // The whole list goes through, so a file that still fails keeps its place on the message.
+      const next = await materialiseInlineAttachments(supabaseClient, row.thread_id, atts);
+      const stored = (list: Array<Record<string, unknown>>) => list.filter((a) => a.storage_object_path).length;
+      const recovered = stored(next) - stored(atts);
+      const oversized = next.filter((a) => a.too_large).length;
+      tooLarge += oversized;
+      if (stored(next) < next.length) stillBroken++;
+      if (!recovered && !oversized) continue;
 
-      const merged = [...atts.filter((a) => a.storage_object_path), ...ok];
       const { error: upErr } = await supabaseClient
-        .from('inbox_messages').update({ attachments: merged }).eq('id', row.id);
+        .from('inbox_messages').update({ attachments: next }).eq('id', row.id);
       if (upErr) { errors.push(`${row.id}: ${upErr.message}`); continue; }
-      repaired += ok.length;
+      repaired += recovered;
     } catch (err) {
       errors.push(`${row.id}: ${String(err)}`);
     }
@@ -65,6 +69,8 @@ export const repairAttachments: Action = async ({ supabaseClient, requestBody, r
     still_broken: stillBroken,
     message: repaired === 0 && stillBroken === 0
       ? 'Nothing needed repairing — every attachment is already stored.'
+      : tooLarge > 0
+        ? `${repaired} recovered. ${countOf(tooLarge, 'file')} over 50 MB cannot be stored here: open it on the phone or ask for a link.`
       : stillBroken > 0
         ? `${repaired} recovered; ${stillBroken} could not be fetched (the media may have expired on WhatsApp).`
         : `${countOf(repaired, 'attachment')} recovered.`,

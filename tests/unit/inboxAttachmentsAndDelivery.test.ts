@@ -434,6 +434,14 @@ describe('a photo renders as a photo, and opens in place', () => {
     expect(zernioClient).toMatch(/fetchBinaryGuarded\(url, \{/);
   });
 
+  it('keeps a file that still fails on its message, and says when one is too large to store', () => {
+    const repair = readFileSync(join(ROOT, 'supabase', 'functions', 'messaging-api', 'actions', 'history.ts'), 'utf8');
+    expect(repair).toMatch(/materialiseInlineAttachments\(supabaseClient, row\.thread_id, atts\)/);
+    expect(repair).toMatch(/update\(\{ attachments: next \}\)/);
+    expect(inboxMedia).toMatch(/got\?\.tooLarge \? \{ too_large: true \}/);
+    expect(inboxPage).toMatch(/messageId && !tooLarge && \(/);
+  });
+
   it('opens full view in place instead of a new tab', () => {
     // Reviewing a conversation should not cost you the conversation.
     expect(inboxPage).toMatch(/const AttachmentLightbox/);

@@ -41,7 +41,7 @@ export async function materialiseInlineAttachments(
     if (!got || !got.bytes.byteLength) {
       // Keep the entry so the message still shows SOMETHING was sent, and mark why it is not
       // openable — a silently dropped attachment is the failure this whole path exists to end.
-      out.push({ ...a, fetch_failed: true });
+      out.push({ ...a, fetch_failed: true, ...(got?.tooLarge ? { too_large: true } : {}) });
       continue;
     }
 

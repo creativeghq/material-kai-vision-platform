@@ -485,10 +485,11 @@ async function handleInboundMessage(supabase: any, payload: any): Promise<Inboun
     // Prefer the links already on the row: they are the ones that failed, and they came from the
     // provider verbatim. Only fall back to the per-index endpoint when there is nothing to retry.
     let repaired: Array<Record<string, unknown>> = [];
-    const retryable = (filedRow?.attachments ?? []).filter((a) => !a.storage_object_path && a.url);
-    if (retryable.length) {
-      repaired = (await materialiseInlineAttachments(supabase, repairThreadId, retryable))
-        .filter((a) => a.storage_object_path);
+    const filed = filedRow?.attachments ?? [];
+    if (filed.some((a) => !a.storage_object_path && a.url)) {
+      const next = await materialiseInlineAttachments(supabase, repairThreadId, filed);
+      const stored = (list: Array<Record<string, unknown>>) => list.filter((a) => a.storage_object_path).length;
+      if (stored(next) > stored(filed)) repaired = next;
     }
     if (!repaired.length) {
       repaired = await fetchAndStoreInboundAttachments(supabase, {

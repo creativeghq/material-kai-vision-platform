@@ -266,18 +266,21 @@ export const AttachmentView: React.FC<{
   const notRetrieved = (att as { fetch_failed?: boolean }).fetch_failed
     || (!att.storage_object_path && !!att.url);
   if (notRetrieved) {
+    const tooLarge = (att as { too_large?: boolean }).too_large === true;
     return (
       <div className="flex items-center gap-2 mt-1.5 rounded-sm border border-hairline bg-surface-sunken px-2.5 py-2">
         <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-warning" />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium">
-            {kind === 'image' ? 'Photo' : kind === 'video' ? 'Video' : 'File'} not downloaded yet
+            {kind === 'image' ? 'Photo' : kind === 'video' ? 'Video' : 'File'} {tooLarge ? 'too large to keep here' : 'not downloaded yet'}
           </span>
           <span className="block text-[10px] text-muted-foreground">
-            It is still on WhatsApp — we hold a link that needs our server to fetch it.
+            {tooLarge
+              ? 'It is over 50 MB. Open it in WhatsApp on the phone, or ask for a download link.'
+              : 'It is still on WhatsApp — we hold a link that needs our server to fetch it.'}
           </span>
         </span>
-        {messageId && (
+        {messageId && !tooLarge && (
           <Button
             size="sm" variant="outline" className="h-7 text-[11px] shrink-0"
             disabled={fetching}

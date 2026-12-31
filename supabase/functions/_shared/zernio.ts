@@ -121,10 +121,13 @@ export async function zernioApi(
 // The hunt was solving a problem that did not exist, and it is gone rather than unused so it
 // cannot be picked back up.
 
-/** Download a Zernio-hosted media URL, authenticated. */
+/** The storage project refuses a larger object; WhatsApp itself allows documents to about 100 MB. */
+export const MAX_INBOUND_MEDIA_BYTES = 50 * 1024 * 1024;
+
+/** Download a Zernio-hosted media URL, authenticated. `tooLarge` arrives with no bytes. */
 export async function fetchZernioMediaUrl(
   url: string,
-): Promise<{ bytes: Uint8Array; contentType: string; fileName?: string } | null> {
+): Promise<{ bytes: Uint8Array; contentType: string; fileName?: string; tooLarge?: boolean } | null> {
   try {
     // Our own key goes ONLY to our own vendor's host. The url arrives in a signed webhook payload,
     // but "it came from a source we trust" is not a reason to hand a bearer token to whatever
@@ -144,8 +147,8 @@ export async function fetchZernioMediaUrl(
     // Authorization bearer is not a reason to go around it.
     const { bytes, mimeType } = await fetchBinaryGuarded(url, {
       headers: isZernio ? { 'Authorization': `Bearer ${zernioKey()}` } : undefined,
-      maxBytes: 32 * 1024 * 1024,   // WhatsApp caps documents at ~100MB; 32 is generous for a chat
-      timeoutMs: 30_000,
+      maxBytes: MAX_INBOUND_MEDIA_BYTES,
+      timeoutMs: 45_000,
     });
     return {
       bytes,
@@ -157,7 +160,7 @@ export async function fetchZernioMediaUrl(
   } catch (err) {
     const why = err instanceof SSRFError ? 'blocked by the SSRF guard' : String(err);
     console.warn(`[zernio] media download failed: ${url.split('?')[0]} → ${why}`);
-    return null;
+    return /too large/i.test(why) ? { bytes: new Uint8Array(), contentType: '', tooLarge: true } : null;
   }
 }
 
