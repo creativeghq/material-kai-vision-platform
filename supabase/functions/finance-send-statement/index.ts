@@ -8,7 +8,7 @@ import { embedOpenSans } from '../_shared/fonts/open-sans.ts';
 import { encodeBase64 as base64Encode } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml } from '../_shared/html.ts';
-import { emailButton, emailNote, emailPanel } from '../_shared/email-parts.ts';
+import { emailButton, emailCards, emailHero, emailNote, emailPanel, emailThanks } from '../_shared/email-parts.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
@@ -18,7 +18,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { chargeCronWorkspace } from '../_shared/cron-billing.ts';
 import { getStripe } from '../_shared/stripe-clients.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
-import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
+import { customerAccountUrl, customerQuickLinksHtml } from '../_shared/customer-account-link.ts';
 
 // Sales/Finance — render and email a party (customer or supplier) running ledger
 // statement (Καρτέλα) PDF.
@@ -462,7 +462,7 @@ async function sendOneStatement(
       );
       if (balanceUrl) {
         payUrl = balanceUrl;
-        payBalanceHtml = emailButton(`Pay Balance ${fmtMoney(outstanding, ledger.currency, opts.lang)}`, balanceUrl);
+        payBalanceHtml = emailButton(`Pay Balance ${fmtMoney(outstanding, ledger.currency, 'en')}`, balanceUrl, true);
       }
     }
     const { open, links } = await buildPayLinks(supabase, party.workspace_id, partyType, party.party_id, opts.publicAppUrl);
@@ -470,34 +470,41 @@ async function sendOneStatement(
       payLinksHtml = `<table><thead><tr><th>Invoice</th><th class="mk-num">Due</th><th class="mk-num">Pay by Card</th></tr></thead><tbody>
         ${open.map((i: any) => `<tr>
           <td>${esc(i.internal_number)}</td>
-          <td class="mk-num">${fmtMoney(Number(i.amount_due || 0), i.currency, opts.lang)}</td>
+          <td class="mk-num">${fmtMoney(Number(i.amount_due || 0), i.currency, 'en')}</td>
           <td class="mk-num">${links.get(i.id) ? `<a href="${links.get(i.id)}">Pay Now</a>` : '—'}</td>
         </tr>`).join('')}</tbody></table>`;
     }
   }
 
   const subject = settings.statement_email_subject ?? 'Your account statement';
-  const bodyText = settings.statement_email_body ?? `Please find your account statement attached. Closing balance: ${fmtMoney(closing, ledger.currency, opts.lang)}.`;
+  const balance = fmtMoney(closing, ledger.currency, 'en');
+  const settled = Math.abs(closing) <= 0.005;
+  const bodyText = settings.statement_email_body ?? (settled
+    ? 'Here is your account statement. Everything is settled, and there is nothing for you to do.'
+    : 'Here is your account statement, so you can see every movement in one place. The full version is attached.');
   // Escape party name + the tenant-configured statement body before
   // interpolating into HTML (escape first, THEN turn newlines into <br>).
   const esc = escapeHtml; // shared canonical escaper (was an identical local copy)
   // Payment-accounts block (alternative to card) — reuse the lines built for the PDF.
   let bankHtml = '';
   if (payment.length > 0) {
-    const L = LABELS[opts.lang];
+    const L = LABELS.en;
     const rowsHtml = payment.map((l) => esc(l)).join('<br>');
     bankHtml = emailPanel(`<p><strong>${esc(L.payByBank)}</strong></p><p>${rowsHtml}</p>`);
   }
   const accountUrl = opts.side === 'customer' ? customerAccountUrl(targetEmail, party.workspace_id) : '';
   const html = `
-      <p>${esc(party.display_name)},</p>
+      ${emailHero(settled ? 'circle-check-big' : 'wallet', settled ? 'All settled, thank you!' : 'Your account statement', settings.business_name ? `Your account with ${settings.business_name}` : 'Your account at a glance')}
+      <p>Dear ${esc(party.display_name)},</p>
       <p>${esc(bodyText).replace(/\n/g, '<br>')}</p>
+      ${emailCards([{ label: 'Closing Balance', value: balance }, { label: 'Prepared On', value: fmtDate(new Date().toISOString(), 'en') }])}
       ${payBalanceHtml}
       ${payLinksHtml}
       ${bankHtml}
       <p><a href="${pdfUrl}">Download the full PDF statement</a> (also attached)</p>
-      ${customerAccountLinkHtml(accountUrl)}
-      ${emailNote(`Generated on ${fmtDate(new Date().toISOString(), opts.lang)}.${payBalanceHtml || payLinksHtml ? ' Pay links expire after 90 days.' : ''}`)}`;
+      ${payBalanceHtml || payLinksHtml ? emailNote('Pay links expire after 90 days.') : ''}
+      ${emailThanks('Thank you for working with us. If any figure looks wrong, tell us and we will check it together.', settings.business_name || 'The accounts team')}
+      ${customerQuickLinksHtml(accountUrl, 'my statement')}`;
 
   // Attach the PDF so it travels with the email (not just a link).
   const pdfBase64 = base64Encode(bytes);
@@ -507,7 +514,7 @@ async function sendOneStatement(
   const variables = withAllVars('statement', {
     customer_name: party.display_name,
     sender_name: settings.business_name,
-    balance: fmtMoney(closing, ledger.currency, opts.lang),
+    balance,
     currency: ledger.currency,
     message: bodyText,
     pay_url: payUrl,

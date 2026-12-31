@@ -14,7 +14,7 @@ import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { isCronAuthorized } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
-import { emailButton, emailNote } from '../_shared/email-parts.ts';
+import { emailButton, emailHero, emailNote, replyLink } from '../_shared/email-parts.ts';
 
 const money = (n: number | null, ccy = 'EUR') => formatMoney(n, ccy || 'EUR', { decimals: 0, fallback: 'Price on Request' });
 
@@ -75,10 +75,11 @@ serve(withApiLogging('real-estate-buyer-digests', async (req) => {
         ${escapeHtml(p.title || 'Listing')}${p.town ? ` — ${escapeHtml(p.town)}` : ''}
       </td></tr>`).join('');
     const html = `
-      <h2>${fresh.length} new propert${fresh.length === 1 ? 'y' : 'ies'} for you</h2>
-      <p>Matching ${escapeHtml(r.label || 'your saved search')}.</p>
+      ${emailHero('house', `${fresh.length} new propert${fresh.length === 1 ? 'y' : 'ies'} for you`, `Matching ${r.label || 'your saved search'}`)}
+      <p>Good news: these came in since we last wrote. The right one may be here.</p>
       <table>${items}</table>
-      ${emailButton('View All Your Matches', portal)}
+      ${emailButton('View All Your Matches', portal, true)}
+      <p>Like one of them? ${replyLink('Ask for a Viewing', 'I would like a viewing')} and we will arrange it for you.</p>
       ${emailNote("You're receiving this because your agent set up a property search for you.")}`;
 
     try {

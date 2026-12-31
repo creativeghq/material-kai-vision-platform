@@ -164,7 +164,7 @@ export function wrapInLayout(content: string, opts: WrapOptions): WrapResult {
   const year = String(new Date().getFullYear());
   const palette = paletteFor(opts.kind, opts.brand.brandColor);
   const html = renderLayout(layout, {
-    content: dressParts(content, palette),
+    content: dressParts(content, palette, opts.brand.senderEmail),
     color_ground: palette.ground,
     color_ink: palette.ink,
     color_muted: palette.muted,
@@ -174,6 +174,8 @@ export function wrapInLayout(content: string, opts: WrapOptions): WrapResult {
     color_button_ink: palette.buttonInk,
     color_link: palette.link,
     color_link_dark: palette.linkDark,
+    color_tint: palette.tint,
+    color_tint_dark: palette.tintDark,
     preheader: opts.preheader ?? '',
     brand_logo: brandLogoSlot(opts.brand, palette),
     brand_name: opts.brand.brandName,
@@ -194,6 +196,7 @@ export function wrapInLayout(content: string, opts: WrapOptions): WrapResult {
 /** From the UNWRAPPED body — over the wrapped one the <style> block lands in the text part. */
 export function htmlToPlainText(html: string): string {
   let text = html
+    .replace(/<table\b[^>]*mk-steps[\s\S]*?<\/table>/gi, '')
     .replace(/<(style|script|head)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<\/(p|div|tr|h[1-6]|li|blockquote)\s*>/gi, '\n\n')
@@ -227,24 +230,26 @@ export function htmlToPlainText(html: string): string {
 }
 
 /** Exercises every styled element, so a missing rule shows up here, not in a real send. */
-export const LAYOUT_PREVIEW_SAMPLE = `<h1>Your December statement is ready</h1>
+export const LAYOUT_PREVIEW_SAMPLE = `<div class="mk-hero"><img class="mk-icon" src="mk:receipt-text" width="28" height="28" alt=""><h1>Your invoice is ready</h1><p>Thank you for choosing Example Company.</p></div>
 <p>Hi Maria,</p>
-<p>Here is the summary for <strong>Example Company</strong>. Nothing needs your attention unless a figure below looks wrong.</p>
-<table role="presentation">
-  <tr><th>Document</th><th>Issued</th><th style="text-align:right;">Amount</th></tr>
-  <tr><td>Invoice INV-2026-0412</td><td>3 Dec 2026</td><td style="text-align:right;">&euro;4,820.00</td></tr>
-  <tr><td>Invoice INV-2026-0418</td><td>11 Dec 2026</td><td style="text-align:right;">&euro;1,140.50</td></tr>
-  <tr><td><strong>Outstanding</strong></td><td></td><td style="text-align:right;"><strong>&euro;5,960.50</strong></td></tr>
+<p>It was a pleasure working with you. Everything about this invoice is below, and you can see it online at any time.</p>
+<table role="presentation" class="mk-cards"><tr><td class="mk-cell"><span class="mk-muted">Invoice</span><br><strong>INV-0412</strong><br><span class="mk-muted">Issued 3 Dec 2026</span></td><td class="mk-cell"><span class="mk-muted">To Pay</span><br><strong>&euro;5,960.50</strong><br><span class="mk-muted">Due 15 Jan 2027</span></td></tr></table>
+<table>
+  <tr><th>Item</th><th>Quantity</th><th class="mk-num">Amount</th></tr>
+  <tr><td>Example item one</td><td>12</td><td class="mk-num">&euro;4,820.00</td></tr>
+  <tr><td>Example item two</td><td>3</td><td class="mk-num">&euro;1,140.50</td></tr>
+  <tr><td><strong>Total</strong></td><td></td><td class="mk-num"><strong>&euro;5,960.50</strong></td></tr>
 </table>
-<p><a class="mk-btn" href="https://app.materialshub.gr">Open the Statement</a></p>
-<h2>What changed this month</h2>
+<p><a class="mk-btn mk-wide" href="https://app.materialshub.gr">View and Pay Online</a></p>
+<table role="presentation" class="mk-steps"><tr><td><span class="mk-dot mk-on">&#10003;</span><br><span class="mk-muted">Confirmed</span></td><td><span class="mk-dot mk-on">2</span><br><span class="mk-muted">In Progress</span></td><td><span class="mk-dot">3</span><br><span class="mk-muted">Completed</span></td></tr></table>
+<h2>What happens next</h2>
 <ul>
-  <li>Two invoices issued, one credit note applied.</li>
-  <li>Payment terms unchanged at <code>NET 30</code>.</li>
+  <li>Pay online, or by bank transfer with the reference <code>INV-0412</code>.</li>
+  <li>We send your receipt as soon as the payment arrives.</li>
 </ul>
-<blockquote>A quoted note from the account manager sits here, set apart from the body.</blockquote>
+<blockquote>A note from the person who wrote to you sits here, set apart from the body.</blockquote>
 <hr>
-<p>Questions? Reply to this email and it lands in the same thread, or <a href="https://app.materialshub.gr">open it in the app</a>.</p>`;
+<p>Any questions? Just reply to this email, or <a href="https://app.materialshub.gr">open your account</a>.</p>`;
 
 /** Descendant selectors under .mk-content dress a fragment; the parts in email-parts.ts are also styled inline. */
 export const DEFAULT_LAYOUT_HTML = `<!doctype html>
@@ -286,12 +291,28 @@ export const DEFAULT_LAYOUT_HTML = `<!doctype html>
   .mk-content table.mk-facts td { border:0; padding:4px 20px 4px 0; }
   .mk-content .mk-panel > :last-child { margin-bottom:0; }
   .mk-content .mk-num { text-align:right; }
+  .mk-content .mk-hero { margin:0 0 24px; padding:34px 24px 28px; background:{{color_tint}}; border-radius:12px; text-align:center; }
+  .mk-content .mk-hero h1 { margin:16px 0 6px; font-size:27px; line-height:1.2; letter-spacing:-0.02em; }
+  .mk-content .mk-hero p { margin:0; font-size:16px; line-height:1.5; }
+  .mk-content .mk-btn.mk-wide { display:block; text-align:center; padding:16px 18px; }
+  .mk-btn:hover { filter:brightness(0.93); }
+  .mk-content table.mk-cards { margin:20px 0; border-collapse:separate; border-spacing:0; }
+  .mk-content td.mk-cell { width:49%; padding:14px 16px; border:1px solid {{color_line}}; border-radius:9px; }
+  .mk-content td.mk-gap { width:2%; padding:0; border:0; }
+  .mk-content td.mk-cell:only-child { width:100%; }
+  .mk-content table.mk-steps { margin:22px 0; table-layout:fixed; text-align:center; }
+  .mk-content table.mk-steps td { border:0; padding:0 4px; }
+  .mk-content ol { margin:0 0 14px; padding-left:20px; }
   .mk-content .mk-code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; letter-spacing:1px; }
   .mk-logo-dark { display:none !important; }
 
   @media only screen and (max-width:620px) {
     .mk-card { width:100% !important; }
     .mk-pad { padding-left:20px !important; padding-right:20px !important; }
+    .mk-content .mk-hero { padding:26px 16px 22px !important; }
+    .mk-content .mk-hero h1 { font-size:23px !important; }
+    .mk-content td.mk-cell { display:block !important; width:auto !important; border:1px solid {{color_line}} !important; border-radius:9px !important; }
+    .mk-content td.mk-gap { display:block !important; width:auto !important; height:10px !important; }
   }
 
   @media (prefers-color-scheme: dark) {
@@ -303,7 +324,7 @@ export const DEFAULT_LAYOUT_HTML = `<!doctype html>
     .mk-sunken { background:#1a1a19 !important; }
     .mk-content, .mk-content p, .mk-content li, .mk-content td { color:#efeeeb !important; }
     .mk-content h1, .mk-content h2, .mk-content h3, .mk-content h4, .mk-wordmark { color:#efeeeb !important; }
-    .mk-content a { color:{{color_link_dark}} !important; }
+    .mk-content a:not(.mk-btn) { color:{{color_link_dark}} !important; }
     .mk-content th { background:#1a1a19 !important; color:#a9a59b !important; border-color:#373734 !important; }
     .mk-content td { border-color:#373734 !important; }
     .mk-content code { background:#1a1a19 !important; border-color:#373734 !important; }
@@ -311,6 +332,10 @@ export const DEFAULT_LAYOUT_HTML = `<!doctype html>
     .mk-content blockquote { color:#a9a59b !important; }
     .mk-content .mk-muted { color:#a9a59b !important; }
     .mk-content .mk-panel { background:#1a1a19 !important; border-color:#373734 !important; }
+    .mk-content .mk-hero { background:{{color_tint_dark}} !important; }
+    .mk-content td.mk-cell { border-color:#373734 !important; }
+    .mk-content .mk-dot:not(.mk-on) { background:#2a2a28 !important; color:#a9a59b !important; }
+    .mk-content .mk-tear { border-color:#373734 !important; }
     .mk-fine, .mk-fine a { color:#a9a59b !important; }
     .mk-legal { color:#efeeeb !important; }
     .mk-colophon { color:#a9a59b !important; }

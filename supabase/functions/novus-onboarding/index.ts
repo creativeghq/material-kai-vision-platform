@@ -6,6 +6,7 @@ import { resolveSecret } from '../_shared/secrets.ts';
 import { resolveNovusConnection } from '../_shared/fiscal/novusConnection.ts';
 import { normalizeVat } from '../_shared/crm/vatNormalize.generated.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailHero, emailNext } from '../_shared/email-parts.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 
@@ -431,9 +432,10 @@ Deno.serve(withApiLogging('novus-onboarding', async (req: Request) => {
         body: {
           action: 'send', to, emailType: 'transactional',
           subject: `Your Novus e-invoicing contract ${r.contract_number ?? ''}`.trim(),
-          html: `<p>Attached is Novus e-invoicing contract <strong>${number}</strong>.</p>`
-            + '<p>Have it signed by the administrator named on the application, then upload the signed PDF '
-            + 'on the e-Invoicing step, or use the link Novus emailed to the business.</p>',
+          html: emailHero('pen-line', 'Your e-invoicing contract', 'One signature and you are nearly there')
+            + `<p>Attached is Novus e-invoicing contract <strong>${number}</strong>.</p>`
+            + emailNext('What happens next', ['The administrator named on the application signs it.',
+              'Upload the signed PDF on the e-Invoicing step, or use the link Novus emailed to the business.']),
           attachments: [{ filename, content: encodeBase64(pdf) }],
           attribution_workspace_id: workspaceId,
           tags: { feature: 'novus_contract' },

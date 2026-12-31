@@ -36,7 +36,6 @@ export const paymentsMethods = {
     try { receiptUrl = (await paymentsMethods.generatePaymentReceiptPdf(paymentId)).pdf_url; } catch { /* voucher optional */ }
     if (out) {
       // Supplier payment voucher — the "Paid to" acknowledgment, via the payment_sent flow.
-      const receiptLine = receiptUrl ? `<p><a href="${receiptUrl}">Download the payment voucher</a></p>` : '';
       flowEventService.emit('payment_sent', {
         type: 'payment_sent',
         user_id: party.userId ?? undefined,
@@ -47,14 +46,12 @@ export const paymentsMethods = {
         currency,
         workspace_id: (p as any).workspace_id,
         receipt_url: receiptUrl ?? undefined,
-        receipt_line: receiptLine,
         title: `Payment voucher — ${amount}`,
         body: `A payment of ${amount} to ${party.name ?? 'this supplier'} has been recorded. ${receiptUrl ? 'The voucher is attached below.' : ''}`.trim(),
         action_url: '/finance?tab=doc_payments',
       });
       return { emailed: !!party.email, email: party.email ?? null };
     }
-    const receiptLine = receiptUrl ? `<p><a href="${receiptUrl}">Download your receipt</a></p>` : '';
     flowEventService.emit('payment_received', {
       type: 'payment_received',
       user_id: party.userId ?? undefined,
@@ -65,7 +62,6 @@ export const paymentsMethods = {
       currency,
       workspace_id: (p as any).workspace_id,
       receipt_url: receiptUrl ?? undefined,
-      receipt_line: receiptLine,
       title: `Payment receipt — ${amount}`,
       body: `Your payment of ${amount} has been recorded. ${receiptUrl ? 'Your receipt is attached below.' : ''}`.trim(),
       action_url: '/finance?tab=parties',
@@ -168,7 +164,6 @@ export const paymentsMethods = {
           // Generate the payment receipt (απόδειξη είσπραξης) so the customer email can link it.
           let receiptUrl: string | null = null;
           try { receiptUrl = (await paymentsMethods.generatePaymentReceiptPdf(paymentId)).pdf_url; } catch { /* receipt optional */ }
-          const receiptLine = receiptUrl ? `<p><a href="${receiptUrl}">Download your receipt</a></p>` : '';
           flowEventService.emit('payment_received', {
             type: 'payment_received',
             user_id: party.userId ?? undefined,
@@ -179,7 +174,6 @@ export const paymentsMethods = {
             currency: input.currency ?? 'EUR',
             workspace_id: input.workspaceId,
             receipt_url: receiptUrl ?? undefined,
-            receipt_line: receiptLine,
             title: `Payment received — ${amount}`,
             body: `A payment of ${amount}${party.name ? ` from ${party.name}` : ''} has been recorded.`,
             action_url: '/finance?tab=parties',

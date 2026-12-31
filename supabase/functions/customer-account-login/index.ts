@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { escapeHtml } from '../_shared/html.ts';
-import { emailButton, emailNote } from '../_shared/email-parts.ts';
+import { emailButton, emailHero, emailNote, emailPanel } from '../_shared/email-parts.ts';
 import { getTrustedClientIp } from '../_shared/client-ip.ts';
 
 const corsHeaders = {
@@ -81,10 +81,10 @@ Deno.serve(withApiLogging('customer-account-login', async (req: Request) => {
   }
 
   const html = `
-      <h2>Your sign-in code</h2>
-      <p>Use this code to open your account${supplier ? ` with <strong>${escapeHtml(supplier)}</strong>` : ''}: your quotes, orders, invoices and statement.</p>
-      <h1 class="mk-code">${escapeHtml(code)}</h1>
-      ${actionLink ? emailButton('Sign In', actionLink) : ''}
+      ${emailHero('key-round', 'Welcome back', supplier ? `Your account with ${supplier}` : 'Your account is one step away')}
+      <p>Type this code to open your account, or press the button to go straight in. Your quotes, orders, invoices and statement are waiting for you.</p>
+      ${emailPanel(`<h1 class="mk-code">${escapeHtml(code)}</h1>`)}
+      ${actionLink ? emailButton('Sign In', actionLink, true) : ''}
       ${emailNote('The code works once and expires soon. If you did not ask for it, ignore this email.')}`;
 
   const { data: sent, error: sendErr } = await db.functions.invoke('email-api', {

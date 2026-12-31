@@ -4,7 +4,8 @@ import { formatMoney } from '../_shared/money.ts';
 import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { embedOpenSans } from '../_shared/fonts/open-sans.ts';
 import { escapeHtml } from '../_shared/html.ts';
-import { emailFacts, emailNote } from '../_shared/email-parts.ts';
+import { emailCards, emailHero, emailNext, emailThanks, replyLink } from '../_shared/email-parts.ts';
+import { emailLinesHtml, loadEmailLines } from '../_shared/document-email-lines.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { emailRefusal } from '../_shared/email-refusal.ts';
@@ -820,16 +821,21 @@ async function handlePurchaseOrder(body: Body, admin: any, reader: any): Promise
     recipient = (body.to || contactEmail || supplier?.email || '').trim() || null;
     if (!recipient) throw new HttpError(400, 'No supplier email on file — add a supplier contact/company email or pass `to`.');
 
-    const total = `${order.total?.toFixed ? order.total.toFixed(2) : order.total} ${currency}`;
+    const total = formatMoney(Number(order.total ?? 0), currency);
     const subject = `Purchase Order ${orderNumber} — ${buyerName}`;
-    const intro = body.message ? `<p>${escapeHtml(body.message)}</p>` : '';
     const html = `
-      <h2>Purchase Order ${escapeHtml(orderNumber)}</h2>
-      <p>Dear ${escapeHtml(supplier?.name || contactName || 'Supplier')},</p>
-      <p>Please find attached our purchase order from <strong>${escapeHtml(buyerName)}</strong>.</p>
-      ${intro}
-      ${emailFacts([['Items', String(items.length)], ['Total', `<strong>${escapeHtml(total)}</strong>`]])}
-      ${emailNote('The full order detail is in the attached PDF.')}`;
+      ${emailHero('clipboard-list', 'A new order for you', `Purchase order ${orderNumber} from ${buyerName}`)}
+      <p>Dear ${escapeHtml(supplier?.name || contactName || 'supplier')},</p>
+      <p>We would like to place the order below with you. Thank you for looking after it. The full order is in the attached PDF.</p>
+      ${body.message ? `<blockquote>${escapeHtml(body.message).replace(/\r?\n/g, '<br>')}</blockquote>` : ''}
+      ${emailCards([{ label: 'Order', value: orderNumber }, { label: 'Total', value: total }])}
+      ${emailLinesHtml(await loadEmailLines(admin, 'order', order.id), currency, { net: order.subtotal_net, vat: order.vat_amount, total: Number(order.total ?? 0) })}
+      ${emailNext('What we need from you', [
+        `Confirm that you have received it: ${replyLink('Confirm by Email', `Order ${orderNumber} received`)}.`,
+        'Tell us when the goods will be ready.',
+        `Write ${escapeHtml(orderNumber)} on your delivery note and invoice.`,
+      ])}
+      ${emailThanks('Thank you for your cooperation. We value working with you.', buyerName)}`;
 
     const templateSlug = await resolveDocumentEmailTemplate(admin, order.workspace_id, 'purchase_order');
     const variables = withAllVars('purchase_order', {

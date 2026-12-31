@@ -304,7 +304,6 @@ export async function recordInvoicePayment(
       currency,
       workspace_id: inv.workspace_id,
       receipt_url: receiptUrl ?? undefined,
-      receipt_line: receiptLineFor(receiptUrl),
       title: `Payment received — ${src.amount.toFixed(2)} ${currency}`,
       body: `We received your payment of ${src.amount.toFixed(2)} ${currency} for invoice ${invNo}.`,
       action_url: `/finance/invoices/${inv.id}`,
@@ -432,7 +431,6 @@ export async function recordStatementPayment(
       currency,
       workspace_id: party.workspaceId,
       receipt_url: receiptUrl ?? undefined,
-      receipt_line: receiptLineFor(receiptUrl),
       title: `Payment received — ${src.amount.toFixed(2)} ${currency}`,
       body: `We received your account payment of ${src.amount.toFixed(2)} ${currency}. Thank you.`,
       action_url: '/finance',
@@ -559,11 +557,6 @@ export async function generatePaymentReceipt(paymentId: string): Promise<string 
     console.error('[payments] receipt generation threw', err);
     return null;
   }
-}
-
-/** Customer-facing "download your receipt" line for the payment_received email. */
-export function receiptLineFor(url: string | null): string {
-  return url ? `<p><a href="${url}">Download your receipt</a></p>` : '';
 }
 
 /**

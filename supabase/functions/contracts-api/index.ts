@@ -19,6 +19,7 @@ import { assertEntitled } from '../_shared/entitlement.ts';
 import { isModuleEnabled } from '../_shared/modules/registry.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailButton, emailHero, emailNext, emailNote } from '../_shared/email-parts.ts';
 import { findOrCreateParty, normalizeEmail } from '../_shared/crm-party.ts';
 import { recordPageEvent } from '../_shared/document-events.ts';
 import { contractContentHash, SIGNED_FIELDS } from '../_shared/contract-hash.ts';
@@ -345,10 +346,12 @@ Deno.serve(withApiLogging('contracts-api', async (req: Request) => {
         const signUrl = `${appBase}/sign/${token}`;
         const title = String((data as { title?: string }).title ?? 'a contract');
         const party = String((data as { counterparty_name?: string }).counterparty_name ?? '').trim();
-        const html = `<p>${party ? `Hello ${escapeHtml(party)},` : 'Hello,'}</p>`
-          + `<p>You have a document to review and sign: <strong>${escapeHtml(title)}</strong>.</p>`
-          + `<p><a href="${signUrl}">Open and sign the document</a></p>`
-          + `<p>This link expires in 30 days. If you weren't expecting this, you can ignore this email.</p>`;
+        const html = emailHero('pen-line', 'Ready for your signature', title)
+          + `<p>${party ? `Hello ${escapeHtml(party)},` : 'Hello,'}</p>`
+          + `<p>Thank you for working with us. <strong>${escapeHtml(title)}</strong> is ready for you to read and sign online. No printing needed.</p>`
+          + emailButton('Review and Sign', signUrl, true)
+          + emailNext('How it works', ['Read the document at your own pace.', 'Sign it on your phone or computer.'])
+          + emailNote("This link expires in 30 days. If you weren't expecting this, you can ignore this email.");
         const resp = await fetch(`${SUPABASE_URL}/functions/v1/email-api`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SERVICE_KEY}` },

@@ -7,13 +7,14 @@ import { formatMoney } from '../_shared/money.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml } from '../_shared/html.ts';
-import { emailButton, emailFacts, emailNote, emailPanel } from '../_shared/email-parts.ts';
+import { emailButton, emailCards, emailFacts, emailHero, emailNext, emailNote, emailPanel, emailThanks } from '../_shared/email-parts.ts';
+import { emailDate, emailLinesHtml, loadEmailLines } from '../_shared/document-email-lines.ts';
 import { emailRefusal } from '../_shared/email-refusal.ts';
 import { ensureInvoiceRf } from '../_shared/payments/invoice-rf.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
-import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
+import { customerAccountUrl, customerAccountLinkHtml, customerQuickLinksHtml } from '../_shared/customer-account-link.ts';
 import { bankTransferDetails, buyerPaymentProviders, invoicePaymentPolicy } from '../_shared/payments/buyer-options.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { getStripe } from '../_shared/stripe-clients.ts';
@@ -96,7 +97,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
       const base = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/$/, '');
       payUrl = `${base}/pay/${token}`;
       const payable = Number(inv.amount_due ?? 0) > 0.005 && inv.status !== 'void' && inv.status !== 'credit_noted';
-      payLinkHtml = emailButton(payable ? 'View and Pay Online' : 'View Online', payUrl);
+      payLinkHtml = emailButton(payable ? 'View and Pay Online' : 'View Online', payUrl, true);
     }
   } catch (e) {
     console.warn('pay link skipped', e);
@@ -234,16 +235,40 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
   }
 
   const subject = `Invoice ${number} from ${sender}`;
+  const closed = inv.status === 'void' || inv.status === 'credit_noted';
+  const owed = !closed && outstanding > 0.005;
+  const settled = inv.status === 'paid' && !owed;
+  const [hero, thanks] = settled
+    ? [emailHero('circle-check-big', 'All paid, thank you!', `Invoice ${number} is settled. Here is your copy to keep.`),
+      'Thank you for your trust and for your payment. We hope to work with you again soon.']
+    : closed
+      ? [emailHero('receipt-text', `Invoice ${number}`, 'Here is a copy for your records.'), 'Thank you for working with us.']
+      : [emailHero('receipt-text', 'Your invoice is ready', `Thank you for choosing ${sender}.`),
+        'Thank you for your business. It means a lot to us, and we are here if you need anything at all.'];
+  const intro = settled
+    ? 'Your payment has reached us and there is nothing more to do. The full invoice is attached and stays available online.'
+    : owed
+      ? 'It was a pleasure working with you. Everything you need is below, and the full invoice is attached.'
+      : 'The full invoice is attached and stays available online.';
+  const lines = await loadEmailLines(supabase, 'invoice', invoice_id);
   const html = `
-      <h2>Invoice ${esc(number)}</h2>
+      ${hero}
       <p>Dear ${esc(name) || 'customer'},</p>
-      <p>Please find your invoice from <strong>${esc(sender)}</strong>.</p>
-      ${emailFacts([['Total', `<strong>${total}</strong>`], !!inv.due_at && outstanding > 0.005 && ['Due', dueLabel]])}
+      <p>${intro}</p>
+      ${emailCards([
+        { label: 'Invoice', value: number, lines: [inv.issued_at ? `Issued ${emailDate(inv.issued_at)}` : ''] },
+        owed
+          ? { label: 'To Pay', value: money(outstanding, inv.currency), lines: [dueLabel ? `Due ${dueLabel}` : '', Math.abs(outstanding - Number(inv.total ?? 0)) > 0.005 ? `of ${total} in total` : ''] }
+          : { label: 'Total', value: total, lines: [settled ? 'Paid in full' : ''] },
+      ])}
       ${payLinkHtml}
+      ${emailLinesHtml(lines, inv.currency ?? 'EUR', { net: inv.subtotal_net, vat: inv.vat_amount, otherTaxes: inv.tax_payable_delta, total: Number(inv.total ?? 0) })}
       ${rfHtml}
+      ${owed && payUrl ? emailNext('What happens next', ['Open the invoice online and choose how you want to pay.', 'We confirm as soon as your payment arrives.']) : ''}
+      ${emailThanks(thanks, sender)}
+      ${customerQuickLinksHtml(accountUrl, `invoice ${number}`)}
       ${mark}
-      ${qr}
-      ${customerAccountLinkHtml(accountUrl)}`;
+      ${qr}`;
 
   // A workspace can replace this body with one of its own templates (Email Marketing →
   // Templates → Use for → Invoice emails). Absent an assignment this is null and the built-in
@@ -275,6 +300,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
     // 503 (code=workspace_sender_required) until BYOK is configured; the operator's root workspace is exempt.
     body: {
       action: 'send', to: email, subject, html,
+      previewText: owed ? `${money(outstanding, inv.currency)}${dueLabel ? `, due ${dueLabel}` : ''}. Thank you for choosing ${sender}.` : `Thank you for choosing ${sender}.`,
       ...(templateSlug ? { templateSlug, variables: templateVars } : {}),
       emailType: 'transactional', tags: { feature: 'invoice_email', invoice_id },
       attachments, workspace_id: inv.workspace_id, requireWorkspaceSender: true,

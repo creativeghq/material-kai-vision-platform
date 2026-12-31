@@ -7,7 +7,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { authenticatePlatformOperator, isCronAuthorized } from '../_shared/auth.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { escapeHtml } from '../_shared/html.ts';
-import { emailButton, emailNote } from '../_shared/email-parts.ts';
+import { emailButton, emailHero, emailNote } from '../_shared/email-parts.ts';
 
 const IDLE_DAYS = 30;          // inactivity before the first warning
 const GRACE_DAYS = 15;         // warning → deletion
@@ -26,11 +26,10 @@ function warningEmailHtml(title: string, keepUrl: string, daysLeft: number): str
   // correctly and is strictly safer than deleting characters.
   const safeTitle = escapeHtml(title ?? 'your moodboard');
   return `
-      <h2>Is "${safeTitle}" still needed?</h2>
-      <p>Your moodboard <strong>${safeTitle}</strong> hasn't been touched in ${IDLE_DAYS} days.
-      To keep it, just click the button below. Otherwise it will be automatically
-      removed in <strong>${daysLeft} days</strong>.</p>
-      ${emailButton('Keep This Moodboard', keepUrl)}
+      ${emailHero('image-plus', 'Shall we keep this one?', title ?? 'Your moodboard')}
+      <p>Your moodboard <strong>${safeTitle}</strong> has been resting for ${IDLE_DAYS} days. If you still want it, one press keeps it safe.
+      Otherwise it is removed in <strong>${daysLeft} days</strong>.</p>
+      ${emailButton('Keep This Moodboard', keepUrl, true)}
       ${emailNote('If you no longer need it, no action is required. It will be removed automatically.')}`;
 }
 

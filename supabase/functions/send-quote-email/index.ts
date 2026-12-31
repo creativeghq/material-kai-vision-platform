@@ -4,10 +4,12 @@ import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { authenticate } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
-import { emailButton, emailNote, emailPanel } from '../_shared/email-parts.ts';
+import { emailButton, emailCards, emailHero, emailNext, emailNote, emailSteps, emailThanks } from '../_shared/email-parts.ts';
+import { emailDate, emailLinesHtml, loadEmailLines } from '../_shared/document-email-lines.ts';
+import { formatMoney } from '../_shared/money.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
-import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
+import { customerAccountUrl, customerQuickLinksHtml } from '../_shared/customer-account-link.ts';
 import { downloadQuoteDocument, resolveQuoteDocuments, type ResolvedQuoteDoc } from '../_shared/quote-documents.ts';
 import { bytesToBase64 } from '../_shared/mail-mime.ts';
 
@@ -65,7 +67,7 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
   // --- Load quote + authorize ---
   const { data: quote, error: qErr } = await supabase
     .from('quotes')
-    .select('id, user_id, workspace_id, name, quote_number, status, currency, grand_total, expires_at, public_share_enabled, public_share_token, customer_company_id, customer_contact_id')
+    .select('id, user_id, workspace_id, name, quote_number, status, currency, subtotal, vat_amount, grand_total, expires_at, public_share_enabled, public_share_token, customer_company_id, customer_contact_id')
     .eq('id', body.quote_id)
     .single();
   if (qErr || !quote || (keyWs && quote.workspace_id !== keyWs)) return json({ success: false, error: 'Quote not found' }, 404);
@@ -153,11 +155,20 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
   // --- Compose + dispatch ---
   const title = quote.name || `Quote ${quote.quote_number || ''}`.trim() || 'Your quote';
   const total = quote.grand_total != null
-    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: quote.currency || 'EUR' }).format(Number(quote.grand_total))
+    ? formatMoney(Number(quote.grand_total), quote.currency || 'EUR')
     : null;
   const subject = `${title}${quote.quote_number ? ` (${quote.quote_number})` : ''}`;
+  const { data: qfs } = quote.workspace_id
+    ? await supabase.from('finance_settings').select('business_name').eq('workspace_id', quote.workspace_id).maybeSingle()
+    : { data: null };
+  const sender = (qfs as { business_name?: string } | null)?.business_name || 'our team';
+  const itemsHtml = emailLinesHtml(await loadEmailLines(supabase, 'quote', quote.id), quote.currency || 'EUR',
+    quote.grand_total == null ? undefined : { net: quote.subtotal, vat: quote.vat_amount, total: Number(quote.grand_total) });
   const html = buildHtml({
     title,
+    sender,
+    itemsHtml,
+    accepted: quote.status === 'accepted',
     quoteNumber: quote.quote_number,
     total,
     expiresAt: quote.expires_at,
@@ -174,15 +185,12 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
   // `{{view_url}}` — and the assignment guard refuses a quote template that omits it, because a
   // quote email whose only job is to open the quote is useless without the link.
   const templateSlug = await resolveDocumentEmailTemplate(supabase, quote.workspace_id, 'quote');
-  const { data: qfs } = quote.workspace_id
-    ? await supabase.from('finance_settings').select('business_name').eq('workspace_id', quote.workspace_id).maybeSingle()
-    : { data: null };
   const templateVars = templateSlug
     ? withAllVars('quote', {
         quote_title: title,
         quote_number: quote.quote_number,
         customer_name: recipientName,
-        sender_name: (qfs as { business_name?: string } | null)?.business_name ?? '',
+        sender_name: sender,
         total,
         currency: quote.currency || 'EUR',
         expires_at: quote.expires_at,
@@ -199,6 +207,7 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
         to: recipient,
         subject,
         html,
+        previewText: `Thank you for asking us. ${total ? `${total}, ` : ''}ready for you to look at.`,
         ...(templateSlug ? { templateSlug, variables: templateVars } : {}),
         emailType: 'transactional',
         ...(attachments.length ? { attachments } : {}),
@@ -243,6 +252,9 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
 
 function buildHtml(p: {
   title: string;
+  sender: string;
+  itemsHtml: string;
+  accepted: boolean;
   quoteNumber?: string | null;
   total: string | null;
   expiresAt?: string | null;
@@ -255,19 +267,24 @@ function buildHtml(p: {
 }): string {
   const esc = escapeHtml; // was a local `& < >`-only escaper (attribute-unsafe); now the shared full escaper
   const greeting = p.recipientName ? `Hi ${esc(p.recipientName.split(/\s+/)[0])},` : 'Hello,';
-  const expires = p.expiresAt
-    ? emailNote(`Valid until ${new Date(p.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Athens' })}`)
-    : '';
+  const about = p.quoteNumber ? `quote ${p.quoteNumber}` : p.title;
   return `
+    ${emailHero('file-text', p.accepted ? 'Your accepted quote' : 'Your quote is ready', p.title)}
     <p>${greeting}</p>
-    ${p.message ? `<p>${esc(p.message).replace(/\r?\n/g, '<br>')}</p>` : ''}
-    <p>Here is your quote${p.quoteNumber ? ` <strong>${esc(p.quoteNumber)}</strong>` : ''}.</p>
-    ${emailPanel(`<h3>${esc(p.title)}</h3>${p.total ? `<p><strong>${esc(p.total)}</strong></p>` : ''}${expires}`)}
+    ${p.message ? `<blockquote>${esc(p.message).replace(/\r?\n/g, '<br>')}</blockquote>` : ''}
+    <p>${p.accepted ? 'Thank you for saying yes! Here is your quote again, to keep and look back at.' : 'Thank you for giving us the chance to work with you. We have put this quote together for you with care. Take your time, and ask us anything.'}</p>
+    ${emailCards([
+      { label: 'Quote', value: p.quoteNumber || p.title, lines: [p.expiresAt ? `Valid until ${emailDate(p.expiresAt)}` : ''] },
+      !!p.total && { label: 'Total', value: p.total },
+    ])}
+    ${emailButton('View Your Quote', p.viewUrl, true)}
+    ${emailSteps(['Your Quote', 'Your Approval', 'We Get Started'], p.accepted ? 2 : 1)}
+    ${p.itemsHtml}
+    ${p.accepted ? '' : emailNext('What happens next', ['Open the quote and look through every detail.', 'Happy with it? Accept it online in a minute.', 'We confirm your order and get to work.'])}
     ${p.attached.length ? emailNote(`Attached: ${p.attached.map(esc).join(', ')}`) : ''}
     ${p.linkedOnly.length ? emailNote(`Available on the quote page: ${p.linkedOnly.map(esc).join(', ')}`) : ''}
-    ${emailButton('View Your Quote', p.viewUrl)}
-    ${emailNote(`Or open this link: <a href="${esc(p.viewUrl)}">${esc(p.viewUrl)}</a>`)}
-    ${customerAccountLinkHtml(p.accountUrl)}`;
+    ${emailThanks(p.accepted ? 'Thank you for choosing us. We are looking forward to it.' : 'Thank you for considering us. We would love to make this happen with you.', p.sender)}
+    ${customerQuickLinksHtml(p.accountUrl, about)}`;
 }
 
 function json(body: unknown, status = 200): Response {

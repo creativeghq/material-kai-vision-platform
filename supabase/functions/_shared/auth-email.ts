@@ -1,3 +1,4 @@
+import { emailButton, emailHero, emailNote, emailPanel, type EmailIcon } from './email-parts.ts';
 import { escapeHtml } from './html.ts';
 import { timingSafeEqual } from './timing-safe.ts';
 
@@ -34,14 +35,14 @@ export async function verifyStandardWebhook(
   }
 }
 
-const COPY: Record<string, { subject: string; title: string; body: string; button: string }> = {
-  signup: { subject: 'Confirm Your Email', title: 'Confirm your email', body: 'Thanks for signing up. Confirm this address to open your account.', button: 'Confirm Email' },
-  invite: { subject: 'You Have Been Invited', title: 'You have been invited', body: 'You have been invited to create an account.', button: 'Accept Invitation' },
-  magiclink: { subject: 'Your Sign-In Link', title: 'Sign in', body: 'Use this link to sign in to your account.', button: 'Sign In' },
-  recovery: { subject: 'Reset Your Password', title: 'Reset your password', body: 'We received a request to reset your password.', button: 'Reset Password' },
-  email_change: { subject: 'Confirm Your Email Change', title: 'Confirm your email change', body: 'Confirm the change of the email address on your account.', button: 'Confirm Change' },
+const COPY: Record<string, { subject: string; icon: EmailIcon; title: string; tagline: string; body: string; button: string }> = {
+  signup: { subject: 'Confirm Your Email', icon: 'mail-check', title: 'Confirm your email', tagline: 'You are one step away', body: 'Thank you for signing up! Confirm this address and your account is open.', button: 'Confirm Email' },
+  invite: { subject: 'You Have Been Invited', icon: 'user-plus', title: 'You have been invited', tagline: 'We are glad to have you', body: 'You have been invited to create an account.', button: 'Accept Invitation' },
+  magiclink: { subject: 'Your Sign-In Link', icon: 'key-round', title: 'Sign in', tagline: 'Good to see you again', body: 'Use this link to sign in to your account.', button: 'Sign In' },
+  recovery: { subject: 'Reset Your Password', icon: 'key-round', title: 'Reset your password', tagline: 'It takes less than a minute', body: 'We received a request to reset your password. Press the button to choose a new one.', button: 'Reset Password' },
+  email_change: { subject: 'Confirm Your Email Change', icon: 'mail-check', title: 'Confirm your email change', tagline: 'Just to be sure it is you', body: 'Confirm the change of the email address on your account.', button: 'Confirm Change' },
 };
-const FALLBACK = { subject: 'Confirm Your Request', title: 'Confirm your request', body: 'Use this link to continue.', button: 'Continue' };
+const FALLBACK = { subject: 'Confirm Your Request', icon: 'shield-check' as const, title: 'Confirm your request', tagline: 'Just to be sure it is you', body: 'Use this link to continue.', button: 'Continue' };
 
 const NOTICES: Record<string, string> = {
   password_changed_notification: 'The password of your account was changed.',
@@ -63,11 +64,11 @@ function linkEmail(to: string, type: string, tokenHash: string, code: string | u
   return {
     to,
     subject: copy.subject,
-    html: `<h1>${copy.title}</h1><p>${copy.body}</p>`
-      + `<p style="text-align:center;margin:24px 0"><a class="mk-btn" href="${href}">${copy.button}</a></p>`
-      + (code ? `<p>Or enter this code: <strong>${escapeHtml(code)}</strong></p>` : '')
-      + `<p>If the button does not work, open this link:<br><a href="${href}">${href}</a></p>`
-      + '<p>If you did not ask for this, ignore this email.</p>',
+    html: `${emailHero(copy.icon, copy.title, copy.tagline)}<p>${copy.body}</p>`
+      + emailButton(copy.button, url.toString(), true)
+      + (code ? emailPanel(`<p>Or enter this code: <strong class="mk-code">${escapeHtml(code)}</strong></p>`) : '')
+      + emailNote(`If the button does not work, open this link:<br><a href="${href}">${href}</a>`)
+      + emailNote('If you did not ask for this, ignore this email.'),
   };
 }
 
@@ -78,12 +79,12 @@ export function buildAuthEmails({ user, email_data: d }: AuthEmailPayload, authU
 
   if (type in NOTICES) {
     if (!email) throw new Error(`${type}: no recipient`);
-    return [{ to: email, subject: 'Your Account Was Changed', html: `<h1>Your account was changed</h1><p>${NOTICES[type]}</p><p>If this was not you, reset your password now.</p>` }];
+    return [{ to: email, subject: 'Your Account Was Changed', html: `${emailHero('shield-check', 'Your account was changed', 'We tell you every time, to keep it safe')}<p>${NOTICES[type]}</p><p>If this was not you, reset your password now.</p>` }];
   }
 
   if (type === 'reauthentication') {
     if (!email || !d.token) throw new Error('reauthentication: no recipient or code');
-    return [{ to: email, subject: 'Your Verification Code', html: `<h1>Your verification code</h1><p><strong>${escapeHtml(d.token)}</strong></p><p>If you did not ask for this, ignore this email.</p>` }];
+    return [{ to: email, subject: 'Your Verification Code', html: `${emailHero('shield-check', 'Your verification code', 'Just to be sure it is you')}${emailPanel(`<h1 class="mk-code">${escapeHtml(d.token)}</h1>`)}${emailNote('If you did not ask for this, ignore this email.')}` }];
   }
 
   if (type === 'email_change') {

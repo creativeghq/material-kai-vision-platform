@@ -7,13 +7,14 @@ import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml as esc } from '../_shared/html.ts';
-import { emailButton, emailFacts, emailNote } from '../_shared/email-parts.ts';
+import { emailButton, emailCards, emailHero, emailNext, emailNote, emailSteps, emailThanks, replyLink } from '../_shared/email-parts.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { resolveDocumentEmailTemplate, withAllVars, type DocumentEmailKind } from '../_shared/document-email-template.ts';
+import { emailDate, emailLinesHtml, loadEmailLines } from '../_shared/document-email-lines.ts';
 import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { formatMoney } from '../_shared/money.ts';
-import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
+import { customerAccountUrl, customerQuickLinksHtml } from '../_shared/customer-account-link.ts';
 
 type Kind = 'credit_note' | 'delivery_note' | 'order';
 
@@ -117,25 +118,63 @@ Deno.serve(withApiLogging('finance-send-document-email', async (req) => {
     }
   }
 
-  const money = (n: unknown) => esc(formatMoney(Number(n ?? 0), doc.currency ?? 'EUR'));
-  const facts = emailFacts([
-    !!invoiceNumber && ['For invoice', esc(invoiceNumber)],
-    kind === 'credit_note' && ['Credited', `<strong>${money(doc.total ?? doc.amount)}</strong>`],
-    kind === 'order' && ['Total', `<strong>${money(doc.total)}</strong>`],
-    !!doc.transport_date && ['Transport date', esc(String(doc.transport_date).slice(0, 10))],
-  ]);
-  const intro = kind === 'order'
-    ? (isPo ? `Please find our purchase order from <strong>${esc(sender)}</strong>.` : `Thank you for your order with <strong>${esc(sender)}</strong>. Here is its confirmation.`)
-    : `Please find the ${label.toLowerCase()} from <strong>${esc(sender)}</strong>.`;
+  const currency = doc.currency ?? 'EUR';
+  const total = Number(doc.total ?? doc.amount ?? 0);
+  const amount = formatMoney(total, currency);
+  const lines = await loadEmailLines(db, kind, id);
+  const list = kind === 'delivery_note' ? emailLinesHtml(lines, currency)
+    : emailLinesHtml(lines, currency, { net: doc.subtotal_net, vat: doc.vat_amount, otherTaxes: doc.tax_payable_delta, total });
+  const open = viewUrl ? emailButton(isPo ? 'View the Order' : 'View Online', viewUrl, true) : '';
+  const cancelled = kind === 'order' && doc.status === 'cancelled';
+
+  let main: string;
+  let thanks = 'Thank you for choosing us. If anything is not as you expected, reply to this email and we will put it right.';
+  if (isPo) {
+    main = `${emailHero('clipboard-list', cancelled ? 'Order cancelled' : 'A new order for you', `Purchase order ${number} from ${sender}`)}
+      <p>Dear ${esc(party.name) || 'supplier'},</p>
+      <p>${cancelled ? 'This order has been cancelled. Here is a copy for your records.' : 'We would like to place the order below with you. Thank you for looking after it.'}</p>
+      ${emailCards([{ label: 'Order', value: number, lines: [emailDate(doc.created_at)] }, { label: 'Total', value: amount }])}
+      ${open}
+      ${list}
+      ${cancelled ? '' : emailNext('What we need from you', [
+        `Confirm that you have received it: ${replyLink('Confirm by Email', `Order ${number} received`)}.`,
+        'Tell us when the goods will be ready.',
+        `Write ${esc(number)} on your delivery note and invoice.`,
+      ])}`;
+    thanks = 'Thank you for your cooperation. We value working with you.';
+  } else if (kind === 'order') {
+    const done = doc.status === 'fulfilled' ? 3 : 1;
+    main = `${emailHero(cancelled ? 'shopping-bag' : 'party-popper', cancelled ? 'Your order was cancelled' : 'Thank you for your order!', cancelled ? `Order ${number}` : 'It is confirmed, and we are on it.')}
+      <p>Dear ${esc(party.name) || 'customer'},</p>
+      <p>${cancelled ? 'Here is a copy of the cancelled order for your records.' : `We are delighted that you chose <strong>${esc(sender)}</strong>. Here is what you ordered, so you can check that everything is right.`}</p>
+      ${cancelled ? '' : emailSteps(['Confirmed', 'In Progress', 'Completed'], done)}
+      ${emailCards([{ label: 'Order', value: number, lines: [emailDate(doc.created_at)] }, { label: 'Total', value: amount }])}
+      ${open}
+      ${list}
+      ${cancelled || done === 3 ? '' : emailNext('What happens next', ['We get everything ready for you.', 'We keep you posted, so you always know where your order stands.'])}`;
+  } else if (kind === 'credit_note') {
+    main = `${emailHero('undo-2', 'We have credited you', `${amount} from ${sender}`)}
+      <p>Dear ${esc(party.name) || 'customer'},</p>
+      <p>Here is your credit note${invoiceNumber ? ` for invoice <strong>${esc(invoiceNumber)}</strong>` : ''}. The full document is attached for your records.</p>
+      ${emailCards([{ label: 'Credit Note', value: number, lines: [invoiceNumber ? `For invoice ${invoiceNumber}` : ''] }, { label: 'Credited', value: amount }])}
+      ${open}
+      ${list}`;
+    thanks = 'Thank you for your patience and for working with us.';
+  } else {
+    main = `${emailHero('truck', 'Your delivery note', `Here is what is in this delivery from ${sender}`)}
+      <p>Dear ${esc(party.name) || 'customer'},</p>
+      <p>Please check the goods against this list when they arrive. The full document is attached.</p>
+      ${emailCards([{ label: 'Delivery Note', value: number }, !!doc.transport_date && { label: 'Transport Date', value: emailDate(String(doc.transport_date)) }])}
+      ${open}
+      ${list}
+      ${emailNote(`Something missing or damaged? ${replyLink('Tell Us', `Delivery ${number}`)} and we will sort it out.`)}`;
+  }
   const html = `
-      <h2>${label} ${esc(number)}</h2>
-      <p>Dear ${esc(party.name) || (isPo ? 'supplier' : 'customer')},</p>
-      <p>${intro}</p>
-      ${facts}
-      ${viewUrl ? emailButton('View Online', viewUrl) : ''}
+      ${main}
+      ${emailThanks(thanks, sender)}
+      ${isPo ? '' : customerQuickLinksHtml(customerAccountUrl(email, doc.workspace_id), `${label.toLowerCase()} ${number}`)}
       ${doc.fiscal_mark ? emailNote(`myDATA MARK: <strong>${esc(doc.fiscal_mark)}</strong>`) : ''}
-      ${doc.fiscal_aade_qr_url ? emailNote(`<a href="${esc(doc.fiscal_aade_qr_url)}">Verify on myDATA (government)</a>`) : ''}
-      ${isPo ? '' : customerAccountLinkHtml(customerAccountUrl(email, doc.workspace_id))}`;
+      ${doc.fiscal_aade_qr_url ? emailNote(`<a href="${esc(doc.fiscal_aade_qr_url)}">Verify on myDATA (government)</a>`) : ''}`;
 
   const templateKind: DocumentEmailKind = isPo ? 'purchase_order' : kind;
   const templateSlug = await resolveDocumentEmailTemplate(db, doc.workspace_id, templateKind);
@@ -144,8 +183,8 @@ Deno.serve(withApiLogging('finance-send-document-email', async (req) => {
     invoice_number: invoiceNumber,
     [isPo ? 'supplier_name' : 'customer_name']: party.name,
     sender_name: sender,
-    total: formatMoney(Number(doc.total ?? doc.amount ?? 0), doc.currency ?? 'EUR'),
-    currency: doc.currency ?? 'EUR',
+    total: amount,
+    currency,
     transport_date: doc.transport_date ? String(doc.transport_date).slice(0, 10) : '',
     view_url: viewUrl,
     fiscal_mark: doc.fiscal_mark,

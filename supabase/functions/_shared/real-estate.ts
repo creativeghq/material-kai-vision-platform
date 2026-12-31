@@ -4,7 +4,7 @@
 // for compliance + field visibility across every surface (a security control, not cosmetics).
 
 import { escapeHtml } from './html.ts';
-import { emailButton, emailNote } from './email-parts.ts';
+import { emailButton, emailHero, emailNote } from './email-parts.ts';
 
 const GR = new Set(['EL', 'GR', 'GRC']); // ΑΑΔΕ uses 'EL'; ISO alpha-2 'GR'
 
@@ -212,7 +212,8 @@ export async function sendVendorReport(supabase: any, property: any): Promise<{ 
     : '';
 
   const html = `
-    <h2>Your property update</h2>
+    ${emailHero('house', 'Your property update', 'How your listing is doing')}
+    <p>Thank you for trusting us with your property. Here is where things stand.</p>
     <p>${escapeHtml(report.property.title || 'Your property')}${report.property.town ? ` — ${escapeHtml(report.property.town)}` : ''} · asking ${escapeHtml(money(report.property.price, report.property.currency))}</p>
     <table><tr>
       ${stat('Views (30d)', String(p.views_30d ?? 0))}
@@ -222,7 +223,7 @@ export async function sendVendorReport(supabase: any, property: any): Promise<{ 
     </tr></table>
     ${feedbackHtml}
     ${marketHtml}
-    ${report.property.public_token ? emailButton('View Your Listing', `${appUrl}/p/${encodeURIComponent(report.property.public_token)}`) : ''}
+    ${report.property.public_token ? emailButton('View Your Listing', `${appUrl}/p/${encodeURIComponent(report.property.public_token)}`, true) : ''}
     ${emailNote("You're receiving this because we're marketing this property for you. Reply to this email to speak to your agent.")}`;
 
   const res = await fetch(`${supabaseUrl}/functions/v1/email-api`, {

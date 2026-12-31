@@ -13,6 +13,7 @@ import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { isCronAuthorized } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailCards, emailHero } from '../_shared/email-parts.ts';
 
 const TIME_ZONE = 'Europe/Athens';
 
@@ -64,9 +65,8 @@ serve(withApiLogging('crm-meeting-reminders', async (req) => {
 
       if (m.remind_email && owner?.email) {
         const html = `
-          <h2>Meeting reminder</h2>
-          <p>You have a meeting${party ? ` with <strong>${escapeHtml(party)}</strong>` : ''} coming up:</p>
-          <p><strong>${escapeHtml(m.subject || 'Meeting')}</strong><br>${escapeHtml(whenLong)}</p>
+          ${emailHero('calendar-clock', 'You have a meeting coming up', m.subject || 'Meeting')}
+          ${emailCards([{ label: 'When', value: whenLong }, !!party && { label: 'With', value: party }])}
           ${m.notes ? `<p>${escapeHtml(m.notes).replace(/\r?\n/g, '<br>')}</p>` : ''}`;
         const res = await fetch(`${supabaseUrl}/functions/v1/email-api`, {
           method: 'POST',

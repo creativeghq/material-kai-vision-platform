@@ -31,6 +31,9 @@
 /api/*
   Cache-Control: no-cache, no-store, must-revalidate
 
+/email-icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
 /mh-logo.png
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 

@@ -4,6 +4,8 @@ import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailButton, emailCards, emailHero, emailNote } from '../_shared/email-parts.ts';
+import { emailDate } from '../_shared/document-email-lines.ts';
 import { userIsProjectTeam } from '../_shared/project-team.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -223,12 +225,12 @@ Deno.serve(withApiLogging('tender-bid-portal', async (req: Request) => {
       const due = (pkg as { due_at?: string } | null)?.due_at;
       // Invariant 11: every interpolated value is escaped.
       const html =
-        `<p>${name ? `Hello ${escapeHtml(name)},` : 'Hello,'}</p>`
-        + `<p>You are invited to price <strong>${escapeHtml(pkgName)}</strong>.</p>`
-        + (due ? `<p>Prices are due back by <strong>${escapeHtml(due)}</strong>.</p>` : '')
-        + `<p><a href="${escapeHtml(link)}">Open the enquiry and enter your rates</a></p>`
-        + `<p>The link is private to you — it shows only your own pricing, never anybody else's. `
-        + `It expires in ${TOKEN_TTL_DAYS} days.</p>`;
+        emailHero('briefcase', 'We would like your price', pkgName)
+        + `<p>${name ? `Hello ${escapeHtml(name)},` : 'Hello,'}</p>`
+        + `<p>We are inviting you to price <strong>${escapeHtml(pkgName)}</strong>. You can enter your rates online in a few minutes. Thank you for your time.</p>`
+        + (due ? emailCards([{ label: 'Prices Back By', value: emailDate(due) }]) : '')
+        + emailButton('Enter Your Rates', link, true)
+        + emailNote(`The link is private to you. It shows only your own pricing, never anybody else's, and it expires in ${TOKEN_TTL_DAYS} days.`);
       const resp = await fetch(`${SUPABASE_URL}/functions/v1/email-api`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SERVICE_KEY}` },
