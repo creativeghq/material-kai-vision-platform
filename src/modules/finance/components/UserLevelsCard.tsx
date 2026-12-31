@@ -44,7 +44,7 @@ export const UserLevelsCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
   };
 
   const makeDefault = async (lvl: Level) => {
-    try { await financeService.setDefaultUserLevel(workspaceId, lvl.id); await load(); }
+    try { await financeService.setDefaultUserLevel(lvl.id); await load(); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 

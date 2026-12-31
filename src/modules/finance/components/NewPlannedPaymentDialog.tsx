@@ -192,7 +192,7 @@ export const NewPlannedPaymentDialog: React.FC<Props> = ({
       let cpCompanyId = party?.type === 'company' ? party.id : null;
       let cpContactId = party?.type === 'contact' ? party.id : null;
       if (cpContactId && !cpCompanyId) {
-        const rolled = await financeService.resolvePrimaryCompanyId(cpContactId).catch(() => null);
+        const rolled = await financeService.resolvePrimaryCompanyId(cpContactId);
         if (rolled) { cpCompanyId = rolled; cpContactId = null; }
       }
       const taxed = isObligationCategory(category);

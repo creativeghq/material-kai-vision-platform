@@ -23,7 +23,7 @@ const AUTHORING_UI: Record<(typeof ALLOWED_SCOPES)[number], string | null> = {
   product: null,
 };
 
-const SCOPE_TYPE_FILE = 'src/modules/finance/services/financeService.ts';
+const SCOPE_TYPE_FILE = 'src/modules/finance/services/finance/types/planning.ts';
 const SCAN_DIRS = ['src', 'supabase/functions'];
 
 function walk(dir: string, out: string[] = []): string[] {

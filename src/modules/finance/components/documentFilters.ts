@@ -69,7 +69,7 @@ export function buildDocumentFilters(
             {
               key: 'q', type: 'text', label: 'Search',
               placeholder: 'Search reference / Counterparty…',
-              accessor: (r) => [r.reference, r.counterparty_name, r.bank_account_name],
+              accessor: (r) => [r.reference, r.party_name, r.bank_account_name],
             },
             {
               key: 'direction', type: 'multi', label: 'Direction',

@@ -321,12 +321,11 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
         pr.catch((e: any) => { failed[key] = e?.message ?? 'could not be loaded'; return empty; });
       const skip = <T,>(v: T) => Promise.resolve(v);
       const [inv, cn, scn, inb, pmts, dns, chq, cats, links, rec] = await Promise.all([
-        // Paged client-side, so the fetch cap is a safety ceiling, not a page size.
-        needs('invoices') ? financeService.listInvoices({ workspaceId: ws, limit: 1000 }) : skip(null),
+        needs('invoices') ? financeService.listInvoices({ workspaceId: ws }) : skip(null),
         needs('credit_notes') ? financeService.listCreditNotes({ workspaceId: ws }) : skip(null),
         needs('credit_notes') ? financeService.listSupplierCreditNotes({ workspaceId: ws }).catch(() => [] as SupplierCreditNote[]) : skip(null),
         needs('expenses') ? guard('expenses', inboundService.list(ws, inboundRangeRef.current), { rows: [] as InboundDocument[], total: 0 }) : skip(null),
-        needs('payments') ? guard('payments', financeService.listPayments({ workspaceId: ws, limit: 1000 }), [] as any[]) : skip(null),
+        needs('payments') ? guard('payments', financeService.listPayments({ workspaceId: ws }), [] as any[]) : skip(null),
         needs('delivery_notes') ? guard('delivery_notes', deliveryNotesService.list(ws), [] as any[]) : skip(null),
         needs('cheques') ? guard('cheques', chequesService.list(ws), [] as any[]) : skip(null),
         needs('categories') ? guard('categories', financeCategoriesService.list(ws), [] as FinanceCategory[]) : skip(null),

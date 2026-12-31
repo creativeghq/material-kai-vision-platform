@@ -15,14 +15,14 @@ const ATTRIBUTION = [
   {
     figure: 'billed revenue',
     column: 'invoices.project_id',
-    file: 'src/modules/finance/services/financeService.ts',
+    file: 'src/modules/finance/services/finance/invoices.ts',
     // Allowlisted patch (invariant 8): the key has to be named to be writable at all.
     writer: /if \('project_id' in patch\) allowed\.project_id/,
   },
   {
     figure: 'supplier cost',
     column: 'supplier_bills.project_id',
-    file: 'src/modules/finance/services/financeService.ts',
+    file: 'src/modules/finance/services/finance/supplierBills.ts',
     writer: /row\.project_id = patch\.link\.projectId/,
   },
   {
@@ -60,7 +60,7 @@ describe('every figure in a job P&L has a document-side write path', () => {
    * value — and leaves a cost booked to a job it does not belong to.
    */
   it('the invoice writer passes null through rather than coalescing it away', () => {
-    const src = read('src/modules/finance/services/financeService.ts');
+    const src = read('src/modules/finance/services/finance/invoices.ts');
     const line = src.split('\n').find((l) => l.includes("'project_id' in patch"));
     expect(line, 'the invoice project writer should exist').toBeTruthy();
     expect(line, 'a truthiness guard here makes the link attachable but never removable')

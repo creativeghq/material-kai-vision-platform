@@ -436,7 +436,7 @@ export const NewExpenseDialog: React.FC<Props> = ({ workspaceId, open, onOpenCha
       // One-off payee not in CRM — recorded as a free-text supplier name on the bill.
       const adhocSupplierName = party?.type === 'adhoc' ? party.label : undefined;
       if (cpContactId && !cpCompanyId) {
-        const rolled = await financeService.resolvePrimaryCompanyId(cpContactId).catch(() => null);
+        const rolled = await financeService.resolvePrimaryCompanyId(cpContactId);
         if (rolled) { cpCompanyId = rolled; cpContactId = undefined; }
       }
 

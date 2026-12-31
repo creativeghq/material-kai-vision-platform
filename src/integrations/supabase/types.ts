@@ -37759,6 +37759,14 @@ export type Database = {
         Args: { p_enabled: boolean; p_guide_id: string }
         Returns: string
       }
+      set_default_bank_account: {
+        Args: { p_account_id: string }
+        Returns: undefined
+      }
+      set_default_user_level: {
+        Args: { p_level_id: string }
+        Returns: undefined
+      }
       set_invoice_document_taxes: {
         Args: { p_invoice_id: string; p_rows?: Json }
         Returns: Json

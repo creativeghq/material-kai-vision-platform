@@ -1,7 +1,7 @@
 {
   "total": 8,
   "files": {
-    "src/modules/finance/services/financeService.ts": [
+    "src/modules/finance/services/finance/labels.ts": [
       "methodsForAccountKind"
     ],
     "src/modules/real-estate/services/realEstateService.ts": [

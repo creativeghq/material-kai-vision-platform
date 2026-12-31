@@ -79,7 +79,7 @@ describe('IBAN validation is applied on the WRITE path', () => {
 
   it('finds the service write paths at all (a passing empty scan proves nothing)', () => {
     expect(SERVICE_WRITERS.map(({ path }) => rel(path)).sort()).toEqual([
-      'src/modules/finance/services/financeService.ts', // workspace treasury accounts
+      'src/modules/finance/services/finance/bankAccounts.ts', // workspace treasury accounts
       'src/services/crm.service.ts',                    // counterparty (supplier/customer) banks
     ]);
   });

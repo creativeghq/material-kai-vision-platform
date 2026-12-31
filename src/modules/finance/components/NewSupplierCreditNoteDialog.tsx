@@ -142,7 +142,7 @@ export const NewSupplierCreditNoteDialog: React.FC<{
       // attached to a company is attributed to the BUSINESS, not the person.
       let effSupplier = billId ? null : supplier;
       if (effSupplier && effSupplier.type === 'contact') {
-        const rolled = await financeService.resolvePrimaryCompanyId(effSupplier.id).catch(() => null);
+        const rolled = await financeService.resolvePrimaryCompanyId(effSupplier.id);
         if (rolled) {
           const { data: comp } = await supabase.from('crm_companies').select('id, name').eq('id', rolled).maybeSingle();
           if (comp) effSupplier = { type: 'company', id: comp.id as string, label: (comp.name as string) ?? effSupplier.label };

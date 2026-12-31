@@ -1,9 +1,10 @@
 /** Outgoing bank lines booked against received documents, once (#671 task 4). */
 import { describe, expect, it } from 'vitest';
 import { strippedSource } from '../helpers/sourceIndex';
+import { financeServiceSource } from '../helpers/financeServiceSource';
 
 const FEED = strippedSource('src/modules/finance/tabs/BankFeedTab.tsx');
-const FINANCE = strippedSource('src/modules/finance/services/financeService.ts');
+const FINANCE = financeServiceSource(strippedSource);
 const DIALOG = strippedSource('src/modules/finance/components/NewExpenseDialog.tsx');
 const RECONCILE = strippedSource('supabase/functions/_shared/revolut/reconcile.ts');
 const EXPENSES_IMPORT = strippedSource('supabase/functions/_shared/revolut/expenses-import.ts');
@@ -36,7 +37,7 @@ describe('Record as expense: the payment is the bank line, so a later document f
     const fn = slice(FINANCE, 'async createExpense(', 6000);
     const branch = fn.slice(fn.indexOf('input.paidFromBankLineId)'));
     expect(branch).toMatch(/rpc\('attach_payment_to_supplier_bill',\s*\{\s*p_bill_id: bill\.id, p_feed_row_id: input\.paidFromBankLineId/);
-    expect(fn.indexOf('input.paidFromBankLineId)')).toBeLessThan(fn.indexOf('this.recordPayment('));
+    expect(fn.indexOf('input.paidFromBankLineId)')).toBeLessThan(fn.indexOf('.recordPayment('));
   });
 
   it('the dialog cannot be switched to a second, provider-less payment while paying a bank line', () => {

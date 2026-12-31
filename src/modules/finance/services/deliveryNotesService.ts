@@ -5,6 +5,7 @@
  */
 import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import { supabase } from '@/integrations/supabase/client';
+import { inChunks, pageAll } from './finance/readAll';
 import { emitProjectLifecycle } from '@/modules/projects/services/projectsService';
 import { edgeError } from '@/utils/edgeError';
 import { MYDATA_MOVE_PURPOSE_SALE } from '@/services/fiscal/fiscalVocabulary';
@@ -433,29 +434,6 @@ export const deliveryNotesService = {
    * for a business selling on terms.
    */
   async listDispatchQueue(workspaceId: string): Promise<DispatchQueueOrder[]> {
-    // Paged reads and chunked id lists: one request stops at the server's row cap, and a few
-    // thousand ids in one `in()` overflow the URL. Either way rows vanished or the board failed.
-    const PAGE = 1000;
-    const pageAll = async <T,>(build: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
-      const out: T[] = [];
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await build(from, from + PAGE - 1);
-        if (error) throw error;
-        const rows = (data ?? []) as T[];
-        out.push(...rows);
-        if (rows.length < PAGE) return out;
-      }
-    };
-    const inChunks = async <T,>(ids: string[], read: (chunk: string[]) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
-      const out: T[] = [];
-      for (let i = 0; i < ids.length; i += 150) {
-        const { data, error } = await read(ids.slice(i, i + 150));
-        if (error) throw error;
-        out.push(...((data ?? []) as T[]));
-      }
-      return out;
-    };
-
     const orders = await pageAll<any>((from, to) => supabase
       .from('invoices')
       .select('id, internal_number, customer_company_id, customer_contact_id, ship_to, transport_date, currency, total, notes, status')

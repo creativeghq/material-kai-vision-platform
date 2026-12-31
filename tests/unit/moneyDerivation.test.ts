@@ -194,7 +194,7 @@ describe('quote totals have exactly one derivation', () => {
    * this a finding was the inline duplicate inside QuotePDFService.saveItemPrices, which is
    * gone: that path now derives in SQL and never asks for the percentage at all.
    */
-  const CASH_DISCOUNT_SOURCE = 'src/modules/finance/services/financeService.ts';
+  const CASH_DISCOUNT_SOURCE = 'src/modules/finance/services/finance/pricingRules.ts';
 
   it('computes VAT from a net base in exactly one place', () => {
     const offenders: string[] = [];
@@ -577,7 +577,7 @@ describe('the line sell price has exactly one derivation', () => {
    */
   const AUTHORING = [
     'src/modules/finance/components/CustomPricingRulesCard.tsx',
-    'src/modules/finance/services/financeService.ts',
+    'src/modules/finance/services/finance/pricingRules.ts',
   ];
 
   it('finds finance and quote sources to scan', () => {

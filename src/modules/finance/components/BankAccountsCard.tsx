@@ -125,7 +125,7 @@ export const BankAccountsCard: React.FC<{ workspaceId: string }> = ({ workspaceI
   };
 
   const makeDefault = async (id: string) => {
-    try { await financeService.setDefaultBankAccount(workspaceId, id); await load(); }
+    try { await financeService.setDefaultBankAccount(id); await load(); }
     catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
   };
 

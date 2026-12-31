@@ -7,6 +7,7 @@ import { blankComments } from '../helpers/stripComments';
 import { hubSource } from '../helpers/hubSource';
 import { invoiceFormSource } from '../helpers/invoiceFormSource';
 import { productDetailSource } from '../helpers/productDetailSource';
+import { financeServiceSource } from '../helpers/financeServiceSource';
 
 const ROOT = process.cwd();
 const SRC = join(ROOT, 'src');
@@ -313,7 +314,7 @@ describe('a gated capability is offered by every host', () => {
     );
 
     // The two halves live together, so they cannot drift apart again.
-    const svc = readFileSync(join(SRC, 'modules', 'finance', 'services', 'financeService.ts'), 'utf8');
+    const svc = financeServiceSource();
     expect(svc, 'resolveOrderIssueOffer must live beside the issue call').toMatch(
       /resolveOrderIssueOffer[\s\S]{0,4000}issueSalesDocumentForOrder/,
     );

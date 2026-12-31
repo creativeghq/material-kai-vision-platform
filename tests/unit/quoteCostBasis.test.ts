@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
+import { FINANCE_SERVICE_FILES, financeServiceSource } from '../helpers/financeServiceSource';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => stripComments(readFileSync(join(ROOT, rel), 'utf8'));
@@ -217,7 +218,7 @@ describe('the cost basis is withheld at the COLUMN, everywhere it flows', () => 
     order_items: ['unit_cost'],
   };
   const FINANCE_READERS = [
-    'src/modules/finance/services/financeService.ts',
+    ...FINANCE_SERVICE_FILES,
     'src/modules/finance/services/ordersService.ts',
     'src/modules/finance/components/InvoicePreviewModal.tsx',
     'src/modules/finance/components/NewCreditNoteDialog.tsx',
@@ -253,7 +254,7 @@ describe('the cost basis is withheld at the COLUMN, everywhere it flows', () => 
   });
 
   it('both gated readers exist and treat a failure as unknown, not zero', () => {
-    const fin = read('src/modules/finance/services/financeService.ts');
+    const fin = financeServiceSource();
     const ord = read('src/modules/finance/services/ordersService.ts');
     expect(fin, 'invoiceItemCosts is gone — no invoice can show margin').toContain('get_invoice_item_costs');
     expect(ord, 'orderItemCosts is gone — no order can show cost').toContain('get_order_item_costs');
@@ -264,7 +265,7 @@ describe('the cost basis is withheld at the COLUMN, everywhere it flows', () => 
   });
 
   it('the monthly P&L goes through the RPC, not the view', () => {
-    const fin = read('src/modules/finance/services/financeService.ts');
+    const fin = financeServiceSource();
     expect(fin, 'the browser reads vw_monthly_pnl directly again — it is no longer granted to authenticated')
       .not.toMatch(/from\(\s*['"]vw_monthly_pnl['"]/);
     expect(fin, 'get_monthly_pnl is gone — the finance page has no P&L').toContain('get_monthly_pnl');

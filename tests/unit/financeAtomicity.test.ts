@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { stripComments } from '../helpers/stripComments';
+import { financeServiceSource } from '../helpers/financeServiceSource';
 
 const ROOT = join(__dirname, '..', '..');
 const raw = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -13,7 +14,7 @@ const pos = read('src/modules/finance/pages/PosPage.tsx');
 const deliveryDialog = read('src/modules/finance/components/NewDeliveryNoteDialog.tsx');
 const timeService = read('src/modules/finance/services/timeTrackingService.ts');
 const tripService = read('src/modules/finance/services/tripExpenseService.ts');
-const financeService = read('src/modules/finance/services/financeService.ts');
+const financeService = financeServiceSource();
 const expenseDialog = read('src/modules/finance/components/NewExpenseDialog.tsx');
 const paymentActions = read('src/modules/finance/components/PaymentRowActions.tsx');
 const creditDialog = read('src/modules/finance/components/NewCreditNoteDialog.tsx');

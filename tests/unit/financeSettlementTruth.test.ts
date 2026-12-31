@@ -14,6 +14,7 @@ import { stripComments } from '../helpers/stripComments';
 import { EDITABLE_SETTING_KEYS } from '../../src/modules/finance/tabs/settingsKeys';
 import { ordersSource } from '../helpers/ordersSource';
 import { invoiceFormSource } from '../helpers/invoiceFormSource';
+import { financeServiceSource } from '../helpers/financeServiceSource';
 
 const ROOT = join(__dirname, '..', '..');
 const raw = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -21,7 +22,7 @@ const read = (p: string) => stripComments(raw(p));
 
 const settingsTab = read('src/modules/finance/tabs/SettingsTab.tsx');
 const ordersService = read('src/modules/finance/services/ordersService.ts');
-const financeService = read('src/modules/finance/services/financeService.ts');
+const financeService = financeServiceSource();
 const ordersPanel = ordersSource(read);
 const recordPayment = read('src/modules/finance/components/RecordPaymentDialog.tsx');
 const financePage = read('src/pages/Admin/FinancePage.tsx');

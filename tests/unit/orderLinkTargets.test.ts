@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
 import { ordersSource } from '../helpers/ordersSource';
+import { financeServiceSource } from '../helpers/financeServiceSource';
 
 const ROOT = process.cwd();
 const ORDERS_SERVICE = join(ROOT, 'src/modules/finance/services/ordersService.ts');
@@ -73,7 +74,7 @@ describe('a customer sales order is linked, never merged into', () => {
   it('sets covers_order_id — not order_id — when a cost is booked for a customer order', () => {
     // supplier_bills.order_id is the PURCHASE order a bill invoices; compute_three_way_match joins
     // on it. Reusing it for the demand link would corrupt the match.
-    const fin = read(join(ROOT, 'src/modules/finance/services/financeService.ts'));
+    const fin = financeServiceSource();
     expect(fin).toContain('covers_order_id: input.coversOrderId');
     expect(fin).toContain('order_id: input.orderId');
   });
@@ -233,7 +234,7 @@ describe('every offered link kind is handled by its call site', () => {
  */
 describe('the filing links reach a column', () => {
   const svc = read(ORDERS_SERVICE);
-  const fin = read(join(ROOT, 'src/modules/finance/services/financeService.ts'));
+  const fin = financeServiceSource();
 
   it('ordersService.create writes both filing links', () => {
     const body = methodBody(svc, 'create');

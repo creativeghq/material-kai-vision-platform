@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { readSource, strippedSource, sourceIndex, posix } from '../helpers/sourceIndex';
 import { aadeVerdict, booksVerdict, bookingStateCopy } from '@/modules/finance/pnlStatus';
 import { ordersSource } from '../helpers/ordersSource';
+import { financeServiceSource } from '../helpers/financeServiceSource';
 
 const DASHBOARD = 'src/pages/Admin/FinancePage.tsx';
 const INDEX = sourceIndex({ roots: ['src'] });
@@ -22,7 +23,7 @@ describe('the dashboard P&L includes expenses', () => {
   });
 
   it('reads the P&L from get_finance_pnl_overview, never from the gross-margin RPC', () => {
-    const service = strippedSource('src/modules/finance/services/financeService.ts');
+    const service = financeServiceSource(strippedSource);
     expect(service).toMatch(/rpc\('get_finance_pnl_overview'/);
     expect(service).toMatch(/rpc\('get_finance_pnl_monthly'/);
     // getPnlOverview and getMonthlyPnl answer different questions and must not collapse into one.
@@ -475,7 +476,7 @@ describe('planning is two questions, and both can be acted on', () => {
   });
 
   it('recording the money and closing the plan are one transaction', () => {
-    const svc = strippedSource('src/modules/finance/services/financeService.ts');
+    const svc = financeServiceSource(strippedSource);
     // Two client calls: the payment committed, the stamp failed, the screen said Failed, and the
     // operator pressed the only button offered — paying the same supplier twice.
     expect(svc, 'one RPC does both').toMatch(/rpc\('settle_planned_payment'/);
@@ -524,7 +525,7 @@ describe('planning is two questions, and both can be acted on', () => {
 
 describe('a recurring template never creates a cost on its own', () => {
   it('produces a PLAN by default, and only Expenses asks for a bill', () => {
-    const svc = strippedSource('src/modules/finance/services/financeService.ts');
+    const svc = financeServiceSource(strippedSource);
     // `bill` writes a supplier bill — and with auto_pay a PAYMENT — unattended, on a cron that is
     // already armed. It is never what a caller gets by forgetting to say.
     expect(svc, 'the safe default').toMatch(/const creates = input\.creates \?\? 'plan';/);

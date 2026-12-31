@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { stripComments as sharedStripComments, blankComments as sharedBlankComments } from '../helpers/stripComments';
 import { ordersSource } from '../helpers/ordersSource';
+import { financeServiceSource } from '../helpers/financeServiceSource';
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8');
 
-const financeService = read('src/modules/finance/services/financeService.ts');
+const financeService = financeServiceSource();
 const ordersService = read('src/modules/finance/services/ordersService.ts');
 const ordersPanel = ordersSource(read);
 const types = read('src/integrations/supabase/types.ts');
