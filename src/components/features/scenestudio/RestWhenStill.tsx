@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber/legacy';
 import { Matrix4 } from 'three';
 
 /** Longer than the last timed light probe, so the light has settled before drawing stops. */

@@ -85,8 +85,8 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@react-email/components": "^1.0.2",
     "@react-email/render": "^2.0.0",
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "9.8.2",
+    "@react-three/drei": "11.0.0-alpha.8",
+    "@react-three/fiber": "10.0.0-beta.1",
     "@react-three/postprocessing": "3.2.4",
     "@sentry/react": "^10.22.0",
     "@supabase/supabase-js": "^2.76.1",
@@ -203,6 +203,7 @@
     "underscore": "^1.13.8",
     "@mdxeditor/editor": {
       "js-yaml": "^4.3.2"
-    }
+    },
+    "@react-three/fiber": "$@react-three/fiber"
   }
 }

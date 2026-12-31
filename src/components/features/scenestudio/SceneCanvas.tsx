@@ -1,12 +1,15 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Edges, OrbitControls, PerformanceMonitor } from '@react-three/drei';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber/legacy';
+import { Edges, OrbitControls, PerformanceMonitor } from '@react-three/drei/legacy';
 import { Html } from '@/components/features/scenestudio/SceneHtml';
+import { FloorShadows } from '@/components/features/scenestudio/FloorShadows';
+import { PlaceGuides, Tape, useTape } from '@/components/features/scenestudio/PlaceGuides';
+import { snapPlace, type Placed } from '@/lib/scene/placeSnap';
 import {
   ACESFilmicToneMapping, Color, DoubleSide, Material, Mesh, MeshBasicMaterial, OrthographicCamera, Path, Plane, Shape, Vector3,
   type Camera, type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group, type Scene,
 } from 'three';
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import type { OrbitControls as OrbitControlsImpl } from 'three/addons/controls/OrbitControls.js';
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { ToneMappingMode } from 'postprocessing';
@@ -45,7 +48,7 @@ import { pickModel, sceneModels, type SceneModel } from '@/services/sceneMateria
 import { levelAt, slabUnder, type PlanLevel } from '@/lib/scene/levels';
 import { isLevelStair, stairFootprintPlan, stairHeightAt, stairLayout, stairRise, toStairLocal, type StairLayout } from '@/lib/scene/stairs';
 
-export type SceneTool = 'view' | 'move' | 'turn' | 'remove' | 'paint';
+export type SceneTool = 'view' | 'move' | 'turn' | 'measure' | 'remove' | 'paint';
 
 export type PaintScope = 'wall' | 'walls' | 'splash' | 'area';
 
@@ -229,6 +232,14 @@ const AmbientOcclusion: React.FC = () => {
     const p = new N8AOPostPass(scene, camera);
     Object.assign(p.configuration, { aoRadius: 0.5, distanceFalloff: 0.5, intensity: 2.6, halfRes: true, gammaCorrection: false });
     p.setQualityMode('Medium');
+    // Its glass passes draw the scene with nearly everything hidden, which would wipe the shadow map.
+    const draw = p.render.bind(p);
+    p.render = (gl, ...rest) => {
+      const auto = gl.shadowMap.autoUpdate;
+      gl.shadowMap.autoUpdate = false;
+      draw(gl, ...rest);
+      gl.shadowMap.autoUpdate = auto;
+    };
     return p;
   }, [scene, camera]);
   useEffect(() => () => pass.dispose(), [pass]);
@@ -510,8 +521,8 @@ const ObjectMesh: React.FC<{
   obj: SceneObject; idHex: string; frame: PlanFrame; product?: SceneProduct; selected: boolean; wireframe: boolean;
   tool: SceneTool; floorPlane: Plane; controls: React.MutableRefObject<OrbitControlsImpl | null>;
   onSelect(): void; onMove: Props['onMoveObject']; onRemove(): void; modelUrl?: string; finishes?: SlotFinishes;
-  base: number; stair?: StairLayout | null;
-}> = ({ obj, idHex, frame, product, selected, wireframe, tool, floorPlane, controls, onSelect, onMove, onRemove, modelUrl, finishes, base, stair }) => {
+  base: number; stair?: StairLayout | null; snap(obj: SceneObject, x_mm: number, y_mm: number): { x_mm: number; y_mm: number };
+}> = ({ obj, idHex, frame, product, selected, wireframe, tool, floorPlane, controls, onSelect, onMove, onRemove, modelUrl, finishes, base, stair, snap }) => {
   const size = effectiveSize(obj, product);
   const w = stair ? stair.footprint.w / 1000 : size.width_mm / 1000;
   const d = stair ? stair.footprint.d / 1000 : size.depth_mm / 1000;
@@ -544,7 +555,8 @@ const ObjectMesh: React.FC<{
     e.stopPropagation();
     if (tool === 'move') {
       const [px, py] = toPlan(hit.x - s.dx, hit.z - s.dz, frame);
-      s.last = { x_mm: Math.round(px / 10) * 10, y_mm: Math.round(py / 10) * 10 };
+      const free = { x_mm: Math.round(px / 10) * 10, y_mm: Math.round(py / 10) * 10 };
+      s.last = e.shiftKey || stair ? free : snap(obj, free.x_mm, free.y_mm);
     } else {
       const angle = Math.atan2(hit.z - z, hit.x - x);
       let deg = rotationToPlan(s.startRot - (angle - s.startAngle));
@@ -563,7 +575,7 @@ const ObjectMesh: React.FC<{
   };
 
   const body = (() => {
-    const edges = selected ? <Edges userData={{ helper: true }} color={SELECT_COLOUR} lineWidth={2} /> : null;
+    const edges = selected ? <Edges {...{ userData: { helper: true } }} color={SELECT_COLOUR} lineWidth={2} /> : null;
     const common = { castShadow: true, receiveShadow: true, userData: { objectId: obj.id, idHex } };
     const shape = stair
       ? <StairMesh layout={stair} colour={obj.colour_hex ?? WOOD_TREAD} finish={finishes?.body ?? null} wireframe={wireframe} userData={common.userData} />
@@ -587,6 +599,7 @@ const ObjectMesh: React.FC<{
       position={[x, elev, z]}
       rotation={[0, rotationToScene(obj.rotation_deg), 0]}
       onClick={(e) => {
+        if (tool === 'measure') return;
         e.stopPropagation();
         if (tool === 'remove') onRemove(); else onSelect();
       }}
@@ -1209,6 +1222,24 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
   const roomOfPoint = (xMm: number, yMm: number, levelIndex: number) =>
     rooms.find((r) => (r.level_index ?? 0) === levelIndex && pointInPolygon(xMm, yMm, r.outline))?.id ?? null;
   const roomById = useMemo(() => new Map(rooms.map((r) => [r.id, r])), [rooms]);
+  const tape = useTape(tool === 'measure');
+  const placed = useMemo(() => new Map(objects.filter((o) => !o.removed_at).map((o): [string, Placed & { level: number }] => {
+    const stair = stairs.find((s) => s.obj.id === o.id)?.layout;
+    const size = stair ? { width_mm: stair.footprint.w, depth_mm: stair.footprint.d, height_mm: stair.riseMm } : effectiveSize(o, o.product_id ? products[o.product_id] : undefined);
+    return [o.id, { id: o.id, kind: o.kind, label: o.label, x_mm: o.x_mm, y_mm: o.y_mm, rotation_deg: o.rotation_deg, elevation_mm: o.elevation_mm ?? 0, level: o.level_index ?? 0, ...size }];
+  })), [objects, products, stairs]);
+  const besides = (id: string, level: number) => [...placed.values()].filter((o) => o.id !== id && o.level === level);
+  const snap = (obj: SceneObject, x_mm: number, y_mm: number) => {
+    const level = obj.level_index ?? 0;
+    const me = placed.get(obj.id);
+    const outline = roomById.get(roomOfPoint(x_mm, y_mm, level) ?? '')?.outline;
+    return me && outline ? snapPlace({ ...me, x_mm, y_mm }, outline, besides(obj.id, level)) : { x_mm, y_mm };
+  };
+  const moving = (() => {
+    const me = tool === 'move' && selectedId && !walkPose && !script && !photo ? placed.get(selectedId) : null;
+    const outline = me && roomById.get(roomOfPoint(me.x_mm, me.y_mm, me.level) ?? '')?.outline;
+    return me && outline && shown(me.level) ? { item: me, outline, others: besides(me.id, me.level), base: baseOf(me.level) } : null;
+  })();
 
   const floorOf = (room: PlanRoom) => {
     const li = room.level_index ?? 0;
@@ -1254,10 +1285,9 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
 
   return (
     <Canvas
-      shadows="percentage"
       dpr={adaptive ? dpr : [1, 2]}
       resize={{ offsetSize: true }}
-      gl={{ preserveDrawingBuffer: true, antialias: true }}
+      gl={{ shadows: 'percentage', preserveDrawingBuffer: true, antialias: true }}
       camera={{ position: initial.position, fov: initial.fov, near: 0.05, far: 500 }}
       onPointerMissed={() => onSelect(null)}
       style={{ touchAction: 'none' }}
@@ -1273,10 +1303,8 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       ))}
       {photo && !wireframe && <PhotoMode night={night} indoorAt={indoorAt} onProgress={(n, settled, preparing) => onPhotoProgress?.(n, settled, preparing)} />}
       <AssetContext.Provider value={track}>
-      <group ref={drawn}>
-      <group userData={{ contactShadow: true }}>
-        <ContactShadows position={[0, 0.004, 0]} scale={span * 1.6} far={1.6} blur={1.6} opacity={0.45} resolution={1024} />
-      </group>
+      <group ref={drawn} {...tape.handlers}>
+      <FloorShadows size={span * 1.6} />
       {(exterior || siteOutline || rooms.some((r) => r.outdoor_kind)) && (
         <SiteGround outline={siteOutline} holes={poolOutlines} frame={frame} span={siteSpan} lawn={null} wireframe={wireframe} />
       )}
@@ -1393,6 +1421,7 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
           selected={selectedId === o.id}
           wireframe={wireframe}
           tool={tool}
+          snap={snap}
           floorPlane={floorPlanes.get(li) ?? floorPlanes.get(0)!}
           controls={controls}
           onSelect={() => onSelect(o.id)}
@@ -1412,6 +1441,8 @@ export const SceneCanvas = forwardRef<SceneCanvasHandle, Props>((props, ref) => 
       </CabinetViewContext.Provider></NightContext.Provider>
       </group>
       </AssetContext.Provider>
+      <Tape from={tape.from} to={tape.to} />
+      {moving && <PlaceGuides {...moving} frame={frame} />}
       {script && <ScriptDriver script={script} walls={wallsGroup} objects={objectsGroup} />}
       {labels?.map((l) => {
         const room = l.roomId ? litRooms.find((r) => r.id === l.roomId) : null;

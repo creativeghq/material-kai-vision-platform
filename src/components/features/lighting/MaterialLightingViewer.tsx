@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { Environment, OrbitControls, useTexture } from '@react-three/drei';
+import { Canvas, useThree } from '@react-three/fiber/legacy';
+import { Environment, OrbitControls, useTexture } from '@react-three/drei/legacy';
 import * as THREE from 'three';
 import {
   Sun,
@@ -357,8 +357,7 @@ export default function MaterialLightingViewer({
         </div>
 
         <Canvas
-          shadows
-          gl={{ preserveDrawingBuffer: true, antialias: true }}
+          gl={{ shadows: true, preserveDrawingBuffer: true, antialias: true }}
           camera={{ position: [0, 0, 4], fov: 45 }}
           className="h-full w-full"
         >

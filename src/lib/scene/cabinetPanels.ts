@@ -107,7 +107,6 @@ export interface FrontMotion {
   axis: 'x' | 'y';
   angle: number;
   travel: number;
-  /** The closed front's centre and size, for a pin or a hover outline. */
   centre: Vec3;
   size: Vec3;
 }

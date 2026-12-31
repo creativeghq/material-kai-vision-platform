@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import {
   CanvasTexture, CatmullRomCurve3, DoubleSide, LatheGeometry, PlaneGeometry, SRGBColorSpace, TubeGeometry, Vector2, Vector3, type BufferGeometry,
 } from 'three';
+import { LiveMirror } from '@/components/features/scenestudio/LiveMirror';
 import { seeded } from '@/lib/scene/fixturePlan';
 import { partGeometry } from '@/lib/scene/partGeometry';
 
@@ -26,7 +27,6 @@ const Tube: React.FC<{ points: V3[]; radius: number; look: Look; common: Common 
   return <mesh {...common} geometry={g}><meshStandardMaterial {...look} /></mesh>;
 };
 
-/** A steel bowl in the cut-out of a worktop, with its tap behind it. */
 export const SinkBowl: React.FC<{ x: number; z: number; top: number; w: number; d: number; common: Common }> = ({ x, z, top, w, d, common }) => {
   const deep = 0.18; const t = 0.006;
   return (
@@ -56,7 +56,6 @@ export const Hob: React.FC<{ x: number; z: number; top: number; w: number; d: nu
   </group>
 );
 
-/** What makes a black opening read as an oven: glass door, bar handle, control strip. */
 export const OvenFace: React.FC<{ pos: V3; size: V3; common: Common }> = ({ pos, size: [w, h, d], common }) => {
   const z = d / 2; const strip = Math.min(0.11, h * 0.2); const bar = h / 2 - strip - 0.045;
   return (
@@ -100,7 +99,6 @@ function pleats(w: number, h: number, waves: number, amp: number, seed: number):
   return g;
 }
 
-/** Two gathered drapes and a sheer on a rod, the sheer across the whole opening. */
 export const Curtain: React.FC<{ w: number; d: number; h: number; wireframe: boolean; common: Common; fabric: React.ReactNode }> = ({ w, d, h, wireframe, common, fabric }) => {
   const drape = Math.min(0.55, w * 0.22);
   const amp = Math.min(0.04, d * 0.22);
@@ -127,7 +125,6 @@ const Turned: React.FC<{ pts: Array<[number, number]>; common: Common; y?: numbe
   return <mesh {...common} geometry={g} position={[0, y, 0]}>{children}</mesh>;
 };
 
-/** Night: every lamp and pendant is switched on and lights the room. */
 export const NightContext = createContext(false);
 export const FITTING_GLOW = '#ffb978';
 
@@ -156,7 +153,6 @@ const Bulb: React.FC<{ y: number; r: number; common: Common }> = ({ y, r, common
   <mesh position={[0, y, 0]} userData={common.userData}><sphereGeometry args={[r, 20, 14]} /><meshStandardMaterial color="#fff3dc" emissive="#ffd59a" emissiveIntensity={5} /></mesh>
 );
 
-/** A floor lamp when tall, a table lamp when not. */
 export const Lamp: React.FC<{ w: number; h: number; baseHex?: string | null; shadeHex?: string | null; wireframe: boolean; common: Common }> = ({ w, h, baseHex, shadeHex, wireframe, common }) => {
   const night = useContext(NightContext);
   const floor = h > 0.9;
@@ -241,6 +237,7 @@ export const Picture: React.FC<{ w: number; h: number; colour: string; mirror: b
         <planeGeometry args={[iw, ih]} />
         <meshStandardMaterial color={mirror ? '#eef1f3' : '#f7f4ee'} roughness={mirror ? 0.02 : 0.95} metalness={mirror ? 1 : 0} wireframe={wireframe} />
       </mesh>
+      {mirror && !wireframe && <LiveMirror w={iw} h={ih} z={0.004} />}
       {art && <mesh {...common} position={[0, 0, 0.004]}><planeGeometry args={[iw - mat * 2, ih - mat * 2]} /><meshStandardMaterial map={art} roughness={0.85} wireframe={wireframe} /></mesh>}
     </group>
   );

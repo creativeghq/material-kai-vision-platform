@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber/legacy';
 import { Box, ChevronLeft, ChevronRight, Clock, Image as ImageIcon, Layers, Pause, Play, RotateCcw, TriangleAlert, Wrench } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';

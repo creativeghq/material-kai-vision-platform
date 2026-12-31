@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Canvas } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber/legacy';
 import * as THREE from 'three';
 import {
   ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Copy, Crosshair, Expand, Globe, Pause, Play, Share2, Tags, TriangleAlert, Users,
@@ -385,7 +385,7 @@ export function GuidePlayerView({ row, guide, pageUrls, sourceUrl, photoUrl = nu
       <main className="absolute inset-0" aria-label={`${guide.title} being put together, beside its manual`}>
         <ThreeErrorBoundary>
           <Suspense fallback={<CanvasLoader label="Opening the flat pack…" />}>
-            <Canvas shadows camera={{ position: [2.5, 2.2, 3.2], fov: 42, near: 0.01, far: 5000 }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping }} dpr={[1, 2]}>
+            <Canvas camera={{ position: [2.5, 2.2, 3.2], fov: 42, near: 0.01, far: 5000 }} gl={{ shadows: true, antialias: true, toneMapping: THREE.NeutralToneMapping }} dpr={[1, 2]}>
               <GuideScene
                 guide={guide}
                 build={build}

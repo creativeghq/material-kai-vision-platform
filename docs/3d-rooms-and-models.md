@@ -43,7 +43,11 @@ outside: outside (the report), set_roof, set_facade, set_plot, add_zone, add_fen
 `exterior` shows the house from outside, render with mode `exterior` renders it photo-real from outside. create takes
 `pages` (several pages of a project drawing or a PDF link) or `image_urls` (several plan images) and reads a whole house. The editor's strip has Exterior / Open roof and the Roof & Garden dialog.
 
-**Versions** (2026-12-31, #667): React 19.3, React Three Fiber 9.8, drei 10, three r187. `three-gpu-pathtracer` stays on 0.0.28: from 0.0.29 it has no WebGL path tracer, which Photo Mode falls back to and baked light needs. Fiber 9.8 accepts React below 19.4 only. A floating label uses `SceneHtml`, never drei's own `Html`: on React 19 that one silently loses the first label of a scene.
+**Versions** (2027-01-01): React 19.3, React Three Fiber 10 beta and drei 11 alpha, pinned exactly because both are pre-releases; three r187. Import both from their `/legacy` entry, which keeps `WebGLRenderer`: the main entry renders with WebGPU and silently ignores `onBeforeCompile` and `ShaderMaterial`, which baked light, box-projected reflections, n8ao and the effects are made of. The new renderer was measured and is not faster here (530 objects: 7.3–8.1 ms of processor time per frame against 6.2–7.2 ms, and 13–14 ms against 9–11 ms with shadows redrawn), so a rewrite waits for a reason, see #754. `three-gpu-pathtracer` stays on 0.0.28: from 0.0.29 it has no WebGL path tracer, which Photo Mode falls back to and baked light needs. A floating label uses `SceneHtml`, never drei's own `Html`: on React 19 that one silently loses the first label of a scene.
+
+**Shadows are redrawn when something changed, not every frame** (`shadowsOnChange.ts`): the renderer compares what casts, where it stands and the lights before each shadow pass. It cut a two-room home from 1,133 draw calls a frame to 365. A pass that draws the scene with things hidden sets `gl.shadowMap.autoUpdate = false` around itself, or it wipes the shadows for the next frame.
+
+**Moving and measuring** (`placeSnap.ts`, `PlaceGuides.tsx`): a dragged object lines up with walls and neighbours within 12 cm, comes back out of a wall, shows the free space on its four sides and names what it overlaps; Shift places it freely. Measure takes two clicks. Mirrors we draw ourselves reflect the room live (`LiveMirror.tsx`); a mirror that is a downloaded model does not.
 
 ## 2. Data
 

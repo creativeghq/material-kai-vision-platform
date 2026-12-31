@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Edges, OrbitControls } from '@react-three/drei';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber/legacy';
+import { ContactShadows, Edges, OrbitControls } from '@react-three/drei/legacy';
 import { Html } from '@/components/features/scenestudio/SceneHtml';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';

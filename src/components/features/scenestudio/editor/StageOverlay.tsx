@@ -1,5 +1,5 @@
 import React from 'react';
-import { Aperture, Eye, FileText, Film, Footprints, Grid3x3, Hand, Loader2, Map as MapIcon, Move, Paintbrush, PersonStanding, RotateCw, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import { Aperture, Eye, FileText, Film, Footprints, Grid3x3, Hand, Loader2, Map as MapIcon, Move, Paintbrush, PersonStanding, RotateCw, Ruler, Sparkles, Trash2, Undo2, X } from 'lucide-react';
 
 import type { SceneTool } from '@/components/features/scenestudio/SceneCanvas';
 import type { LightAndPhotos } from '@/components/features/scenestudio/editor/useLightAndPhotos';
@@ -14,8 +14,9 @@ import type { SceneData, SceneObject } from '@/services/sceneStudioService';
 
 const TOOLS: Array<{ id: SceneTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }> = [
   { id: 'view', label: 'View', icon: Eye, hint: 'Drag to turn the view · right-drag to pan · scroll to zoom · double-click a floor to go to that room · click an object to select it' },
-  { id: 'move', label: 'Move', icon: Move, hint: 'Drag an object across the floor · right-drag to pan' },
+  { id: 'move', label: 'Move', icon: Move, hint: 'Drag an object: it lines up with walls and furniture and shows the free space (hold Shift to place it freely) · right-drag to pan' },
   { id: 'turn', label: 'Turn', icon: RotateCw, hint: 'Drag around an object to turn it (15° steps, hold Shift for free) · right-drag to pan' },
+  { id: 'measure', label: 'Measure', icon: Ruler, hint: 'Click two points to measure between them · Esc to clear' },
   { id: 'remove', label: 'Remove', icon: Trash2, hint: 'Click an object to take it out of the room — it waits in the tray to be put back' },
   { id: 'paint', label: 'Paint', icon: Paintbrush, hint: 'Pick a colour or product, then click a floor, a wall or a ceiling' },
 ];

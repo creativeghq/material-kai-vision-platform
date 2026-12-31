@@ -35,7 +35,7 @@ const norm360 = (d: number) => ((Math.round(d) % 360) + 360) % 360;
 const isPaired = (a: string, b: string) => PAIRED.some(([p, q]) => (p.has(a) && q.has(b)) || (p.has(b) && q.has(a)));
 const onFloor = (i: FurnishItem) => i.elevation_mm < 300 && !NO_COLLIDE.has(i.kind);
 
-interface Edge { ax: number; ay: number; bx: number; by: number; len: number; ux: number; uy: number; nx: number; ny: number }
+export interface Edge { ax: number; ay: number; bx: number; by: number; len: number; ux: number; uy: number; nx: number; ny: number }
 
 function insidePoly(x: number, y: number, poly: number[][]): boolean {
   let inside = false;
@@ -46,7 +46,7 @@ function insidePoly(x: number, y: number, poly: number[][]): boolean {
   return inside;
 }
 
-function edgesOf(poly: number[][]): Edge[] {
+export function edgesOf(poly: number[][]): Edge[] {
   return poly.map((p, i) => {
     const q = poly[(i + 1) % poly.length];
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
@@ -58,7 +58,7 @@ function edgesOf(poly: number[][]): Edge[] {
   }).filter((e) => e.len > 300);
 }
 
-const project = (e: Edge, x: number, y: number) => ({ t: (x - e.ax) * e.ux + (y - e.ay) * e.uy, d: (x - e.ax) * e.nx + (y - e.ay) * e.ny });
+export const project = (e: Edge, x: number, y: number) => ({ t: (x - e.ax) * e.ux + (y - e.ay) * e.uy, d: (x - e.ax) * e.nx + (y - e.ay) * e.ny });
 
 function box(i: FurnishItem) {
   const c = Math.abs(Math.cos(rad(i.rotation_deg))); const s = Math.abs(Math.sin(rad(i.rotation_deg)));

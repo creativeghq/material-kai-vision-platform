@@ -1,6 +1,6 @@
 /** Photo mode: when the camera rests, the room is path traced in the browser (real bounced light); moving drops back to the live view. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber/legacy';
 import { ACESFilmicToneMapping, AgXToneMapping, Color, Matrix4, type PerspectiveCamera, MeshBasicMaterial, NormalBlending, type Texture as TextureT, type WebGLRenderTarget, type Material, type Mesh, type Object3D, type Scene, type Texture } from 'three';
 import { DenoiseMaterial, PathTracingSceneGenerator, WebGLPathTracer } from 'three-gpu-pathtracer';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
@@ -312,11 +312,11 @@ const TracedOnWebGL: React.FC<TracedProps> = ({ indoorAt, onProgress, sky, night
     };
   }, [scene, gl, sky, tracer, depthOnly, denoise, clean, night]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ elapsed }) => {
     const tracing = !(tracer as unknown as { isCompiling: boolean }).isCompiling && tracer.samples >= 1;
     gl.toneMappingExposure = !tracing ? 1 : (indoorAt(camera.position.x, camera.position.y, camera.position.z) ? photo.current.exposure ?? 2.3 : 0.85) * PHOTO_EXPOSURE_GAIN;
     const sig = sceneSignature(scene);
-    const now = clock.elapsedTime;
+    const now = elapsed;
     if (sig !== built.current) {
       if (!pending.current || pending.current.sig !== sig) pending.current = { sig, at: now };
       if (built.current === null || now - pending.current.at > 0.3) {

@@ -1,6 +1,6 @@
 /** What makes the 3D room read as a real interior: light, default surfaces, and real shapes for every object kind. */
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber/legacy';
 import {
   BackSide, Box3, Color, CubeCamera, DoubleSide, HalfFloatType, NoToneMapping, PMREMGenerator, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2, Vector3,
   WebGLCubeRenderTarget, WebGLRenderTarget, type Group, type Mesh, type Object3D, type Texture,
@@ -197,7 +197,7 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
     return () => { live = false; };
   }, [loaded, gl, scene, camera, rooms]);
 
-  useFrame(({ camera, clock }) => {
+  useFrame(({ camera, elapsed }) => {
     if (lit) lit.current = true;
     if (scene.environment && !own.current.has(scene.environment)) return;
     const s = state.current;
@@ -208,8 +208,8 @@ function useRoomLight(rooms: LitRoom[], version: unknown, solid: () => boolean, 
     const id = room?.id ?? null;
     if (id !== s.room || changed) { s.room = id; showWindowsOf(scene, id); }
     if (room && solid()) {
-      s.since ??= clock.elapsedTime;
-      const due = s.shot < PROBE_AGES_S.length && clock.elapsedTime - s.since >= PROBE_AGES_S[s.shot];
+      s.since ??= elapsed;
+      const due = s.shot < PROBE_AGES_S.length && elapsed - s.since >= PROBE_AGES_S[s.shot];
       if (due) { s.shot += 1; rooms.forEach(capture); } else if (!probes.current.has(room.id)) capture(room);
       if (lit) lit.current = s.shot >= PROBE_AGES_S.length;
     }
@@ -290,7 +290,7 @@ export const FinishMaterial: React.FC<{
     <meshPhysicalMaterial
       specularIntensity={role === 'surface:floor' ? FLOOR_SHEEN : 1}
       key={look ? `m${look.map ? 1 : 0}${look.normalMap ? 1 : 0}${look.glossy ? 'g' : ''}` : 'n'}
-      ref={look?.glossy ? boxProjected : undefined}
+      ref={look?.glossy ? (m) => { boxProjected(m); } : undefined}
       attach={attach}
       color={colour}
       map={look?.map ?? null}

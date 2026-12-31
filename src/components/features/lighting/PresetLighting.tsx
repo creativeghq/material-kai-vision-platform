@@ -1,7 +1,7 @@
 /** One lighting rig, driven by the shared preset catalogue (#335). */
 import React, { useEffect } from 'react';
-import { Environment } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { Environment } from '@react-three/drei/legacy';
+import { useThree } from '@react-three/fiber/legacy';
 import { LIGHTING_PRESETS, type PresetKey, type LightingPreset } from './lightingPresets';
 
 /** The sun's direction from its altitude, so a low golden-hour sun actually rakes across a room. */
