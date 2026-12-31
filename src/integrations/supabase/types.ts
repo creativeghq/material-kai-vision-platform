@@ -96,6 +96,7 @@ export type Database = {
         Row: {
           cache_status: string
           claimed_at: string | null
+          color: string | null
           created_at: string
           credits_debited: number | null
           error: string | null
@@ -111,6 +112,7 @@ export type Database = {
         Insert: {
           cache_status?: string
           claimed_at?: string | null
+          color?: string | null
           created_at?: string
           credits_debited?: number | null
           error?: string | null
@@ -126,6 +128,7 @@ export type Database = {
         Update: {
           cache_status?: string
           claimed_at?: string | null
+          color?: string | null
           created_at?: string
           credits_debited?: number | null
           error?: string | null
