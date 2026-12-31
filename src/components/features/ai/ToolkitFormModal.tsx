@@ -19,6 +19,7 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from '@/components/core/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { cn } from '@/lib/utils';
 import {
   renderPromptTemplate, buildToolInput,
@@ -259,7 +260,7 @@ const VocabularySelect: React.FC<{
         <Command>
           <CommandInput placeholder="Search markets…" />
           <CommandList>
-            <CommandEmpty>No market found.</CommandEmpty>
+            <CommandEmpty><NoneYet>No market found.</NoneYet></CommandEmpty>
             <CommandGroup>
               {terms.map((t) => (
                 <CommandItem

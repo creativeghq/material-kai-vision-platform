@@ -3,6 +3,7 @@ import { Mail, Loader2, BarChart3, UserPlus } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { realEstateService, type ListingPerformance, type ListingViewPoint, type VendorReport } from '../services/realEstateService';
 import { formatDate, localISODateOffset } from '@/utils/datetime';
@@ -138,7 +139,7 @@ export const ListingPerformancePanel: React.FC<{ ws: string | null; propertyId: 
       <Card><CardContent className="p-6">
         <h2 className="mb-3 flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium tracking-tight"><UserPlus aria-hidden="true" className="h-5 w-5 text-[hsl(var(--accent-text))]" />Where the leads came from</h2>
         {sources.length === 0 ? (
-          <div className="py-4 text-center text-sm text-muted-foreground">No leads yet.</div>
+          <div className="py-4 text-center text-sm text-muted-foreground"><NoneYet>No leads yet.</NoneYet></div>
         ) : (
           <div className="space-y-1.5">
             {sources.map(([source, n]) => (

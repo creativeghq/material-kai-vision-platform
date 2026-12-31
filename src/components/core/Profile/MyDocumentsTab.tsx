@@ -25,6 +25,7 @@ import {
 import { formatMoney as money } from '@/utils/decimal';
 import { formatDate as fmtDate } from '@/utils/datetime';
 import { HubLead } from '@/components/core/hub/HubFigures';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { quoteProgressStage, deliveryLabel, PAYMENT_STATUS_LABEL } from '@/modules/quotes/utils/quoteProgress';
 import { getErrorMessage } from '@/utils/errorText';
 
@@ -152,7 +153,7 @@ export const MyDocumentsTab: React.FC<{ initialWorkspaceId?: string | null }> = 
       <div className="space-y-6">
         <Card className="dashboard-card p-12 text-center space-y-3">
           <FileText className="h-10 w-10 text-muted-foreground/40 mx-auto" />
-          <p className="text-sm text-muted-foreground">Nothing here yet.</p>
+          <p className="text-sm text-muted-foreground"><NoneYet>Nothing here yet.</NoneYet></p>
           <p className="text-xs text-muted-foreground">
             Your quotes, orders, invoices and receipts appear here as soon as a business sends them to
             the email you signed in with. If they use another address of yours, sign in with that one.
@@ -451,7 +452,7 @@ const OrderRow: React.FC<{ order: CustomerOrder }> = ({ order }) => {
           {loading ? (
             <div className="py-4 flex justify-center"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
           ) : !items || items.length === 0 ? (
-            <p className="py-3 text-center text-xs text-muted-foreground">No line items recorded for this order.</p>
+            <p className="py-3 text-center text-xs text-muted-foreground"><NoneYet>No line items recorded for this order.</NoneYet></p>
           ) : (
             <div className="table-scroll">
             <table className="w-full text-sm">

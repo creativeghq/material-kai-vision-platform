@@ -23,6 +23,7 @@ import {
   HubToolbar, HubFilterSelect, HubResetFilters, HubSortButton, HubCellLink, HubCellEmpty, useHubTable,
   HUB_FILTER_ALL, type HubTableField, type HubSort,
 } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import {
   productComplianceService, bannedPhrasesIn, missingRecallElements,
@@ -333,7 +334,7 @@ export const RecallsCard: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                   Derived from the order lines. Nothing has been sent — this is who to send to.
                 </p>
                 {affected.length === 0
-                  ? <p className="text-xs text-muted-foreground">No sales order carries this product.</p>
+                  ? <p className="text-xs text-muted-foreground"><NoneYet>No sales order carries this product.</NoneYet></p>
                   : (
                     <div className="overflow-hidden">
                       {affected.length > 8 && (

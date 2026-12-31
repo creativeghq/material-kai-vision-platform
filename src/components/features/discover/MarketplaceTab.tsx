@@ -1,3 +1,4 @@
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Package, MapPin, Store, Loader2, Tag, Truck, ShieldAlert, Bell, X } from 'lucide-react';
@@ -22,7 +23,7 @@ function Empty({ text }: { text: string }) {
   return (
     <div className="text-center py-16 text-muted-foreground">
       <Store className="h-10 w-10 mx-auto mb-3 opacity-30" />
-      <p>{text}</p>
+      <p><NoneYet>{text}</NoneYet></p>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { Label } from '@/components/core/ui/label';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import {
   packagingEprService, TIER_LABEL, GRADE_LABEL, componentIsIncomplete, recycledContentIsKnown,
@@ -122,8 +123,8 @@ export const PackagingComponentsPanel: React.FC<Props> = ({ workspaceId, product
 
       {!loading && !failed && rows.length === 0 && (
         <p className="text-muted-foreground">
-          No packaging recorded. Everything inside the freight container counts — the container
-          itself does not.
+          <NoneYet>No packaging recorded. Everything inside the freight container counts — the container
+          itself does not.</NoneYet>
         </p>
       )}
 

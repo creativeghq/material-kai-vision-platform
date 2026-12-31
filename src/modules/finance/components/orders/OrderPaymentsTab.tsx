@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Receipt, ChevronDown, ArrowDownLeft, ArrowUpRight, Unlink } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { TabsContent } from '@/components/core/ui/tabs';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney, type PaymentWithAllocation } from '@/modules/finance/services/financeService';
 import { PaymentReceiptActions } from '@/modules/finance/components/PaymentReceiptActions';
 import { PaymentRowActions } from '@/modules/finance/components/PaymentRowActions';
@@ -36,7 +37,7 @@ export const OrderPaymentsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
           </Button>
         </div>
         <p className="px-3 py-2 text-xs text-muted-foreground">
-          No cash has moved on this order yet — nothing received, nothing paid out.
+          <NoneYet>No cash has moved on this order yet — nothing received, nothing paid out.</NoneYet>
         </p>
       </div>
     )}

@@ -8,6 +8,7 @@ import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { HubEmptyState, HubLead } from '@/components/core/hub';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
 import { formatMoney } from '@/utils/decimal';
@@ -502,7 +503,7 @@ const VatPeriodDetailPanel: React.FC<{
         ) : (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">
-              No filed return is recorded for {vatPeriodLabel(period.period_start, months)}. The result shown is AADE&apos;s pre-fill.
+              <NoneYet>No filed return is recorded for {vatPeriodLabel(period.period_start, months)}. The result shown is AADE&apos;s pre-fill.</NoneYet>
             </p>
             {canOperate && <Button size="sm" variant="outline" onClick={onRecord}>Record return</Button>}
           </div>

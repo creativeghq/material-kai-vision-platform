@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from '@/components/core/ui/popover';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 /** Rows offered in the dropdown. The server pages, so this is a display cap, not a search cap. */
 const PAGE_SIZE = 20;
@@ -167,7 +168,7 @@ export function UserSearchDropdown({
               <CommandEmpty>Type at least 2 characters to search</CommandEmpty>
             )}
             {!loading && search.length >= 2 && users.length === 0 && (
-              <CommandEmpty>No users found</CommandEmpty>
+              <CommandEmpty><NoneYet>No users found</NoneYet></CommandEmpty>
             )}
             {!loading && users.length > 0 && (
               <CommandGroup>

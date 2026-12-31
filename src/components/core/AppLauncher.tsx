@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/core/ui/popover';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { useLauncherApps, groupAppsByHub, type LauncherApp } from '@/hooks/useLauncherApps';
 // The inner links (sections · create actions · quick-starts · per-hub shortcuts) and the recent
@@ -262,7 +263,7 @@ export const AppLauncher: React.FC = () => {
                       );
                     })}
                   </div>
-                ) : <p className="px-2 py-2 text-xs text-muted-foreground">No apps yet.</p>}
+                ) : <p className="px-2 py-2 text-xs text-muted-foreground"><NoneYet>No apps yet.</NoneYet></p>}
 
                 <div className="my-2.5 h-px bg-border/60" />
                 <button type="button" onClick={() => go('/knowledge-base')} className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors">

@@ -6,6 +6,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { chequesService } from '@/modules/finance/services/chequesService';
@@ -112,10 +113,10 @@ export const NewChequeDialog: React.FC<{
                 <SelectContent>
                   {direction === 'in'
                     ? (invoices.length === 0
-                        ? <div className="px-2 py-1 text-xs text-muted-foreground">No open invoices</div>
+                        ? <div className="px-2 py-1 text-xs text-muted-foreground"><NoneYet>No open invoices</NoneYet></div>
                         : invoices.map((i) => <SelectItem key={i.id} value={i.id}>{i.internal_number} — Due: {formatMoney(Number(i.amount_due), i.currency)}</SelectItem>))
                     : (bills.length === 0
-                        ? <div className="px-2 py-1 text-xs text-muted-foreground">No open bills</div>
+                        ? <div className="px-2 py-1 text-xs text-muted-foreground"><NoneYet>No open bills</NoneYet></div>
                         : bills.map((b) => <SelectItem key={b.id} value={b.id}>{b.supplier_bill_number ?? 'Bill'} — Due: {formatMoney(Number(b.amount_due), b.currency)}</SelectItem>))}
                 </SelectContent>
               </Select>

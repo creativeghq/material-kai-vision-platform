@@ -3,6 +3,7 @@ import { timeAgo } from '@/utils/datetime';
 import { Loader2, RefreshCw, Gauge, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/core/ui/card';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { userWebsitesService, type UserWebsite, type WebsiteHealth } from '@/services/userWebsitesService';
 import { buildCheckInventory } from './seo/onPageChecks';
@@ -87,7 +88,7 @@ export const WebsiteHealthPanel: React.FC<{ website: UserWebsite }> = ({ website
         <CardContent>
           {!health ? (
             <div className="text-center py-8 text-sm text-muted-foreground">
-              No Site Health check yet. Run one to score the homepage — or the nightly audit will populate it.
+              <NoneYet>No Site Health check yet. Run one to score the homepage — or the nightly audit will populate it.</NoneYet>
             </div>
           ) : health.status === 'error' ? (
             <div className="flex items-start gap-2 p-3 rounded-lg bg-[hsl(var(--error-bg))] border border-[hsl(var(--error)/0.25)] text-xs">

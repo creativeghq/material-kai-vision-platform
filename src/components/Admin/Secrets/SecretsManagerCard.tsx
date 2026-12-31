@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { platformSecretsService, type PlatformSecretView } from '@/services/platformSecretsService';
 import { formatDate } from '@/utils/datetime';
@@ -105,7 +106,7 @@ export const SecretsManagerCard: React.FC<Props> = ({ scope, title, description,
       </CardHeader>
       <CardContent className="space-y-4">
         {secrets.length === 0 && (
-          <div className="py-8 text-center text-sm text-muted-foreground">No secrets in this scope.</div>
+          <div className="py-8 text-center text-sm text-muted-foreground"><NoneYet>No secrets in this scope.</NoneYet></div>
         )}
         {secrets.map(secret => {
           const draft = drafts[secret.key] ?? UNCHANGED;

@@ -7,6 +7,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import {
@@ -242,7 +243,7 @@ export const CreditUsageHistory: React.FC = () => {
                   {rows.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={3} className="py-8 text-center text-sm text-muted-foreground">
-                        No credit activity in {monthLabel(month)}.
+                        <NoneYet>No credit activity in {monthLabel(month)}.</NoneYet>
                       </TableCell>
                     </TableRow>
                   ) : rows.map((r) => (

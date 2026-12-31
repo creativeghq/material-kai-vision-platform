@@ -4,6 +4,7 @@ import { BarChart3 } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/utils/decimal';
 import { aadeVerdict, booksVerdict } from '@/modules/finance/pnlStatus';
 import type { PnlDayRow, PnlMonthRow } from '@/modules/finance/services/financeService';
@@ -169,7 +170,7 @@ export const PnlTrendCard: React.FC<Props> = ({ rows, days, currency, loading })
         {loading && rows.length === 0 ? (
           <div className="p-6 text-center text-sm text-muted-foreground">Reading the months…</div>
         ) : rows.length === 0 ? (
-          <div className="p-6 text-center text-sm text-muted-foreground">No months in this period.</div>
+          <div className="p-6 text-center text-sm text-muted-foreground"><NoneYet>No months in this period.</NoneYet></div>
         ) : (
           <>
             <div className="px-5 pt-4">

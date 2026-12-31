@@ -8,6 +8,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { inboxApi, type InboxThread } from '@/services/inboxApi';
 
 /**
@@ -124,7 +125,7 @@ export const PromoteThreadDialog: React.FC<{
             {types !== null && types.length === 0 && (
               <>
                 <p className="text-xs text-muted-foreground">
-                  No deal types are configured, so there is no pipeline for this to land in.
+                  <NoneYet>No deal types are configured, so there is no pipeline for this to land in.</NoneYet>
                 </p>
                 <Button asChild size="sm" variant="secondary" className="w-full">
                   <a href="/crm?tab=pipeline">

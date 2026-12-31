@@ -57,6 +57,7 @@ import { CompanySearchDropdown } from '@/components/business/crm/CompanySearchDr
 import { DealDrawer } from '@/components/business/crm/DealDrawer';
 import { dealsService, getDealForecast, getDealStageTotals, type Deal, type DealForecastRow, type DealStage, type DealStageTotalRow, type DealTask, type DealType } from '@/services/dealsService';
 import { DealTypeManager } from '@/components/business/crm/DealTypeManager';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { propertyLabel } from '@/utils/propertyLabel';
 
 const money = (n: number | null, ccy: string) => formatMoney(n, ccy || 'EUR', { decimals: 0, fallback: '' });
@@ -608,7 +609,7 @@ const DealTasks: React.FC<{ ws: string; dealId: string; canManage: boolean; onCh
       )}
       {tasks === null ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         : error && tasks.length === 0 ? null
-        : tasks.length === 0 ? <div className="text-[11px] text-muted-foreground">No tasks yet.</div>
+        : tasks.length === 0 ? <div className="text-[11px] text-muted-foreground"><NoneYet>No tasks yet.</NoneYet></div>
         : (
           <div className="space-y-1">
             {tasks.map((t) => (

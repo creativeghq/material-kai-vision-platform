@@ -32,6 +32,7 @@ import {
   HubCellEmpty, HubCellLink, HubDataTable, HubEmptyState, type HubColumn,
   HubFigures,
 } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 
 /**
@@ -507,7 +508,7 @@ export const ConnectedWebsitesTab: React.FC<{ onOpen?: (w: UserWebsite) => void 
                 <h4 className="text-sm font-semibold mb-2">Sample pages ({previewResult.result.sample.length})</h4>
                 <div className="space-y-2 max-h-[280px] overflow-y-auto">
                   {previewResult.result.sample.length === 0 && (
-                    <p className="text-sm text-muted-foreground">No pages could be sampled.</p>
+                    <p className="text-sm text-muted-foreground"><NoneYet>No pages could be sampled.</NoneYet></p>
                   )}
                   {previewResult.result.sample.map((s, i) => (
                     <div key={i} className="p-2 border rounded-lg space-y-0.5">

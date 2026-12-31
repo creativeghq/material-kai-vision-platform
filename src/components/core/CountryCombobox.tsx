@@ -7,6 +7,7 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from '@/components/core/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 /** Country picker searched by code or name; `value` is a code from `options`, or '' when unset. */
 export const CountryCombobox: React.FC<{
@@ -49,7 +50,7 @@ export const CountryCombobox: React.FC<{
         <Command>
           <CommandInput placeholder="Search country or code…" />
           <CommandList>
-            <CommandEmpty>No country found.</CommandEmpty>
+            <CommandEmpty><NoneYet>No country found.</NoneYet></CommandEmpty>
             <CommandGroup>
               {allowUnset && (
                 <CommandItem

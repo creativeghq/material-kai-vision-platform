@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { HubListRow, HubSection } from '@/components/core/hub/HubSection';
 import { HubFigures } from '@/components/core/hub/HubFigures';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { FamiliesOverviewCard } from './seo/WebsiteFamiliesPanel';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -226,8 +227,8 @@ export const WebsiteSeoOverviewPanel: React.FC<{
         <div className="space-y-4">
           {neverCaptured && (
             <SectionNote tone="info">
-              No snapshot has been taken for this site yet. Take one to pull ranking keywords, estimated traffic
-              and backlinks — or leave it to the weekly tracker.
+              <NoneYet>No snapshot has been taken for this site yet. Take one to pull ranking keywords, estimated traffic
+              and backlinks — or leave it to the weekly tracker.</NoneYet>
             </SectionNote>
           )}
           {stale && (

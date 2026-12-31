@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { HubSegmented } from '@/components/core/hub/HubSegmented';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import {
@@ -160,7 +161,7 @@ export const ClassifierReviewPanel: React.FC = () => {
             </TableHeader>
             <TableBody>
               {bands.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground">No verdict has been checked yet.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground"><NoneYet>No verdict has been checked yet.</NoneYet></TableCell></TableRow>
               ) : bands.map((b) => (
                 <TableRow key={b.confidence_band}>
                   <TableCell>{b.confidence_band}</TableCell>

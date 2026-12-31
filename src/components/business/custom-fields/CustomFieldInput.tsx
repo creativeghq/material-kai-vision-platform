@@ -11,6 +11,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/core/ui/command';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { CUSTOM_FIELD_SEARCHABLE_THRESHOLD } from '@/config/customFieldVocabulary';
 import type { CustomFieldDefinition, CustomFieldOption } from '@/services/customFieldsService';
 import { optionLabel } from './customFieldDisplay';
@@ -286,7 +287,7 @@ const RecordLookup: React.FC<{
           <CommandInput placeholder={`Search ${REFERENCE_TARGET_LABELS[target].toLowerCase()}…`} value={query} onValueChange={setQuery} />
           <CommandList>
             {loading && <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Searching…</div>}
-            {!loading && <CommandEmpty>{searchFailed ? 'The search failed. Try again.' : 'Nothing found.'}</CommandEmpty>}
+            {!loading && <CommandEmpty>{searchFailed ? 'The search failed. Try again.' : <NoneYet>Nothing found.</NoneYet>}</CommandEmpty>}
             <CommandGroup>
               {hits.map((h) => (
                 <CommandItem key={h.id} value={h.id} onSelect={() => pick(h.id)}>

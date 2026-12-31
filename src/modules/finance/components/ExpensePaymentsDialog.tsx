@@ -22,6 +22,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/core/ui/alert-dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { RecordPaymentDialog } from '@/modules/finance/components/RecordPaymentDialog';
 import { parseDecimal } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
@@ -219,7 +220,7 @@ export const ExpensePaymentsDialog: React.FC<{
                   <div className="text-xs font-semibold">Attach a payment you already recorded</div>
                   {attachable.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
-                      No unallocated money-out payments in {expense.currency}. Use “Record a payment” below to book a new one.
+                      <NoneYet>No unallocated money-out payments in {expense.currency}. Use “Record a payment” below to book a new one.</NoneYet>
                     </p>
                   ) : (
                     <>

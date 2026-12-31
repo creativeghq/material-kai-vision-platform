@@ -15,6 +15,7 @@ import { apiGatewayService, type ApiKey } from '@/services/apiGateway/apiGateway
 import { ChangelogList } from './ChangelogList';
 import { ApplyForRoleCard } from './ApplyForRoleCard';
 import { SelfHostingRequestDialog } from '@/components/business/billing/SelfHostingRequestDialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney, formatNumber } from '@/utils/decimal';
 import { getErrorMessage } from '@/core/errors/utils';
@@ -514,7 +515,7 @@ export const SubscriptionTab: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">No API keys yet. Generate one to access the Material KAI API.</p>
+                <p className="text-sm text-muted-foreground"><NoneYet>No API keys yet. Generate one to access the Material KAI API.</NoneYet></p>
               )}
             </>
           )}

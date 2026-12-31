@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/core/ui/switch';
 import { Badge } from '@/components/core/ui/badge';
 import { TabsContent } from '@/components/core/ui/tabs';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { buyerEditUrl } from '@/modules/finance/components/editBuyerToastAction';
 import { AddressUnitSelect } from '@/modules/crm/components/AddressUnitSelect';
 import { DeliveryVatNotice } from '@/modules/finance/components/DeliveryVatNotice';
@@ -306,7 +307,7 @@ export const InvoiceDetailsTab: React.FC<{ h: InvoiceForm }> = ({ h }) => {
         )}
         {docTypes.length === 0 && (
           <p className="text-xs text-primary">
-            No document types are available. Enable a type in <Link to="/finance?tab=settings&section=documents" className="underline underline-offset-2">Settings → Documents → Document Types &amp; Series</Link>, and switch its numbering series back on if it was turned off.
+            <NoneYet>No document types are available. Enable a type in</NoneYet> <Link to="/finance?tab=settings&section=documents" className="underline underline-offset-2">Settings → Documents → Document Types &amp; Series</Link>, and switch its numbering series back on if it was turned off.
           </p>
         )}
         {buyerIsConsumer && (

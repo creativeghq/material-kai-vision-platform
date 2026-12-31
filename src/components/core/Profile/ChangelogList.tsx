@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { Loader2, Megaphone, Sparkles, Wrench, AlertTriangle, Server, Code2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   fetchChangelog,
   groupByMonth,
@@ -77,7 +78,7 @@ export const ChangelogList: React.FC<ChangelogListProps> = ({ highlightSlug }) =
         ) : error ? (
           <p className="text-sm text-destructive">Failed to load changelog: {error}</p>
         ) : entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No updates published yet.</p>
+          <p className="text-sm text-muted-foreground"><NoneYet>No updates published yet.</NoneYet></p>
         ) : (
           grouped.map(group => (
             <div key={group.key} className="space-y-3">

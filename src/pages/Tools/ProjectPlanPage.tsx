@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/core/ui/card';
 import { DimensionsPanel } from '@/components/features/blueprint/DimensionsPanel';
 import { PlanTreeEditor } from '@/components/features/blueprint/PlanTreeEditor';
 import { SectionLibraryPicker } from '@/components/features/blueprint/SectionLibraryPicker';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import type { DimensionDef } from '@/services/blueprintsService';
 import type { ProjectPlanItem } from '@/services/projectPlansService';
 import { releaseUnknownFormulas, seedPlanItems, repriceItems, subtotalOf, withOptionFlags } from '@/utils/blueprintCompute';
@@ -145,7 +146,7 @@ export default function ProjectPlanPage() {
       ) : loadError ? (
         <Card className="dashboard-card"><CardContent className="py-10 text-center text-sm text-destructive">{loadError}</CardContent></Card>
       ) : !selected ? (
-        <Card className="dashboard-card"><CardContent className="py-10 text-center text-sm text-muted-foreground">No project types available.</CardContent></Card>
+        <Card className="dashboard-card"><CardContent className="py-10 text-center text-sm text-muted-foreground"><NoneYet>No project types available.</NoneYet></CardContent></Card>
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">

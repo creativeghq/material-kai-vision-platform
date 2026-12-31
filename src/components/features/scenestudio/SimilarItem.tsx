@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { sceneStudioService, type ModelReference, type SceneObject, type SimilarPhoto } from '@/services/sceneStudioService';
@@ -66,7 +67,7 @@ export const SimilarItem: React.FC<Props> = ({ obj, workspaceId, finish, credits
             }}
           />
         </form>
-        {photos?.length === 0 && <p className="text-muted-foreground">No photos found. Try other words, or upload your own photo.</p>}
+        {photos?.length === 0 && <p className="text-muted-foreground"><NoneYet>No photos found. Try other words, or upload your own photo.</NoneYet></p>}
         {!!photos?.length && (
           <div className="grid grid-cols-3 gap-1.5">
             {photos.map((p) => (

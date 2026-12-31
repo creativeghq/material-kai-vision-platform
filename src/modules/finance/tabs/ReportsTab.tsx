@@ -13,6 +13,7 @@ import { PeriodFields, usePeriodRange } from '@/modules/finance/components/Perio
 import { AccountingExportCard } from '@/modules/finance/components/AccountingExportCard';
 import { IntrastatObligationCard } from '@/modules/finance/components/IntrastatObligationCard';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { sortVatReturnLines, vatReturnLineLabel, type VatRateRow } from '@/modules/finance/vatReturn';
 type ReportKind =
@@ -345,7 +346,7 @@ export const ReportsTab: React.FC<Props> = ({ workspaceId }) => {
             <HubEmptyState variant="error" title="The report could not be read" description="This is a loading problem. It does not mean there is nothing in the period."
               action={<Button size="sm" variant="outline" onClick={runReport}><RefreshCw className="h-3.5 w-3.5" />Try again</Button>} />
           ) : sorted.length === 0 ? (
-            <div className="p-12 text-center text-sm text-muted-foreground">No data for this report and period.</div>
+            <div className="p-12 text-center text-sm text-muted-foreground"><NoneYet>No data for this report and period.</NoneYet></div>
           ) : (
             renderReport(report, sorted, page, setPage)
           )}

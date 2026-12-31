@@ -23,6 +23,7 @@ import { CustomerFieldsForm, type CustomerFormField } from '@/components/busines
 import { parseEdgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
 import { HubIconTile, HubLead, HubMaterialImage } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { PublicBillingDetailsCard, type BillingParty } from '@/modules/quotes/components/PublicBillingDetailsCard';
 import { QuoteOrderProgressCard, QuoteTimelineCard, type CustomerQuoteProgress, type CustomerTimelineStep } from '@/modules/quotes/components/QuoteOrderProgressCard';
 
@@ -594,7 +595,7 @@ export default function PublicQuotePage() {
                 <CardDescription>{quote.items.length} {quote.items.length === 1 ? 'line' : 'lines'}</CardDescription>
               </CardHeader>
               {quote.items.length === 0 ? (
-                <div className="p-6 text-center text-muted-foreground text-sm">No items on this quote.</div>
+                <div className="p-6 text-center text-muted-foreground text-sm"><NoneYet>No items on this quote.</NoneYet></div>
               ) : (
                 <>
                   <ul className="sm:hidden divide-y divide-hairline">

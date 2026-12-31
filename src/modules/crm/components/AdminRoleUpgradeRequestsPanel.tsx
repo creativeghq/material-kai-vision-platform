@@ -8,6 +8,7 @@ import { Label } from '@/components/core/ui/label';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import {
   listRoleUpgradeRequestsForUser,
@@ -99,7 +100,7 @@ export const AdminRoleUpgradeRequestsPanel: React.FC<Props> = ({ userId, onUpdat
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
           ) : requests.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No upgrade requests from this user.</p>
+            <p className="text-sm text-muted-foreground"><NoneYet>No upgrade requests from this user.</NoneYet></p>
           ) : (
             <>
               {pending.map((req) => (

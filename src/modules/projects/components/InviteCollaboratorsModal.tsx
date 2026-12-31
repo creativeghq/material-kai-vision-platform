@@ -19,6 +19,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { statusTone } from '@/utils/statusTone';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/utils/errorText';
@@ -195,7 +196,7 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
             ) : collaborators.length === 0 ? (
               <div className="text-sm text-muted-foreground py-4 text-center">
                 <Mail className="h-6 w-6 text-muted-foreground mx-auto mb-2" />
-                No collaborators yet. Send an invitation above.
+                <NoneYet>No collaborators yet. Send an invitation above.</NoneYet>
               </div>
             ) : (
               <ul className="divide-y divide-hairline rounded-lg border border-border">

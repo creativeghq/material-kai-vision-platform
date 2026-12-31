@@ -1,3 +1,4 @@
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import {
   Users, MapPin, Globe, Package,
@@ -128,7 +129,7 @@ function Empty({ icon: Icon, text }: { icon: React.ComponentType<{ className?: s
   return (
     <div className="text-center py-16 text-muted-foreground">
       <Icon className="h-10 w-10 mx-auto mb-3 opacity-30" />
-      <p>{text}</p>
+      <p><NoneYet>{text}</NoneYet></p>
     </div>
   );
 }

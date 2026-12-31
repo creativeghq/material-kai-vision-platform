@@ -40,6 +40,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/core/ui/popover';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface Product {
   id: string;
@@ -400,7 +401,7 @@ export default function MaterialComparePage() {
               {registry.ready && sections.length === 0 && (
                 <tr>
                   <td colSpan={products.length + 1} className="p-6 text-center text-muted-foreground text-sm">
-                    No specifications recorded for these materials.
+                    <NoneYet>No specifications recorded for these materials.</NoneYet>
                   </td>
                 </tr>
               )}

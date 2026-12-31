@@ -31,6 +31,7 @@ import {
   HubDataTable, HubEmptyState, HubFilterSelect, HubToolbar,
   type HubColumn, type HubSort,
 } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useModule } from '@/modules/_core/useEnabledModules';
 import { useToast } from '@/hooks/use-toast';
@@ -864,7 +865,7 @@ export default function PageWatchesPage() {
             <p className="py-6 text-sm text-muted-foreground">
               {open.watch.last_check_at
                 ? 'Checked, with nothing to report — the page has not moved since the baseline snapshot.'
-                : 'No check has reported back yet. The baseline snapshot is usually taken within a minute or two of adding the watch.'}
+                : <NoneYet>No check has reported back yet. The baseline snapshot is usually taken within a minute or two of adding the watch.</NoneYet>}
             </p>
           ) : (
             <div className="space-y-4">

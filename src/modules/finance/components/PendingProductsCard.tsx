@@ -43,6 +43,7 @@ import { formatDate } from '@/utils/datetime';
 import { TablePagination, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, useFilters, type FilterGroupDef } from '@/components/core/filters';
 import { HubEmptyState } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   STOCK_MODE_LABEL, bulkConfirmText, stockOverrideFor, type StockMode,
 } from '@/modules/stock/intakeApprovalRules';
@@ -576,7 +577,7 @@ export const PendingProductsCard: React.FC<{
         <CardContent className="px-5 py-6 text-sm text-muted-foreground">
           {mode === 'off'
             ? 'Intake is off, so lines on your suppliers’ myDATA invoices are ignored. Switch to “Review before adding” to start queueing them here.'
-            : <>Nothing waiting. Lines from your suppliers&rsquo; myDATA invoices are read once a day and queued here to review. To pull them now, use <strong>Sync from myDATA</strong> in Finance &rarr; Documents &rarr; Expenses.</>}
+            : <><NoneYet>Nothing waiting. Lines from your suppliers&rsquo; myDATA invoices are read once a day and queued here to review. To pull them now, use <strong>Sync from myDATA</strong> in Finance &rarr; Documents &rarr; Expenses.</NoneYet></>}
           {ignored.length > 0 && (
             <>
               {' '}
@@ -1821,7 +1822,7 @@ const IgnoredIssuersDialog: React.FC<{
         </DialogHeader>
         <div className="max-h-72 divide-y divide-hairline overflow-y-auto rounded-sm border border-hairline">
           {issuers.length === 0 && (
-            <div className="px-3 py-6 text-center text-xs text-muted-foreground">No supplier is ignored.</div>
+            <div className="px-3 py-6 text-center text-xs text-muted-foreground"><NoneYet>No supplier is ignored.</NoneYet></div>
           )}
           {issuers.map((i) => (
             <div key={i.issuer_key} className="flex items-center gap-2 px-3 py-2">

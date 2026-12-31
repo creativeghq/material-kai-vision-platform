@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filters';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { messagingService, MessagingOptout, MessagingChannelType } from '../services';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -139,7 +140,7 @@ export const MessagingOptoutsTab: React.FC = () => {
           </div>
         ) : filteredOptouts.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground">
-            {optouts.length === 0 ? 'No opt-outs recorded' : 'No opt-outs match the current filters'}
+            {optouts.length === 0 ? <NoneYet>No opt-outs recorded</NoneYet> : 'No opt-outs match the current filters'}
           </div>
         ) : (
           <>

@@ -23,6 +23,7 @@ import { Play, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { FilterBar, useFilters } from '@/components/core/filters';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { refreshProduct, untrackProduct, trackProduct, setPriceAutoRefresh } from '@/services/priceMonitoringApi';
 import type { TrackedQuery } from '@/services/priceMonitoringApi';
 import { statusTone } from '@/utils/statusTone';
@@ -161,7 +162,7 @@ export const MonitoredProductsList: React.FC<MonitoredProductsListProps> = ({
       <CardContent>
         {products.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">No products being monitored yet</p>
+            <p className="text-muted-foreground"><NoneYet>No products being monitored yet</NoneYet></p>
             <p className="text-sm text-muted-foreground mt-2">
               Add products to start tracking competitor prices
             </p>

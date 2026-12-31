@@ -11,6 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
 import { HubSegmented } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { moodboardAPI } from '@/services/moodboardAPI';
@@ -378,7 +379,7 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
             {!loadingData && type === 'material_board' && (
               <FormField label={`Products to feature (${productIds.length}/8)`}>
                 <div className="max-h-56 overflow-y-auto space-y-1 rounded-md border border-border p-1">
-                  {items.filter((i) => i.product_id).length === 0 && <p className="p-2 text-xs text-muted-foreground">No products in this moodboard.</p>}
+                  {items.filter((i) => i.product_id).length === 0 && <p className="p-2 text-xs text-muted-foreground"><NoneYet>No products in this moodboard.</NoneYet></p>}
                   {items.filter((i) => i.product_id).map((i) => (
                     <button key={i.id} onClick={() => toggle(productIds, setProductIds, i.product_id!, 8)}
                       className={`w-full flex items-center gap-2 text-left text-sm px-2 py-1.5 rounded ${productIds.includes(i.product_id!) ? 'bg-primary/10' : 'hover:bg-muted/50'}`}>
@@ -501,7 +502,7 @@ export function SheetWizardModal({ open, onClose, presetMoodboardId, presetMoodb
                 hint="You can reorder + add a cover on the canvas after this."
               >
                 <div className="max-h-56 overflow-y-auto space-y-1 rounded-md border border-border p-1">
-                  {existingSheets.length === 0 && <p className="p-2 text-xs text-muted-foreground">No other sheets on this moodboard yet — create some first.</p>}
+                  {existingSheets.length === 0 && <p className="p-2 text-xs text-muted-foreground"><NoneYet>No other sheets on this moodboard yet — create some first.</NoneYet></p>}
                   {existingSheets.map((s) => (
                     <button key={s.id} onClick={() => toggle(includedSheetIds, setIncludedSheetIds, s.id)}
                       className={`w-full flex items-center gap-2 text-left text-sm px-2 py-1.5 rounded ${includedSheetIds.includes(s.id) ? 'bg-primary/10' : 'hover:bg-muted/50'}`}>

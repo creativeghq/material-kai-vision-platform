@@ -24,6 +24,7 @@ import { formatDate } from '@/utils/datetime';
 import { safeHref } from '@/utils/safeUrl';
 import { readOrReason, valueOf, failed, reasonOf, type ReadResult } from '@/components/business/monitoring/readState';
 import { ReadFailureNotice } from '@/components/business/monitoring/ReadFailureNotice';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
@@ -588,7 +589,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                 <CardContent className="p-0">
                   {filteredFeed.length === 0 ? (
                     <div className="p-6 text-center text-sm text-muted-foreground">
-                      No mentions yet. {enabled ? 'Click "Refresh" to discover.' : ''}
+                      <NoneYet>No mentions yet. {enabled ? 'Click "Refresh" to discover.' : ''}</NoneYet>
                     </div>
                   ) : (
                     <ul className="divide-y divide-border">
@@ -745,7 +746,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
               <Card className="dashboard-card">
                 <CardContent className="p-4">
                   {(tracked.current_top_outlets || []).length === 0 ? (
-                    <div className="text-sm text-muted-foreground">No outlets yet.</div>
+                    <div className="text-sm text-muted-foreground"><NoneYet>No outlets yet.</NoneYet></div>
                   ) : (
                     <ul className="space-y-2">
                       {(tracked.current_top_outlets || []).map((o) => (
@@ -795,7 +796,7 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
               <Card className="dashboard-card">
                 <CardContent className="p-4">
                   {!llm?.present ? (
-                    <div className="text-sm text-muted-foreground">No probes run yet.</div>
+                    <div className="text-sm text-muted-foreground"><NoneYet>No probes run yet.</NoneYet></div>
                   ) : (
                     <div className="space-y-3">
                       <HubFigures figures={[
@@ -974,8 +975,8 @@ export const MentionMonitorTab: React.FC<Props> = ({ subject, subjectName }) => 
                       {aio && !aio.totals && (
                         <div className="text-xs text-muted-foreground">
                           {/* Never asked is not the same as "Google does not show one". */}
-                          No AI Overview checks recorded yet — they are written by the
-                          opportunity scan, so run one from the Opportunities tab.
+                          <NoneYet>No AI Overview checks recorded yet — they are written by the
+                          opportunity scan, so run one from the Opportunities tab.</NoneYet>
                         </div>
                       )}
 

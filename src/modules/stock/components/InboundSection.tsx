@@ -10,6 +10,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { supabase } from '@/integrations/supabase/client';
@@ -117,7 +118,7 @@ export const InboundSection: React.FC<{ workspaceId: string }> = ({ workspaceId 
           {open && (
             <div className="ml-[1.125rem] mt-2 space-y-1 text-xs">
               {s.last_event && <p>Latest: {s.last_event}</p>}
-              {s.milestones.length === 0 ? <p className="text-muted-foreground">No milestone detail yet.</p> : (
+              {s.milestones.length === 0 ? <p className="text-muted-foreground"><NoneYet>No milestone detail yet.</NoneYet></p> : (
                 <ol className="space-y-0.5">
                   {s.milestones.map((m, i) => (
                     <li key={i} className="flex gap-2">

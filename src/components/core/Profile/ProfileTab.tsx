@@ -34,6 +34,7 @@ import { formatNumber, formatMoney } from '@/utils/decimal';
 import { HubEmptyState } from '@/components/core/hub';
 import { MoneyInput } from '@/components/core/ui/money-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useQuotaErrorHandler } from '@/hooks/useQuotaErrorHandler';
 import {
@@ -324,7 +325,7 @@ function SearchCombobox({
         <Command>
           <CommandInput placeholder={placeholder} />
           <CommandList>
-            <CommandEmpty>{emptyText}</CommandEmpty>
+            <CommandEmpty><NoneYet>{emptyText}</NoneYet></CommandEmpty>
             <CommandGroup>
               {options.map((o) => (
                 <CommandItem key={o.value} value={o.label}
@@ -1248,7 +1249,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
                   <button type="button" onClick={() => removeSkill(t)} aria-label={`Remove ${t}`} className="opacity-60 hover:opacity-100"><X className="h-3 w-3" /></button>
                 </span>
               ))}
-              {skillTags.length === 0 && !addingSkill && <p className="text-sm text-muted-foreground">No skills added yet.</p>}
+              {skillTags.length === 0 && !addingSkill && <p className="text-sm text-muted-foreground"><NoneYet>No skills added yet.</NoneYet></p>}
             </div>
             {addingSkill && (
               <div className="flex gap-2 pt-1">

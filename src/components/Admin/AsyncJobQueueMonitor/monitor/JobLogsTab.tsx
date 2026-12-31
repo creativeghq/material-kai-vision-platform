@@ -6,6 +6,7 @@ import {
   Brain, Palette, Factory, BarChart3, ClipboardList,
 } from 'lucide-react';
 import type { JobMonitor } from '@/components/Admin/AsyncJobQueueMonitor/monitor/useJobMonitor';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 /** Every recorded event. */
 export const JobLogsTab: React.FC<{ h: JobMonitor }> = ({ h }) => {
@@ -311,7 +312,7 @@ export const JobLogsTab: React.FC<{ h: JobMonitor }> = ({ h }) => {
           ) : (
             <div className="p-12 text-center text-muted-foreground">
               <Terminal className="h-8 w-8 mx-auto mb-2 opacity-20" />
-              <p className="text-sm">No technical logs available for this job yet.</p>
+              <p className="text-sm"><NoneYet>No technical logs available for this job yet.</NoneYet></p>
             </div>
           )}
         </div>

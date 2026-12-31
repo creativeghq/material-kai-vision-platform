@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/core/ui/button';
 import { QuoteStatusWord } from '@/lib/quoteStatus';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -148,7 +149,7 @@ export const SalesPage: React.FC = () => {
             {orders.length === 0 ? (
               <div className="px-6 pb-6 text-center py-12 text-muted-foreground">
                 <ShoppingCart className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-                <p className="text-sm mb-4">No orders yet. Create one for a customer to get started.</p>
+                <p className="text-sm mb-4"><NoneYet>No orders yet. Create one for a customer to get started.</NoneYet></p>
                 <Button onClick={() => setDialogOpen(true)}>
                   <Plus className="h-4 w-4 mr-2" />
                   Create your first order

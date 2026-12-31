@@ -8,6 +8,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { formatMoney } from '@/utils/decimal';
 
@@ -181,7 +182,7 @@ const RowCard: React.FC<{
               Printed list price {amount(row.printed_net, row.currency)}. Choose what applies to this order:
             </div>
             {options.length === 0 && (
-              <div className="text-xs text-muted-foreground">No discount rule is on file for this item — confirm the price manually.</div>
+              <div className="text-xs text-muted-foreground"><NoneYet>No discount rule is on file for this item — confirm the price manually.</NoneYet></div>
             )}
             {options.map((o) => (
               <label key={o.rule_id} className="flex items-start gap-2 text-sm cursor-pointer">

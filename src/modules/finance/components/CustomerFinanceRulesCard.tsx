@@ -9,6 +9,7 @@ import { Loader2, ShieldCheck, Users, Check } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -137,7 +138,7 @@ export const CustomerFinanceRulesCard: React.FC<Target> = ({ companyId, contactI
             <div className="flex flex-wrap gap-1.5">{selectedNames.map((n, i) => <Badge key={i} variant="default" className="text-xs">{n}</Badge>)}</div>
           )}
           {salesUsers.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No sales-eligible members in this workspace yet.</p>
+            <p className="text-xs text-muted-foreground"><NoneYet>No sales-eligible members in this workspace yet.</NoneYet></p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {salesUsers.map((u) => {

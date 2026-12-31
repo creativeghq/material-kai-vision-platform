@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, RefreshCw, Radar } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Skeleton } from '@/components/core/ui/skeleton';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
@@ -123,7 +124,7 @@ export function TechRadarFindingsPanel({ subjectId }: Props) {
       {loading ? (
         <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
       ) : sorted.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-4">No findings yet. The monitor surfaces ideas on its next run.</p>
+        <p className="text-sm text-muted-foreground py-4"><NoneYet>No findings yet. The monitor surfaces ideas on its next run.</NoneYet></p>
       ) : (
         <div className="space-y-2">
           {sorted.map((f) => {

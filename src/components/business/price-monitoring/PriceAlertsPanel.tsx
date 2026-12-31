@@ -10,6 +10,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { FilterBar, useFilters } from '@/components/core/filters';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { listPriceAlerts, type PriceAlertLogRow } from './priceAlertsService';
 import { buildPriceAlertFilters, alertTypeLabel } from './priceAlertFilters';
 import { formatDate } from '@/utils/datetime';
@@ -76,7 +77,7 @@ export const PriceAlertsPanel: React.FC<PriceAlertsPanelProps> = ({ onRefresh })
         ) : rows.length === 0 ? (
           <div className="py-12 text-center">
             <Bell className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
-            <p className="text-muted-foreground">No price alerts have fired yet</p>
+            <p className="text-muted-foreground"><NoneYet>No price alerts have fired yet</NoneYet></p>
             <p className="mt-2 text-sm text-muted-foreground">
               Enable alerts on a monitored product and they show up here once a price moves.
             </p>

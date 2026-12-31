@@ -4,6 +4,7 @@ import { Plus, ArrowUpRight, AlertTriangle, Link2, Unlink, Wallet } from 'lucide
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { TabsContent } from '@/components/core/ui/tabs';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney, financeService } from '@/modules/finance/services/financeService';
 import { describeCostFinding } from '@/modules/finance/utils/orderCostAudit';
 import { humanizeLabel } from '@/utils/humanize';
@@ -139,7 +140,7 @@ export const OrderExpensesTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
         </div>
         {coveredBy.length === 0 && (
           <p className="px-3 py-2 text-xs text-muted-foreground">
-            No supplier is recorded for this sale yet. Add each supplier&apos;s proforma to pay it from here or from the bank feed; its invoice attaches to it when it arrives.
+            <NoneYet>No supplier is recorded for this sale yet. Add each supplier&apos;s proforma to pay it from here or from the bank feed; its invoice attaches to it when it arrives.</NoneYet>
           </p>
         )}
         {coveredBy.map((po) => (
@@ -200,7 +201,7 @@ export const OrderExpensesTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d
                 while the block directly above listed it made the panel argue with itself. */}
             {coveredBy.length > 0
               ? 'No cost is booked directly on this order — what it costs to fulfil sits on the purchase orders above. Anything extra (freight, customs, an installer) goes here.'
-              : 'No cost is booked against this order yet.'}
+              : <NoneYet>No cost is booked against this order yet.</NoneYet>}
           </p>
         ) : fin.supplierBills.map((b) => (
           <div key={b.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-hairline px-3 py-1.5 text-sm first:border-t-0">

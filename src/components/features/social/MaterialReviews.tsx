@@ -3,6 +3,7 @@ import { Star, Loader2, Pencil, X, BadgeCheck } from 'lucide-react';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
 import { Button } from '@/components/core/ui/button';
 import { Textarea } from '@/components/core/ui/textarea';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { withAuthors, type DisplayProfile } from '@/services/displayProfilesService';
@@ -250,7 +251,7 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
             </div>
           ))}
           {reviews.length === 0 && (
-            <p className="text-xs text-muted-foreground">{loadFailed ? 'The reviews could not be loaded. Reload the page to try again.' : 'No reviews yet.'}</p>
+            <p className="text-xs text-muted-foreground">{loadFailed ? 'The reviews could not be loaded. Reload the page to try again.' : <NoneYet>No reviews yet.</NoneYet>}</p>
           )}
         </div>
       )}

@@ -3,6 +3,7 @@ import { BookmarkPlus, Loader2, Plus, Check } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { moodboardAPI } from '@/services/moodboardAPI';
 import type { MoodBoard } from '@/types/materials';
@@ -138,7 +139,7 @@ export const MoodboardSavePopover: React.FC<MoodboardSavePopoverProps> = ({
         ) : (
           <div className="space-y-0.5 max-h-48 overflow-y-auto">
             {moodboards.length === 0 && !showCreate && (
-              <p className="text-xs text-muted-foreground text-center py-3">No moodboards yet</p>
+              <p className="text-xs text-muted-foreground text-center py-3"><NoneYet>No moodboards yet</NoneYet></p>
             )}
             {moodboards.map((mb) => (
               <button

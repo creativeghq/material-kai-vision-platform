@@ -13,6 +13,7 @@ import { statusTone } from '@/utils/statusTone';
 import { useToast } from '@/hooks/use-toast';
 import { crmMeetingsService, type CrmMeeting } from '@/services/crmMeetingsService';
 import { SubjectLinkField, type SubjectValue } from '@/components/business/crm/SubjectLinkField';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { getErrorMessage } from '@/core/errors/utils';
 import { leadUrl } from '@/modules/crm/routes';
@@ -141,7 +142,7 @@ export const ProfileMeetingsTab: React.FC = () => {
           {loading ? (
             <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
           ) : upcoming.length === 0 ? (
-            <p className="py-4 text-sm text-muted-foreground">No upcoming meetings.</p>
+            <p className="py-4 text-sm text-muted-foreground"><NoneYet>No upcoming meetings.</NoneYet></p>
           ) : (
             <div className="space-y-2">{upcoming.map((m) => <Row key={m.id} m={m} />)}</div>
           )}

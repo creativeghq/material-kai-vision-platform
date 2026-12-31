@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, useFilters } from '@/components/core/filters';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { emailService, EmailLog } from '../services/emailService';
 import { buildEmailLogFilters } from './emailFilters';
 import { useToast } from '@/hooks/use-toast';
@@ -127,7 +128,7 @@ export const EmailLogsTab: React.FC = () => {
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground">
-            No email logs found
+            <NoneYet>No email logs found</NoneYet>
           </div>
         ) : (
             <>

@@ -5,6 +5,7 @@ import { fetchDisplayProfiles } from '@/services/displayProfilesService';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { inboxApi, type InboxThread } from '@/services/inboxApi';
 import { avatarTint } from '../inboxFormat';
 import { WorkspaceMemberOption } from './InboxPrimitives';
@@ -54,7 +55,7 @@ export const AddParticipantDialog: React.FC<{ thread: InboxThread; onClose: () =
               {busy === m.user_id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             </button>
           ))}
-          {members.length === 0 && <div className="text-xs text-muted-foreground px-2">No members found.</div>}
+          {members.length === 0 && <div className="text-xs text-muted-foreground px-2"><NoneYet>No members found.</NoneYet></div>}
         </div>
       </DialogContent>
     </Dialog>

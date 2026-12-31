@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeftRight, ArrowRight, ClipboardList, Coins, Inbox,
 import { HubEmptyState, HubListRow, HubLowerBand, HubMosaicNumber, HubSection, HubSplitBar } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { deliveryNotesService } from '@/modules/finance/services/deliveryNotesService';
 import { warehouseService, type Warehouse, type WarehouseItem } from '@/services/warehouseService';
@@ -248,7 +249,7 @@ export const StockOverviewSection: React.FC<{ workspaceId: string; onNavigate?: 
               actions={<Button size="sm" variant="ghost" onClick={go('inbound')}><ArrowRight className="h-4 w-4" />Inbound</Button>}
             >
               {data.shipments === null ? <p className="text-sm text-muted-foreground">Shipments could not be read.</p>
-                : data.shipments.length === 0 ? <p className="text-sm text-muted-foreground">No shipment is being tracked.</p>
+                : data.shipments.length === 0 ? <p className="text-sm text-muted-foreground"><NoneYet>No shipment is being tracked.</NoneYet></p>
                   : data.shipments.slice(0, 5).map((x) => (
                     <HubListRow
                       key={x.id} icon={ARRIVED.has(x.status) ? PackageCheck : Ship} attention={ARRIVED.has(x.status)} title={x.reference}

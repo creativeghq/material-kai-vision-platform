@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Loader2, RefreshCw, Trash2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { formatNumber } from '@/utils/decimal';
@@ -217,7 +218,7 @@ export function StorageAuditPanel() {
           </div>
         ) : !loading ? (
           <div className="px-4 py-6 text-sm text-muted-foreground flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4" /> No orphans detected.
+            <CheckCircle2 className="h-4 w-4" /> <NoneYet>No orphans detected.</NoneYet>
           </div>
         ) : null}
 

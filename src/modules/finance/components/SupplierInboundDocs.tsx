@@ -22,6 +22,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { useInboundDocActions } from '@/modules/finance/components/useInboundDocActions';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 import { inboundDocumentNumber, invoicedTotal, isReverseCharged, selfAccountedVat } from '@/modules/finance/utils/inboundProvenance';
 
@@ -461,7 +462,7 @@ export const SupplierInboundDocs: React.FC<{
                 {/* Two different kinds of nothing, and they need opposite responses. */}
                 {windowed ? (
                   <>
-                    No documents issued in this window.{' '}
+                    <NoneYet>No documents issued in this window.</NoneYet>{' '}
                     <button type="button" className="rounded text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={clearRange}>
                       Clear the dates
                     </button>

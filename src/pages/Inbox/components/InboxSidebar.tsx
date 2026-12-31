@@ -8,6 +8,7 @@ import { inboxApi } from '@/services/inboxApi';
 import { visibleModes } from '../inboxModes';
 import { INBOX_VIEWS } from '../inboxViews';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { initials, labelDot } from '../inboxFormat';
 import { ChannelIcon, WhatsAppIcon } from './ChannelIcon';
 import { NavRow, SidebarHeading } from './InboxPrimitives';
@@ -256,7 +257,7 @@ export const InboxSidebar: React.FC<{ s: InboxPageState }> = ({ s }) => {
               />
             ) : (
               <div className="text-[11px] text-muted-foreground px-2.5 py-2">
-                No labels yet. Ask a workspace owner or admin to create some.
+                <NoneYet>No labels yet. Ask a workspace owner or admin to create some.</NoneYet>
               </div>
             )
           )}

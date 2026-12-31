@@ -11,6 +11,7 @@ import {
   CommandGroup,
   CommandItem,
 } from '@/components/core/ui/command';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { KBCategory, KBDocument } from '@/services/knowledgeBaseService';
 
 /** Brand from a brand/product doc title: "About HARMONY" → HARMONY,
@@ -128,7 +129,7 @@ export const KbCommandSearch: React.FC<Props> = ({ open, onOpenChange, allDocs, 
           )}
 
           <CommandList className="max-h-[55vh]">
-            <CommandEmpty>No articles found.</CommandEmpty>
+            <CommandEmpty><NoneYet>No articles found.</NoneYet></CommandEmpty>
 
             {matchedBrands.length > 0 && (
               <CommandGroup heading="Brands">

@@ -24,6 +24,7 @@ import {
   AccordionTrigger,
 } from '@/components/core/ui/accordion';
 import { SmartPagination } from '@/components/core/ui/smart-pagination';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   fetchChangelog,
   groupByMonth,
@@ -176,7 +177,7 @@ export default function ChangelogPage() {
         ) : error ? (
           <p className="text-sm text-destructive py-10">Couldn't load the changelog: {error}</p>
         ) : entries.length === 0 ? (
-          <p className="text-muted-foreground py-10">No updates published yet.</p>
+          <p className="text-muted-foreground py-10"><NoneYet>No updates published yet.</NoneYet></p>
         ) : (
           <>
             <div className="flex items-center justify-between gap-4 mb-6">

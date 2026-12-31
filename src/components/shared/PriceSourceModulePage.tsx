@@ -12,6 +12,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { HubLead, HubListRow, HubSection } from '@/components/core/hub';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useModule } from '@/modules/_core';
@@ -286,7 +287,7 @@ export const PriceSourceModulePage: React.FC<PriceSourceModulePageProps> = ({
                       {searchResult.hits.length === 0 && (
                         <tr>
                           <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
-                            No hits returned.
+                            <NoneYet>No hits returned.</NoneYet>
                           </td>
                         </tr>
                       )}

@@ -1,3 +1,4 @@
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useEffect, useState } from 'react';
 import { timeAgo } from '@/utils/datetime';
 import { Loader2, RefreshCw, ExternalLink, CheckCircle2, AlertTriangle, LineChart, Unplug, ChevronRight, ShieldCheck, FilterX } from 'lucide-react';
@@ -661,7 +662,7 @@ function Sparkline({ points }: { points: number[] }) {
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="text-center py-10 text-sm text-muted-foreground px-6">{text}</div>;
+  return <div className="text-center py-10 text-sm text-muted-foreground px-6"><NoneYet>{text}</NoneYet></div>;
 }
 
 export default WebsiteGscPanel;

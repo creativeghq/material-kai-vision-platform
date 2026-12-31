@@ -9,6 +9,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState, HubListRow, HubMosaicNumber, HubSection, HubSplitBar } from '@/components/core/hub';
 import { AgentAvatar } from '@/components/features/ai/AgentAvatar';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { INSIGHT_ACTIONS } from '@/config/insightTopics';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -35,7 +36,7 @@ const RecentActivity: React.FC = () => {
       {loading ? (
         <div className="h-80 animate-pulse rounded-xs bg-card" />
       ) : items.length === 0 ? (
-        <p className="border-b border-hairline py-4 text-sm text-muted-foreground">Nothing has moved yet. New orders, quotes and companies show here.</p>
+        <p className="border-b border-hairline py-4 text-sm text-muted-foreground"><NoneYet>Nothing has moved yet. New orders, quotes and companies show here.</NoneYet></p>
       ) : items.map((i) => (
         <Link key={i.id} to={i.to} className="block transition-colors hover:text-[hsl(var(--accent-text))]">
           <HubListRow icon={KIND_ICON[i.kind]} title={i.title} detail={<span className="capitalize">{i.detail}</span>} end={timeAgo(i.at)} />
@@ -58,7 +59,7 @@ const InTheBank: React.FC<{ money: MoneyPosition | null; loading: boolean }> = (
           {!bank ? (
             <p className="text-sm text-muted-foreground">The bank balance could not be loaded.</p>
           ) : bank.accounts === 0 ? (
-            <p className="text-sm text-muted-foreground">No bank account is set up yet, so there is no balance to show.</p>
+            <p className="text-sm text-muted-foreground"><NoneYet>No bank account is set up yet, so there is no balance to show.</NoneYet></p>
           ) : (
             <>
               <HubMosaicNumber value={whole(bank.amount, bank.currency)} className="my-1.5" />

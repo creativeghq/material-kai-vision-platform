@@ -6,6 +6,7 @@ import { Truck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { deliveryNotesService, deliveryNoteRelation, type DeliveryNote } from '@/modules/finance/services/deliveryNotesService';
 import { formatDate } from '@/utils/datetime';
 
@@ -35,7 +36,7 @@ export const PartyShippingDocsCard: React.FC<{ workspaceId: string; companyId: s
         ) : rows === null ? (
           <p className="p-6 text-center text-sm text-muted-foreground">Loading…</p>
         ) : rows.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">No delivery notes for this supplier yet.</p>
+          <p className="p-6 text-center text-sm text-muted-foreground"><NoneYet>No delivery notes for this supplier yet.</NoneYet></p>
         ) : (
           <div className="table-scroll">
             <Table>

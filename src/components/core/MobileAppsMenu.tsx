@@ -9,6 +9,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/core/ui/sheet';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { useLauncherApps, groupAppsByHub, type LauncherApp, type HubGroup } from '@/hooks/useLauncherApps';
 import { useLauncherLinks, groupSections } from '@/hooks/useLauncherLinks';
@@ -241,7 +242,7 @@ export const MobileAppsMenu: React.FC<MobileAppsMenuProps> = ({ open, onOpenChan
           </ul>
         ) : (
           <p className="border-y border-hairline px-4 py-5 text-sm text-muted-foreground">
-            No apps are enabled in this workspace yet.{' '}
+            <NoneYet>No apps are enabled in this workspace yet.</NoneYet>{' '}
             <Link to="/profile?tab=modules" onClick={() => leave()} className="text-primary underline underline-offset-2">Browse modules</Link>
           </p>
         )}

@@ -5,6 +5,7 @@ import {
 } from '@/components/core/ui/sheet';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { listRuns, cancelRun, formatDuration } from '@/services/backgroundAgents';
 import type { BackgroundAgent, AgentRun } from '@/services/backgroundAgents';
 import { statusTone } from '@/utils/statusTone';
@@ -72,7 +73,7 @@ export function AgentRunHistoryDrawer({ agent, open, onClose }: AgentRunHistoryD
 
         {runs.length === 0 && !loading && (
           <p className="text-sm text-muted-foreground text-center py-8">
-            No runs yet. Trigger the agent manually to create the first run.
+            <NoneYet>No runs yet. Trigger the agent manually to create the first run.</NoneYet>
           </p>
         )}
 

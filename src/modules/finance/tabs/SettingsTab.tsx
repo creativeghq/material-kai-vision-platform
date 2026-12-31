@@ -40,6 +40,7 @@ import { SelfBillingCard } from '@/modules/finance/components/SelfBillingCard';
 import { PosTerminalsCard } from '@/modules/finance/components/PosTerminalsCard';
 import { StorefrontCard } from '@/modules/finance/components/StorefrontCard';
 import { TeamPanel } from '@/components/core/Team/TeamPanel';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { WorkspaceCreditsCard } from '@/modules/finance/components/WorkspaceCreditsCard';
 import { EInvoicingCard } from '@/modules/finance/components/EInvoicingCard';
@@ -811,7 +812,7 @@ const DigestPanel: React.FC<DigestPanelProps> = ({ settings, onPatch, onSave, sa
       <div className="space-y-2">
         <span className="text-sm font-semibold leading-none text-foreground">Recipients</span>
         {recipients.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No recipients yet. Add one below.</p>
+          <p className="text-xs text-muted-foreground"><NoneYet>No recipients yet. Add one below.</NoneYet></p>
         ) : (
           <ul>
             {recipients.map((r) => (

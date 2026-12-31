@@ -10,6 +10,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Loader2, Store, Copy, ExternalLink, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -114,7 +115,7 @@ export const StorefrontCard: React.FC<{ workspaceId: string }> = ({ workspaceId 
             <Input className="h-8 pl-7 text-xs" placeholder="Search products…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           {products.length === 0 ? (
-            <p className="py-3 text-center text-xs text-muted-foreground">No priced products yet. Add prices to products first.</p>
+            <p className="py-3 text-center text-xs text-muted-foreground"><NoneYet>No priced products yet. Add prices to products first.</NoneYet></p>
           ) : (
             <div className="max-h-72 space-y-1 overflow-auto">
               {filtered.map((p) => (

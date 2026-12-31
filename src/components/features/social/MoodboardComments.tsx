@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { withAuthors, type DisplayProfile } from '@/services/displayProfilesService';
 import { flowEventService } from '@/services/flows/flowEventService';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { getErrorMessage } from '@/utils/errorText';
 
 interface Comment {
@@ -116,7 +117,7 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
       ) : (
         <div className="space-y-3">
           {comments.length === 0 && (
-            <p className="text-xs text-muted-foreground">{loadFailed ? 'The comments could not be loaded. Reload the page to try again.' : 'No comments yet. Be the first!'}</p>
+            <p className="text-xs text-muted-foreground">{loadFailed ? 'The comments could not be loaded. Reload the page to try again.' : <NoneYet>No comments yet. Be the first!</NoneYet>}</p>
           )}
           {comments.map((c) => (
             <div key={c.id} className="flex gap-3">

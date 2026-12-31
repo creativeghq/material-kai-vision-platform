@@ -28,6 +28,7 @@ import { storefrontService } from '@/modules/finance/services/storefrontService'
 import { visualizerService, type VisualizerScene } from '@/services/visualizerService';
 import { blueprintsService } from '@/services/blueprintsService';
 import { WastageRatesCard } from '@/components/features/visualizer/WastageRatesCard';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/utils/decimal';
 import {
   ASSISTANT_TOOLS, EMBED_WIDGETS, widgetDef, widgetsForKey, widgetReadiness, widgetSnippet, keyKindForWidget,
@@ -295,7 +296,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
           <p className="p-3 text-sm text-muted-foreground">
             {productScope
               ? 'None of the products this key covers has a list price yet.'
-              : 'No priced products yet. A product appears here once it has a list price.'}{' '}
+              : <NoneYet>No priced products yet. A product appears here once it has a list price.</NoneYet>}{' '}
             <Link to="/finance?tab=settings" className="text-primary underline underline-offset-2">Open the online store settings</Link>
           </p>
         ) : products.map((p) => {
@@ -453,7 +454,7 @@ export const EmbedWidgetDialog: React.FC<Props> = ({ open, onOpenChange, workspa
       {scopedBlueprints === null ? <p className="text-sm text-muted-foreground">Loading blueprints…</p>
         : scopedBlueprints.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No blueprints yet. <Link to="/blueprints" className="text-primary underline underline-offset-2">Build one</Link>, then come back here.
+            <NoneYet>No blueprints yet.</NoneYet> <Link to="/blueprints" className="text-primary underline underline-offset-2">Build one</Link>, then come back here.
           </p>
         ) : (
           <div className="divide-y divide-hairline rounded-md border border-hairline">

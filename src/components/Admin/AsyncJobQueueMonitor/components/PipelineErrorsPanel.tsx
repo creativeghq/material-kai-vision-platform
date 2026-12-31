@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Skeleton } from '@/components/core/ui/skeleton';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import type { JobFailureSummary, PipelineError } from '../types';
 import { formatDate } from '@/utils/datetime';
 
@@ -173,7 +174,7 @@ export function PipelineErrorsPanel({ jobId, failureSummary }: Props) {
               </>
             ) : errors.length === 0 ? (
               <div className="text-xs text-muted-foreground italic">
-                No detailed events recorded for this job.
+                <NoneYet>No detailed events recorded for this job.</NoneYet>
               </div>
             ) : (
               errors.map((err, i) => (

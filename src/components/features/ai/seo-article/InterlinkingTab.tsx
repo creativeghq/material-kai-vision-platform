@@ -7,6 +7,7 @@ import { AlertTriangle, ExternalLink, Link2, Copy, Check, Globe } from 'lucide-r
 import { formatNumber } from '@/utils/decimal';
 import { safeHref } from '@/utils/safeUrl';
 import type { AddResult, InterlinkingData, SiteMatch } from '@/components/features/ai/seo-article/articleTypes';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface ParsedLink {
   anchor: string;
@@ -145,8 +146,8 @@ export function InterlinkingTab({ data, markdown, onApplyLink }: { data: Interli
           <AlertTriangle className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 mt-0.5 flex-shrink-0" />
           <div className="space-y-2 flex-1">
             <p>
-              No connected website found. The suggestions below come from links written in your draft and
-              articles previously generated through this tool.
+              <NoneYet>No connected website found. The suggestions below come from links written in your draft and
+              articles previously generated through this tool.</NoneYet>
             </p>
             <p>
               {/* `<Link>`, not `<a href>`: this is an in-app route, and an anchor tears the SPA
@@ -298,7 +299,7 @@ export function InterlinkingTab({ data, markdown, onApplyLink }: { data: Interli
       )}
 
       {!hasAnything && (
-        <p className="text-sm text-muted-foreground text-center py-4">No inter-linking data available</p>
+        <p className="text-sm text-muted-foreground text-center py-4"><NoneYet>No inter-linking data available</NoneYet></p>
       )}
     </div>
   );

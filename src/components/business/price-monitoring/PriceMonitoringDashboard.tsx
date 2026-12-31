@@ -20,6 +20,7 @@ import { PriceHistoryChart } from './PriceHistoryChart';
 import { PriceAlertsPanel } from './PriceAlertsPanel';
 import { AddProductToMonitoring } from './AddProductToMonitoring';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { getErrorMessage } from '@/utils/errorText';
 
 export const PriceMonitoringDashboard: React.FC = () => {
@@ -167,7 +168,7 @@ export const PriceMonitoringDashboard: React.FC = () => {
             if (chartable.length === 0) {
               return (
                 <p className="text-sm text-muted-foreground">
-                  No monitored product has price history yet. Add one from the Monitored Products tab.
+                  <NoneYet>No monitored product has price history yet. Add one from the Monitored Products tab.</NoneYet>
                 </p>
               );
             }

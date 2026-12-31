@@ -12,6 +12,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -252,7 +253,7 @@ export const NewCreditNoteDialog: React.FC<{
             <Select value={invoiceId} onValueChange={pick}>
               <SelectTrigger id={`${uid}-invoice-id`}><SelectValue placeholder="Pick the invoice to credit…" /></SelectTrigger>
               <SelectContent>
-                {invoices.length === 0 ? <div className="px-2 py-1 text-xs text-muted-foreground">No issued invoices</div>
+                {invoices.length === 0 ? <div className="px-2 py-1 text-xs text-muted-foreground"><NoneYet>No issued invoices</NoneYet></div>
                   : invoices.map((i) => <SelectItem key={i.id} value={i.id}>{i.internal_number} — {formatMoney(i.total, i.currency)}{(i as any).fiscal_mark ? ' · MARK' : ''}</SelectItem>)}
               </SelectContent>
             </Select>

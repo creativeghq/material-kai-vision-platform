@@ -9,6 +9,7 @@ import { formatDate } from '@/utils/datetime';
 import { formatCustomValue, isEmptyCustomValue } from './customFieldDisplay';
 import { resolveReferences } from './referenceLookup';
 import { useCustomFieldsSavedTick } from './CustomFieldsGateNotice';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 const SOURCE_LABEL: Record<CustomFieldChange['source'], string> = {
   user: 'Someone', customer: 'The customer', system: 'Automatic',
@@ -64,7 +65,7 @@ export const CustomFieldHistory: React.FC<{ recordType: CustomFieldRecordType; r
         <div className="border-t border-hairline px-4 py-3">
           {rows === null ? <p className="text-xs text-muted-foreground">Loading…</p>
             : failed ? <p className="text-xs text-destructive">Could not load the change history.</p>
-              : rows.length === 0 ? <p className="text-xs text-muted-foreground">No custom field has been changed on this record yet.</p>
+              : rows.length === 0 ? <p className="text-xs text-muted-foreground"><NoneYet>No custom field has been changed on this record yet.</NoneYet></p>
                 : (
                   <ol className="space-y-2">
                     {rows.map((r) => {

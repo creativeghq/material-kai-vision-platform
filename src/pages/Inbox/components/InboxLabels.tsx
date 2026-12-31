@@ -12,6 +12,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/core/ui/alert-dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { NavRow } from './InboxPrimitives';
 import { inboxApi, LABEL_COLORS, type InboxLabel } from '@/services/inboxApi';
 import { LabelRulesDialog, labelHasRules } from './LabelRulesDialog';
@@ -166,7 +167,7 @@ export const LabelManager: React.FC<{
     <>
         <div className="max-h-52 overflow-y-auto p-1.5 space-y-0.5">
           {labels.length === 0 ? (
-            <div className="text-xs text-muted-foreground px-2 py-2">No labels yet.</div>
+            <div className="text-xs text-muted-foreground px-2 py-2"><NoneYet>No labels yet.</NoneYet></div>
           ) : labels.map((l) => (
             <div key={l.id} className="flex items-center gap-2 px-2 py-1.5 rounded-sm hover:bg-surface-hover group">
               <Popover>
@@ -302,7 +303,7 @@ export const LabelAssignButton: React.FC<{
         </div>
         <div className="max-h-56 overflow-y-auto p-1.5">
           {labels.length === 0 ? (
-            <div className="text-xs text-muted-foreground px-2 py-3">No labels yet.{canManage ? ' Create one below.' : ''}</div>
+            <div className="text-xs text-muted-foreground px-2 py-3"><NoneYet>No labels yet.{canManage ? ' Create one below.' : ''}</NoneYet></div>
           ) : labels.map((l) => {
             const on = assignedIds.has(l.id);
             const dot = (LABEL_COLORS.find((c) => c.key === l.color) || LABEL_COLORS[0]).dot;

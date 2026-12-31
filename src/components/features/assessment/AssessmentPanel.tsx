@@ -10,6 +10,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { HubEmptyState, HubFigures, HubLead, HubSection, type HubFigure } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { CreditTopUpDialog, type CreditTopUpRequest } from '@/components/core/CreditTopUpDialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
 import {
@@ -350,7 +351,7 @@ export const AssessmentPanel: React.FC<Props> = ({ subject, subjectId, canRun, s
       ) : (
         <HubSection icon={FileText} title="Written Assessment">
           <p className="max-w-[80ch] text-sm text-muted-foreground">
-            {subjectName ? `No assessment has been written for ${subjectName} yet. ` : 'No assessment has been written yet. '}{copy.empty}
+            {subjectName ? `No assessment has been written for ${subjectName} yet. ` : <NoneYet>{'No assessment has been written yet. '}</NoneYet>}{copy.empty}
           </p>
         </HubSection>
       )}

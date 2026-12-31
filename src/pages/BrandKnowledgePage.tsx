@@ -12,6 +12,7 @@ import { HubFigures, HubMaterialImage } from '@/components/core/hub';
 import { KbArticleRow, KbPublicBar } from '@/components/features/knowledge/KbPublicParts';
 import { ProductTeaser } from '@/components/features/knowledge/ProductTeaser';
 import { mdComponents } from '@/components/features/knowledge/markdownComponents';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface BrandDoc {
   id: string;
@@ -89,7 +90,7 @@ export const BrandKnowledgePage: React.FC = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background px-4 text-center">
         <SeoHead title="Brand not found" noIndex canonicalPath={`/brand/${slug}`} />
-        <p className="text-lg font-medium">No brand page found for “{slug}”.</p>
+        <p className="text-lg font-medium"><NoneYet>No brand page found for “{slug}”.</NoneYet></p>
         <Button onClick={() => navigate('/brands')}><Tag />Browse all brands</Button>
       </div>
     );

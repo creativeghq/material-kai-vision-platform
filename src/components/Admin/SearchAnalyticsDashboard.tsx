@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { formatNumber } from '@/utils/decimal';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { HubFigures } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { getErrorMessage } from '@/utils/errorText';
 
 export const SEARCH_TIME_RANGES = [
@@ -474,7 +475,7 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
             <div className="space-y-2">
               {slowestQueries.length === 0 && (
                 <p className="text-sm text-muted-foreground text-center py-6">
-                  No slow queries recorded yet.
+                  <NoneYet>No slow queries recorded yet.</NoneYet>
                 </p>
               )}
               {slowestQueries.map((q, i) => (

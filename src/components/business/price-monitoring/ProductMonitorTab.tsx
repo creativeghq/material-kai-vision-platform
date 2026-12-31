@@ -6,6 +6,7 @@ import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Alert, AlertDescription } from '@/components/core/ui/alert';
 import { Switch } from '@/components/core/ui/switch';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   TrendingDown,
   TrendingUp,
@@ -637,7 +638,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
             )}
             {discovered.length === 0 && !isDiscovering && (
               <div className="px-6 py-6 text-sm text-muted-foreground text-center">
-                No retailers discovered yet. {isAdmin && 'Click Refresh now above to try.'}
+                <NoneYet>No retailers discovered yet. {isAdmin && 'Click Refresh now above to try.'}</NoneYet>
               </div>
             )}
             {discovered.length > 0 && <RetailerTable rows={discovered} currentPrice={currentPrice} priceDiff={compareToOurs} isAdmin={isAdmin} productId={productId} trackedQueryId={trackedQueryId} onChange={() => { loadSources(); loadExclusions(); }} />}

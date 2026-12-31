@@ -20,6 +20,7 @@ import {
 import {
   Tabs, TabsContent, TabsList, TabsTrigger,
 } from '@/components/core/ui/tabs';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 export interface EmailRecipientOption {
   email: string;
@@ -322,7 +323,7 @@ export const SendEmailDialog: React.FC<SendEmailDialogProps> = ({
               </div>
             ) : templates.length === 0 ? (
               <div className="rounded border border-dashed p-4 text-sm text-muted-foreground">
-                No active email templates yet. Create some at <code>/admin/email</code> or switch to "Custom email".
+                <NoneYet>No active email templates yet. Create some at <code>/admin/email</code> or switch to "Custom email".</NoneYet>
               </div>
             ) : (
               <>

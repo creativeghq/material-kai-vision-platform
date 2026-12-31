@@ -30,6 +30,7 @@ import {
 } from '@/services/clientViewsService';
 import { SHEET_TYPE_LABELS, type SheetType } from '@/services/moodboardSheetsService';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
 import { getErrorMessage } from '@/utils/errorText';
@@ -563,7 +564,7 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
                   {fb && (
                     <div className="mt-3 border-t border-border/60 pt-3 space-y-2">
                       {fb.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">No client feedback yet.</p>
+                        <p className="text-xs text-muted-foreground"><NoneYet>No client feedback yet.</NoneYet></p>
                       ) : fb.map((f) => (
                         <div key={f.id} className="text-sm flex items-start gap-2">
                           {f.status === 'approved'

@@ -78,6 +78,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { PropertyLinkField } from '@/modules/finance/components/PropertyLinkField';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { projectCategoriesService, type ProjectCategory } from '../../services/projectCategoriesService';
 
 const RECENT_EVENTS = 8;
@@ -239,7 +240,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
             ) : events === null ? (
               <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
             ) : events.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing has happened on this project yet.</p>
+              <p className="text-sm text-muted-foreground"><NoneYet>Nothing has happened on this project yet.</NoneYet></p>
             ) : (
               <ProjectActivityList projectId={project.id} events={events} />
             )}
@@ -390,7 +391,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ project, isOwner = tru
                     )}
                   </>
                 ) : (
-                  <p className="text-sm text-muted-foreground">No client assigned yet.</p>
+                  <p className="text-sm text-muted-foreground"><NoneYet>No client assigned yet.</NoneYet></p>
                 )}
               </div>
 

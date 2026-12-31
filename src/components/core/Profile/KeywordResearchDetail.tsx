@@ -10,6 +10,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/core/ui/tooltip';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { userWebsitesService, type AiKeywordVolume } from '@/services/userWebsitesService';
 import { compact, statusPresentation } from './seo/seoMetrics';
 import {
@@ -436,7 +437,7 @@ export const KeywordResearchDetail: React.FC<{
           </CardHeader>
           <CardContent className="p-0">
             {competitors.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted-foreground">No competitors captured.</p>
+              <p className="py-10 text-center text-sm text-muted-foreground"><NoneYet>No competitors captured.</NoneYet></p>
             ) : (
               <Table>
                 <TableHeader>

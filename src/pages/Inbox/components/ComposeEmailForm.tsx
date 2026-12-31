@@ -9,6 +9,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { DialogFooter } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { inboxApi, type AttachmentInput } from '@/services/inboxApi';
 import { splitAddresses } from '../emailRecipients';
 import { EmailFormatBar, EmailPreview } from './EmailFormatBar';
@@ -134,7 +135,7 @@ export const ComposeEmailForm: React.FC<{
     <>
       <div {...dropProps} className={`space-y-2.5 rounded-sm${dragging ? ' ring-2 ring-primary/40' : ''}`}>
         <div className="text-xs text-muted-foreground">
-          {from === undefined ? 'Loading your address…' : from ? <>From <span className="text-foreground font-medium">{from}</span></> : 'You have no active Inbox address yet. Set one up in Inbox settings first.'}
+          {from === undefined ? 'Loading your address…' : from ? <>From <span className="text-foreground font-medium">{from}</span></> : <NoneYet>You have no active Inbox address yet. Set one up in Inbox settings first.</NoneYet>}
         </div>
         <div className="space-y-1.5 relative">
           <div className="flex items-center justify-between">

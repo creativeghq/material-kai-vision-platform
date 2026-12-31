@@ -25,6 +25,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/core/ui/alert-dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   fetchModuleCatalog,
   fetchActivatedSlugs,
@@ -497,7 +498,7 @@ export const ModulesActivationTab: React.FC<{ collapsible?: boolean }> = ({ coll
         </div>
       ) : tiles.length === 0 ? (
         <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">
-          No optional modules are published yet. Check back soon.
+          <NoneYet>No optional modules are published yet. Check back soon.</NoneYet>
         </CardContent></Card>
       ) : (
         <>

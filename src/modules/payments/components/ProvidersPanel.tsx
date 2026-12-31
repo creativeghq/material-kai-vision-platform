@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useActivePaymentProviders } from '../services/invoiceProviderService';
 
 interface Props { embedded?: boolean }
@@ -38,7 +39,7 @@ export const ProvidersPanel: React.FC<Props> = (_props) => {
           {providers.length === 0 ? (
             <div className="text-center py-8 space-y-3">
               <AlertCircle className="h-8 w-8 text-warning mx-auto" />
-              <p className="text-sm font-medium">No payment providers are enabled.</p>
+              <p className="text-sm font-medium"><NoneYet>No payment providers are enabled.</NoneYet></p>
               <p className="text-xs text-muted-foreground">
                 Subscriptions, credit purchases, and invoice payment all require at least one
                 enabled provider. Stripe is the platform's default — enable it at{' '}

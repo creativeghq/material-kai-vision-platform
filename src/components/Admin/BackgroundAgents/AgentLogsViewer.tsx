@@ -3,6 +3,7 @@ import { Terminal } from 'lucide-react';
 import { listLogs, subscribeToLogs, logLevelColor } from '@/services/backgroundAgents';
 import type { AgentRunLog } from '@/services/backgroundAgents';
 import { formatTime } from '@/utils/datetime';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface AgentLogsViewerProps {
   runId: string;
@@ -45,7 +46,7 @@ export function AgentLogsViewer({ runId, live = false }: AgentLogsViewerProps) {
 
   if (logs.length === 0) {
     return (
-      <div className="text-sm text-muted-foreground p-3 italic">No logs for this run.</div>
+      <div className="text-sm text-muted-foreground p-3 italic"><NoneYet>No logs for this run.</NoneYet></div>
     );
   }
 

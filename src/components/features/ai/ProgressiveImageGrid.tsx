@@ -13,6 +13,7 @@ import { SegmentWithResults } from '@/hooks/useSegmentation';
 import { MaterialPickerModal, PickedMaterial, EditedImageResult, AppliedMaterial } from './MaterialPickerModal';
 import { AddToQuoteModal } from '@/modules/quotes/components/AddToQuoteModal';
 import { MoodboardSavePopover } from '@/components/business/moodboard/MoodboardSavePopover';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { VirtualStagingModal, VirtualStagingParams } from './VirtualStagingModal';
 
 import { onEnterOrSpace } from '@/utils/a11y';
@@ -1505,7 +1506,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                       <Scan className="w-6 h-6 text-muted-foreground" />
                     </div>
                     <div className="text-center">
-                      <p className="font-medium text-sm text-foreground">No material zones detected</p>
+                      <p className="font-medium text-sm text-foreground"><NoneYet>No material zones detected</NoneYet></p>
                       <p className="text-xs text-muted-foreground mt-1">Try regenerating or use a clearer render</p>
                     </div>
                     <Button

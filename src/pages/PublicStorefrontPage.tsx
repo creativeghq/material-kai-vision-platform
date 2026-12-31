@@ -12,6 +12,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { TurnstileWidget, type TurnstileHandle } from '@/components/features/turnstile/TurnstileWidget';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   storefrontService,
   cartKey, parseCartKey,
@@ -152,7 +153,7 @@ const PublicStorefrontPage: React.FC = () => {
         {/* Catalog */}
         <div>
           {products.length === 0 ? (
-            <Card><CardContent className="p-10 text-center text-sm text-muted-foreground">No products available right now.</CardContent></Card>
+            <Card><CardContent className="p-10 text-center text-sm text-muted-foreground"><NoneYet>No products available right now.</NoneYet></CardContent></Card>
           ) : (
             <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3">
               {products.map((p) => {

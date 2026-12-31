@@ -9,6 +9,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface ShowroomPrice { amount: number; currency: string | null; unit: string | null }
 interface ShowroomVariant { id: string; product_id: string; product_name: string; bucket: string; path: string; price: ShowroomPrice | null }
@@ -205,7 +206,7 @@ export default function PublicShowroomScenePage() {
           <section>
             <h2 className="mb-2 font-sans text-sm font-semibold">{zone.label}</h2>
             {zone.variants.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No finishes have been rendered for this area yet.</p>
+              <p className="text-sm text-muted-foreground"><NoneYet>No finishes have been rendered for this area yet.</NoneYet></p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {zone.variants.map((v) => (

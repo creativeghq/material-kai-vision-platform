@@ -13,6 +13,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { DollarSign, FileText, Loader2, TrendingUp, XCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
 import { getErrorMessage } from '@/utils/errorText';
@@ -128,7 +129,7 @@ export const PriceLookupsCard: React.FC = () => {
           </div>
         ) : rows.length === 0 ? (
           <div className="text-sm text-muted-foreground text-center py-8">
-            No price lookups yet. The metrics populate once admins start using the "Get price" button.
+            <NoneYet>No price lookups yet. The metrics populate once admins start using the "Get price" button.</NoneYet>
           </div>
         ) : (
           <>

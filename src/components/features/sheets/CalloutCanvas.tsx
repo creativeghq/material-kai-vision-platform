@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Trash2, Plus, Sparkles, Save } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { AnnotationLayer } from './AnnotationLayer';
 import { moodboardSheetsService } from '@/services/moodboardSheetsService';
 import { LivePreviewPanel } from './LivePreviewPanel';
@@ -187,7 +188,7 @@ export function CalloutCanvas({
         <div className="space-y-2 max-h-[460px] overflow-y-auto">
           {annotations.length === 0 && (
             <div className="text-xs text-muted-foreground p-3 border border-dashed rounded-lg">
-              No callouts yet. Click on the render to add one.
+              <NoneYet>No callouts yet. Click on the render to add one.</NoneYet>
             </div>
           )}
           {annotations.map((a, idx) => (

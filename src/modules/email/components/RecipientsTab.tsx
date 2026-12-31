@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { Trash2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -169,7 +170,7 @@ export const RecipientsTab: React.FC<RecipientsTabProps> = ({ campaignId }) => {
 
       {filteredRecipients.length === 0 && (
         <div className="text-center p-8 text-muted-foreground">
-          No recipients found
+          <NoneYet>No recipients found</NoneYet>
         </div>
       )}
     </div>

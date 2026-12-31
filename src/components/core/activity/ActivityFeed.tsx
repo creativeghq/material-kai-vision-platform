@@ -3,6 +3,7 @@
  * type chips over a textarea, and a vertical-rule feed. CRM records and quotes render these
  * same pieces; a record never draws its own activity UI.
  */
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React from 'react';
 import { Activity, Check, Loader2 } from 'lucide-react';
 import { HubSection } from '@/components/core/hub/HubSection';
@@ -131,7 +132,7 @@ export const ActivityFeedList: React.FC<{
     );
   }
   if (error) return <p className="text-sm text-destructive py-2">Could not load the activity feed — {error}</p>;
-  if (entries.length === 0) return <p className="text-sm text-muted-foreground py-2">{empty}</p>;
+  if (entries.length === 0) return <p className="text-sm text-muted-foreground py-2"><NoneYet>{empty}</NoneYet></p>;
   return (
     <div className="space-y-0">
       {entries.map((a, i) => (

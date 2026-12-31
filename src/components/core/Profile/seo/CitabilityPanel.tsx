@@ -4,6 +4,7 @@ import { AlertTriangle, FileSearch, GitCompare, Loader2, Wrench } from 'lucide-r
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { cn } from '@/lib/utils';
 import { safeHref } from '@/utils/safeUrl';
 import { timeAgo } from '@/utils/datetime';
@@ -128,7 +129,7 @@ const QuestionRow: React.FC<{
         )}
         {!page && (
           <p className="text-xs text-muted-foreground">
-            No page of yours has been checked against this question yet.
+            <NoneYet>No page of yours has been checked against this question yet.</NoneYet>
           </p>
         )}
         {page && !scored && (

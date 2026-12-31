@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -183,7 +184,7 @@ export const RequestsInboxPanel: React.FC = () => {
                     {isOpen && (
                       <div className="bg-muted/20 px-4 pb-3">
                         {linesLoading[r.id] && !lines ? renderLinesLoading() : (lines && lines.length === 0) ? (
-                          <div className="py-4 text-center text-xs text-muted-foreground">No lines on this request.</div>
+                          <div className="py-4 text-center text-xs text-muted-foreground"><NoneYet>No lines on this request.</NoneYet></div>
                         ) : lines ? (
                           <div className="divide-y divide-border/40 rounded-md border border-border/40">
                             {lines.map((line) => {
@@ -281,7 +282,7 @@ export const RequestsInboxPanel: React.FC = () => {
                     {isOpen && (
                       <div className="bg-muted/20 px-4 pb-3">
                         {linesLoading[r.id] && !lines ? renderLinesLoading() : (lines && lines.length === 0) ? (
-                          <div className="py-4 text-center text-xs text-muted-foreground">No lines on this request.</div>
+                          <div className="py-4 text-center text-xs text-muted-foreground"><NoneYet>No lines on this request.</NoneYet></div>
                         ) : lines ? (
                           <div className="divide-y divide-border/40 rounded-md border border-border/40">
                             {lines.map((line) => (

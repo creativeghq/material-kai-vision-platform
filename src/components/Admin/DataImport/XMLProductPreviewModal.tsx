@@ -18,6 +18,7 @@ import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Separator } from '@/components/core/ui/separator';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatNumber } from '@/utils/decimal';
 import {
   CheckCircle,
@@ -209,7 +210,7 @@ export const XMLProductPreviewModal: React.FC<XMLProductPreviewModalProps> = ({
                   <div className="w-full h-full flex items-center justify-center">
                     <div className="text-center text-muted-foreground">
                       <ImageIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm">No images available</p>
+                      <p className="text-sm"><NoneYet>No images available</NoneYet></p>
                     </div>
                   </div>
                 )}

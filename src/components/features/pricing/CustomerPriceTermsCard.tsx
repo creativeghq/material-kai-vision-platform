@@ -9,6 +9,7 @@ import { Input } from '@/components/core/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { financeService } from '@/modules/finance/services/financeService';
@@ -35,7 +36,7 @@ const Picker: React.FC<{ id: string; value: string; options: Option[]; all: stri
         <Command>
           <CommandInput placeholder={`Search ${noun}…`} />
           <CommandList>
-            <CommandEmpty>Nothing found.</CommandEmpty>
+            <CommandEmpty><NoneYet>Nothing found.</NoneYet></CommandEmpty>
             <CommandGroup>
               {[{ value: '', label: all }, ...options].map((o) => (
                 <CommandItem key={o.value || all} value={`${o.label} ${o.value}`} onSelect={() => pick(o.value)}>

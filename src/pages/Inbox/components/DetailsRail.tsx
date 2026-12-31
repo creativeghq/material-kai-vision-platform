@@ -7,6 +7,7 @@ import { statusTone } from '@/utils/statusTone';
 import { Tabs, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/core/ui/avatar';
 import { Separator } from '@/components/core/ui/separator';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { inboxHireOrder, inboxRequestedServices, inboxThreadSource } from '../inboxSource';
 import { formatDate } from '@/utils/datetime';
 import type { InboxThread, InboxMessage, InboxParticipant, InboxThreadContext, InboxRecentConversation } from '@/services/inboxApi';
@@ -254,7 +255,7 @@ export const DetailsRail: React.FC<{
           <div className="p-5 border-b border-hairline">
             <SectionTitle icon={<FileText className="h-4 w-4" />} count={quotes.length}>Quotes</SectionTitle>
             {quotes.length === 0 ? (
-              <div className="text-xs text-muted-foreground">No quotes for this contact yet.</div>
+              <div className="text-xs text-muted-foreground"><NoneYet>No quotes for this contact yet.</NoneYet></div>
             ) : (
               <div className="space-y-0.5">
                 {quotes.map((q) => (
@@ -273,7 +274,7 @@ export const DetailsRail: React.FC<{
           <div className="p-5">
             <SectionTitle icon={<FolderKanban className="h-4 w-4" />} count={projects.length}>Projects</SectionTitle>
             {projects.length === 0 ? (
-              <div className="text-xs text-muted-foreground">No projects for this contact yet.</div>
+              <div className="text-xs text-muted-foreground"><NoneYet>No projects for this contact yet.</NoneYet></div>
             ) : (
               <div className="space-y-0.5">
                 {projects.map((p) => (
@@ -374,7 +375,7 @@ const RecentConversations: React.FC<{ rows: InboxRecentConversation[]; onOpen?: 
   <div className="p-5 border-b border-hairline">
     <SectionTitle icon={<MessagesSquare className="h-4 w-4" />} count={rows.length}>Recent conversations</SectionTitle>
     {rows.length === 0 ? (
-      <div className="text-xs text-muted-foreground">No other conversations with them yet.</div>
+      <div className="text-xs text-muted-foreground"><NoneYet>No other conversations with them yet.</NoneYet></div>
     ) : (
       <div className="space-y-1.5">
         {rows.map((c) => {

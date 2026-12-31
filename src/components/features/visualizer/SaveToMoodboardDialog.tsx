@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { roomViewService } from '@/services/roomViewService';
 
 interface Props {
@@ -69,7 +70,7 @@ export const SaveToMoodboardDialog: React.FC<Props> = ({ open, onOpenChange, def
           <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading your moodboards…</div>
         ) : boards && boards.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            You have no moodboards yet. <Link className="underline" to="/moodboard" onClick={() => onOpenChange(false)}>Create one</Link>, then save this view to it.
+            <NoneYet>You have no moodboards yet.</NoneYet> <Link className="underline" to="/moodboard" onClick={() => onOpenChange(false)}>Create one</Link>, then save this view to it.
           </p>
         ) : (
           <div className="grid gap-3">

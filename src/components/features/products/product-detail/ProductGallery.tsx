@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import type { ProductDetail } from '@/components/features/products/product-detail/buildProductDetail';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 /** The photos. */
 export const ProductGallery: React.FC<{ h: ProductDetail }> = ({ h }) => {
@@ -97,7 +98,7 @@ export const ProductGallery: React.FC<{ h: ProductDetail }> = ({ h }) => {
         </>
       ) : (
         <div className="relative aspect-[4/3] bg-surface-sunken rounded-xl overflow-hidden border border-hairline flex items-center justify-center">
-          <p className="text-muted-foreground">No images available</p>
+          <p className="text-muted-foreground"><NoneYet>No images available</NoneYet></p>
         </div>
       )}
     </div>

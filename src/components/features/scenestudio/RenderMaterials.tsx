@@ -3,6 +3,7 @@ import { ChevronDown, Package } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { COLOUR_ROLE_LABELS, type ColourRole } from '@/lib/scene/colourPlan';
 import { SCENE_SLOT_LABELS } from '@/lib/scene/sceneReadSchema';
 import { colourOptions } from '@/lib/scene/sceneSurfaces';
@@ -115,7 +116,7 @@ export const MaterialsPanel: React.FC<{
             <TabsTrigger value="colours" className="text-xs">Colours ({colours.length})</TabsTrigger>
           </TabsList>
           <TabsContent value="materials" className="mt-2 space-y-1.5">
-            {materials.length === 0 && <p className="text-xs text-muted-foreground">No catalogue material is chosen yet. Click a part to pick one.</p>}
+            {materials.length === 0 && <p className="text-xs text-muted-foreground"><NoneYet>No catalogue material is chosen yet. Click a part to pick one.</NoneYet></p>}
             {materials.map(([key, group]) => (
               <button key={key} type="button" onClick={() => pick(group[0])} className="flex w-full items-center gap-2 rounded-sm text-left hover:bg-surface-sunken">
                 <Thumb imageUrl={group[0].material!.imageUrl} />
@@ -150,7 +151,7 @@ export const MaterialsPanel: React.FC<{
                 </span>
               </button>
             ))}
-            {colours.length === 0 && <p className="text-xs text-muted-foreground">No colourway picked yet.</p>}
+            {colours.length === 0 && <p className="text-xs text-muted-foreground"><NoneYet>No colourway picked yet.</NoneYet></p>}
             {ownColour > 0 && <p className="text-[11px] text-muted-foreground">{ownColour === 1 ? '1 part shows its product' : `${ownColour} parts show their product`} in the colour of its catalogue photo.</p>}
             {plan.length > 0 && (
               <section className="space-y-1.5 border-t border-hairline pt-2">

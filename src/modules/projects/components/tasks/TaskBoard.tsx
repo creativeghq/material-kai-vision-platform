@@ -6,6 +6,7 @@ import {
 } from '@dnd-kit/core';
 import { Home, ListChecks, MessageSquare, Eye, Diamond } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { cn } from '@/lib/utils';
 import type { ProjectTaskWithSubtasks, TaskStatus } from '../../services/projectsService';
 import { TASK_STATUSES, TASK_STATUS_BADGE, TASK_STATUS_LABEL, TASK_PRIORITY_RANK, isTaskPriority } from '../../taskVocabulary';
@@ -63,7 +64,7 @@ export const TaskBoard: React.FC<{
           <Column key={s} status={s} count={byStatus[s].length} disabled={readOnly} dragging={draggingId !== null}>
             {byStatus[s].length === 0 ? (
               <p className="px-1 py-6 text-center text-xs text-muted-foreground">
-                {readOnly ? 'Nothing here' : 'Drop a task here'}
+                {readOnly ? <NoneYet>Nothing here</NoneYet> : 'Drop a task here'}
               </p>
             ) : byStatus[s].map((t) => (
               <Card

@@ -9,6 +9,7 @@ import { Label } from '@/components/core/ui/label';
 import {
   Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
 } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/utils/decimal';
 import {
   financeService, PAYMENT_METHOD_LABEL, defaultMethodForAccountKind,
@@ -101,7 +102,7 @@ export const PaidFromSelect: React.FC<Props> = ({
               ))}
               {grouped.length === 0 && (
                 <div className="px-2 py-3 text-xs text-muted-foreground">
-                  No accounts yet — add one in Finance → Settings.
+                  <NoneYet>No accounts yet — add one in Finance → Settings.</NoneYet>
                 </div>
               )}
             </SelectContent>

@@ -22,6 +22,7 @@ import { SourceDocumentLink } from './SourceDocumentLink';
 
 import { onEnterOrSpace } from '@/utils/a11y';
 import { DataFields } from '@/components/shared/DataFields';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { getErrorMessage } from '@/utils/errorText';
 
 interface ImagesTabProps {
@@ -334,7 +335,7 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
             </div>
           ) : images.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No images found
+              <NoneYet>No images found</NoneYet>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4" style={{ gap: 'var(--grid-gap)' }}>
@@ -886,7 +887,7 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
                       {/* No Relationships */}
                       {(!selectedImage.chunk_relationships || selectedImage.chunk_relationships.length === 0) &&
                        (!selectedImage.product_relationships || selectedImage.product_relationships.length === 0) && (
-                        <p className="text-xs text-muted-foreground">No relationships found</p>
+                        <p className="text-xs text-muted-foreground"><NoneYet>No relationships found</NoneYet></p>
                       )}
                     </CardContent>
                   </Card>
@@ -913,7 +914,7 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {imageEmbeddings.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No embeddings found</p>
+                      <p className="text-xs text-muted-foreground"><NoneYet>No embeddings found</NoneYet></p>
                     ) : (
                       <div className="space-y-2">
                         {imageEmbeddings.map((emb: any, idx: number) => (

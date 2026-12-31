@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { formatDate } from '@/utils/datetime';
 import { lessonAgentName as agentName } from '@/components/core/Profile/agentLessonLabels';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface AgentRow {
   agent_id: string;
@@ -234,8 +235,8 @@ export const AgentLessonsPanel: React.FC<{ days: number }> = ({ days }) => {
             </div>
             {patterns.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No lesson has been reached by {minWorkspaces} workspaces yet.
-                {data.unembedded > 0 && ` ${countOf(data.unembedded, 'active lesson has', 'active lessons have')} no embedding and cannot be compared.`}
+                <NoneYet>No lesson has been reached by {minWorkspaces} workspaces yet.
+                {data.unembedded > 0 && ` ${countOf(data.unembedded, 'active lesson has', 'active lessons have')} no embedding and cannot be compared.`}</NoneYet>
               </p>
             ) : (
               <ul className="divide-y divide-hairline rounded-sm border border-hairline">

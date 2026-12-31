@@ -11,6 +11,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/core/ui/tabs';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { SecretsManagerCard } from './SecretsManagerCard';
 import { registeredModules, useEnabledModules } from '@/modules/_core';
 
@@ -82,7 +83,7 @@ const ModuleSettingsPage: React.FC = () => {
             </dl>
           </>
         ) : (
-          <p className="text-muted-foreground">No module is registered under <span className="font-mono">{slug}</span>.</p>
+          <p className="text-muted-foreground"><NoneYet>No module is registered under <span className="font-mono">{slug}</span>.</NoneYet></p>
         )}
       </CardContent>
     </Card>

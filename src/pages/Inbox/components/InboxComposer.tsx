@@ -27,6 +27,7 @@ import { ComposerSettingsPopover } from './ComposerSettingsPopover';
 import { signaturePreviewText } from '../useComposerSettings';
 import { useReplyAutocomplete } from '../useReplyAutocomplete';
 import { Checkbox } from '@/components/core/ui/checkbox';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { escapeHtml } from '@/utils/escapeHtml';
 import { renderSignatureHtml, signatureDocument } from '@/utils/emailSignature';
 import type { MailComposerModel } from '../composerModel';
@@ -630,7 +631,7 @@ export const InboxComposer: React.FC<{ m: MailComposerModel; context?: React.Rea
           <DialogDescription className="sr-only">The message you are answering is above, your reply below. Closing keeps the draft.</DialogDescription>
         </div>
         <div className="min-h-[120px] flex-1 overflow-y-auto overscroll-contain px-4 py-3">
-          {context ?? <p className="text-sm text-muted-foreground">No message to show.</p>}
+          {context ?? <p className="text-sm text-muted-foreground"><NoneYet>No message to show.</NoneYet></p>}
         </div>
         {composerBody}
       </DialogContent>

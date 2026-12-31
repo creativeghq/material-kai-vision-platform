@@ -21,6 +21,7 @@ import { projectsService } from '@/modules/projects/services/projectsService';
 import { parseDecimal } from '@/utils/decimal';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, optionsFromRows, useFilters, type FilterGroupDef } from '@/components/core/filters';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { UnbilledVisitsCard } from '@/modules/finance/components/UnbilledVisitsCard';
 import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionToggle';
@@ -392,7 +393,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
             <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
           ) : repView === 'user' ? (
             (report?.byUser.length ?? 0) === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">No time logged in this period.</p>
+              <p className="py-8 text-center text-sm text-muted-foreground"><NoneYet>No time logged in this period.</NoneYet></p>
             ) : (
               <div className="table-scroll">
               <table className="w-full text-sm">
@@ -423,7 +424,7 @@ export const TimeBillingTab: React.FC<Props> = ({ workspaceId }) => {
             )
           ) : (
             (report?.byContact.length ?? 0) === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">No time logged in this period.</p>
+              <p className="py-8 text-center text-sm text-muted-foreground"><NoneYet>No time logged in this period.</NoneYet></p>
             ) : (
               <div className="table-scroll">
               <table className="w-full text-sm">

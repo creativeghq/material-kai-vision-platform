@@ -38,6 +38,7 @@ import { warrantyProgramsService } from '@/services/warrantyProgramsService';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { formatMoney, parseDecimal } from '@/utils/decimal';
 import { HubEmptyState, HubQueueButton } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { WorkPanelError, WorkPanelHeader, WorkPanelLoading } from '@/modules/crm/components/WorkPanelHeader';
 import { getErrorMessage } from '@/utils/errorText';
 
@@ -808,7 +809,7 @@ const AssetDetailDialog: React.FC<{
             <WarrantyCertificateDialog workspaceId={asset.workspace_id} assetId={asset.id} onClose={() => setCertifying(false)} onIssued={onChanged} />
           )}
           {warranties.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No warranty recorded.</p>
+            <p className="text-sm text-muted-foreground"><NoneYet>No warranty recorded.</NoneYet></p>
           ) : (
             <Table>
               <TableHeader>
@@ -872,7 +873,7 @@ const AssetDetailDialog: React.FC<{
         <section className="space-y-2 pt-2">
           <h3 className="text-sm font-semibold flex items-center gap-2"><Wrench className="h-4 w-4" />Service schedule</h3>
           {plans.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No recurring service scheduled.</p>
+            <p className="text-sm text-muted-foreground"><NoneYet>No recurring service scheduled.</NoneYet></p>
           ) : (
             <Table>
               <TableHeader>

@@ -16,6 +16,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { RadioGroup, RadioGroupItem } from '@/components/core/ui/radio-group';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { marketingService, summarizeAudienceConsent, type CampaignAudience, type CrmCategory, type MarketingTemplate, type AudienceRecipient } from '../services/marketingService';
 import { EmailCopyAssist } from './EmailCopyAssist';
@@ -211,7 +212,7 @@ export const CreateMarketingCampaignModal: React.FC<Props> = ({ workspaceId, byo
             <div className="space-y-2">
               <span className="text-sm font-semibold leading-none text-foreground">CRM Categories <span className="text-muted-foreground font-normal">(target a segment)</span></span>
               {categories.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No CRM categories found. Tag contacts in CRM, or use manual emails below.</p>
+                <p className="text-xs text-muted-foreground"><NoneYet>No CRM categories found. Tag contacts in CRM, or use manual emails below.</NoneYet></p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto p-1">
                   {categories.map((c) => (

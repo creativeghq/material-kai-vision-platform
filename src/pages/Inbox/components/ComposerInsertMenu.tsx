@@ -7,6 +7,7 @@ import { Input } from '@/components/core/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { TemplatePicker } from '@/components/shared/messageTemplates/TemplatePicker';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { destinationRoute } from '@/config/appDestinations';
 import { formatDate, formatTime, localISODateOffset, todayLocalISO } from '@/utils/datetime';
 import { proposeSlots, type BusyBlock, type DayAvailability } from '../meetingSlots';
@@ -118,7 +119,7 @@ function InsertTaskDialog({ onInsert, onClose }: { onInsert: (text: string) => v
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tasks or projects" aria-label="Search tasks" />
         <div className="max-h-72 overflow-y-auto divide-y divide-hairline border border-hairline rounded-sm">
           {tasks === null ? <div className="p-3"><Loader2 className="w-4 h-4 animate-spin" /></div> : shown.length === 0 ? (
-            <div className="p-3 text-sm text-muted-foreground">No open tasks found.</div>
+            <div className="p-3 text-sm text-muted-foreground"><NoneYet>No open tasks found.</NoneYet></div>
           ) : shown.map((t) => (
             <button key={t.id} type="button" className="w-full text-left px-3 py-2 hover:bg-surface-hover"
               onClick={() => onInsert(`Task: ${t.title}${t.due_date ? ` (due ${formatDate(t.due_date)})` : ''} — ${window.location.origin}/projects/${t.project_id}`)}>

@@ -7,6 +7,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { ProfileModal } from '@/components/features/discover/ProfileModal';
 import ProductDetailModal from '@/components/features/products/ProductDetailModal';
 import type { Product } from '@/components/features/products/types';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { PROFESSIONAL_TYPE_LABELS as PROF_LABELS, catLabel, detectCat } from '@/lib/materialCategories';
 import {
   PRODUCT_IMAGE_SELECT,
@@ -113,7 +114,7 @@ function Widget({
             ))}
           </div>
         ) : empty ? (
-          <p className="text-xs text-muted-foreground py-4 text-center">Nothing here yet.</p>
+          <p className="text-xs text-muted-foreground py-4 text-center"><NoneYet>Nothing here yet.</NoneYet></p>
         ) : (
           <div className="grid grid-cols-2 gap-2 h-full">{children}</div>
         )}
@@ -402,7 +403,7 @@ function FactoryDetailModal({
               ))}
             </div>
             {products.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-8">No materials found.</p>
+              <p className="text-sm text-muted-foreground text-center py-8"><NoneYet>No materials found.</NoneYet></p>
             )}
           </div>
         </DialogContent>

@@ -53,6 +53,7 @@ import {
   SelectValue,
 } from '@/components/core/ui/select';
 import { ScrollArea } from '@/components/core/ui/scroll-area';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { parseDecimal, parseDecimalOr, formatMoney } from '@/utils/decimal';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -524,7 +525,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
                     })}
                   </div>
                 ) : (
-                  <div className="py-4 text-center text-muted-foreground text-sm">No products found</div>
+                  <div className="py-4 text-center text-muted-foreground text-sm"><NoneYet>No products found</NoneYet></div>
                 )}
               </div>
             )}

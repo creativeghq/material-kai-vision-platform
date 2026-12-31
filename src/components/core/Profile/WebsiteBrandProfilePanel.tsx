@@ -17,6 +17,7 @@ import { creativeStudioService, type BrandLook, type CreativeBrand } from '@/mod
 import { WebsiteBrandGuide } from '@/components/core/Profile/WebsiteBrandGuide';
 import { BRAND_EXAMPLE as EX } from '@/config/brandExample';
 import { platformLabel } from '@/components/core/icons/PlatformIcon';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   BRAND_FIELD_LABELS, BRAND_SOURCE_LABELS, type BrandProposableField, type BrandProposalOp, type BrandProposalSource,
 } from '@/config/brandProfileFields';
@@ -351,7 +352,7 @@ export const WebsiteBrandProfilePanel: React.FC<{ websiteId: string | null }> = 
                 </ul>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  None yet. Approve a word lesson on a published article and it appears here, for every website.
+                  <NoneYet>None yet. Approve a word lesson on a published article and it appears here, for every website.</NoneYet>
                 </p>
               )}
             </FormField>

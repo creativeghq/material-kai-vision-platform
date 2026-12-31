@@ -9,6 +9,7 @@ import { Button } from '@/components/core/ui/button';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { FilterBar, useFilters } from '@/components/core/filters';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { messagingService, MessagingLog, MessagingChannelType, MessageStatus } from '../services';
 import { buildMessagingLogFilters } from './messagingFilters';
 import { humanizeLabel } from '@/utils/humanize';
@@ -104,7 +105,7 @@ export const MessagingLogsTab: React.FC = () => {
           </div>
         ) : filteredLogs.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground">
-            No message logs found
+            <NoneYet>No message logs found</NoneYet>
           </div>
         ) : (
           <>

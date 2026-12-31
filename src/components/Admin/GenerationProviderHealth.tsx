@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Loader2, RefreshCw, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/utils/datetime';
@@ -212,7 +213,7 @@ export function GenerationProviderHealth() {
         {error && <p className="px-6 pb-4 text-sm text-destructive">Could not load: {error}</p>}
         {loading && !rows && <p className="px-6 pb-4 text-sm text-muted-foreground">Loading…</p>}
         {rows && providers.length === 0 && (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">No enabled generation models are registered.</p>
+          <p className="px-6 pb-4 text-sm text-muted-foreground"><NoneYet>No enabled generation models are registered.</NoneYet></p>
         )}
 
         {providers.map((p) => (

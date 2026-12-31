@@ -13,6 +13,7 @@ import { callRevolutApi, getRevolutStatus } from '../services/revolutConfigServi
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
 import { HubEmptyState } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface Member { id: string; email?: string; first_name?: string; last_name?: string }
 interface CardRow { id: string; label?: string; state?: string; virtual?: boolean; holder_id?: string; last_digits?: string }
@@ -230,7 +231,7 @@ export const CardsExpensesCard: React.FC<{ workspaceId: string; standalone?: boo
               into their monthly report — receipts included. Runs automatically with the sync too.
             </p>
             {expenses.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No card expenses in the window.</p>
+              <p className="text-xs text-muted-foreground"><NoneYet>No card expenses in the window.</NoneYet></p>
             ) : (
               <div className="divide-y divide-border/60">
                 {expenses.map((e) => (

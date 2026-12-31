@@ -11,6 +11,7 @@ import { MoneyInput } from '@/components/core/ui/money-input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Switch } from '@/components/core/ui/switch';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
@@ -270,7 +271,7 @@ export const TemplateEditorPage: React.FC = () => {
               </CardHeader>
               <CardContent className="p-0">
                 {rows.length === 0 ? (
-                  <div className="px-6 pb-6 text-sm text-muted-foreground">Nothing here yet.</div>
+                  <div className="px-6 pb-6 text-sm text-muted-foreground"><NoneYet>Nothing here yet.</NoneYet></div>
                 ) : (
                   <div className="divide-y">
                     {rows.map((row, idx) => (
@@ -323,7 +324,7 @@ export const TemplateEditorPage: React.FC = () => {
             </CardHeader>
             <CardContent className="p-0">
               {versions.length === 0 ? (
-                <div className="px-6 pb-6 text-sm text-muted-foreground">No earlier versions yet.</div>
+                <div className="px-6 pb-6 text-sm text-muted-foreground"><NoneYet>No earlier versions yet.</NoneYet></div>
               ) : (
                 <div className="divide-y">
                   {versions.map((v) => (

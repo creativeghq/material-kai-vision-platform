@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Calendar, Clock, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { localISODateOffset, todayLocalISO } from '@/utils/datetime';
@@ -190,7 +191,7 @@ export const BookingWidget: React.FC<{
                 <p className="text-xs text-muted-foreground text-center leading-snug">Pick a date to see times</p>
               </div>
             ) : slotsForSelected.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center mt-4">No slots available</p>
+              <p className="text-xs text-muted-foreground text-center mt-4"><NoneYet>No slots available</NoneYet></p>
             ) : (
               <div className="space-y-3 overflow-y-auto max-h-56">
                 <p className="text-xs font-medium flex items-center gap-1 text-foreground">

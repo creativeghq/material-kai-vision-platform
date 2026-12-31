@@ -50,6 +50,7 @@ import {
 } from '@/services/catalogsService';
 import { SendToCustomersModal } from '@/components/business/catalogs/SendToCustomersModal';
 import { CatalogSourcesPanel } from '@/components/business/catalogs/CatalogSourcesPanel';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 
@@ -401,7 +402,7 @@ export const CatalogBuilderPage: React.FC = () => {
           {(catalog.body_data?.sections || []).length === 0 ? (
             <Card>
               <CardContent className="p-12 text-center space-y-2">
-                <div className="font-medium">No sections yet</div>
+                <div className="font-medium"><NoneYet>No sections yet</NoneYet></div>
                 <p className="text-sm text-muted-foreground">Add one by hand, extract products from a source PDF, or let the KAI agent build it for you.</p>
                 <div className="flex gap-2 justify-center pt-1 flex-wrap">
                   <Button onClick={handleAddSection}><Plus className="mr-2 h-4 w-4" /> Add section</Button>
@@ -458,7 +459,7 @@ export const CatalogBuilderPage: React.FC = () => {
                 <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                   {section.materials.length === 0 ? (
                     <div className="col-span-full rounded-sm border border-dashed border-hairline p-6 text-center">
-                      <p className="text-sm text-muted-foreground">Nothing in this section yet.</p>
+                      <p className="text-sm text-muted-foreground"><NoneYet>Nothing in this section yet.</NoneYet></p>
                       <Button size="sm" variant="outline" className="mt-2" onClick={() => handleAddMaterial(section.id)}>
                         <Plus className="mr-1 h-3 w-3" /> Add the first material
                       </Button>
@@ -677,7 +678,7 @@ export const CatalogBuilderPage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {grants.length === 0 ? (
-                  <div className="text-sm text-muted-foreground py-4">No granted emails yet.</div>
+                  <div className="text-sm text-muted-foreground py-4"><NoneYet>No granted emails yet.</NoneYet></div>
                 ) : grants.map((g) => (
                   <div key={g.id} className="flex items-center gap-2 text-sm border-b py-2">
                     <span className="font-medium">{g.email}</span>
@@ -711,7 +712,7 @@ export const CatalogBuilderPage: React.FC = () => {
             </CardHeader>
             <CardContent className="p-0 overflow-x-auto">
               {viewEvents.length === 0 ? (
-                <div className="text-sm text-muted-foreground py-4 px-4">No view events yet.</div>
+                <div className="text-sm text-muted-foreground py-4 px-4"><NoneYet>No view events yet.</NoneYet></div>
               ) : (
                 <table className="w-full text-sm">
                   <thead className="bg-table-head">
@@ -748,7 +749,7 @@ export const CatalogBuilderPage: React.FC = () => {
             <CardHeader className="pb-3"><CardTitle>Email-Gate Attempts</CardTitle></CardHeader>
             <CardContent className="p-0 overflow-x-auto">
               {accessLog.length === 0 ? (
-                <div className="text-sm text-muted-foreground py-4 px-4">No gate attempts yet.</div>
+                <div className="text-sm text-muted-foreground py-4 px-4"><NoneYet>No gate attempts yet.</NoneYet></div>
               ) : (
                 <table className="w-full text-sm">
                   <thead className="bg-table-head">
@@ -800,7 +801,7 @@ export const CatalogBuilderPage: React.FC = () => {
               {sendBatches.length === 0 ? (
                 <div className="text-sm text-muted-foreground py-6 px-4 text-center">
                   {catalog.status === 'published'
-                    ? 'No sends yet. Click "Send to Customers" to email this catalog to selected CRM categories.'
+                    ? <NoneYet>{'No sends yet. Click "Send to Customers" to email this catalog to selected CRM categories.'}</NoneYet>
                     : 'Catalog must be published before sending.'}
                 </div>
               ) : (
@@ -841,7 +842,7 @@ export const CatalogBuilderPage: React.FC = () => {
                                 <Loader2 className="h-3 w-3 animate-spin" /> Loading recipients…
                               </div>
                             ) : batchRecipients[batch.send_batch_id]?.length === 0 ? (
-                              <div className="text-xs text-muted-foreground py-2">No recipients found.</div>
+                              <div className="text-xs text-muted-foreground py-2"><NoneYet>No recipients found.</NoneYet></div>
                             ) : (
                               <div className="space-y-0.5 max-h-72 overflow-y-auto">
                                 {batchRecipients[batch.send_batch_id]?.map((r) => (
@@ -888,7 +889,7 @@ export const CatalogBuilderPage: React.FC = () => {
                 </>
               ) : (
                 <div className="text-sm text-muted-foreground py-4">
-                  No PDF generated yet. Click "Generate PDF" in the toolbar.
+                  <NoneYet>No PDF generated yet. Click "Generate PDF" in the toolbar.</NoneYet>
                 </div>
               )}
             </CardContent>

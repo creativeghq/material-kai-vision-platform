@@ -5,6 +5,7 @@ import { BedDouble, CalendarDays, Car, ExternalLink, Loader2, MapPin, Pencil, Pl
 import { HubEmptyState, HubSection, HubSegmented } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/modules/finance/services/financeService';
 import { formatDate } from '@/utils/datetime';
 import { useAuth } from '@/contexts/AuthContext';
@@ -136,7 +137,7 @@ export const TravelItinerary: React.FC<{
                 )}
               </div>
               {t.lines.length === 0 ? (
-                <p className="py-3 text-sm text-muted-foreground">No flights or stays on this trip yet.</p>
+                <p className="py-3 text-sm text-muted-foreground"><NoneYet>No flights or stays on this trip yet.</NoneYet></p>
               ) : (
                 <ul className="divide-y divide-hairline">
                   {t.lines.map((l) => (

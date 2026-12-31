@@ -6,6 +6,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { StateBadge } from './StateBadge';
@@ -85,7 +86,7 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
           )}
         </CardHeader>
         <CardContent className="space-y-2">
-          {bookings.length === 0 && !draft && <p className="py-2 text-sm text-muted-foreground">No bookings yet. Link a channel below, or add one directly.</p>}
+          {bookings.length === 0 && !draft && <p className="py-2 text-sm text-muted-foreground"><NoneYet>No bookings yet. Link a channel below, or add one directly.</NoneYet></p>}
           {bookings.map((b) => (
             <div key={b.id} className="flex min-h-[3.25rem] flex-wrap items-center gap-3 border-b border-hairline py-2 text-base">
               <span className="font-medium">{formatDate(b.check_in)} → {formatDate(b.check_out)}</span>
@@ -132,7 +133,7 @@ export const ShortLetTab: React.FC<{ ws: string | null; propertyId: string; ical
       <Card>
         <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2.5"><Sparkles className="h-5 w-5 text-[hsl(var(--accent-text))]" />Changeover</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {openTasks.length === 0 && <p className="py-2 text-sm text-muted-foreground">Nothing outstanding.</p>}
+          {openTasks.length === 0 && <p className="py-2 text-sm text-muted-foreground"><NoneYet>Nothing outstanding.</NoneYet></p>}
           {openTasks.map((t) => (
             <div key={t.id} className="flex min-h-[3.25rem] flex-wrap items-center gap-3 border-b border-hairline py-2 text-base">
               <span className="font-medium capitalize">{t.task_type.replace('_', ' ')}</span>

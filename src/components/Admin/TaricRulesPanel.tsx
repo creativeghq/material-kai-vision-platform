@@ -4,6 +4,7 @@ import { Loader2, Check, Scale, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { taricService, headingToCode, formatTaricCode, type TaricCategoryRule } from '@/services/taricService';
 
@@ -61,7 +62,7 @@ export const TaricRulesPanel: React.FC = () => {
           <div className="p-8 text-center"><Loader2 className="h-5 w-5 animate-spin mx-auto text-muted-foreground" /></div>
         ) : rules.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            No category rules are defined.
+            <NoneYet>No category rules are defined.</NoneYet>
           </div>
         ) : (
           <Table>

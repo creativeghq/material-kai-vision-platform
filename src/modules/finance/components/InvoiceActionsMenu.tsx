@@ -44,6 +44,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/core/ui/alert-dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface Props {
   invoiceId: string;
@@ -574,7 +575,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
             <div>
               <div className="text-xs uppercase text-muted-foreground mb-1">Characterizations (income classification)</div>
               <div className="rounded border border-hairline divide-y divide-hairline">
-                {detail.items.length === 0 && <div className="px-3 py-2 text-muted-foreground">No lines.</div>}
+                {detail.items.length === 0 && <div className="px-3 py-2 text-muted-foreground"><NoneYet>No lines.</NoneYet></div>}
                 {detail.items.map((it) => (
                   <div key={it.id} className="px-3 py-2 flex items-center justify-between gap-2">
                     <span className="truncate">{it.description ?? 'Item'}</span>

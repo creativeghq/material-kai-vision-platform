@@ -2,6 +2,7 @@
 import React from 'react';
 import { ExternalLink, Loader2, Truck, Unlink } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/modules/finance/services/financeService';
 import {
@@ -72,7 +73,7 @@ export const InboundLinkedDetailPanel: React.FC<{
     );
   }
   if (blocks.length === 0) {
-    return <p className="px-4 py-3 text-xs text-muted-foreground">No linked delivery note.</p>;
+    return <p className="px-4 py-3 text-xs text-muted-foreground"><NoneYet>No linked delivery note.</NoneYet></p>;
   }
 
   const selfIsNote = isDeliveryNote(self.document.doc_type);

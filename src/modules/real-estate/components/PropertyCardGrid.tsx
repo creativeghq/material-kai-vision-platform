@@ -3,12 +3,13 @@ import { formatMoney } from '@/utils/decimal';
 import { Link } from 'react-router-dom';
 import { Building2, MapPin, BedDouble, Bath, Ruler } from 'lucide-react';
 import type { PublicListingCard } from '../services/realEstateService';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 const money = (n: number | null, ccy: string) => formatMoney(n, ccy || 'EUR', { decimals: 0, fallback: 'On request' });
 
 /** Public listing cards linking to the `/p/:token` page. Shared by Discovery + the agency profile tab. */
 export const PropertyCardGrid: React.FC<{ listings: PublicListingCard[] }> = ({ listings }) => {
-  if (!listings.length) return <p className="py-12 text-center text-base text-muted-foreground">No listings found.</p>;
+  if (!listings.length) return <p className="py-12 text-center text-base text-muted-foreground"><NoneYet>No listings found.</NoneYet></p>;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {listings.map((l) => {

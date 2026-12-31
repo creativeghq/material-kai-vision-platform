@@ -12,6 +12,7 @@ import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { SurfaceVisualizer } from '@/components/features/visualizer/SurfaceVisualizer';
 import { LibrarySceneEditor } from '@/components/features/visualizer/LibrarySceneEditor';
 import { WastageRatesCard } from '@/components/features/visualizer/WastageRatesCard';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { parseRenderState, serializeRenderState, type RenderState } from '@/lib/surfaceRenderer';
 import {
   visualizerService, SURFACE_KIND_LABELS, type VisualizerScene, type VisualizerSurface, type SurfaceProduct,
@@ -184,7 +185,7 @@ export default function SurfaceVisualizerPage() {
                       )}
                     </div>
                   ))}
-                  {scenes.length === 0 && <p className="text-xs text-muted-foreground">No scenes yet. Upload a photo of a room.</p>}
+                  {scenes.length === 0 && <p className="text-xs text-muted-foreground"><NoneYet>No scenes yet. Upload a photo of a room.</NoneYet></p>}
                 </div>
                 <div className="grid gap-1 border-t border-border pt-2">
                   <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name (optional)" className="h-8 text-xs" />

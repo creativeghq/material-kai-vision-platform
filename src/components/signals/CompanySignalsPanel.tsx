@@ -6,6 +6,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { timeAgo } from '@/utils/datetime';
@@ -184,7 +185,7 @@ export function CompanySignalsPanel({ website }: { website: string | null | unde
       {data.intents.status === 'not_entitled' ? <NotEntitled slug="signals-intent" name="Intent Signals" /> : (
         <SectionCard icon={Radar} title="Buying intent" subtitle="Use cases their own job ads say they are working on">
           {intents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No intent phrases in their open job ads.</p>
+            <p className="text-sm text-muted-foreground"><NoneYet>No intent phrases in their open job ads.</NoneYet></p>
           ) : (
             <ul className="space-y-2">
               {intents.map((i, idx) => (

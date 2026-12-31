@@ -5,6 +5,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 import {
   canAcknowledge, examplesLine, findingsOf, findingsSummary, formatCoverage, pagesNeedingReview,
@@ -123,7 +124,7 @@ export const IngestionAuditList: React.FC<Props> = ({
                       {findings.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
                           {row.status === 'passed'
-                            ? 'No findings.'
+                            ? <NoneYet>No findings.</NoneYet>
                             : `This audit is ${statusLabel(row.status).toLowerCase()} and recorded no findings. That is not a clean result.`}
                         </p>
                       ) : (

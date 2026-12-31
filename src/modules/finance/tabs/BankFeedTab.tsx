@@ -32,6 +32,7 @@ import { inboundService, type BankLineDocCandidate } from '@/modules/finance/ser
 import { ordersService, type PurchaseOrderPaymentCandidate } from '@/modules/finance/services/ordersService';
 import { CRM_SEARCH_COLUMN, foldedLike } from '@/services/crmSearch';
 import { HubCellLink } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { PAYMENT_PROVIDER_SLUGS, type PaymentProviderSlug } from '../paymentVocabulary';
 
 interface FeedRow {
@@ -971,14 +972,14 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
                 ? <p className="px-3 py-2 text-xs text-muted-foreground">Looking for open plans of this amount…</p>
                 : pickPlans.length === 0 && (
                   <p className="px-3 py-2 text-xs text-muted-foreground">
-                    No open planned payment is for {formatMoney(Math.abs(Number(picking.row.amount)), picking.row.currency)} within
+                    <NoneYet>No open planned payment is for {formatMoney(Math.abs(Number(picking.row.amount)), picking.row.currency)} within
                     45 days of this transfer. A plan is offered only when the amount matches — otherwise this is a
-                    different payment, and closing a plan with it would report the wrong thing.
+                    different payment, and closing a plan with it would report the wrong thing.</NoneYet>
                   </p>
                 )
             ) : ((picking?.kind === 'bill' && pickBills.length === 0) || (picking?.kind !== 'bill' && pickInvoices.length === 0)) && (
               <p className="px-3 py-2 text-xs text-muted-foreground">
-                {picking?.kind === 'order' ? 'No orders with an open invoice found.' : 'Nothing open found.'}
+                {picking?.kind === 'order' ? <NoneYet>No orders with an open invoice found.</NoneYet> : <NoneYet>Nothing open found.</NoneYet>}
               </p>
             )}
           </div>

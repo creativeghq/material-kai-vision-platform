@@ -9,6 +9,7 @@ import {
 import { FormField } from '@/components/core/ui/form-layout';
 import { TablePagination, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
 import { Textarea } from '@/components/core/ui/textarea';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import {
   customerDocumentsService, type CustomerCoverStatus, type CustomerProblemReport, type CustomerUnit,
@@ -112,7 +113,7 @@ export const CustomerWarrantiesSection: React.FC<Props> = ({ workspaceId, suppli
       ) : totals.units === 0 ? (
         <Card className="dashboard-card p-6 text-center space-y-1">
           <ShieldCheck className="h-6 w-6 text-muted-foreground/40 mx-auto" />
-          <p className="text-sm text-muted-foreground">No units registered yet.</p>
+          <p className="text-sm text-muted-foreground"><NoneYet>No units registered yet.</NoneYet></p>
           <p className="text-xs text-muted-foreground">Equipment you buy with a warranty appears here once the business registers it.</p>
         </Card>
       ) : (

@@ -50,6 +50,7 @@ import { ShortLetTab } from '../components/ShortLetTab';
 import { PropertyCommercialCard } from '../components/PropertyCommercialCard';
 import { PropertyProjectsCard } from '../components/PropertyProjectsCard';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
@@ -474,7 +475,7 @@ export default function PropertyWorkbench() {
       <div className="space-y-6">
         <HubRecordHero
           imageUrl={coverUrl}
-          placeholder={<div className="flex flex-col items-center gap-2 text-sm"><ImageIcon className="h-8 w-8" />No photos yet</div>}
+          placeholder={<div className="flex flex-col items-center gap-2 text-sm"><ImageIcon className="h-8 w-8" /><NoneYet>No photos yet</NoneYet></div>}
           badges={<>
             <HubHeroChip>{property.is_public ? <><Globe className="h-3 w-3" /> Live</> : 'Not published'}</HubHeroChip>
             <HubHeroChip>{humanize(property.listing_status)}</HubHeroChip>

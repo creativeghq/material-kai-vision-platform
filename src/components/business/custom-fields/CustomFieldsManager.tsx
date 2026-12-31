@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { ModuleTabGate } from '@/components/core/ModuleTabGate';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   CUSTOM_FIELD_CONTROLS,
   CUSTOM_FIELD_MODULE_LABELS,
@@ -185,7 +186,7 @@ const ManagerBody: React.FC<Props> = ({ module }) => {
                   )}
                 </div>
                 {s.fields.length === 0 ? (
-                  <p className="px-3 py-4 text-xs text-muted-foreground">{canManage ? 'Drag fields here or add one.' : 'No fields in this group.'}</p>
+                  <p className="px-3 py-4 text-xs text-muted-foreground">{canManage ? 'Drag fields here or add one.' : <NoneYet>No fields in this group.</NoneYet>}</p>
                 ) : (
                   <ul className="divide-y divide-hairline">
                     {s.fields.map((d) => (

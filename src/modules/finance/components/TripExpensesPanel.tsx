@@ -39,6 +39,7 @@ import { parseDecimal } from '@/utils/decimal';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { FilterBar, optionsFromRows, scopedFilterValue, useFilters, type FilterGroupDef } from '@/components/core/filters';
 import { OptionalTag } from '@/components/core/ui/form-layout';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { receiptScanService, splitForForm, RECEIPT_ACCEPT, ReceiptTooLargeError } from '@/services/receiptScanService';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -159,7 +160,7 @@ export const TripExpensesPanel: React.FC<Props> = ({ workspaceId, canReview }) =
               <HubEmptyState variant="error" title="Could not load expense cards" description="This is a loading problem. It does not mean there are none."
                 action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>} />
             ) : reports.length === 0 ? (
-              <div className="p-8 text-center text-sm text-muted-foreground">No trip cards yet.</div>
+              <div className="p-8 text-center text-sm text-muted-foreground"><NoneYet>No trip cards yet.</NoneYet></div>
             ) : reportsView.length === 0 ? (
               <div className="p-8 text-center text-sm text-muted-foreground">No cards match the filter.</div>
             ) : (

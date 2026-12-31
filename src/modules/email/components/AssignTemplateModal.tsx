@@ -8,6 +8,7 @@ import { X, Check } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { onEnterOrSpace } from '@/utils/a11y';
@@ -161,7 +162,7 @@ export const AssignTemplateModal: React.FC<AssignTemplateModalProps> = ({
 
               {templates.length === 0 && (
                 <div className="py-8 text-center text-muted-foreground">
-                  No active templates available
+                  <NoneYet>No active templates available</NoneYet>
                 </div>
               )}
             </div>

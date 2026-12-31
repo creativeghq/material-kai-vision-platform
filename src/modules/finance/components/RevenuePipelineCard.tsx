@@ -4,6 +4,7 @@ import { ArrowRight, TrendingUp } from 'lucide-react';
 
 import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { HubFigures } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/utils/decimal';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import type { RevenuePipeline } from '@/modules/finance/services/financeService';
@@ -55,7 +56,7 @@ export const RevenuePipelineCard: React.FC<Props> = ({ pipeline, periodLabel, lo
   }
 
   if (!pipeline) {
-    return sheet(<p className="py-6 text-center text-sm text-muted-foreground">{loading ? 'Reading the pipeline…' : 'No pipeline figures.'}</p>);
+    return sheet(<p className="py-6 text-center text-sm text-muted-foreground">{loading ? 'Reading the pipeline…' : <NoneYet>No pipeline figures.</NoneYet>}</p>);
   }
 
   const ccy = pipeline.currency || 'EUR';
@@ -99,7 +100,7 @@ export const RevenuePipelineCard: React.FC<Props> = ({ pipeline, periodLabel, lo
             label: 'Profit On Open Quotes',
             value: pipeline.open_quote_profit != null ? formatMoney(pipeline.open_quote_profit, ccy) : '—',
             help: 'Sell price minus buy price on open quote lines that have a buy price. Deals carry no cost, so they are not in this figure.',
-            note: pipeline.open_quote_count > 0 && pipeline.open_quote_profit == null ? <Note tone="warning">No buy prices yet — profit unknown</Note> : undefined,
+            note: pipeline.open_quote_count > 0 && pipeline.open_quote_profit == null ? <Note tone="warning"><NoneYet>No buy prices yet — profit unknown</NoneYet></Note> : undefined,
           },
           {
             label: 'Won',

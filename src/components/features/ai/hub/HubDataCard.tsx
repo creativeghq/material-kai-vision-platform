@@ -9,6 +9,7 @@ import { formatNumber } from '@/utils/decimal';
 import { safeHref } from '@/utils/safeUrl';
 import type { Message } from '@/components/features/ai/hub/hubTypes';
 import type { Hub } from '@/components/features/ai/hub/useAgentHub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 // Bespoke "data cards" (jobs / sourcing / POs / mentions / SEO / catalog). Extracted so the
 // SAME markup renders on the canvas AND inline. The trailing markdown content stays in
@@ -294,7 +295,7 @@ export const renderDataCardBody = (h: Hub, message: Message): React.ReactNode =>
         </div>
         <p className="text-[11px] text-muted-foreground mb-2">How AI assistants (ChatGPT, Gemini, Claude and others) talk about this subject when asked — how often it comes up, and where it ranks.</p>
         {!message.llmVisibilityData.snapshot?.present ? (
-          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">No AI-assistant probes have run yet — once they do, you'll see how often each model mentions this and who it names alongside.</div>
+          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground"><NoneYet>No AI-assistant probes have run yet — once they do, you'll see how often each model mentions this and who it names alongside.</NoneYet></div>
         ) : (
           <>
             <div className={`grid ${message.llmVisibilityData.snapshot.total_probes != null ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
@@ -332,7 +333,7 @@ export const renderDataCardBody = (h: Hub, message: Message): React.ReactNode =>
                       {Array.isArray(stats.positions) && stats.positions.length > 0 ? (
                         <div className="text-muted-foreground">Ranks: {stats.positions.join(', ')}</div>
                       ) : (
-                        <div className="text-muted-foreground">No ranked positions recorded.</div>
+                        <div className="text-muted-foreground"><NoneYet>No ranked positions recorded.</NoneYet></div>
                       )}
                       {Array.isArray(stats.samples) && stats.samples.length > 0 && (
                         <div className="space-y-1.5">

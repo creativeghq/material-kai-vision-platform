@@ -103,6 +103,7 @@ import {
   HubCellEmpty, HubCellLink, HubEmptyState, HubSectionTabs, HubSortButton, HubSubViews, HubToolbar, useHubTable, type HubSectionGroup, type HubTableField,
 } from '@/components/core/hub';
 import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface AttachedContactRow {
   relationship_id: string;
@@ -1432,7 +1433,7 @@ const CompanyRecord: React.FC = () => {
                   <div className="p-12 text-center text-sm text-muted-foreground">
                     {reps.representedBy > 0
                       ? 'Nobody at the factory itself yet. Orders go through the agency above.'
-                      : 'No contacts attached to this company yet.'}
+                      : <NoneYet>No contacts attached to this company yet.</NoneYet>}
                     <div>
                       <Button
                         variant="outline"

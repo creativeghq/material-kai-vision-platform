@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/core/ui/card';
 import { HubLead } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Switch } from '@/components/core/ui/switch';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { quotesService } from '../services/QuotesService';
@@ -187,7 +188,7 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
             </p>
           ) : events.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">
-              No views or downloads recorded yet.
+              <NoneYet>No views or downloads recorded yet.</NoneYet>
             </p>
           ) : (
             <div className="divide-y divide-hairline">

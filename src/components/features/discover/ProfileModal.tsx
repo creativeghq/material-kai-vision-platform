@@ -22,6 +22,7 @@ import { formatNumber } from '@/utils/decimal';
 import { HubMaterialImage } from '@/components/core/hub';
 import { ContactLines, ReviewDimensions, ServiceList, SkillTags } from '@/components/features/profile/profileParts';
 import { initialsOf, usePublicProfile } from '@/components/features/profile/usePublicProfile';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 // ─── ProfileModal ─────────────────────────────────────────────────────────────
 
@@ -243,7 +244,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                                 </Button>
                               </>
                             ) : (
-                              <p className="text-sm">Nothing shared yet.</p>
+                              <p className="text-sm"><NoneYet>Nothing shared yet.</NoneYet></p>
                             )}
                           </div>
                         )}
@@ -254,7 +255,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                         {moodboards.length === 0 ? (
                           <div className="flex flex-col items-center justify-center py-16 text-center">
                             <Grid3x3 className="h-10 w-10 text-muted-foreground/30 mb-3" />
-                            <p className="text-muted-foreground text-sm">No moodboards shared yet.</p>
+                            <p className="text-muted-foreground text-sm"><NoneYet>No moodboards shared yet.</NoneYet></p>
                           </div>
                         ) : (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -288,7 +289,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                         {profile.skill_tags.length === 0 ? (
                           <div className="py-12 text-center text-muted-foreground">
                             <Tag className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                            <p className="text-sm">No skills listed yet.</p>
+                            <p className="text-sm"><NoneYet>No skills listed yet.</NoneYet></p>
                           </div>
                         ) : (
                           <SkillTags tags={profile.skill_tags} />
@@ -300,7 +301,7 @@ export function ProfileModal({ userId, onClose }: ProfileModalProps) {
                         {services.length === 0 ? (
                           <div className="py-12 text-center text-muted-foreground">
                             <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                            <p className="text-sm">No services listed yet.</p>
+                            <p className="text-sm"><NoneYet>No services listed yet.</NoneYet></p>
                           </div>
                         ) : (
                           <ServiceList services={services} onHire={openHireModal} profileUserId={profile.user_id} profileName={displayName} />

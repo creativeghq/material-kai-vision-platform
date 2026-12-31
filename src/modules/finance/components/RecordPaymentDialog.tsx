@@ -16,6 +16,7 @@ import { FormField, FormGrid, FormSection } from '@/components/core/ui/form-layo
 import { Textarea } from '@/components/core/ui/textarea';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { financeService, formatMoney, type Invoice, type PaymentMethod, type BankAccountBalance, type PayableExpense } from '@/modules/finance/services/financeService';
@@ -783,7 +784,7 @@ export const RecordPaymentDialog: React.FC<{
                 <SelectTrigger><SelectValue placeholder={orderId ? 'None — just money paid on this order' : 'None — on account'} /></SelectTrigger>
                 <SelectContent>
                   {payableBills.length === 0
-                    ? <div className="px-2 py-1 text-xs text-muted-foreground">{orderId ? 'No open supplier bill on this order' : 'No open supplier bill'}</div>
+                    ? <div className="px-2 py-1 text-xs text-muted-foreground">{orderId ? <NoneYet>No open supplier bill on this order</NoneYet> : <NoneYet>No open supplier bill</NoneYet>}</div>
                     : payableBills.map((b) => (
                       <SelectItem key={b.id} value={b.id}>
                         {b.supplier_bill_number ?? b.id.slice(0, 8)} — {formatMoney(Number(b.amount_due), b.currency)} due
@@ -841,7 +842,7 @@ export const RecordPaymentDialog: React.FC<{
                   no way to check WHY is the shape this codebase keeps finding. */}
               {pickableInvoices.length === 0 && !(showOrderPicker && orders.length > 0) && (
                 <p className="text-xs text-muted-foreground">
-                  {orderId ? 'This order has no invoice yet' : 'Nothing open to settle'} — the money
+                  {orderId ? 'This order has no invoice yet' : <NoneYet>Nothing open to settle</NoneYet>} — the money
                   will be held as credit.{' '}
                   <Link to="/finance?tab=invoices" className="underline underline-offset-2 hover:text-foreground">
                     Check the invoices
@@ -950,7 +951,7 @@ export const RecordPaymentDialog: React.FC<{
             // Naming the place is linking to it: this sentence is the one moment somebody needs
             // Finance → Settings, and it used to make them go and find it.
             <p className="text-xs text-muted-foreground">
-              No accounts yet — money has to land somewhere before it can be tracked.{' '}
+              <NoneYet>No accounts yet — money has to land somewhere before it can be tracked.</NoneYet>{' '}
               <Link to="/finance?tab=settings" className="underline underline-offset-2 hover:text-foreground">
                 Add a bank or cash account
               </Link>.

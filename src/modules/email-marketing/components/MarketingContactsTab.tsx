@@ -13,6 +13,7 @@ import { TablePagination, paginate, clampPage } from '@/components/core/ui/table
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { ACTIVE_EMAIL_PROVIDER } from '@/modules/email/emailProviders';
 import { marketingService, type ResendContact, type ResendContactsResult } from '../services/marketingService';
 import { OFFERED_EMAIL_PROVIDER_NAMES } from '@/modules/email/emailProviders';
@@ -148,7 +149,7 @@ export const MarketingContactsTab: React.FC<{ workspaceId: string }> = ({ worksp
           )}
         </div>
         {contacts.length === 0 ? (
-          <div className="py-10 text-center text-sm text-muted-foreground">No contacts in your {ACTIVE_EMAIL_PROVIDER.label} audience yet. Click “Sync now”.</div>
+          <div className="py-10 text-center text-sm text-muted-foreground"><NoneYet>No contacts in your {ACTIVE_EMAIL_PROVIDER.label} audience yet. Click “Sync now”.</NoneYet></div>
         ) : filter.filtered.length === 0 ? (
           <HubEmptyState variant="filtered" icon={Users} title="No contacts match" description="Your search or filters excluded every contact."
             action={<Button variant="outline" onClick={filter.reset}><X />Clear filters</Button>} />

@@ -4,6 +4,7 @@ import { ArrowDownCircle, ArrowUpCircle, CalendarDays, Landmark, LineChart, Scal
 
 import { HubFigures, HubMosaicNumber, type HubFigure } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { FINANCE_TAB } from '@/modules/finance/routes';
 import { summarizeAging } from '@/modules/finance/services/agingLedger';
 import type { AgingRow, BankAccountBalance } from '@/modules/finance/services/financeService';
@@ -131,7 +132,7 @@ export const FinanceCash: React.FC<{
             <p className="text-base text-muted-foreground">The bank balance could not be loaded.</p>
           ) : bank === null ? (
             <div className="space-y-3">
-              <p className="max-w-prose text-base text-muted-foreground">No bank account is set up yet, so there is no balance to show.</p>
+              <p className="max-w-prose text-base text-muted-foreground"><NoneYet>No bank account is set up yet, so there is no balance to show.</NoneYet></p>
               <Button variant="outline" onClick={() => onTab(FINANCE_TAB.settings)}><Landmark className="h-4 w-4" />Add accounts</Button>
             </div>
           ) : (

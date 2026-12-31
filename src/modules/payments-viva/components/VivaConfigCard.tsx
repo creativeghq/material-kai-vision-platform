@@ -7,6 +7,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import {
@@ -520,8 +521,8 @@ export const VivaConfigCard: React.FC<Props> = ({ workspaceId }) => {
             <p className="text-xs font-medium">Deliveries received</p>
             {deliveredIds.length === 0 ? (
               <p className="text-[11px] text-muted-foreground">
-                Nothing yet. Expected until your first payment — a registered webhook stays
-                silent until there is something to report.
+                <NoneYet>Nothing yet. Expected until your first payment — a registered webhook stays
+                silent until there is something to report.</NoneYet>
               </p>
             ) : (
               <>

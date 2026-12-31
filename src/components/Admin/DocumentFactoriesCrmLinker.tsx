@@ -40,6 +40,7 @@ import {
   type HubSort,
   type HubTableField,
 } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface DocumentEntityLike {
   factory_name?: string | null;
@@ -290,7 +291,7 @@ export const DocumentFactoriesCrmLinker: React.FC<DocumentFactoriesCrmLinkerProp
         <CardContent>
           <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground space-y-2">
             <AlertCircle className="h-6 w-6 mx-auto opacity-50" />
-            <p>No brand names found in the extracted entities or products.</p>
+            <p><NoneYet>No brand names found in the extracted entities or products.</NoneYet></p>
             <p className="text-xs">
               The extraction pipeline writes the maker into <code>products.metadata.factory_name</code> and{' '}
               <code>document_entities.factory_name</code>. If this catalog has a brand on the cover, it may not have been picked up yet.

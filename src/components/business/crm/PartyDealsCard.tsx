@@ -16,6 +16,7 @@ import { formatDate } from '@/utils/datetime';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { HubEmptyState } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { listDealsForParty, type PartyDeal } from '@/services/dealsService';
 
 interface Props {
@@ -103,7 +104,7 @@ export const PartyDealsCard: React.FC<Props> = ({ workspaceId, contactId, compan
       )}
 
       {deals.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No deals yet.</p>
+        <p className="text-xs text-muted-foreground"><NoneYet>No deals yet.</NoneYet></p>
       ) : (
         <div className="space-y-1">
           {[...open, ...closed].map((d) => (

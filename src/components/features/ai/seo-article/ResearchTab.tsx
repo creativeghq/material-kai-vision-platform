@@ -9,6 +9,7 @@ import { formatNumber } from '@/utils/decimal';
 import { safeHref } from '@/utils/safeUrl';
 import type { AddResult, ResearchTabData } from '@/components/features/ai/seo-article/articleTypes';
 import { AddToContentButton } from '@/components/features/ai/seo-article/AddToContentButton';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 export function ResearchTab({ data, labels, onAddToContent }: {
   labels: SectionLabels;
@@ -220,7 +221,7 @@ export function ResearchTab({ data, labels, onAddToContent }: {
                   ? (data.serpFeatures.hasPeopleAlsoAsk
                     ? 'The People Also Ask box was there, but no questions came back'
                     : 'Google shows no People Also Ask box for this keyword')
-                  : 'No questions were collected for this article'}
+                  : <NoneYet>No questions were collected for this article</NoneYet>}
               </p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
                 {data.serpFeatures && !data.serpFeatures.hasPeopleAlsoAsk

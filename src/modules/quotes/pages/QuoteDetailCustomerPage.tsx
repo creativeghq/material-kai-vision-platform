@@ -26,6 +26,7 @@ import { formatDate } from '@/utils/datetime';
 import { QuoteOrderProgressCard } from '@/modules/quotes/components/QuoteOrderProgressCard';
 import type { QuoteProgress } from '@/modules/quotes/utils/quoteProgress';
 import { CustomFieldFactsCard, type SurfaceField } from '@/components/business/custom-fields/CustomFieldFacts';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { customFieldsService } from '@/services/customFieldsService';
 import { useAuth } from '@/contexts/AuthContext';
 import { getErrorMessage } from '@/utils/errorText';
@@ -575,7 +576,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground text-center py-8">No extras added to this quote</p>
+                  <p className="text-sm text-muted-foreground text-center py-8"><NoneYet>No extras added to this quote</NoneYet></p>
                 )}
               </div>
             </div>

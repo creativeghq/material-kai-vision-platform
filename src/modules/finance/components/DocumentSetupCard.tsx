@@ -10,6 +10,7 @@ import { Input } from '@/components/core/ui/input';
 import { Switch } from '@/components/core/ui/switch';
 import { Badge } from '@/components/core/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { mydataIncomeTypeAllowed } from '@/services/fiscal/fiscalVocabulary';
 import { docTypeEnabled } from '../issuableDocTypes';
@@ -180,7 +181,7 @@ export const DocumentSetupCard: React.FC<{ workspaceId: string }> = ({ workspace
                         </div>
 
                         {typeSeries.length === 0 && addingFor !== t.code && (
-                          <p className="text-xs text-muted-foreground">No series yet — one is created automatically on the first document, numbered from 1.</p>
+                          <p className="text-xs text-muted-foreground"><NoneYet>No series yet — one is created automatically on the first document, numbered from 1.</NoneYet></p>
                         )}
 
                         {typeSeries.map((s) => (

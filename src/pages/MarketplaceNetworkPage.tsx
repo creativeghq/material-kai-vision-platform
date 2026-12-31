@@ -13,6 +13,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { workspaceManagementService } from '@/services/workspaceManagementService';
 import { CatalogAccessDialog } from '@/components/features/network/CatalogAccessDialog';
 import { CatalogAccessRequests } from '@/components/features/network/CatalogAccessRequests';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { accessLabel, catalogAccessService, type CatalogAccess } from '@/services/catalogAccessService';
 
 interface WsRow {
@@ -153,7 +154,7 @@ const MarketplaceNetworkPage: React.FC = () => {
               </thead>
               <tbody>
                 {childRows.length === 0 && (
-                  <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">No sub-workspaces yet. Create one from the workspace switcher.</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground"><NoneYet>No sub-workspaces yet. Create one from the workspace switcher.</NoneYet></td></tr>
                 )}
                 {paginate(childRows, page).map((r) => {
                   const canEdit = editable(r);

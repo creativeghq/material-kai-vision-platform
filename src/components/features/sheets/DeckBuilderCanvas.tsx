@@ -4,6 +4,7 @@ import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   moodboardSheetsService,
   type PresentationSheet,
@@ -211,7 +212,7 @@ export function DeckBuilderCanvas({ sheetId, moodboardId, initialData, onPdfRead
             </div>
           ) : orderedSheets.length === 0 ? (
             <div className="p-6 text-xs text-muted-foreground border border-dashed rounded-md">
-              No ready sheets on this moodboard yet. Generate a Material Board, Color Palette, or Concept Board first.
+              <NoneYet>No ready sheets on this moodboard yet. Generate a Material Board, Color Palette, or Concept Board first.</NoneYet>
             </div>
           ) : (
             <div className="space-y-1 max-h-[420px] overflow-y-auto">

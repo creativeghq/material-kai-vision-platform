@@ -117,6 +117,7 @@ import { entityTemplatesService } from '@/services/entityTemplatesService';
 import { buildExpensePrefill, buildInvoicePrefill, type ExpensePrefill, type InvoicePrefill } from '@/services/templates/registry';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { humanizeLabel } from '@/utils/humanize';
 import { formatDate, localISODateOffset, toLocalISODate, todayLocalISO } from '@/utils/datetime';
 import { REPORT_PERIOD_LABEL, rangeForPeriod, type ReportPeriod } from '@/modules/finance/reportPeriod';
@@ -1949,7 +1950,7 @@ const PnlCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => (
         </thead>
         <tbody>
           {rows.length === 0 && (
-            <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">No invoices issued yet — nothing to roll up.</td></tr>
+            <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground"><NoneYet>No invoices issued yet — nothing to roll up.</NoneYet></td></tr>
           )}
           {rows.map((r) => (
             <tr key={r.period_month} className="border-b border-hairline">
@@ -2064,7 +2065,7 @@ const RevenueTrendCard: React.FC<{ rows: PnlRow[] }> = ({ rows }) => {
       </CardHeader>
       <CardContent>
         {!stats ? (
-          <div className="py-6 text-center text-sm text-muted-foreground">No invoices issued yet — nothing to trend.</div>
+          <div className="py-6 text-center text-sm text-muted-foreground"><NoneYet>No invoices issued yet — nothing to trend.</NoneYet></div>
         ) : (
           <div className="flex items-end gap-1.5 h-28">
             {months.map((m, i) => {
@@ -2101,7 +2102,7 @@ const InsightCard: React.FC<{
       {onViewAll && <Button size="sm" variant="ghost" onClick={onViewAll}>View all</Button>}
     </CardHeader>
     <CardContent className="p-0">
-      {isEmpty ? <div className="p-6 text-center text-sm text-muted-foreground">{empty}</div> : children}
+      {isEmpty ? <div className="p-6 text-center text-sm text-muted-foreground"><NoneYet>{empty}</NoneYet></div> : children}
     </CardContent>
   </Card>
 );

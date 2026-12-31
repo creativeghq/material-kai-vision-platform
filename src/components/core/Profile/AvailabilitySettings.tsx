@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { Button } from '@/components/core/ui/button';
 import { Switch } from '@/components/core/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { toLocalISODate } from '@/utils/datetime';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -321,7 +322,7 @@ function TimeRangeEditor({
       </div>
 
       {ranges.length === 0 && (
-        <p className="text-xs text-muted-foreground italic">No time windows yet — add one below.</p>
+        <p className="text-xs text-muted-foreground italic"><NoneYet>No time windows yet — add one below.</NoneYet></p>
       )}
 
       <div className="space-y-2">

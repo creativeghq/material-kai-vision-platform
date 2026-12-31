@@ -43,6 +43,20 @@ describe('a save that changed nothing is not a success', () => {
   });
 });
 
+describe('"none yet" is only said when everything was read', () => {
+  it('an inline line uses NoneYet, a box uses HubEmptyState', () => {
+    const list = String.raw`<(p|td|TableCell|div|li|CardContent)( [^>]*)?>(No|Nothing) [^<]* yet[^<]*</`;
+    let hits: string[] = [];
+    try { hits = execFileSync('git', ['grep', '-nE', list, '--', 'src/*.tsx'], { encoding: 'utf8' }).split('\n').filter(Boolean); } catch { hits = []; }
+    const notALoad = /TaxDepreciationCard|SEOGenericCard|HubArtifact|PlanView2D|DocumentEditor|ArticleContent/;
+    expect(hits.filter((l) => !notALoad.test(l) && !/match|filter|search/i.test(l.split(':').slice(2).join(':')))).toEqual([]);
+  });
+
+  it('a module list that did not load is not "switched off"', () => {
+    expect(readFileSync('src/modules/_core/ModuleRoutes.tsx', 'utf8')).toMatch(/if \(failed\)[\s\S]+?if \(!enabled\)/);
+  });
+});
+
 describe('a login the server briefly refused', () => {
   const refused = () => Response.json({ code: 'PGRST301', message: 'No suitable key' }, { status: 401 });
 

@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   Webhook,
   CheckCircle2,
@@ -229,8 +230,8 @@ export const WebhooksPanel: React.FC = () => {
             <div className="px-6 py-6 text-center text-sm text-muted-foreground">Loading…</div>
           ) : inbound.length === 0 ? (
             <div className="px-6 py-6 text-center text-sm text-muted-foreground">
-              No webhook-triggered flows yet. Create a flow with a <strong>Webhook</strong> trigger,
-              then POST to <code className="text-xs">/functions/v1/flow-webhook?flow_id=&lt;id&gt;</code> to see it here.
+              <NoneYet>No webhook-triggered flows yet. Create a flow with a <strong>Webhook</strong> trigger,
+              then POST to <code className="text-xs">/functions/v1/flow-webhook?flow_id=&lt;id&gt;</code> to see it here.</NoneYet>
             </div>
           ) : (
             <Table>
@@ -298,7 +299,7 @@ export const WebhooksPanel: React.FC = () => {
             <div className="px-6 py-6 text-center text-sm text-muted-foreground">Loading…</div>
           ) : outbound.length === 0 ? (
             <div className="px-6 py-6 text-center text-sm text-muted-foreground">
-              No outbound webhook endpoints configured.
+              <NoneYet>No outbound webhook endpoints configured.</NoneYet>
             </div>
           ) : (
             <Table>
@@ -359,7 +360,7 @@ export const WebhooksPanel: React.FC = () => {
           {historyLoading ? (
             <div className="py-8 text-center text-sm text-muted-foreground">Loading history…</div>
           ) : history.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">No runs recorded yet.</div>
+            <div className="py-8 text-center text-sm text-muted-foreground"><NoneYet>No runs recorded yet.</NoneYet></div>
           ) : (
             <div>
               <Table>

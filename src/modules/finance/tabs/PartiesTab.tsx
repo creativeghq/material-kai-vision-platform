@@ -44,6 +44,7 @@ import { ImportOpeningBalancesDialog } from '@/modules/finance/components/Import
 import { UnlinkedInboundIssuersCard } from '@/modules/finance/components/UnlinkedInboundIssuersCard';
 import { RecordPaymentDialog } from '@/modules/finance/components/RecordPaymentDialog';
 import { HubEmptyState, HubLead } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { FinanceSheet, wholeMoney } from '@/modules/finance/components/FinanceSheet';
 
 /** A list row: the CRM party plus its account from the party ledger (null when that read failed). */
@@ -1223,7 +1224,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                             </tr>
                           )}
                           {ledgerWithBalance.length === 0 ? (
-                            <tr><td colSpan={8} className="px-3 py-4 text-center text-xs text-muted-foreground">No activity in this period.</td></tr>
+                            <tr><td colSpan={8} className="px-3 py-4 text-center text-xs text-muted-foreground"><NoneYet>No activity in this period.</NoneYet></td></tr>
                           ) : paginate(ledgerWithBalance, ledgerPage).map((r, idx) => {
                             const href = ledgerHref(r);
                             const billId = ledgerBillId(r);
@@ -1410,7 +1411,7 @@ const DocTable: React.FC<{
             </thead>
             <tbody>
               {rows === 0
-                ? <tr><td colSpan={colCount} className="px-4 py-10 text-center text-xs text-muted-foreground">{empty}</td></tr>
+                ? <tr><td colSpan={colCount} className="px-4 py-10 text-center text-xs text-muted-foreground"><NoneYet>{empty}</NoneYet></td></tr>
                 : children}
             </tbody>
           </table>

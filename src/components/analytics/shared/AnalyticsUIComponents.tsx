@@ -1,3 +1,4 @@
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Badge } from '@/components/core/ui/badge';
 import React from 'react';
 import { formatLabel } from '@/lib/labelUtils';
@@ -52,7 +53,7 @@ export function SectionHeader({ title, desc, icon: Icon }: { title: string; desc
 
 // ── Empty State ───────────────────────────────────────────────
 export function EmptyState({ message = 'No data yet for this period' }: { message?: string }) {
-  return <div className="flex items-center justify-center h-full min-h-[80px] text-xs text-muted-foreground italic py-8">{message}</div>;
+  return <div className="flex items-center justify-center h-full min-h-[80px] text-xs text-muted-foreground italic py-8"><NoneYet>{message}</NoneYet></div>;
 }
 
 // ── Lifecycle Badge ───────────────────────────────────────────

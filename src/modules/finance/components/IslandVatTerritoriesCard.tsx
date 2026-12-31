@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { islandVatService } from '@/modules/finance/services/islandVatService';
 
 interface TerritoryRow {
@@ -60,7 +61,7 @@ export const IslandVatTerritoriesCard: React.FC = () => {
         )}
         {!loading && !failed && rows.length === 0 && (
           <p className="text-xs text-muted-foreground">
-            No reduced-rate territories are on record, so every destination classifies as mainland.
+            <NoneYet>No reduced-rate territories are on record, so every destination classifies as mainland.</NoneYet>
           </p>
         )}
         {rows.length > 0 && (

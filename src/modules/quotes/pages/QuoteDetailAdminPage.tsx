@@ -71,6 +71,7 @@ import { PnlExclusionToggle } from '@/modules/finance/components/PnlExclusionTog
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
 import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { getErrorMessage } from '@/utils/errorText';
 
 const sendQuoteNotification = (userId: string, title: string, quoteId: string) => {
@@ -1148,7 +1149,7 @@ export const QuoteDetailPage: React.FC = () => {
               </div>
               <div>
                 {(quote.items || []).length === 0 ? (
-                  <p className="text-muted-foreground text-center py-8">No items in this quote.</p>
+                  <p className="text-muted-foreground text-center py-8"><NoneYet>No items in this quote.</NoneYet></p>
                 ) : (
                   <>
                     {/* Pricing Table */}

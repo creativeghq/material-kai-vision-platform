@@ -13,6 +13,7 @@ import {
   HubToolbar, HubFilterSelect, HubResetFilters, HubSortButton, HubCellEmpty, HubEmptyState,
   useHubTable, HUB_FILTER_ALL, type HubTableField,
 } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   PRODUCT_IMAGE_SELECT,
   getProductImageUrl,
@@ -185,7 +186,7 @@ export const SupplierProductsTab: React.FC<SupplierProductsTabProps> = ({
         ) : filteredRows.length === 0 ? (
           <div className="p-12 text-center text-muted-foreground space-y-2">
             <Package className="h-10 w-10 mx-auto opacity-40" />
-            <p className="text-sm">No products claimed by this supplier yet.</p>
+            <p className="text-sm"><NoneYet>No products claimed by this supplier yet.</NoneYet></p>
             <p className="text-xs">
               Pin the ingested factory names under “Linked factory / manufacturer” to claim their
               products — that stamps each product's <code>brand_company_id</code> to this company.

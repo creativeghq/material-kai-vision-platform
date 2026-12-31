@@ -4,6 +4,7 @@
  * add / rename / remove the labels used to segment documents ("what / where a payment
  * goes"). Internal only — no ΑΑΔΕ/myDATA classification.
  */
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, Pencil, Check, X, Tags } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -96,7 +97,7 @@ export const QuickCategoryDialog: React.FC<{
         {loading ? (
           <div className="flex justify-center py-4"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
         ) : relevant.length === 0 ? (
-          <p className="text-xs text-muted-foreground py-2">No {label} categories yet. Add your first above.</p>
+          <p className="text-xs text-muted-foreground py-2"><NoneYet>No {label} categories yet. Add your first above.</NoneYet></p>
         ) : (
           <div className="max-h-72 overflow-auto rounded-md border border-hairline divide-y divide-hairline">
             {relevant.map((c) => (

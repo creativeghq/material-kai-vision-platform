@@ -6,6 +6,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { projectsService } from '@/modules/projects/services/projectsService';
 
 export const GmailTaskDialog: React.FC<{
@@ -49,7 +50,7 @@ export const GmailTaskDialog: React.FC<{
           <div className="space-y-1.5">
             <Label htmlFor="gt-project" className="text-xs text-muted-foreground">Project</Label>
             {projects === null ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : projects.length === 0 ? (
-              <p className="text-xs text-muted-foreground">You have no active projects to put a task on.</p>
+              <p className="text-xs text-muted-foreground"><NoneYet>You have no active projects to put a task on.</NoneYet></p>
             ) : (
               <select id="gt-project" value={projectId} onChange={(e) => setProjectId(e.target.value)}
                 className="w-full h-9 rounded-sm border border-hairline bg-card px-2 text-sm">

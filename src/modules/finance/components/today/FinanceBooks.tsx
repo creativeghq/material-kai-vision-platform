@@ -8,6 +8,7 @@ import { HubEmptyState, HubIconTile, HubListRow, HubSection, HubSegmented, HubSp
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { summarizeAging } from '@/modules/finance/services/agingLedger';
 import { financeService, formatMoney, type AgingRow, type MyDataReconRow } from '@/modules/finance/services/financeService';
@@ -74,7 +75,7 @@ const Waiting: React.FC<{ rows: OpenRow[]; quotes: number; canWrite: boolean; on
             <ArrowRight aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
           </button>
         )}
-        {!current && quotes === 0 && <p className="text-sm text-muted-foreground">No late invoice, and no bill due in the next seven days.</p>}
+        {!current && quotes === 0 && <p className="text-sm text-muted-foreground"><NoneYet>No late invoice, and no bill due in the next seven days.</NoneYet></p>}
       </div>
     </HubSection>
   );

@@ -1,4 +1,5 @@
 import React from 'react';
+import { RefreshCw } from 'lucide-react';
 import { Route } from 'react-router-dom';
 
 import { AuthGuard } from '@/components/core/AuthGuard';
@@ -9,6 +10,8 @@ import { Layout } from '@/components/core/Layout';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { PageErrorBoundary } from '@/components/core/ErrorBoundary';
 import { PageLoader } from '@/components/core/PageLoader';
+import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { Button } from '@/components/core/ui/button';
 
 import { registeredModules } from './registry';
 import { useModule } from './useEnabledModules';
@@ -18,10 +21,20 @@ import { useModule } from './useEnabledModules';
 const AdminLayout = lazyWithRetry(() => import('@/components/Admin/HQ/AdminShell').then((m) => ({ default: m.AdminLayout })));
 
 const ModuleGate: React.FC<{ slug: string; children: React.ReactNode }> = ({ slug, children }) => {
-  const { enabled, isLoading } = useModule(slug);
+  const { enabled, isLoading, failed } = useModule(slug);
   // Show the shared loader (not a blank screen) while the module-enabled lookup resolves, so
   // navigating to a module route matches the loading state every other page shows.
   if (isLoading) return <PageLoader />;
+  if (failed) {
+    return (
+      <HubEmptyState
+        variant="error"
+        title="This did not load"
+        description="The connection failed before the page could open. Nothing was lost."
+        action={<Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" /> Try again</Button>}
+      />
+    );
+  }
   if (!enabled) {
     return (
       <div className="container mx-auto py-12 text-center text-sm text-muted-foreground">

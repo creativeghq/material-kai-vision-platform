@@ -1,3 +1,4 @@
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Check, Code2, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
@@ -195,7 +196,7 @@ export function EntityPicker({
                 <CommandEmpty>Type at least 2 characters</CommandEmpty>
               )}
               {!loading && search.length >= 2 && results.length === 0 && (
-                <CommandEmpty>No {plural} found</CommandEmpty>
+                <CommandEmpty><NoneYet>No {plural} found</NoneYet></CommandEmpty>
               )}
               {!loading && results.length > 0 && (
                 <CommandGroup>

@@ -3,6 +3,7 @@ import { MIVAA_API_URL } from '@/config/mivaa';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Loader2, RefreshCw, AlertTriangle, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -148,7 +149,7 @@ export const ImageEmbeddingsInspector: React.FC<ImageEmbeddingsInspectorProps> =
   if (!status) {
     return (
       <div className="text-sm text-muted-foreground py-4">
-        No embeddings status available.
+        <NoneYet>No embeddings status available.</NoneYet>
       </div>
     );
   }

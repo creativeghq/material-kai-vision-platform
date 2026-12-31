@@ -3,6 +3,7 @@ import { History, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate, formatTime } from '@/utils/datetime';
@@ -66,7 +67,7 @@ export const ArticleVersionHistory: React.FC<{ articleId: string; onRestored: ()
           {versions === null ? (
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : versions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No earlier versions yet. One is saved every time the finished article changes.</p>
+            <p className="text-sm text-muted-foreground"><NoneYet>No earlier versions yet. One is saved every time the finished article changes.</NoneYet></p>
           ) : preview ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">

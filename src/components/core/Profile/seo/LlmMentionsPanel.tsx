@@ -5,6 +5,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubLead } from '@/components/core/hub/HubFigures';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { timeAgo } from '@/utils/datetime';
 import { Sparkline } from './Sparkline';
 import { compact, statusPresentation } from './seoMetrics';
@@ -42,7 +43,7 @@ const Leaderboard: React.FC<{ title: string; rows: LlmLeader[]; empty: string; s
     <div className="min-w-0">
       <p className="text-xs font-semibold text-muted-foreground">{title}</p>
       {rows.length === 0 ? (
-        <p className="mt-1 text-xs text-muted-foreground">{empty}</p>
+        <p className="mt-1 text-xs text-muted-foreground"><NoneYet>{empty}</NoneYet></p>
       ) : (
         <>
           <ol className="mt-1 space-y-1">
@@ -99,7 +100,7 @@ const DomainBlock: React.FC<{ t: LlmMentionTarget }> = ({ t }) => {
                 <Sparkline points={points} className="h-10 w-full" ariaLabel="Mentions per month" />
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  {points.length === 1 ? `One month on record (${points[0]}); a trend needs two.` : 'No monthly history returned.'}
+                  {points.length === 1 ? `One month on record (${points[0]}); a trend needs two.` : <NoneYet>No monthly history returned.</NoneYet>}
                 </p>
               )}
             </div>

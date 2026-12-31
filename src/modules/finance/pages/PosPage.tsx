@@ -23,6 +23,7 @@ import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -867,7 +868,7 @@ const PosPage: React.FC = () => {
               <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
             ) : filtered.length === 0 ? (
               <div className="py-10 text-center text-sm text-muted-foreground">
-                <p>No products with a price for the register.</p>
+                <p><NoneYet>No products with a price for the register.</NoneYet></p>
                 <p className="mt-1 text-xs">Add prices to products (Materials) or services (Finance → Settings → Catalogue → Services). You can still punch a free amount on the keypad.</p>
               </div>
             ) : (

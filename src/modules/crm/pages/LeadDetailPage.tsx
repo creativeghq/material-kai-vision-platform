@@ -38,6 +38,7 @@ import { inboxApi, type InboxThread } from '@/services/inboxApi';
 import { LeadFollowUpControl } from '../components/LeadFollowUp';
 import { LeadTasksPanel } from '../components/LeadTasksPanel';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { CrmRecordPage } from '../components/CrmRecordPage';
 import { RecordSections } from '../components/RecordSections';
 
@@ -247,7 +248,7 @@ export const LeadDetailPage: React.FC = () => {
                 {linkable === null ? (
                   <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
                 ) : pickable.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">No quotes to link.</p>
+                  <p className="py-6 text-center text-sm text-muted-foreground"><NoneYet>No quotes to link.</NoneYet></p>
                 ) : (
                   <ul className="divide-y divide-hairline">
                     {pickable.map((q) => (
@@ -396,7 +397,7 @@ export const LeadDetailPage: React.FC = () => {
           </HubPanel>
         <HubPanel title="Quotes">
           {quotes.length === 0 ? (
-            <p className="py-2 text-sm text-muted-foreground">No quote yet. Start a new one, or link a quote you already made.</p>
+            <p className="py-2 text-sm text-muted-foreground"><NoneYet>No quote yet. Start a new one, or link a quote you already made.</NoneYet></p>
           ) : (
             <ul className="divide-y divide-hairline">
               {quotes.map((q) => (

@@ -80,6 +80,7 @@ import { formatDate } from '@/utils/datetime';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { saveTextFile } from '@/utils/saveTextFile';
 import { DeliveryTrailCell } from '@/components/features/finance/DeliveryTrailCell';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { fetchDeliveryTrails, type DeliveryTrail } from '@/services/documentDeliveryService';
 import { getErrorMessage } from '@/utils/errorText';
 
@@ -795,7 +796,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                     </thead>
                     <tbody>
                       {rows.length === 0 && (
-                        <tr><td colSpan={10 + invoiceCols.length} className="px-4 py-10 text-center text-muted-foreground">No {DOC_LABEL[type].toLowerCase()} yet.</td></tr>
+                        <tr><td colSpan={10 + invoiceCols.length} className="px-4 py-10 text-center text-muted-foreground"><NoneYet>No {DOC_LABEL[type].toLowerCase()} yet.</NoneYet></td></tr>
                       )}
                       {paginate(rows, page).map((i) => (
                         <tr
@@ -1494,7 +1495,7 @@ const CreditNoteTable: React.FC<{ rows: CreditNote[]; financeBase: string; onCha
         <tr><td colSpan={8} className="px-4 py-2 text-xs text-destructive">Drafts could not be loaded — this list may be missing credit notes you started.</td></tr>
       )}
       {rows.length === 0 && drafts.length === 0 && (
-        <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">No credit notes yet. Credit one from an invoice, or press New.</td></tr>
+        <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground"><NoneYet>No credit notes yet. Credit one from an invoice, or press New.</NoneYet></td></tr>
       )}
       {drafts.map((d) => {
         const total = d.lines.reduce((t, l) => t + Number(l.net_value ?? 0) + Number(l.vat_amount ?? 0), 0);
@@ -1965,10 +1966,10 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
     return (
       <div className="space-y-2 p-8 text-center text-sm text-muted-foreground">
         <p>
-          No documents yet. Two kinds land here once the inbound poller has your AADE credentials:
+          <NoneYet>No documents yet. Two kinds land here once the inbound poller has your AADE credentials:
           what other businesses issue to you on myDATA, and what <strong>you</strong> entered in myAADE
           yourself — foreign supplier invoices, rent, payroll. Then you can turn each into a supplier
-          bill or a warehouse intake.
+          bill or a warehouse intake.</NoneYet>
         </p>
         {/* This tab lists inbound_documents ONLY, but its "Add expense" button creates a
             supplier_bills row — so an expense recorded here does not appear here. A workspace with

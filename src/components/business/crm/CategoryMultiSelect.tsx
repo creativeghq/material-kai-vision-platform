@@ -5,6 +5,7 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
 } from '@/components/core/ui/command';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { cn } from '@/lib/utils';
 import { CategoryColorPicker } from './CategoryColorPicker';
 import { DEFAULT_CATEGORY_COLOR, categoryChipStyle, isCategoryColor } from './categoryColors';
@@ -157,7 +158,7 @@ export const CategoryMultiSelect: React.FC<Props> = ({
             <CommandList>
               <CommandEmpty>{onCreate ? 'No match — create it below.' : 'No match.'}</CommandEmpty>
               {options.length === 0 && (
-                <p className="px-3 py-2 text-xs text-muted-foreground">No categories yet.</p>
+                <p className="px-3 py-2 text-xs text-muted-foreground"><NoneYet>No categories yet.</NoneYet></p>
               )}
               {groups.map(([group, list]) => (
                 <CommandGroup key={group || 'all'} heading={group || undefined}>

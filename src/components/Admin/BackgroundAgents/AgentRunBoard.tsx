@@ -1,3 +1,4 @@
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Eye, Link2, XCircle as CancelIcon } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
@@ -81,7 +82,7 @@ export const AgentRunBoard: React.FC<{
             </header>
             <div className="flex flex-col gap-2 p-2">
               {count === 0 && (
-                <p className="px-1 py-6 text-center text-xs text-muted-foreground">{empty}</p>
+                <p className="px-1 py-6 text-center text-xs text-muted-foreground"><NoneYet>{empty}</NoneYet></p>
               )}
 
               {laneAlerts.map((al) => (

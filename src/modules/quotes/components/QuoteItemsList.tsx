@@ -1,3 +1,4 @@
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { countOf } from '@/utils/countOf';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { UNITS } from '@/lib/units';
@@ -969,7 +970,7 @@ export const QuoteItemsList: React.FC<QuoteItemsListProps> = ({
         ) : (
           <div className="text-center py-14">
             <Package className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground mb-4">{emptyMessage}</p>
+            <p className="text-sm text-muted-foreground mb-4"><NoneYet>{emptyMessage}</NoneYet></p>
             {showAddButton && onAddProducts && (
               <Button onClick={onAddProducts} variant="outline" className="gap-1.5">
                 <Plus className="h-4 w-4" />

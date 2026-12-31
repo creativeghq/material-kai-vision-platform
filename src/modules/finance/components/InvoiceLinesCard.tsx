@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { mydataExemptionLabel } from '@/lib/mydataExemptionCategories';
 import { financeService, formatMoney, type InvoiceItem, type InvoiceLineCost, type InvoiceWithItems } from '@/modules/finance/services/financeService';
@@ -88,7 +89,7 @@ export const InvoiceLinesCard: React.FC<Props> = ({ invoice, canEditCost, onCost
             </thead>
             <tbody>
               {invoice.items.length === 0 && (
-                <tr><td colSpan={9} className="px-4 py-6 text-center text-muted-foreground">No line items.</td></tr>
+                <tr><td colSpan={9} className="px-4 py-6 text-center text-muted-foreground"><NoneYet>No line items.</NoneYet></td></tr>
               )}
               {invoice.items.map((it) => {
                 const net = Number(it.net_value ?? it.line_total);

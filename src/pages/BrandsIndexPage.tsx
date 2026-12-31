@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { HubMaterialImage } from '@/components/core/hub';
 import { KbPublicBar } from '@/components/features/knowledge/KbPublicParts';
 import { SeoHead } from '@/components/seo/SeoHead';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 interface BrandRow {
   brand: string;
@@ -58,7 +59,7 @@ export const BrandsIndexPage: React.FC = () => {
           <p className="text-muted-foreground">Loading…</p>
         ) : brands.length === 0 ? (
           <div className="text-center py-16 space-y-4">
-            <p className="text-muted-foreground">No brands available yet.</p>
+            <p className="text-muted-foreground"><NoneYet>No brands available yet.</NoneYet></p>
             <Button onClick={() => navigate('/knowledge-base')}><FileText className="h-4 w-4" /> Browse the knowledge base</Button>
           </div>
         ) : (

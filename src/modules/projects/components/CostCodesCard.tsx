@@ -8,6 +8,7 @@ import { Label } from '@/components/core/ui/label';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/utils/decimal';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
@@ -251,7 +252,7 @@ export const CostCodesCard: React.FC<{
             <DialogTitle>{KINDS.find((k) => k.kind === lines?.kind)?.label}</DialogTitle>
           </DialogHeader>
           {lines && lines.rows.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Nothing recorded against this project.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground"><NoneYet>Nothing recorded against this project.</NoneYet></p>
           ) : (
             <div className="table-scroll">
               <Table>

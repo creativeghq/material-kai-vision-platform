@@ -5,6 +5,7 @@ import { FinanceSheet } from '@/modules/finance/components/FinanceSheet';
 import { HubSegmented } from '@/components/core/hub';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 
 /**
@@ -71,7 +72,7 @@ const Lane: React.FC<{
       </h2>
     <div className="space-y-2">
       {rows.length === 0
-        ? <p className="text-xs text-muted-foreground py-6 text-center">Nothing here.</p>
+        ? <p className="text-xs text-muted-foreground py-6 text-center"><NoneYet>Nothing here.</NoneYet></p>
         : rows.map((r) => <AllocationCard key={r.id} row={r} lane={lane} />)}
     </div>
   </section>

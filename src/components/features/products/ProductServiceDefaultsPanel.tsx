@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { ProductWarrantyNote } from './ProductWarrantyNote';
 import {
@@ -226,7 +227,7 @@ export const ProductServiceDefaultsPanel: React.FC<Props> = ({ productId, worksp
         <CardContent className="p-0">
           {defaults.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              No recurring service defined for this product.
+              <NoneYet>No recurring service defined for this product.</NoneYet>
             </div>
           ) : (
             <Table>

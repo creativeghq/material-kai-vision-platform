@@ -16,6 +16,7 @@ import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -217,7 +218,7 @@ const RemoteOptionsPicker: React.FC<{
   }
 
   if (options.length === 0) {
-    return <div className="text-xs text-muted-foreground italic">No options available.</div>;
+    return <div className="text-xs text-muted-foreground italic"><NoneYet>No options available.</NoneYet></div>;
   }
 
   if (!multi) {

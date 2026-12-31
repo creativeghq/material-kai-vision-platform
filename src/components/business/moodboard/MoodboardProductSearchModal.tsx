@@ -11,6 +11,7 @@ import {
 } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { moodboardAPI } from '@/services/moodboardAPI';
@@ -177,7 +178,7 @@ export const MoodboardProductSearchModal: React.FC<MoodboardProductSearchModalPr
             </div>
           ) : results.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              <p className="text-sm mb-3">No products found for "{query}"</p>
+              <p className="text-sm mb-3"><NoneYet>No products found for "{query}"</NoneYet></p>
               <Button variant="outline" className="gap-1.5" onClick={handleAdvancedSearch}>
                 <Sparkles className="h-4 w-4" />
                 Try advanced search

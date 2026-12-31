@@ -6,6 +6,7 @@ import { Briefcase, MapPin, Loader2, Globe } from 'lucide-react';
 import { httpUrlOrNull } from '@/utils/safeUrl';
 import { publicCareersService, type CareersMeta } from '@/services/publicCareersService';
 import { CompanyHeader, EMPLOYMENT_LABELS, locationTypeLabel, summarySalary } from './careersShared';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 export default function PublicCareersPage() {
   const { slug = '' } = useParams();
@@ -51,7 +52,7 @@ export default function PublicCareersPage() {
         <div className="mt-6 mb-10">
           <h2 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Open positions</h2>
           <p className="text-muted-foreground mt-1">
-            {meta.jobs.length === 0 ? 'No open positions right now.' : `${meta.jobs.length} role${meta.jobs.length === 1 ? '' : 's'} we’re hiring for.`}
+            {meta.jobs.length === 0 ? <NoneYet>No open positions right now.</NoneYet> : `${meta.jobs.length} role${meta.jobs.length === 1 ? '' : 's'} we’re hiring for.`}
             {httpUrlOrNull(company.website) && (
               <> <a href={httpUrlOrNull(company.website)!} target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1 ml-1">
                 <Globe className="h-3.5 w-3.5" />Company site

@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { Coins, Loader2, ShoppingCart, Check, Infinity as InfinityIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { StripeService, calculateCreditsForAmount } from '@/services/stripe.service';
@@ -144,7 +145,7 @@ export const WorkspaceCreditsCard: React.FC<{ workspaceId: string }> = ({ worksp
               <div className="mb-2 text-xs font-medium text-muted-foreground">Monthly limit per member (blank = unlimited)</div>
               <div className="divide-y divide-hairline rounded-lg border border-hairline">
                 {members.length === 0 ? (
-                  <div className="px-4 py-6 text-center text-sm text-muted-foreground">No members yet.</div>
+                  <div className="px-4 py-6 text-center text-sm text-muted-foreground"><NoneYet>No members yet.</NoneYet></div>
                 ) : members.map((m) => (
                   <div key={m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">

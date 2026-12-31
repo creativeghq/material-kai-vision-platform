@@ -23,6 +23,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { todayLocalISO } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
@@ -239,7 +240,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
                 <Wand2 className="h-4 w-4 shrink-0 text-primary" />
                 <p className="min-w-0 flex-1">
                   {prefillable.length === rates.length
-                    ? 'No rates on file yet.'
+                    ? <NoneYet>No rates on file yet.</NoneYet>
                     : `${prefillable.length} categor${prefillable.length === 1 ? 'y has' : 'ies have'} no rate on file.`}{' '}
                   Start from the statutory table; nothing you already recorded is overwritten.
                 </p>
@@ -260,7 +261,7 @@ export const TaxDepreciationCard: React.FC<Props> = ({ workspaceId, canManage = 
 
             {shownRates.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No rate on file and no asset given a tax category yet.
+                <NoneYet>No rate on file and no asset given a tax category yet.</NoneYet>
               </p>
             ) : (
             <div className="table-scroll">

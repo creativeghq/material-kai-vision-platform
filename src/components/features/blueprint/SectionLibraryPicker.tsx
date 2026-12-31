@@ -4,6 +4,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/core/ui/dialog';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { blueprintsService } from '@/services/blueprintsService';
 
@@ -66,7 +67,7 @@ export function SectionLibraryPicker({ open, onOpenChange, onPick, sections }: S
                 </div>
               </div>
             ))}
-            {lib.length === 0 && <div className="text-sm text-muted-foreground text-center py-6">No library sections available.</div>}
+            {lib.length === 0 && <div className="text-sm text-muted-foreground text-center py-6"><NoneYet>No library sections available.</NoneYet></div>}
           </div>
         )}
       </DialogContent>

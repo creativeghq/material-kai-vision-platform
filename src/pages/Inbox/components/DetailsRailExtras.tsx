@@ -6,6 +6,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { statusTone } from '@/utils/statusTone';
 import { inboxApi, type InboxThread, type InboxThreadContext } from '@/services/inboxApi';
@@ -212,7 +213,7 @@ export const DetailsRailExtras: React.FC<{ thread: InboxThread; context: InboxTh
 
       <div className="p-5 border-b border-hairline">
         <SectionTitle icon={<Handshake className="h-4 w-4" />} count={deals.length}>Deals</SectionTitle>
-        {deals.length === 0 ? <div className="text-xs text-muted-foreground">No open deals with them.</div> : (
+        {deals.length === 0 ? <div className="text-xs text-muted-foreground"><NoneYet>No open deals with them.</NoneYet></div> : (
           <div className="space-y-0.5">
             {deals.map((d) => (
               <a key={d.id} href={`/crm/deals/${d.id}`} className="flex items-center gap-2 text-sm py-1.5 px-2 -mx-2 rounded-sm hover:bg-surface-hover">

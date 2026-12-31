@@ -9,6 +9,7 @@ import { foldForSearch } from '@/components/core/filters/types';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney, parseDecimal } from '@/utils/decimal';
 import { humanizeLabel } from '@/utils/humanize';
@@ -277,7 +278,7 @@ const LinkExpenseDialog: React.FC<{
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
         ) : candidates.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            No unassigned expenses. Imported card spend appears here once it lands.
+            <NoneYet>No unassigned expenses. Imported card spend appears here once it lands.</NoneYet>
           </p>
         ) : (
           <>

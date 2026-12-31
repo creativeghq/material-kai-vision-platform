@@ -32,6 +32,7 @@ import {
   type ProbeProviderRoster,
 } from '@/services/mentionMonitoringApi';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -116,7 +117,7 @@ const known = (label: string, value: string | null, help: string, reason?: strin
 
 const RivalList: React.FC<{ rivals: AiRival[]; empty: string }> = ({ rivals, empty }) => {
   if (rivals.length === 0) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>;
+    return <p className="py-6 text-center text-sm text-muted-foreground"><NoneYet>{empty}</NoneYet></p>;
   }
   const top = rivals[0].answers || 1;
   return (
@@ -1116,7 +1117,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
         </CardHeader>
         <CardContent className="p-0">
           {data.prompts.length === 0 ? (
-            <p className="px-6 py-6 text-center text-sm text-muted-foreground">No question was asked in this window.</p>
+            <p className="px-6 py-6 text-center text-sm text-muted-foreground"><NoneYet>No question was asked in this window.</NoneYet></p>
           ) : (
             <Table>
               <TableHeader>

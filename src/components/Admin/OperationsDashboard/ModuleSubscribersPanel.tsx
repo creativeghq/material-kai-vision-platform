@@ -14,6 +14,7 @@ import {
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { useToast } from '@/hooks/use-toast';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 
 interface SubscriberRow {
@@ -135,7 +136,7 @@ export const ModuleSubscribersPanel: React.FC = () => {
         </div>
       ) : rows.length === 0 ? (
         <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">
-          No add-on modules configured yet. Mark a module as an add-on in <strong>Admin → Modules → Billing</strong>.
+          <NoneYet>No add-on modules configured yet. Mark a module as an add-on in <strong>Admin → Modules → Billing</strong>.</NoneYet>
         </CardContent></Card>
       ) : (
         <div className="space-y-4">
@@ -159,7 +160,7 @@ export const ModuleSubscribersPanel: React.FC = () => {
               </CardHeader>
               <CardContent className="p-0">
                 {m.subscribers.length === 0 ? (
-                  <p className="px-6 pb-4 text-sm text-muted-foreground">No paid subscribers.</p>
+                  <p className="px-6 pb-4 text-sm text-muted-foreground"><NoneYet>No paid subscribers.</NoneYet></p>
                 ) : (
                   <SubscriberTable module={m} />
                 )}

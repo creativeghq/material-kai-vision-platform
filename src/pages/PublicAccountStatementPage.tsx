@@ -6,6 +6,7 @@ import { HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { financeService, formatMoney } from '@/modules/finance/services/financeService';
 import { formatDate } from '@/utils/datetime';
 import { httpUrlOrNull } from '@/utils/safeUrl';
@@ -216,7 +217,7 @@ const PublicAccountStatementPage: React.FC = () => {
                       <td className="px-4 py-2.5 text-right tabular-nums font-medium">{m(Number(data.opening ?? 0))}</td>
                     </tr>
                     {(data.rows ?? []).length === 0 ? (
-                      <tr><td colSpan={6} className="px-3 py-4 text-center text-xs text-muted-foreground">No activity in this period.</td></tr>
+                      <tr><td colSpan={6} className="px-3 py-4 text-center text-xs text-muted-foreground"><NoneYet>No activity in this period.</NoneYet></td></tr>
                     ) : (data.rows ?? []).map((r, idx) => (
                       <tr key={idx} className="border-b border-hairline">
                         <td className="px-4 py-2.5">{r.date ? formatDate(r.date) : '—'}</td>

@@ -42,6 +42,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { WebhooksPanel } from '@/components/Admin/WebhooksPanel';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 
@@ -764,8 +765,8 @@ export const SystemHealthMonitor: React.FC = () => {
                   </p>
                 ) : cloudflare.inbound_delivery.addresses === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    No inbound addresses exist yet, so nothing could arrive even with the MX, the Worker
-                    and the webhook all healthy. Not a fault.
+                    <NoneYet>No inbound addresses exist yet, so nothing could arrive even with the MX, the Worker
+                    and the webhook all healthy. Not a fault.</NoneYet>
                   </p>
                 ) : (
                   <div className="text-xs text-muted-foreground space-y-1">

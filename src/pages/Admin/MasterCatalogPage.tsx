@@ -17,6 +17,7 @@ import {
   catalogMasterService, type CatalogMasterProduct, type MasterPriceDrift, type MasterChangelogEntry,
 } from '@/services/catalogMasterService';
 import { HubEmptyState, HubLoadFailed, HubQueueButton } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 /**
  * Master catalog surface (#324 phases 3–4). One page, two audiences:
@@ -449,7 +450,7 @@ const HistoryDialog: React.FC<{ data: { row: CatalogMasterProduct; entries: Mast
       <DialogHeader><DialogTitle>History · {data?.row.normalized_sku}</DialogTitle></DialogHeader>
       <div className="space-y-2 max-h-80 overflow-y-auto">
         {(data?.entries ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground py-6 text-center">No changes recorded.</p>
+          <p className="text-sm text-muted-foreground py-6 text-center"><NoneYet>No changes recorded.</NoneYet></p>
         ) : data?.entries.map((e) => (
           <div key={e.id} className="text-xs border-b last:border-0 pb-2">
             <div className="flex items-center justify-between">

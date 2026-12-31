@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/core/ui/alert';
 import { Button } from '@/components/core/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Label } from '@/components/core/ui/label';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -277,7 +278,7 @@ export const FindDuplicatesButton: React.FC<{ recordType: MergeRecordType; onMer
           ) : error ? (
             <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
           ) : pairs.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No likely duplicates among your {noun}.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground"><NoneYet>No likely duplicates among your {noun}.</NoneYet></p>
           ) : (
             <div className="max-h-[60vh] divide-y divide-hairline overflow-y-auto rounded-sm border border-hairline">
               {pairs.map((p) => (

@@ -4,6 +4,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { projectPlansService, type ProjectPlanVersion } from '@/services/projectPlansService';
 import { formatDate } from '@/utils/datetime';
@@ -54,7 +55,7 @@ export function PlanVersionHistory({ open, onOpenChange, planId, onRestored }: P
         {loading ? (
           <div className="py-8 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : versions.length === 0 ? (
-          <div className="py-6 text-sm text-muted-foreground text-center">No saved versions yet. Use “Save version” to snapshot the plan.</div>
+          <div className="py-6 text-sm text-muted-foreground text-center"><NoneYet>No saved versions yet. Use “Save version” to snapshot the plan.</NoneYet></div>
         ) : (
           <div className="space-y-2 max-h-[55vh] overflow-y-auto">
             {versions.map((v) => (

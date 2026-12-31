@@ -6,6 +6,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { HubLead } from '@/components/core/hub/HubFigures';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { timeAgo } from '@/utils/datetime';
 import { userWebsitesService, type CrawlIssueDetail, type CrawlReport, type UserWebsite } from '@/services/userWebsitesService';
@@ -278,8 +279,8 @@ export const WebsiteCrawlPanel: React.FC<{ website: UserWebsite }> = ({ website 
             {(report?.issue_groups?.length ?? 0) === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
                 {running
-                  ? 'No issues recorded yet — the crawl is still reading pages.'
-                  : 'No issues found in the checks that ran.'}
+                  ? <NoneYet>No issues recorded yet — the crawl is still reading pages.</NoneYet>
+                  : <NoneYet>No issues found in the checks that ran.</NoneYet>}
               </p>
             ) : (
               <div className="space-y-2">

@@ -1,3 +1,4 @@
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Loader2, TrendingUp } from 'lucide-react';
 
@@ -45,7 +46,7 @@ function FamilyPicker({ families, value, onChange }: { families: { name: string;
 }
 
 function MoverTable({ rows, empty }: { rows: PositionMover[]; empty: string }) {
-  if (!rows.length) return <p className="px-6 pb-4 text-sm text-muted-foreground">{empty}</p>;
+  if (!rows.length) return <p className="px-6 pb-4 text-sm text-muted-foreground"><NoneYet>{empty}</NoneYet></p>;
   return (
     <Table>
       <TableHeader>
@@ -71,7 +72,7 @@ function MoverTable({ rows, empty }: { rows: PositionMover[]; empty: string }) {
 }
 
 function EventTable({ rows, kind, empty }: { rows: TopTenEvent[]; kind: 'left' | 'entered'; empty: string }) {
-  if (!rows.length) return <p className="px-6 pb-4 text-sm text-muted-foreground">{empty}</p>;
+  if (!rows.length) return <p className="px-6 pb-4 text-sm text-muted-foreground"><NoneYet>{empty}</NoneYet></p>;
   return (
     <Table>
       <TableHeader>

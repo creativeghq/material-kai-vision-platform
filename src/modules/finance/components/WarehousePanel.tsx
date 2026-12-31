@@ -31,6 +31,7 @@ import { localISODateOffset } from '@/utils/datetime';
 import {
   HubCellEmpty, HubLead, HubMaterialImage, type HubColumn, type HubTableField,
 } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 /** Product codes the item dialogs edit. They live on the PRODUCT, which invoices and the POS read. */
 const FISCAL_EDIT_KEYS = ['barcode', 'cpv_code', 'taric_code', 'mydata_income_classification_type', 'mydata_income_classification_category'] as const;
@@ -1012,7 +1013,7 @@ const ListToMarketplaceDialog: React.FC<{
               ) : comps && comps.n > 0 ? (
                 <>Similar surplus: <span className="text-foreground font-medium">€{comps.min}–€{comps.max}</span> (median €{Math.round(comps.median ?? 0)}) across {comps.n} listing{comps.n === 1 ? '' : 's'}.</>
               ) : (
-                <>No comparable surplus listed yet — you set the market.</>
+                <><NoneYet>No comparable surplus listed yet — you set the market.</NoneYet></>
               )}
             </div>
 
@@ -1030,7 +1031,7 @@ const ListToMarketplaceDialog: React.FC<{
                 {pcLoading ? (
                   <span className="flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" /> Checking market price…</span>
                 ) : pc!.unverified ? (
-                  <>No market price found for this item — it will be listed without a cap check.</>
+                  <><NoneYet>No market price found for this item — it will be listed without a cap check.</NoneYet></>
                 ) : pc!.allowed ? (
                   <>✓ Within cap · market median €{Math.round(pc!.market_median ?? 0)} · max €{pc!.max_allowed} ({pc!.cap_pct}% over market)</>
                 ) : (

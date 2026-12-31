@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import type { ComposerSettings } from '../useComposerSettings';
 
@@ -34,7 +35,7 @@ export const ReplySettings: React.FC<ReplySettingsProps> = ({ settings, save }) 
         <p className="text-xs text-muted-foreground">
           {card
             ? <>Signing as <span className="text-foreground">{card.name}</span>{card.title ? `, ${card.title}` : ''}.</>
-            : plain ? 'A plain-text signature is added under your emails.' : 'No signature yet.'}
+            : plain ? 'A plain-text signature is added under your emails.' : <NoneYet>No signature yet.</NoneYet>}
         </p>
         <Button size="sm" variant="outline" className="h-7 text-xs" asChild>
           <Link to="/profile?tab=profile#email-signature" target="_blank" rel="noopener noreferrer">

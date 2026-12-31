@@ -8,6 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/core/ui/popover';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { projectsService, type ProjectWithClient, type ProjectRoom } from '../services/projectsService';
 
 interface ProjectPickerInlineProps {
@@ -93,7 +94,7 @@ export const ProjectPickerInline: React.FC<ProjectPickerInlineProps> = ({
             </button>
             {loading && <div className="text-xs text-muted-foreground p-2">Loading...</div>}
             {!loading && projects.length === 0 && (
-              <div className="text-xs text-muted-foreground p-2">No active projects yet.</div>
+              <div className="text-xs text-muted-foreground p-2"><NoneYet>No active projects yet.</NoneYet></div>
             )}
             {projects.map(p => (
               <button

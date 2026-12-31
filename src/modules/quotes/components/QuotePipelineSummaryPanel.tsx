@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { HubLead } from '@/components/core/hub/HubFigures';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/utils/decimal';
 import { EMPTY_BUCKET, type QuotePipelineSummary } from '../utils/quoteEconomics';
 
@@ -28,7 +29,7 @@ export const QuotePipelineSummaryPanel: React.FC<{ summary: QuotePipelineSummary
 
   const marginNote = (b: typeof open) => {
     if (b.count === 0) return null;
-    if (b.profit == null) return <Note tone="warning">No buy prices yet — profit unknown</Note>;
+    if (b.profit == null) return <Note tone="warning"><NoneYet>No buy prices yet — profit unknown</NoneYet></Note>;
     return (
       <Note tone={b.uncosted_value > 0 ? 'warning' : 'muted'}>
         {b.margin_pct != null ? `${b.margin_pct}% margin` : 'Margin unknown'}

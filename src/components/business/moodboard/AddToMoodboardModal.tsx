@@ -12,6 +12,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { moodboardAPI } from '@/services/moodboardAPI';
 import type { MoodBoard } from '@/types/materials';
@@ -256,7 +257,7 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
             /* No Moodboards Available */
             <div className="text-center py-8">
               <Palette className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-foreground mb-2">No moodboards yet</p>
+              <p className="text-foreground mb-2"><NoneYet>No moodboards yet</NoneYet></p>
               <p className="text-muted-foreground text-sm mb-4">
                 Create your first moodboard to start organizing materials
               </p>

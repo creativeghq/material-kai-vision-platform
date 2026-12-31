@@ -43,6 +43,7 @@ import { crmCategoriesService } from '@/services/crmCategoriesService';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { getErrorMessage } from '@/utils/errorText';
 
 interface UserProfile {
@@ -203,7 +204,7 @@ const AIUsageTab: React.FC<{ userId: string }> = ({ userId }) => {
           {usage.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
-              <p>No AI usage recorded yet</p>
+              <p><NoneYet>No AI usage recorded yet</NoneYet></p>
             </div>
           ) : (
             <div className="space-y-2 max-h-96 overflow-y-auto">
@@ -541,7 +542,7 @@ export const UserDetailPage: React.FC = () => {
                 ) : (
                   <div className="text-center py-6 text-muted-foreground">
                     <Building2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p>No CRM contact linked to this user</p>
+                    <p><NoneYet>No CRM contact linked to this user</NoneYet></p>
                     <p className="text-xs mt-1">
                       Link a contact from the Contacts page to associate customer information
                     </p>

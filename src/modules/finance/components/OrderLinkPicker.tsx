@@ -4,6 +4,7 @@ import { Search, ChevronRight, ChevronDown, Plus, FolderOpen, Building2, User, G
 import { Label } from '@/components/core/ui/label';
 import { Input } from '@/components/core/ui/input';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney } from '@/modules/finance/services/financeService';
 import {
   ordersService, propertyLabel, type OrderLinkTarget, type LinkTargetSearch, type LinkOrderSummary,
@@ -231,9 +232,9 @@ export const OrderLinkPicker: React.FC<{
               <div className="px-3 py-2 text-xs text-muted-foreground">
                 {query.trim()
                   ? 'Nothing matches that.'
-                  : onlyTrips ? 'No expense cards yet.'
-                    : onlyProperties ? 'No properties yet.'
-                      : 'No projects, customers or open orders yet.'}
+                  : onlyTrips ? <NoneYet>No expense cards yet.</NoneYet>
+                    : onlyProperties ? <NoneYet>No properties yet.</NoneYet>
+                      : <NoneYet>No projects, customers or open orders yet.</NoneYet>}
               </div>
             )}
 
@@ -294,7 +295,7 @@ export const OrderLinkPicker: React.FC<{
                       )}
                       {!allowRaiseCustomerOrder && c.orders.length === 0 && (
                         <div className="px-5 py-2 text-xs text-muted-foreground">
-                          No open orders to attach this to.
+                          <NoneYet>No open orders to attach this to.</NoneYet>
                         </div>
                       )}
                       {c.orders.map((o) => (

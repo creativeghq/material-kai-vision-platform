@@ -6,6 +6,7 @@ import {
 } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   ATTEMPT_LABEL, RUN_BATCH, describeReport, fetchEnrichmentReport, runEnrichment,
   type EnrichmentReport, type EnrichmentRunResult,
@@ -100,7 +101,7 @@ export const EnrichCatalogueDialog: React.FC<Props> = ({ workspaceId, documentId
               </p>
             )}
             {targets.length === 0 && results.length === 0 && (
-              <p className="text-muted-foreground">Nothing here can be filled from a page we hold.</p>
+              <p className="text-muted-foreground"><NoneYet>Nothing here can be filled from a page we hold.</NoneYet></p>
             )}
             {running && (
               <p className="flex items-center gap-2 text-muted-foreground">

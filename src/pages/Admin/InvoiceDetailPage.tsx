@@ -43,6 +43,7 @@ import { resolvePrintedCounterparty } from '@/modules/finance/invoice-templates/
 import { formatDate } from '@/utils/datetime';
 import { CustomFieldsGateNotice } from '@/components/business/custom-fields/CustomFieldsGateNotice';
 import { RelatedPartyFields } from '@/components/business/custom-fields/RelatedPartyFields';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 const STATUS_VARIANT: Record<string, 'success' | 'info' | 'warning' | 'error' | 'neutral'> = {
   paid: 'success', issued: 'info', sent: 'info', partially_paid: 'warning', overdue: 'error',
@@ -507,7 +508,7 @@ const InvoiceDetailPage: React.FC = () => {
             </thead>
             <tbody>
               {(invoice.payments ?? []).length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">No payments recorded.</td></tr>
+                <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground"><NoneYet>No payments recorded.</NoneYet></td></tr>
               )}
               {(invoice.payments ?? []).map((p) => {
                 const allocAmount = p.allocations

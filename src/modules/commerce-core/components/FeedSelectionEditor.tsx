@@ -4,6 +4,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Label } from '@/components/core/ui/label';
 import { Switch } from '@/components/core/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import {
   productFeedsService, type ProductFeed, type FeedSelectionMode,
@@ -63,7 +64,7 @@ export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => v
         <div className="space-y-1">
           <span className="text-sm font-semibold leading-none text-foreground">Categories</span>
           {categories.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No categories to pick from yet.</p>
+            <p className="text-xs text-muted-foreground"><NoneYet>No categories to pick from yet.</NoneYet></p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {categories.map((c) => (
@@ -86,7 +87,7 @@ export const FeedSelectionEditor: React.FC<{ feed: ProductFeed; onSaved: () => v
       {mode === 'products' && (
         <p className="text-xs text-muted-foreground">
           {ids.length === 0
-            ? 'No products picked yet, so this feed serves nothing. Pick them from the catalogue once it has products.'
+            ? <NoneYet>No products picked yet, so this feed serves nothing. Pick them from the catalogue once it has products.</NoneYet>
             : `${ids.length} ${ids.length === 1 ? 'product' : 'products'} picked.`}
         </p>
       )}

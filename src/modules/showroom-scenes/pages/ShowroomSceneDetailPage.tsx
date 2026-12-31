@@ -10,6 +10,7 @@ import { Input } from '@/components/core/ui/input';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { HubEmptyState, HubPanel, HubProperty, HubPropertyList, HubRecordIdentity, HubRecordPage } from '@/components/core/hub';
 import { RegionEditCanvas } from '@/components/features/ai/RegionEditCanvas';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { cn } from '@/lib/utils';
 
 import {
@@ -262,7 +263,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
                     </div>
                   </div>
                   {zv.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No products in this area yet.</p>
+                    <p className="text-sm text-muted-foreground"><NoneYet>No products in this area yet.</NoneYet></p>
                   ) : (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
                       {zv.map((v) => {

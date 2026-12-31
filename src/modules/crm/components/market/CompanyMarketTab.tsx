@@ -16,6 +16,7 @@ import { findCompetitors, type CompetitorOrg } from '@/services/companyEnrichSer
 import { marketCheck, trackProduct, untrackProduct, type MarketStats } from '@/services/priceMonitoringApi';
 import { productDetailService } from '@/services/productDetailService';
 import { BrandAmbassadorsPanel } from '@/components/features/profile/BrandAmbassadorsPanel';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { invoicedTotal } from '@/modules/finance/utils/inboundProvenance';
 
 /** The seed identity the Market tab reads off the company row. */
@@ -205,7 +206,7 @@ const CompetitorsCard: React.FC<CompanyMarketTabProps> = ({ workspaceId, company
               )}
             </p>
             {discovered.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic">Nothing found.</p>
+              <p className="text-sm text-muted-foreground italic"><NoneYet>Nothing found.</NoneYet></p>
             ) : (
               <div className="divide-y divide-border rounded-lg border border-border">
                 {discovered.map((c, i) => (
@@ -330,7 +331,7 @@ const LookalikesPanel: React.FC<{ companyId: string }> = ({ companyId }) => {
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground italic">
           {population === 0
-            ? 'No other company in your CRM has been profiled yet, so there is nothing to compare against.'
+            ? <NoneYet>No other company in your CRM has been profiled yet, so there is nothing to compare against.</NoneYet>
             : `Nothing in your CRM stands out as similar — ${population} other ${population === 1 ? 'company was' : 'companies were'} compared.`}
         </p>
       ) : (
@@ -484,7 +485,7 @@ const FinancialSnapshotCard: React.FC<CompanyMarketTabProps> = ({ workspaceId, c
               </>
             ) : (
               <p className="text-sm text-muted-foreground italic">
-                No booked supplier bills for this company yet. Bills counted here come from converted myDATA documents or manually-entered supplier bills.
+                <NoneYet>No booked supplier bills for this company yet. Bills counted here come from converted myDATA documents or manually-entered supplier bills.</NoneYet>
               </p>
             )}
 
@@ -578,8 +579,8 @@ const useMarketAnalytics = (companyId: string) => {
 
 const NoLink: React.FC = () => (
   <p className="text-sm text-muted-foreground italic">
-    No catalog products are linked to this company yet (via the Factory link on the Details tab), so
-    there is no engagement to report.
+    <NoneYet>No catalog products are linked to this company yet (via the Factory link on the Details tab), so
+    there is no engagement to report.</NoneYet>
   </p>
 );
 
@@ -641,7 +642,7 @@ const MarketPositionCard: React.FC<{ stats: MarketStatsResult }> = ({ stats }) =
         ) : !hasSignal ? (
           (!data || data.product_count === 0)
             ? <NoLink />
-            : <p className="text-sm text-muted-foreground italic">No user engagement recorded for this company's products in the last {WINDOW_DAYS} days.</p>
+            : <p className="text-sm text-muted-foreground italic"><NoneYet>No user engagement recorded for this company's products in the last {WINDOW_DAYS} days.</NoneYet></p>
         ) : (
           <>
             <HubFigures figures={[
@@ -840,14 +841,14 @@ const AttributeExplorerCard: React.FC<CompanyMarketTabProps & { stats: MarketSta
           <NoLink />
         ) : engagedIds.length === 0 ? (
           <p className="text-sm text-muted-foreground italic">
-            No engagement recorded on this supplier's products in the last {WINDOW_DAYS} days, so
-            there is nothing to roll up by attribute yet.
+            <NoneYet>No engagement recorded on this supplier's products in the last {WINDOW_DAYS} days, so
+            there is nothing to roll up by attribute yet.</NoneYet>
           </p>
         ) : availableKeys.length === 0 ? (
           <p className="text-sm text-muted-foreground italic">The engaged products carry no metadata attributes to explore.</p>
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground italic">
-            No engagement recorded against “{attributeKey}” in the last {WINDOW_DAYS} days.
+            <NoneYet>No engagement recorded against “{attributeKey}” in the last {WINDOW_DAYS} days.</NoneYet>
           </p>
         ) : (
           <>
@@ -974,7 +975,7 @@ const ProductPriceIntelCard: React.FC<CompanyMarketTabProps> = ({ companyId, wor
           <div className="flex items-center gap-2 text-sm text-muted-foreground p-4"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
         ) : products.length === 0 ? (
           <p className="text-sm text-muted-foreground italic p-4">
-            No catalog products are linked to this company. Pin the supplier to its ingested brand via the Factory link on the Details tab.
+            <NoneYet>No catalog products are linked to this company. Pin the supplier to its ingested brand via the Factory link on the Details tab.</NoneYet>
           </p>
         ) : (
           <div className="divide-y divide-border">

@@ -14,6 +14,7 @@ import { inboxThreadSource } from '../inboxSource';
 import { formatDate, formatTime } from '@/utils/datetime';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/core/ui/dialog';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/core/ui/dropdown-menu';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { inboxApi, signInboxAttachment, type InboxThread, type InboxMessage, type InboxLinkPreview } from '@/services/inboxApi';
 import { avatarTint, castAvatarSrc, initials } from '../inboxFormat';
 import { DeliveryState, ParticipantLabel, SourceTag } from './InboxPrimitives';
@@ -174,7 +175,7 @@ export const ForwardDialog: React.FC<{
                a second thread for a customer you already have one with. */
             <div className="px-2 py-6 text-center space-y-2">
               <div className="text-xs text-muted-foreground">
-                {query.trim() ? 'No conversation matches that search.' : 'No other conversation to forward to.'}
+                {query.trim() ? 'No conversation matches that search.' : <NoneYet>No other conversation to forward to.</NoneYet>}
               </div>
               {query.trim() && (
                 <Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>

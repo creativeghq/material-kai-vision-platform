@@ -54,6 +54,7 @@ import { formatNumber } from '@/utils/decimal';
 import { getErrorMessage } from '@/core/errors/utils';
 import { cn } from '@/lib/utils';
 import { HubEmptyState, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, HUB_FILTER_ALL, useHubTable, type HubSort, type HubTableField, HubFigures } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 type ApiUsageSummary = {
   since: string;
@@ -594,7 +595,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
                     <Activity className="mx-auto h-8 w-8 mb-2" />
-                    <p>No API activity recorded yet</p>
+                    <p><NoneYet>No API activity recorded yet</NoneYet></p>
                     <p className="text-xs mt-1">Internal and external API calls will appear here once logged</p>
                   </div>
                 )}

@@ -9,6 +9,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Switch } from '@/components/core/ui/switch';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatMoney, parseDecimalOr } from '@/utils/decimal';
 import { rateChoices, yieldMeta, zoneEnabled } from '@/utils/blueprintComposition';
 import type {
@@ -302,7 +303,7 @@ export const ZoneConfigurator: React.FC<ZoneConfiguratorProps> = ({
                   <div className="space-y-2">
                     {rows.length === 0 && (
                       <div className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-                        No units yet — add the cabinets that go along this run.
+                        <NoneYet>No units yet — add the cabinets that go along this run.</NoneYet>
                       </div>
                     )}
 

@@ -4,6 +4,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/core/ui/dialog';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { blueprintsService, type Blueprint } from '@/services/blueprintsService';
 
@@ -74,7 +75,7 @@ export function BlueprintPickerDialog({ open, onOpenChange, workspaceId, onPick 
               <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                 <Sparkles className="h-3 w-3" /> Starter blueprints
               </div>
-              {starters.length ? starters.map(renderRow) : <div className="text-xs text-muted-foreground">No starters available.</div>}
+              {starters.length ? starters.map(renderRow) : <div className="text-xs text-muted-foreground"><NoneYet>No starters available.</NoneYet></div>}
             </div>
           </div>
         )}

@@ -7,6 +7,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Loader2, Layers, Sparkles, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import {
   productRecommendationsService,
@@ -103,8 +104,8 @@ export const ProductRecommendationsPanel: React.FC<ProductRecommendationsPanelPr
         <Sparkles className="h-8 w-8 opacity-30" />
         <p className="text-sm">
           {mode === 'similar'
-            ? 'No similar products found yet.'
-            : 'No complementary products found yet.'}
+            ? <NoneYet>No similar products found yet.</NoneYet>
+            : <NoneYet>No complementary products found yet.</NoneYet>}
         </p>
         <p className="text-xs opacity-70">Results improve as more products are catalogued.</p>
       </div>

@@ -5,6 +5,7 @@ import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { ProductPicker } from '@/components/features/scenestudio/ScenePanels';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { SCENE_SLOT_FOLLOWS, SCENE_SLOT_LABELS, slotsForKind, type SceneObjectSlot } from '@/lib/scene/sceneReadSchema';
 import { colourOptions, resolveFinish } from '@/lib/scene/sceneSurfaces';
 import { decorLabel, decorTone, sheetOf, type BoardDecorRef } from '@/lib/scene/boardDecor';
@@ -208,7 +209,7 @@ export const SlotMaterials: React.FC<{
                     )}
                     {row?.decor_code && (
                       <p className="text-[11px] text-muted-foreground">
-                        {row.colour_hex ? `Approximate Tone ≈ ${row.colour_hex}. ` : 'No approximate tone for this decor. '}
+                        {row.colour_hex ? `Approximate Tone ≈ ${row.colour_hex}. ` : <NoneYet>{'No approximate tone for this decor. '}</NoneYet>}
                         The photo-real render reproduces the named decor, not this preview colour.
                       </p>
                     )}

@@ -12,6 +12,7 @@ import { PRODUCT_STAGES } from '@/components/Admin/AsyncJobQueueMonitor/constant
 import { DataFields } from '@/components/shared/DataFields';
 import { statusTone } from '@/utils/statusTone';
 import type { JobMonitor } from '@/components/Admin/AsyncJobQueueMonitor/monitor/useJobMonitor';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 /** The products of this import and how far each one is. */
 export const JobProductList: React.FC<{ h: JobMonitor }> = ({ h }) => {
@@ -355,7 +356,7 @@ export const JobProductList: React.FC<{ h: JobMonitor }> = ({ h }) => {
         ) : (
           <div className="p-12 text-center text-muted-foreground">
             <Package className="h-12 w-12 mx-auto mb-3 opacity-20" />
-            <p className="text-sm font-medium">No products detected yet</p>
+            <p className="text-sm font-medium"><NoneYet>No products detected yet</NoneYet></p>
             <p className="text-xs mt-1">Products will appear here once the discovery phase completes</p>
           </div>
         )}

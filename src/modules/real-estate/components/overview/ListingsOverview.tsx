@@ -8,6 +8,7 @@ import {
   HubEmptyState, HubFigures, HubListRow, HubLowerBand, HubMosaicNumber, HubSection, HubSegmented,
 } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 import { realEstateService, type PropertyListItem, type RealEstateDashboard } from '../../services/realEstateService';
 import { askingTotals, count, isRental, whole } from '../askingTotals';
@@ -97,7 +98,7 @@ export const ListingsOverview: React.FC<{
                   Asked in total for {count(main.n, 'listing', 'listings')} for sale{others.length > 0 ? `, plus ${others.map((o) => whole(o.total, o.currency)).join(' and ')}` : ''}.
                 </p>
               </>
-            ) : <p className="max-w-prose text-base text-muted-foreground">{d.totals.listings === 0 ? 'Add the first property, or import the book you already have.' : 'No listing for sale is active with a price.'}</p>}
+            ) : <p className="max-w-prose text-base text-muted-foreground">{d.totals.listings === 0 ? 'Add the first property, or import the book you already have.' : <NoneYet>No listing for sale is active with a price.</NoneYet>}</p>}
           </div>
           <div className="min-w-0 flex-[1_1_min(21rem,100%)] space-y-5">
             {d && (

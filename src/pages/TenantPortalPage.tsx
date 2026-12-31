@@ -9,6 +9,7 @@ import { HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { realEstatePublic, type TenantPortal } from '@/modules/real-estate/services/realEstateService';
 import { statusTone } from '@/utils/statusTone';
@@ -75,7 +76,7 @@ export default function TenantPortalPage() {
 
         <h2 className="mt-9 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Rent</h2>
         <div className="mt-2 divide-y divide-hairline rounded-[var(--radius-panel)] border">
-          {data.charges.length === 0 && <div className="p-6 text-center text-sm text-muted-foreground">No rent charges yet.</div>}
+          {data.charges.length === 0 && <div className="p-6 text-center text-sm text-muted-foreground"><NoneYet>No rent charges yet.</NoneYet></div>}
           {data.charges.map((c) => (
             <div key={c.id} className="flex items-center gap-3 py-3 text-base">
               <span className="w-24 shrink-0 text-muted-foreground">{formatDate(c.due_date)}</span>

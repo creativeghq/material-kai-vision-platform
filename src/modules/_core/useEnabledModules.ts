@@ -8,28 +8,27 @@ interface RegistryState {
   rows: ModuleRow[];
   isLoading: boolean;
   fetchedAt: number;
+  failed: boolean;
 }
 
 const STALE_MS = 60_000;
 
-let cache: RegistryState = { rows: [], isLoading: true, fetchedAt: 0 };
-let inflight: Promise<ModuleRow[]> | null = null;
+let cache: RegistryState = { rows: [], isLoading: true, fetchedAt: 0, failed: false };
+let inflight: Promise<ModuleRow[] | null> | null = null;
 const listeners = new Set<(state: RegistryState) => void>();
 
 function notify() {
   for (const listener of listeners) listener(cache);
 }
 
-async function fetchRows(force: boolean): Promise<ModuleRow[]> {
-  // Supabase JS throws on network failures (Failed to fetch) instead of
-  // returning { error } — wrap the whole call so the caller always gets
-  // [] and the loading state can resolve cleanly.
+/** Null when the list could not be read, which is not the same as every module being off. */
+async function fetchRows(force: boolean): Promise<ModuleRow[] | null> {
   try {
     return await readModuleRows<ModuleRow>(force);
   } catch (err) {
     const message = getErrorMessage(err);
     console.error('[useEnabledModules] fetch threw:', message);
-    return [];
+    return null;
   }
 }
 
@@ -43,12 +42,14 @@ async function loadIfStale(force = false): Promise<void> {
   inflight = fetchRows(force);
   try {
     const rows = await inflight;
-    cache = { rows, isLoading: false, fetchedAt: Date.now() };
+    cache = rows
+      ? { rows, isLoading: false, fetchedAt: Date.now(), failed: false }
+      : { ...cache, isLoading: false, fetchedAt: 0, failed: cache.rows.length === 0 };
   } catch (err) {
     // fetchRows is designed not to throw, but defense-in-depth —
     // never leave the cache stuck at isLoading=true.
     console.error('[useEnabledModules] loader threw:', err);
-    cache = { rows: [], isLoading: false, fetchedAt: Date.now() };
+    cache = { ...cache, isLoading: false, fetchedAt: 0, failed: cache.rows.length === 0 };
   } finally {
     inflight = null;
     notify();
@@ -94,10 +95,11 @@ export function useModule(slug: string): {
   enabled: boolean;
   row: ModuleRow | undefined;
   isLoading: boolean;
+  failed: boolean;
 } {
-  const { rows, isLoading } = useModuleRegistry();
+  const { rows, isLoading, failed } = useModuleRegistry();
   const row = rows.find((m) => m.slug === slug);
-  return { enabled: row?.enabled ?? false, row, isLoading };
+  return { enabled: row?.enabled ?? false, row, isLoading, failed };
 }
 
 /**

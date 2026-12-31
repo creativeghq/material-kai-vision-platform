@@ -1,4 +1,5 @@
 /** Profile → Webhooks (#330). A workspace points its own systems at platform events. */
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useId, useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -320,7 +321,7 @@ export const WebhooksTab: React.FC = () => {
           {logLoading ? (
             <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
           ) : deliveries.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Nothing delivered yet.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground"><NoneYet>Nothing delivered yet.</NoneYet></p>
           ) : (
             <div className="max-h-[60vh] overflow-y-auto">
               <div className="table-scroll">

@@ -32,6 +32,7 @@ import {
 } from '@/components/core/ui/sheet';
 import { Textarea } from '@/components/core/ui/textarea';
 import { HubEmptyState, HubProperty, HubPropertyList } from '@/components/core/hub';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { crmActivitiesService, type CrmDealNote } from '@/services/crmActivitiesService';
 import {
@@ -267,7 +268,7 @@ export const DealDrawer: React.FC<Props> = ({ deal, stages, canManage, onClose, 
               <History className="h-3.5 w-3.5" /> History
             </h3>
             {events === null && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-            {events?.length === 0 && <p className="py-2 text-xs text-muted-foreground">Nothing recorded yet.</p>}
+            {events?.length === 0 && <p className="py-2 text-xs text-muted-foreground"><NoneYet>Nothing recorded yet.</NoneYet></p>}
             <ol className="space-y-1">
               {events?.map((e) => (
                 <li key={e.id} className="flex items-center gap-1.5 text-xs">

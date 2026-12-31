@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, X } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { NotificationIcon } from './NotificationIcon';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -221,7 +222,7 @@ export const NotificationsPanel: React.FC = () => {
             ) : notifications.length === 0 ? (
               <div className="py-10 text-center space-y-2">
                 <Bell className="h-8 w-8 mx-auto text-muted-foreground/30" />
-                <p className="text-xs text-muted-foreground">No notifications yet</p>
+                <p className="text-xs text-muted-foreground"><NoneYet>No notifications yet</NoneYet></p>
               </div>
             ) : (
               notifications.map((n) => {

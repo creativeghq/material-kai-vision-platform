@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { formatDate } from '@/utils/datetime';
 import { evidenceService, DELIVERY_OUTCOME_LABEL, deliveryFellShort, type DeliveryProof } from '../services/evidenceService';
 import { EvidencePhotos } from './EvidencePhotos';
@@ -25,7 +26,7 @@ export const DeliveryNoteProofs: React.FC<{ noteId: string; workspaceId: string;
   if (failed) return <p className="text-xs text-destructive">The proof of delivery could not be read just now.</p>;
   if (!proofs) return <p className="text-xs text-muted-foreground">Loading…</p>;
   if (!proofs.length) {
-    return <p className="text-xs text-muted-foreground">Nothing recorded. The driver adds it by scanning this note’s QR in Warehouse → Scan.</p>;
+    return <p className="text-xs text-muted-foreground"><NoneYet>Nothing recorded. The driver adds it by scanning this note’s QR in Warehouse → Scan.</NoneYet></p>;
   }
   return (
     <ul className="space-y-3">

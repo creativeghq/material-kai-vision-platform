@@ -12,6 +12,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { TemplatePicker } from '@/components/shared/messageTemplates/TemplatePicker';
 import { Avatar, AvatarFallback } from '@/components/core/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { inboxApi } from '@/services/inboxApi';
 import { avatarTint, initials } from '../inboxFormat';
 import { WorkspaceMemberOption } from './InboxPrimitives';
@@ -207,7 +208,7 @@ export const NewThreadDialog: React.FC<{
                         {m.label}
                       </label>
                     ))}
-                    {members.length === 0 && <div className="text-xs text-muted-foreground px-2 py-2">No other team members in this workspace yet.</div>}
+                    {members.length === 0 && <div className="text-xs text-muted-foreground px-2 py-2"><NoneYet>No other team members in this workspace yet.</NoneYet></div>}
                   </div>
                   {selected.length === 0 && <p className="text-[11px] text-muted-foreground mt-1.5">Pick at least one teammate to start the conversation with.</p>}
                 </div>
@@ -244,7 +245,7 @@ export const NewThreadDialog: React.FC<{
                         {contactId === ct.id && <Check className="w-4 h-4 shrink-0" />}
                       </button>
                     ))}
-                    {contacts.length === 0 && <div className="text-xs text-muted-foreground px-2 py-2">No contacts found.</div>}
+                    {contacts.length === 0 && <div className="text-xs text-muted-foreground px-2 py-2"><NoneYet>No contacts found.</NoneYet></div>}
                   </div>
                 </div>
                 <div className="space-y-1.5">

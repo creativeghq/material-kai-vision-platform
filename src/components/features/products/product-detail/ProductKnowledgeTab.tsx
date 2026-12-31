@@ -9,6 +9,7 @@ import { ProductCertificates } from '@/components/features/products/ProductCerti
 import { ProductDocumentDownload } from '@/components/features/products/ProductDocumentDownload';
 import { ProductDatasheetButton } from '@/components/features/products/ProductDatasheetButton';
 import type { ProductDetail } from '@/components/features/products/product-detail/buildProductDetail';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 // snake_case_field → "Snake Case Field" for displaying raw metadata keys.
 // Unicode-safe; handles accented chars, Greek letters, hyphens.
@@ -54,7 +55,7 @@ export const ProductKnowledgeTab: React.FC<{ h: ProductDetail }> = ({ h }) => {
             <CardContent className="pt-6">
               <div className="text-center py-8 text-muted-foreground">
                 <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>No knowledge base articles yet</p>
+                <p><NoneYet>No knowledge base articles yet</NoneYet></p>
                 <p className="text-sm mt-2">
                   Cleaning, handling, installation and regulation guides will appear here
                   once the catalog knowledge extractor has run.

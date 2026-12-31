@@ -42,6 +42,7 @@ import { formatNumber } from '@/utils/decimal';
 import { ContactLines, ReviewDimensions, ServiceList, servicePrice, SkillTags } from '@/components/features/profile/profileParts';
 import { initialsOf, usePublicProfile } from '@/components/features/profile/usePublicProfile';
 import { BookingWidget } from '@/components/features/profile/BookingWidget';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export const PublicProfilePage: React.FC = () => {
@@ -297,7 +298,7 @@ export const PublicProfilePage: React.FC = () => {
                       </Button>
                     </>
                   ) : (
-                    <p className="text-sm">Nothing shared yet.</p>
+                    <p className="text-sm"><NoneYet>Nothing shared yet.</NoneYet></p>
                   )}
                 </div>
               )}
@@ -310,14 +311,14 @@ export const PublicProfilePage: React.FC = () => {
                   <Grid3x3 className="h-10 w-10 text-muted-foreground/30 mb-3" />
                   {isOwnProfile ? (
                     <>
-                      <p className="font-medium text-foreground mb-1">No public moodboards yet</p>
+                      <p className="font-medium text-foreground mb-1"><NoneYet>No public moodboards yet</NoneYet></p>
                       <p className="text-sm text-muted-foreground mb-4">Make a moodboard public to show it here.</p>
                       <Button asChild variant="outline" size="sm">
                         <Link to="/moodboard">Open Moodboards</Link>
                       </Button>
                     </>
                   ) : (
-                    <p className="text-muted-foreground text-sm">No moodboards shared yet.</p>
+                    <p className="text-muted-foreground text-sm"><NoneYet>No moodboards shared yet.</NoneYet></p>
                   )}
                 </div>
               ) : (
@@ -373,7 +374,7 @@ export const PublicProfilePage: React.FC = () => {
               {profile.skill_tags.length === 0 ? (
                 <div className="py-12 text-center text-muted-foreground">
                   <Tag className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">{isOwnProfile ? 'Add skills from your profile settings.' : 'No skills listed yet.'}</p>
+                  <p className="text-sm">{isOwnProfile ? 'Add skills from your profile settings.' : <NoneYet>No skills listed yet.</NoneYet>}</p>
                   {isOwnProfile && (
                     <Button asChild variant="outline" size="sm" className="mt-3">
                       <Link to="/profile"><Pencil className="h-3.5 w-3.5" />Edit Profile</Link>
@@ -395,7 +396,7 @@ export const PublicProfilePage: React.FC = () => {
               {services.length === 0 ? (
                 <div className="py-12 text-center text-muted-foreground">
                   <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">{isOwnProfile ? 'Add services from your profile settings.' : 'No services listed yet.'}</p>
+                  <p className="text-sm">{isOwnProfile ? 'Add services from your profile settings.' : <NoneYet>No services listed yet.</NoneYet>}</p>
                   {isOwnProfile && (
                     <Button asChild variant="outline" size="sm" className="mt-3">
                       <Link to="/profile"><Pencil className="h-3.5 w-3.5" />Edit Profile</Link>

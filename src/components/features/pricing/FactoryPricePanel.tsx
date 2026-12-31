@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { TablePagination } from '@/components/core/ui/table-pagination';
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import {
   formatDiscounts, parseDiscounts, priceTermsService,
@@ -490,7 +491,7 @@ const LinkPriceLists: React.FC<{ workspaceId: string; companyId: string; data: F
             </Button>
           </div>
         ))}
-        {words && shown.length === 0 && <p className="text-xs text-muted-foreground">No supplier with a price list has that name.</p>}
+        {words && shown.length === 0 && <p className="text-xs text-muted-foreground"><NoneYet>No supplier with a price list has that name.</NoneYet></p>}
       </CardContent>
     </Card>
   );

@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/core/ui/dialog';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { getErrorMessage } from '@/utils/errorText';
 
 interface ChunksTabProps {
@@ -153,7 +154,7 @@ export const ChunksTab: React.FC<ChunksTabProps> = ({ workspaceId, jobIdFilter})
             </div>
           ) : chunks.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No chunks found
+              <NoneYet>No chunks found</NoneYet>
             </div>
           ) : (
             <Table>

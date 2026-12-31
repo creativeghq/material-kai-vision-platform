@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -234,7 +235,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({
         ) : priceData.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-muted-foreground">
-              No price history available for this product
+              <NoneYet>No price history available for this product</NoneYet>
             </p>
             <p className="text-sm text-muted-foreground mt-2">
               Check competitor prices to start tracking

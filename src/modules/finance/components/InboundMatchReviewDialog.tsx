@@ -4,6 +4,7 @@ import React from 'react';
 import { AlertTriangle, Check, Loader2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { formatMoney } from '@/modules/finance/services/financeService';
 import { MydataTypeLabel } from '@/modules/finance/components/MydataTypeLabel';
@@ -184,7 +185,7 @@ export const InboundMatchReviewDialog: React.FC<{
               </p>
               <ul className="divide-y divide-hairline rounded-md border border-hairline text-xs">
                 {note.lines.length === 0 && (
-                  <li className="px-3 py-3 text-center text-muted-foreground">No items on the delivery note.</li>
+                  <li className="px-3 py-3 text-center text-muted-foreground"><NoneYet>No items on the delivery note.</NoneYet></li>
                 )}
                 {note.lines.map((l, i) => {
                   const unit = unitFromMydataCode(l.measurement_unit);

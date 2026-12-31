@@ -8,6 +8,7 @@ import { HubCellEmpty, HubCellLink, HubEmptyState, HubIconTile, HubListRow, HubS
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { TablePagination, clampPage, paginate } from '@/components/core/ui/table-pagination';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { CERTIFICATION_STATE_LABEL, certificationState, type WorkerCertification } from '@/modules/crm/services/warrantyClaimService';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { statusBadgeVariant } from '@/utils/recordDisplay';
@@ -231,7 +232,7 @@ export const HrBackOffice: React.FC<BackOfficeProps> = (props) => {
         <Waiting items={items} failed={failed} canManage={canManage} busy={busy} onDecide={onDecide} onTab={onTab} />
 
         <HubSection icon={Briefcase} title="Recruiting" actions={<Button variant="outline" size="sm" onClick={() => onTab('recruitment')}><Briefcase className="h-4 w-4" />Open jobs</Button>}>
-          {funnel.length === 0 ? <p className="text-sm text-muted-foreground">No applications yet. Post a job to start tracking candidates.</p> : <Bars rows={funnel} />}
+          {funnel.length === 0 ? <p className="text-sm text-muted-foreground"><NoneYet>No applications yet. Post a job to start tracking candidates.</NoneYet></p> : <Bars rows={funnel} />}
           {open.length > 0 && (
             <div className="mt-4 border-t border-hairline">
               {open.slice(0, 3).map((j) => (
@@ -250,7 +251,7 @@ export const HrBackOffice: React.FC<BackOfficeProps> = (props) => {
           </button>
           <div className="mt-7">
             <h3 className="mb-3 text-base font-medium">Absence by type, this year</h3>
-            {byType.length === 0 ? <p className="text-sm text-muted-foreground">No approved absence this year.</p> : (
+            {byType.length === 0 ? <p className="text-sm text-muted-foreground"><NoneYet>No approved absence this year.</NoneYet></p> : (
               <HubSplitBar parts={byType.map(([t, n], i) => ({ label: ABSENCE_TYPE_LABELS[t as keyof typeof ABSENCE_TYPE_LABELS] ?? t, value: n, display: `${n} ${n === 1 ? 'day' : 'days'}`, tone: i === 0 ? 'accent' : i === 1 ? 'strong' : 'soft' }))} />
             )}
           </div>
@@ -260,7 +261,7 @@ export const HrBackOffice: React.FC<BackOfficeProps> = (props) => {
       <div className="columns-ruled lg:grid-cols-2">
         <HubSection icon={Building2} title="Headcount by Department" note="Active and on leave">
           {byDept.length === 0
-            ? <p className="text-sm text-muted-foreground">{data.headcount > 0 ? 'No department assignments yet.' : 'No employees yet.'}</p>
+            ? <p className="text-sm text-muted-foreground">{data.headcount > 0 ? <NoneYet>No department assignments yet.</NoneYet> : <NoneYet>No employees yet.</NoneYet>}</p>
             : <Bars rows={byDept} />}
         </HubSection>
         <HubSection icon={ClipboardCheck} title="Onboarding" actions={<Button variant="outline" size="sm" onClick={() => onTab('onboarding')}><ArrowRight className="h-4 w-4" />Open onboarding</Button>}>

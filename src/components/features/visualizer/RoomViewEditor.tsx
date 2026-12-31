@@ -18,6 +18,7 @@ import {
   type Pattern, type Raster, type RoomViewLayer, type RoomViewPin, type WastageRates,
 } from '@/lib/surfaceRenderer';
 import { tileFormatLabel } from '@/components/features/visualizer/surfaceFormat';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import {
   visualizerService, SURFACE_KIND_LABELS,
   type VisualizerScene, type VisualizerSurface, type SurfaceProduct,
@@ -297,7 +298,7 @@ export const RoomViewEditor: React.FC<Props> = ({
           <p className="text-[11px] text-muted-foreground">This room has no surfaces marked. Mark one in the Surface Visualizer first.</p>
         )}
         {products.length === 0 && (
-          <p className="text-[11px] text-muted-foreground">No product here has a face image to lay yet.</p>
+          <p className="text-[11px] text-muted-foreground"><NoneYet>No product here has a face image to lay yet.</NoneYet></p>
         )}
 
         {surfaces.map((surface, i) => {

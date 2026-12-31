@@ -6,6 +6,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Checkbox } from '@/components/core/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
+import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
 import { pageFamiliesService, type LeadEventsState } from '@/services/seo/pageFamiliesService';
@@ -68,7 +69,7 @@ export const WebsiteLeadEventsCard: React.FC<{ websiteId: string }> = ({ website
       </CardHeader>
       <CardContent className="space-y-3 p-0">
         {state.events.length === 0 ? (
-          <p className="px-6 pb-6 text-sm text-muted-foreground">No Analytics events yet. Connect Google Analytics on this site, or wait for its first sync.</p>
+          <p className="px-6 pb-6 text-sm text-muted-foreground"><NoneYet>No Analytics events yet. Connect Google Analytics on this site, or wait for its first sync.</NoneYet></p>
         ) : (
           <Table>
             <TableHeader>
