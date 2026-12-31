@@ -3,10 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageSquare, Send } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
+import type { Capability } from '@/auth/capabilities';
 import { usePermissions } from '@/hooks/usePermissions';
 
-/** What people ask from each area. The first matching prefix wins; the last entry is the default. */
-const SUGGESTIONS: Array<{ prefix: string; asks: [string, string, string] }> = [
+/** What people ask from each area. The first matching prefix wins. */
+const SUGGESTIONS: Array<{ prefix: string; asks: string[] }> = [
   { prefix: '/finance', asks: ['Who owes me money?', 'What do I pay this month?', 'What is my VAT this quarter?'] },
   { prefix: '/quotes', asks: ['Which quote should I chase first?', 'Prepare a quote', 'Which quotes expire soon?'] },
   { prefix: '/crm', asks: ['Who should I call today?', 'Which deals are stuck?', 'Find a company'] },
@@ -14,7 +15,15 @@ const SUGGESTIONS: Array<{ prefix: string; asks: [string, string, string] }> = [
   { prefix: '/websites', asks: ['What should I fix first?', 'Which searches find us?', 'Write an article'] },
   { prefix: '/hr', asks: ['Who is off this week?', 'Whose documents expire soon?', 'Summarise attendance'] },
   { prefix: '/warehouse', asks: ['What is low in stock?', 'What arrives this week?', 'Find a product in stock'] },
-  { prefix: '/', asks: ['What needs me today?', 'Who owes me money?', 'Prepare a quote'] },
+];
+
+/** Everywhere else, only what this person's role can be answered on. */
+const DEFAULT_ASKS: Array<{ ask: string; needs?: Capability }> = [
+  { ask: 'What needs me today?' },
+  { ask: 'Who owes me money?', needs: 'finance.operate' },
+  { ask: 'Prepare a quote', needs: 'quotes.use' },
+  { ask: 'What is low in stock?', needs: 'warehouse.manage' },
+  { ask: 'Who is off this week?', needs: 'hr.view' },
 ];
 
 /** ASK JARVIS: the bar that closes every page. Hands the question to the Agent Hub. */
@@ -27,7 +36,8 @@ export const AskJarvisBar: React.FC = () => {
 
   if (!can('agent.use') || pathname.startsWith('/agent-hub') || pathname.startsWith('/inbox')) return null;
 
-  const asks = (SUGGESTIONS.find((s) => pathname.startsWith(s.prefix)) ?? SUGGESTIONS[SUGGESTIONS.length - 1]).asks;
+  const asks = SUGGESTIONS.find((s) => pathname.startsWith(s.prefix))?.asks
+    ?? DEFAULT_ASKS.filter((a) => !a.needs || can(a.needs)).slice(0, 3).map((a) => a.ask);
   const ask = (q: string) => navigate(`/agent-hub?q=${encodeURIComponent(q)}`);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

@@ -9,6 +9,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle , DialogDescription } from '@/components/core/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/usePermissions';
 import { supabase } from '@/integrations/supabase/client';
 import { warehouseService, type WarehouseItem, type Warehouse, type ProductFiscalFields } from '@/services/warehouseService';
 import { stockService, type OpeningStockLine } from '@/modules/stock/services/stockService';
@@ -477,6 +478,7 @@ const productUnit = (row: any): string =>
 
 const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => void; workspaceId: string; warehouseId: string; warehouseName: string; onAdded: () => void }> = ({ open, onOpenChange, workspaceId, warehouseId, warehouseName, onAdded }) => {
   const { toast } = useToast();
+  const { can } = usePermissions();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<CatalogProduct[]>([]);
   const [searching, setSearching] = useState(false);
@@ -616,9 +618,11 @@ const AddItemDialog: React.FC<{ open: boolean; onOpenChange: (v: boolean) => voi
               </div>
               <div className="flex items-center justify-between pt-1">
                 <span className="text-xs text-muted-foreground">Not in the catalog yet?</span>
-                <Button size="sm" variant="outline" onClick={() => setNewOpen(true)}>
-                  <Plus className="h-4 w-4" /> Create new product
-                </Button>
+                {can('pricing.manage') ? (
+                  <Button size="sm" variant="outline" onClick={() => setNewOpen(true)}>
+                    <Plus className="h-4 w-4" /> Create new product
+                  </Button>
+                ) : <span className="text-xs text-muted-foreground">Ask an owner or admin to add it.</span>}
               </div>
             </div>
           ) : (

@@ -10,9 +10,10 @@ import { summarizeAging } from '@/modules/finance/services/agingLedger';
 import type { AgingRow, BankAccountBalance } from '@/modules/finance/services/financeService';
 import type { TaxObligations } from '@/modules/finance/services/taxObligationsService';
 import { cn } from '@/lib/utils';
-import { formatDate } from '@/utils/datetime';
+import type { PlannedPayment } from '@/modules/finance/services/finance/types/planning';
+import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { openRows, whole } from './openRows';
-import { buildWeeks, isIn, sumOf, tileStep, weekEnds, type TileKind, type Week } from './weeks';
+import { buildWeeks, isIn, ownPlanned, sumOf, tileStep, weekEnds, type TileKind, type Week } from './weeks';
 import { useReadFailed } from '@/integrations/supabase/readFailures';
 
 const TILE: Record<TileKind, string> = {
@@ -82,9 +83,11 @@ export const FinanceCash: React.FC<{
   balancesFailed: boolean;
   tax: TaxObligations | null;
   taxFailed: boolean;
+  /** Null when the read failed. */
+  planned: PlannedPayment[] | null;
   loading: boolean;
   onTab: (tab: string) => void;
-}> = ({ ar, ap, apIncomplete, balances, balancesFailed, tax, taxFailed, loading, onTab }) => {
+}> = ({ ar, ap, apIncomplete, balances, balancesFailed, tax, taxFailed, planned, loading, onTab }) => {
   const readFailed = useReadFailed();
   const [picked, setPicked] = React.useState<string | null>(null);
   const rows = React.useMemo(() => openRows(ar, ap), [ar, ap]);
@@ -96,7 +99,7 @@ export const FinanceCash: React.FC<{
   const currency = totals[0]?.[0] ?? (inn.openCount > 0 ? inn.currency : summarizeAging(ap).currency);
   const bank = balancesFailed || totals.length === 0 ? null : totals[0][1];
 
-  const weeks = React.useMemo(() => buildWeeks(rows, tax?.rows ?? [], currency), [rows, tax, currency]);
+  const weeks = React.useMemo(() => buildWeeks(rows, tax?.rows ?? [], planned ?? [], currency), [rows, tax, planned, currency]);
   const ends = bank === null ? null : weekEnds(weeks, bank);
   const below = ends ? weeks[ends.findIndex((v) => v < 0)] ?? null : null;
   const week = weeks.find((w) => w.start === picked) ?? weeks.find((w) => w.items.length > 0) ?? weeks[0];
@@ -104,12 +107,14 @@ export const FinanceCash: React.FC<{
   const step = tileStep(weeks);
 
   const late = rows.filter((o) => o.late).length;
+  const latePlanned = ownPlanned(planned ?? []).filter((p) => p.scheduled_for < todayLocalISO()).length;
   const undated = rows.filter((o) => !o.due).length;
   const foreign = rows.filter((o) => (o.r.currency || 'EUR') !== currency).length;
   const left = [
     late > 0 && `${late} already late`, undated > 0 && `${undated} with no due date`, foreign > 0 && `${foreign} in another currency`,
     taxFailed && 'tax payments, which could not be loaded', apIncomplete && 'supplier orders without a bill, which could not be loaded',
-    'costs with no document yet, such as payroll and rent',
+    latePlanned > 0 && `${latePlanned} planned ${latePlanned === 1 ? 'payment' : 'payments'} already late`,
+    planned === null && 'planned payments, which could not be loaded', 'costs nobody has recorded or planned',
   ].filter(Boolean);
   const shown = week.items.slice(0, SHOWN);
   const out = summarizeAging(ap);

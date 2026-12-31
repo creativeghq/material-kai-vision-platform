@@ -190,7 +190,7 @@ export const AddDealerProductDialog: React.FC<{
           <FormSection title="Product">
           <FormGrid>
             <FormField label="Name" htmlFor="dp-name" className="sm:col-span-2">
-              <Input id="dp-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Calacatta Lux" />
+              <Input id="dp-name" value={name} onChange={(e) => setName(e.target.value)} />
               {dupes.length > 0 && (
                 <div className="mt-2 rounded-md border border-primary/40 bg-[hsl(var(--accent-soft))] p-2 space-y-2">
                   <div className="flex items-start justify-between gap-2">
@@ -242,7 +242,7 @@ export const AddDealerProductDialog: React.FC<{
               <Input id="dp-sku" value={sku} onChange={(e) => setSku(e.target.value)} />
             </FormField>
             <FormField label="Dimensions" htmlFor="dp-dims" optional>
-              <Input id="dp-dims" value={dimensions} onChange={(e) => setDimensions(e.target.value)} placeholder="60×60 cm" />
+              <Input id="dp-dims" value={dimensions} onChange={(e) => setDimensions(e.target.value)} placeholder="Width × height, with the unit" />
             </FormField>
             <FormField label="Description" htmlFor="dp-desc" optional className="sm:col-span-2">
               <Textarea id="dp-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />

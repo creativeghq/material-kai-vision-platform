@@ -41,8 +41,9 @@ describe('you can dispatch what you sold on terms', () => {
     expect(BOARD).toMatch(/o\.is_paid/);
   });
 
-  it('and a cancelled document is not a delivery', () => {
-    expect(queue).toMatch(/\.not\('status', 'in', '\(void,draft\)'\)/);
+  it('reads the queue in SQL, so a warehouse login sees it without the invoices behind it', () => {
+    expect(queue).toMatch(/get_dispatch_queue/);
+    expect(queue).not.toMatch(/from\('invoices'\)/);
   });
 });
 

@@ -5,6 +5,7 @@ import { escapeHtml } from '@/utils/escapeHtml';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/usePermissions';
 import { formatMoney } from '@/modules/finance/services/financeService';
 import { statusTone } from '@/utils/statusTone';
 import { deliveryNotesService, type DispatchQueueOrder } from '@/modules/finance/services/deliveryNotesService';
@@ -51,6 +52,7 @@ const orderCustomerHref = (o: DispatchQueueOrder) =>
 
 export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }> = ({ workspaceId, readOnly }) => {
   const { toast } = useToast();
+  const { can } = usePermissions();
   const [orders, setOrders] = useState<DispatchQueueOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -148,7 +150,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
   const schedule = async (o: DispatchQueueOrder, date: string | null) => {
     setBusy(o.invoice_id);
     try {
-      await deliveryNotesService.scheduleDispatch(workspaceId, o.invoice_id, date);
+      await deliveryNotesService.scheduleDispatch(o.invoice_id, date);
       await load(true);
     } catch (err: any) {
       toast({ title: 'Failed to schedule', description: err?.message, variant: 'destructive' });
@@ -168,9 +170,11 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
               {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
             <div className="min-w-0">
-              <HubCellLink to={`/finance/invoices/${o.invoice_id}`} className="font-mono text-xs">{o.internal_number}</HubCellLink>
+              {can('finance.manage')
+                ? <HubCellLink to={`/finance/invoices/${o.invoice_id}`} className="font-mono text-xs">{o.internal_number}</HubCellLink>
+                : <span className="font-mono text-xs">{o.internal_number}</span>}
               <div className="max-w-[16rem] truncate text-xs text-muted-foreground" title={o.customer_name ?? undefined}>
-                {orderCustomerHref(o)
+                {can('crm.view') && orderCustomerHref(o)
                   ? <Link to={orderCustomerHref(o)!} className="hover:text-foreground hover:underline">{o.customer_name ?? 'Customer'}</Link>
                   : (o.customer_name ?? 'Customer')}
               </div>
@@ -230,7 +234,7 @@ export const DispatchBoard: React.FC<{ workspaceId: string; readOnly: boolean }>
         {o.has_shortfall && <span className="ml-2 inline-flex items-center gap-1 text-xs text-[hsl(var(--text-failed))]"><AlertTriangle className="h-3 w-3" />short</span>}
       </span>
     ) },
-    { id: 'total', header: 'Total', align: 'right', cell: (o) => <span className="tabular-nums">{formatMoney(o.total, o.currency)}</span> },
+    { id: 'total', header: 'Total', align: 'right', cell: (o) => <span className="tabular-nums">{o.total == null ? <HubCellEmpty /> : formatMoney(o.total, o.currency)}</span> },
     { id: 'actions', header: <span className="sr-only">Actions</span>, align: 'right', cell: (o) => (readOnly ? (
       o.dispatch ? <span className={`text-xs ${statusTone('draft')}`}>draft {o.dispatch.number ?? ''}</span> : null
     ) : !o.dispatch ? (

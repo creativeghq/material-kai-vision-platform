@@ -91,6 +91,7 @@ import DocumentsView from '@/modules/finance/pages/DocumentsPage';
 import { OrdersPanel } from '@/modules/finance/components/OrdersPanel';
 import SupplierPortalPage from '@/pages/SupplierPortalPage';
 import { FileMinus, Banknote, PackageCheck, ShoppingCart, Pencil, Layers, CheckCircle2, Building2, Inbox, Sparkles, CreditCard } from 'lucide-react';
+import type { PlannedPayment } from '@/modules/finance/services/finance/types/planning';
 import { taxObligationsService, type TaxObligations } from '@/modules/finance/services/taxObligationsService';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { HubEmptyState, HubFigures, HubLead, HubLowerBand, HubSectionTabs, type HubFigure } from '@/components/core/hub';
@@ -193,7 +194,7 @@ const FinancePage: React.FC = () => {
   // Operate on the ACTIVE workspace (WorkspaceContext) — replaces the old
   // oldest-membership query so Finance follows the workspace switcher.
   const { activeWorkspaceId, loading: wsLoading } = useWorkspace();
-  const { isAccountant, isOperator } = usePermissions(); // read-only role hides write actions
+  const { isAccountant, isOperator, canOperateFinance } = usePermissions(); // read-only role hides write actions
   const workspaceId = activeWorkspaceId;
   const [payRevolutBillId, setPayRevolutBillId] = useState<string | null>(null);
   const [draftAllBusy, setDraftAllBusy] = useState(false);
@@ -327,6 +328,7 @@ const FinancePage: React.FC = () => {
   const [settingsSettled, setSettingsSettled] = useState(false);
   const [tax, setTax] = useState<TaxObligations | null>(null);
   const [taxFailed, setTaxFailed] = useState(false);
+  const [planned, setPlanned] = useState<PlannedPayment[] | null>([]);
 
   const [categories, setCategories] = useState<FinanceCategory[]>([]);
 
@@ -376,6 +378,9 @@ const FinancePage: React.FC = () => {
     taxObligationsService.list(workspaceId, localISODateOffset(-365), localISODateOffset(365), todayLocalISO())
       .then((d) => { if (live) { setTax(d); setTaxFailed(false); } })
       .catch(() => { if (live) { setTax(null); setTaxFailed(true); } });
+    financeService.listPlannedPayments({ workspaceId, status: ['planned', 'overdue'] })
+      .then((d) => { if (live) setPlanned(d); })
+      .catch(() => { if (live) setPlanned(null); });
     return () => { live = false; };
   }, [workspaceId, onDashboard]);
 
@@ -756,6 +761,7 @@ const FinancePage: React.FC = () => {
             balancesFailed={!!bankBalancesError || !!error}
             tax={tax}
             taxFailed={taxFailed}
+            planned={planned}
             loading={loading || balancesLoading}
             onTab={onTabChange}
           />
@@ -769,8 +775,9 @@ const FinancePage: React.FC = () => {
               apIncomplete={overlayFailed}
               tax={tax}
               taxFailed={taxFailed}
+              planned={planned ?? []}
               quotesToChase={followUps.length}
-              canWrite={!isAccountant}
+              canWrite={canOperateFinance}
               onPayBill={setPayExpenseId}
               onTab={onTabChange}
             />

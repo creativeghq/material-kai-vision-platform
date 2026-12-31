@@ -14,12 +14,13 @@ import { INSIGHT_ACTIONS } from '@/config/insightTopics';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { getDashboardInsights, type DashboardInsights, type InsightTone } from '@/services/dashboardInsightsService';
-import { FINANCE_BASE, FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
+import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import type { AgingRow } from '@/modules/finance/services/financeService';
 import { fromLocalISODate, localISODateOffset, timeAgo } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
 import { cn } from '@/lib/utils';
-import { ordersLink, quotesLink, receivablesLink, payablesLink, companiesLink, CRM_KIND, PROJECTS_LINK } from './officeLinks';
+import type { Capability } from '@/auth/capabilities';
+import { orderLink, ordersLink, quotesLink, receivablesLink, payablesLink, companiesLink, CRM_KIND, PROJECTS_LINK } from './officeLinks';
 import { StatBlock } from './StatBlock';
 import { useActiveProjectCount, useCrmCounts, usePipelineCounts, useRecentActivity, type ActivityKind } from './useDashboardBlocks';
 import { useMoneyAndWeek, type DayEntry, type MoneyPosition, type OrderBoardRow } from './useDashboardDay';
@@ -29,8 +30,12 @@ const countOrDash = (n: number | null | undefined): string | number => (n == nul
 
 const KIND_ICON: Record<ActivityKind, LucideIcon> = { order: ShoppingCart, quote: FileText, company: Building2 };
 
+const KIND_NEEDS: Record<ActivityKind, Capability> = { order: 'finance.manage', quote: 'quotes.use', company: 'crm.view' };
+
 const RecentActivity: React.FC = () => {
-  const { items, loading } = useRecentActivity();
+  const { items: all, loading } = useRecentActivity();
+  const { can } = usePermissions();
+  const items = all.filter((i) => can(KIND_NEEDS[i.kind]));
   return (
     <HubSection icon={History} title="Recent Activity">
       {loading ? (
@@ -97,18 +102,19 @@ function dueEntries(rows: AgingRow[], direction: 'in' | 'out', last: string, fir
 
 const PER_DAY = 3;
 
-const ThisWeek: React.FC<{ week: ReturnType<typeof useMoneyAndWeek>; orders: OrderBoardRow[] | null }> = ({ week, orders }) => {
+const ThisWeek: React.FC<{ week: ReturnType<typeof useMoneyAndWeek>; orders: OrderBoardRow[] | null; withMoney: boolean }> = ({ week, orders, withMoney }) => {
+  const { can } = usePermissions();
   const days = Array.from({ length: 7 }, (_, i) => localISODateOffset(i));
   const entries: DayEntry[] = [
     ...(week.data?.meetings ?? []),
     ...(orders ?? []).filter((o) => o.next_on).map((o): DayEntry => ({
       id: `delivery-${o.order_id}`, day: o.next_on as string, kind: 'delivery',
-      text: `${o.party_name || o.order_number || 'Order'} delivery`, to: `${FINANCE_BASE}/orders/${o.order_id}`,
+      text: `${o.party_name || o.order_number || 'Order'} delivery`, to: orderLink(o.order_id, can),
     })),
     ...dueEntries(week.data?.ledger?.ar ?? [], 'in', days[6], days[0]),
     ...dueEntries(week.data?.ledger?.ap ?? [], 'out', days[6], days[0]),
   ];
-  const incomplete = !week.loading && (week.data === null || week.data.meetings === null || week.data.ledger === null || week.data.money.apIncomplete);
+  const incomplete = !week.loading && (week.data === null || week.data.meetings === null || (withMoney && (week.data.ledger === null || week.data.money.apIncomplete)));
   return (
     <HubSection icon={CalendarDays} title="Next Seven Days">
       {week.loading ? (
@@ -216,6 +222,7 @@ const Insights: React.FC = () => {
 };
 
 const Counts: React.FC<{ money: MoneyPosition | null; loading: boolean }> = ({ money, loading }) => {
+  const { can } = usePermissions();
   const { counts: pipeline, loading: pipelineLoading } = usePipelineCounts();
   const { counts: crm, loading: crmLoading } = useCrmCounts();
   const projects = useActiveProjectCount();
@@ -223,7 +230,7 @@ const Counts: React.FC<{ money: MoneyPosition | null; loading: boolean }> = ({ m
   const ap = money && !money.apIncomplete ? money.ap : null;
   return (
     <div className="columns-ruled border-t border-hairline pt-10 sm:grid-cols-2 xl:grid-cols-4">
-      <StatBlock
+      {can('finance.manage') && <StatBlock
         icon={ShoppingCart} title="Orders" loading={pipelineLoading}
         help="Sales and purchase orders that are confirmed or partly fulfilled. Drafts, fulfilled and cancelled orders are not in the headline."
         value={countOrDash(pipeline.ordersOpen)} caption={pipeline.ordersOpen === 1 ? 'Open Order' : 'Open Orders'}
@@ -233,8 +240,8 @@ const Counts: React.FC<{ money: MoneyPosition | null; loading: boolean }> = ({ m
           { label: 'Draft', value: countOrDash(pipeline.orders.draft), to: ordersLink('draft') },
         ]}
         linkTo={ordersLink()} linkLabel="All orders"
-      />
-      <StatBlock
+      />}
+      {can('quotes.use') && <StatBlock
         icon={FileText} title="Quotes" loading={pipelineLoading}
         help="Quotes still in play: draft, submitted or quoted. Accepted, rejected and expired quotes are not counted."
         value={countOrDash(pipeline.quotesActive)} caption="In Play"
@@ -244,8 +251,8 @@ const Counts: React.FC<{ money: MoneyPosition | null; loading: boolean }> = ({ m
           { label: 'Quoted', value: countOrDash(pipeline.quotes.quoted), to: quotesLink('quoted') },
         ]}
         linkTo={quotesLink()} linkLabel="All quotes"
-      />
-      <StatBlock
+      />}
+      {can('finance.operate') && <StatBlock
         icon={Wallet} title="Finance" loading={loading}
         help="Money customers still owe on issued invoices, un-invoiced orders and opening balances, after payments. Credit we hold is not subtracted. Payables is what we still owe suppliers, including un-billed purchase orders. A dash means that figure could not be loaded, never zero."
         value={ar ? whole(ar.outstanding, ar.currency) : '—'}
@@ -256,8 +263,8 @@ const Counts: React.FC<{ money: MoneyPosition | null; loading: boolean }> = ({ m
           { label: 'Payables', value: ap ? whole(ap.outstanding, ap.currency) : '—', to: payablesLink() },
         ]}
         linkTo={receivablesLink()} linkLabel="Receivables"
-      />
-      <StatBlock
+      />}
+      {can('crm.view') && <StatBlock
         icon={Building2} title="Customers" loading={crmLoading}
         help="All companies in your CRM. A company can be both a customer and a supplier, so the rows can add up to more. Active projects are those planning, in progress or on hold."
         value={countOrDash(crm.total)} caption={crm.total == null ? 'Could Not Load' : crm.total === 1 ? 'Company' : 'Companies'}
@@ -267,24 +274,27 @@ const Counts: React.FC<{ money: MoneyPosition | null; loading: boolean }> = ({ m
           { label: 'Active Projects', value: countOrDash(projects), to: PROJECTS_LINK },
         ]}
         linkTo={companiesLink()} linkLabel="All companies"
-      />
+      />}
     </div>
   );
 };
 
 /** The lower band: what happened, the money, the week, then the counts and what JARVIS noticed. */
 export const BackOffice: React.FC<{ orders: OrderBoardRow[] | null }> = ({ orders }) => {
-  const week = useMoneyAndWeek();
+  const { can } = usePermissions();
+  const withMoney = can('finance.operate');
+  const withRecords = (Object.values(KIND_NEEDS)).some(can);
+  const week = useMoneyAndWeek(withMoney);
   const money = week.data?.money ?? null;
   return (
     <div className="space-y-10">
-      <div className="columns-ruled lg:grid-cols-3">
-        <RecentActivity />
-        <InTheBank money={money} loading={week.loading} />
-        <ThisWeek week={week} orders={orders} />
+      <div className={cn('columns-ruled', withMoney ? 'lg:grid-cols-3' : withRecords && 'lg:grid-cols-2')}>
+        {withRecords && <RecentActivity />}
+        {withMoney && <InTheBank money={money} loading={week.loading} />}
+        <ThisWeek week={week} orders={orders} withMoney={withMoney} />
       </div>
-      <Counts money={money} loading={week.loading} />
-      <Insights />
+      {withRecords && <Counts money={money} loading={week.loading} />}
+      {(withMoney || can('projects.use')) && <Insights />}
     </div>
   );
 };

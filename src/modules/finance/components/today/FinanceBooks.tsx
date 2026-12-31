@@ -12,13 +12,14 @@ import { NoneYet } from '@/components/core/hub/NoneYet';
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import { summarizeAging } from '@/modules/finance/services/agingLedger';
 import { financeService, formatMoney, type AgingRow, type MyDataReconRow } from '@/modules/finance/services/financeService';
+import type { PlannedPayment } from '@/modules/finance/services/finance/types/planning';
 import type { TaxObligations } from '@/modules/finance/services/taxObligationsService';
 import { formatDate, localISODateOffset, todayLocalISO } from '@/utils/datetime';
 import { docOf, hrefOf, lateText, openRows, whole, whoOf, type OpenRow, type Side } from './openRows';
 import { dayLabel } from './weeks';
 import { useReadFailed } from '@/integrations/supabase/readFailures';
 
-const Waiting: React.FC<{ rows: OpenRow[]; quotes: number; canWrite: boolean; onPay: (id: string) => void; onQuotes: () => void }> = ({ rows, quotes, canWrite, onPay, onQuotes }) => {
+const Waiting: React.FC<{ rows: OpenRow[]; planned: PlannedPayment[]; quotes: number; canWrite: boolean; onPay: (id: string) => void; onQuotes: () => void }> = ({ rows, planned, quotes, canWrite, onPay, onQuotes }) => {
   const readFailed = useReadFailed();
   const soon = localISODateOffset(7);
   const list = React.useMemo(
@@ -27,6 +28,8 @@ const Waiting: React.FC<{ rows: OpenRow[]; quotes: number; canWrite: boolean; on
       .sort((a, b) => (b.r.days_overdue || 0) - (a.r.days_overdue || 0)),
     [rows, soon],
   );
+  const due = planned.filter((p) => p.direction === 'out' && !p.supplier_bill_id && p.scheduled_for <= soon);
+  const latePlanned = due.filter((p) => p.scheduled_for < todayLocalISO()).length;
   const [first, setFirst] = React.useState<string | null>(null);
   const id = (o: OpenRow) => `${o.side}-${o.r.entry_kind}-${o.r.id}`;
   const at = Math.max(list.findIndex((o) => id(o) === first), 0);
@@ -37,7 +40,7 @@ const Waiting: React.FC<{ rows: OpenRow[]; quotes: number; canWrite: boolean; on
   const payable = !!current && canWrite && current.side === 'out' && current.r.entry_kind !== 'order';
 
   return (
-    <HubSection icon={Clock} title={current || quotes > 0 ? 'Waiting for you' : readFailed ? 'This did not load' : 'Nothing is waiting for you'}>
+    <HubSection icon={Clock} title={current || quotes > 0 || due.length > 0 ? 'Waiting for you' : readFailed ? 'This did not load' : 'Nothing is waiting for you'}>
       <div className="space-y-2">
         {current && (
           <div className="rounded-[1.5rem] border border-hairline bg-card p-[1.625rem]">
@@ -68,6 +71,15 @@ const Waiting: React.FC<{ rows: OpenRow[]; quotes: number; canWrite: boolean; on
             <span className="shrink-0 text-muted-foreground">{when(o)}</span>
           </button>
         ))}
+        {due.length > 0 && (
+          <Link to={financeTabUrl(FINANCE_TAB.planning)} className="flex min-h-[3.25rem] w-full items-center gap-3.5 rounded-2xl bg-card py-2 pl-2.5 pr-4 text-left text-sm transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <HubIconTile icon={Banknote} tone={latePlanned > 0 ? 'attention' : undefined} />
+            <span className="min-w-0 flex-1 truncate">
+              {due.length === 1 ? `${due[0].title}, ${whole(Number(due[0].amount), due[0].currency)}` : `${due.length} planned payments to make`}
+            </span>
+            <span className="shrink-0 text-muted-foreground">{latePlanned > 0 ? `${latePlanned} late` : 'This week'}</span>
+          </Link>
+        )}
         {quotes > 0 && (
           <button type="button" onClick={onQuotes} className="flex min-h-[3.25rem] w-full items-center gap-3.5 rounded-2xl bg-card py-2 pl-2.5 pr-4 text-left text-sm transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <HubIconTile icon={FileText} />
@@ -75,7 +87,7 @@ const Waiting: React.FC<{ rows: OpenRow[]; quotes: number; canWrite: boolean; on
             <ArrowRight aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
           </button>
         )}
-        {!current && quotes === 0 && <p className="text-sm text-muted-foreground"><NoneYet>No late invoice, and no bill due in the next seven days.</NoneYet></p>}
+        {!current && quotes === 0 && due.length === 0 && <p className="text-sm text-muted-foreground"><NoneYet>No late invoice, and no bill due in the next seven days.</NoneYet></p>}
       </div>
     </HubSection>
   );
@@ -228,16 +240,17 @@ export const FinanceBooks: React.FC<{
   apIncomplete: boolean;
   tax: TaxObligations | null;
   taxFailed: boolean;
+  planned: PlannedPayment[];
   quotesToChase: number;
   canWrite: boolean;
   onPayBill: (billId: string) => void;
   onTab: (tab: string) => void;
-}> = ({ workspaceId, ar, ap, apIncomplete, tax, taxFailed, quotesToChase, canWrite, onPayBill, onTab }) => {
+}> = ({ workspaceId, ar, ap, apIncomplete, tax, taxFailed, planned, quotesToChase, canWrite, onPayBill, onTab }) => {
   const rows = React.useMemo(() => openRows(ar, ap), [ar, ap]);
   return (
     <div className="space-y-10">
       <div className="columns-ruled lg:grid-cols-2 xl:grid-cols-3">
-        <Waiting rows={rows} quotes={quotesToChase} canWrite={canWrite} onPay={onPayBill} onQuotes={() => onTab(FINANCE_TAB.followUps)} />
+        <Waiting rows={rows} planned={planned} quotes={quotesToChase} canWrite={canWrite} onPay={onPayBill} onQuotes={() => onTab(FINANCE_TAB.followUps)} />
         <HubSection icon={Scale} title="Who owes whom">
           <div className="space-y-[1.875rem]">
             <Owed side="in" rows={rows} source={ar} />

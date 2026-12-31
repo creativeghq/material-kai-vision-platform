@@ -18,6 +18,10 @@ const Index = () => {
   if (!loading && (persona === 'sales' || persona === 'sales_manager')) {
     return <Navigate to="/sales" replace />;
   }
+  // A customer's own page is what was shared with them; the business walkthrough is not for them.
+  if (!loading && persona === 'guest') {
+    return <Navigate to="/shared" replace />;
+  }
   if (startHere) {
     return <Navigate to="/start-here" replace />;
   }

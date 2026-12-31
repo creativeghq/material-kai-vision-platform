@@ -148,7 +148,7 @@ export default function StockPage() {
             <TabsContent value="supplier" className="mt-0"><InboundMovementsPanel workspaceId={ws} /></TabsContent>
             <TabsContent value="differences" className="mt-0"><ReceivingDifferencesPanel workspaceId={ws} canFile={can('finance.operate')} /></TabsContent>
             <TabsContent value="folders" className="mt-0"><ImportFoldersPanel workspaceId={ws} /></TabsContent>
-            <TabsContent value="dispatch" className="mt-0"><DispatchBoard workspaceId={ws} readOnly={!can('finance.manage')} /></TabsContent>
+            <TabsContent value="dispatch" className="mt-0"><DispatchBoard workspaceId={ws} readOnly={!can('warehouse.manage')} /></TabsContent>
             <TabsContent value="vans" className="mt-0"><VanRunsCard workspaceId={ws} /></TabsContent>
             <TabsContent value="transit" className="mt-0"><MovementsInTransitCard workspaceId={ws} /></TabsContent>
             <TabsContent value="resupply" className="mt-0"><ResupplySection workspaceId={ws} /></TabsContent>

@@ -136,7 +136,8 @@ export interface DispatchQueueOrder {
   ship_to: string | null;
   transport_date: string | null;   // YYYY-MM-DD, drives the day-buckets
   currency: string;
-  total: number;
+  /** Null for a role that works the goods but may not see prices. */
+  total: number | null;
   notes: string | null;
   lines: DispatchQueueLine[];
   has_shortfall: boolean;
@@ -377,11 +378,9 @@ export const deliveryNotesService = {
     };
   },
 
-  /** Schedule (or clear) an order's ship date — the dispatch board buckets by this. RLS-gated to
-   *  finance managers on `invoices`. Pass null to unschedule (back to "No ship date"). */
-  async scheduleDispatch(workspaceId: string, invoiceId: string, date: string | null): Promise<void> {
-    const { error } = await supabase.from('invoices')
-      .update({ transport_date: date }).eq('id', invoiceId).eq('workspace_id', workspaceId);
+  /** Schedule (or, with null, clear) an order's ship date — the dispatch board buckets by this. */
+  async scheduleDispatch(invoiceId: string, date: string | null): Promise<void> {
+    const { error } = await supabase.rpc('schedule_dispatch' as never, { p_invoice_id: invoiceId, p_date: date } as never);
     if (error) throw error;
   },
 
@@ -445,42 +444,19 @@ export const deliveryNotesService = {
    */
   async listDispatchQueue(workspaceId: string): Promise<DispatchQueueOrder[]> {
     const orders = await pageAll<any>((from, to) => supabase
-      .from('invoices')
-      .select('id, internal_number:display_number, customer_company_id, customer_contact_id, ship_to, transport_date, currency, total, notes, status')
-      .eq('workspace_id', workspaceId)
-      .eq('has_shipping', true)
-      .not('status', 'in', '(void,draft)')
-      .order('id').range(from, to));
+      .rpc('get_dispatch_queue' as never, { p_workspace_id: workspaceId } as never).range(from, to));
     if (orders.length === 0) return [];
 
     const invoiceIds = orders.map((o) => o.id);
-    const companyIds = [...new Set(orders.map((o) => o.customer_company_id).filter(Boolean))] as string[];
-    const contactIds = [...new Set(orders.map((o) => o.customer_contact_id).filter(Boolean))] as string[];
 
     // A failed read throws: an empty dispatch-note list would re-offer "Create note" (a second draft).
-    const [items, whRows, dnRows, companies, contacts] = await Promise.all([
-      inChunks<any>(invoiceIds, (c) => supabase.from('invoice_items').select('invoice_id, product_id, description, sku, unit, quantity').in('invoice_id', c)),
+    const [whRows, dnRows] = await Promise.all([
       pageAll<any>((from, to) => supabase.from('warehouse_items').select('id, name, sku, qty_on_hand, qty_reserved, product_id').eq('workspace_id', workspaceId).order('id').range(from, to)),
       inChunks<any>(invoiceIds, (c) => supabase.from('delivery_notes').select('id, invoice_id, status, delivery_note_number, fiscal_mark').eq('workspace_id', workspaceId).eq('kind', 'dispatch').in('invoice_id', c).neq('status', 'void')),
-      inChunks<any>(companyIds, (c) => supabase.from('crm_companies').select('id, name').in('id', c)),
-      inChunks<any>(contactIds, (c) => supabase.from('crm_contacts').select('id, name').in('id', c)),
     ]);
-    const itemsRes = { data: items };
-    const whRes = { data: whRows };
-    const dnRes = { data: dnRows };
-    const companiesRes = { data: companies };
-    const contactsRes = { data: contacts };
-
-    const itemsByInvoice = new Map<string, any[]>();
-    for (const it of (itemsRes.data ?? []) as any[]) {
-      const arr = itemsByInvoice.get(it.invoice_id) ?? [];
-      arr.push(it); itemsByInvoice.set(it.invoice_id, arr);
-    }
-    const wh = (whRes.data ?? []) as WarehousePick[];
+    const wh = whRows as WarehousePick[];
     const dispatchByInvoice = new Map<string, any>();
-    for (const d of (dnRes.data ?? []) as any[]) dispatchByInvoice.set(d.invoice_id, d);
-    const companyName = new Map((((companiesRes as any).data ?? []) as any[]).map((c) => [c.id, c.name]));
-    const contactName = new Map((((contactsRes as any).data ?? []) as any[]).map((c) => [c.id, c.name]));
+    for (const d of dnRows) dispatchByInvoice.set(d.invoice_id, d);
 
     const result: DispatchQueueOrder[] = [];
     for (const o of orders) {
@@ -488,7 +464,7 @@ export const deliveryNotesService = {
       const dn = dispatchByInvoice.get(o.id);
       if (dn && dn.status !== 'draft') continue;
 
-      const rawLines = itemsByInvoice.get(o.id) ?? [];
+      const rawLines = (o.items ?? []) as any[];
       // Two lines of one item draw on the same stock, so the shortage is judged on their total.
       const stockKey = (l: (typeof rawLines)[number]) => {
         const m = matchWarehouseItem(l, wh);
@@ -523,12 +499,11 @@ export const deliveryNotesService = {
         internal_number: o.internal_number,
         customer_company_id: o.customer_company_id ?? null,
         customer_contact_id: o.customer_contact_id ?? null,
-        customer_name: (o.customer_company_id && companyName.get(o.customer_company_id))
-          || (o.customer_contact_id && contactName.get(o.customer_contact_id)) || null,
+        customer_name: o.customer_name ?? null,
         ship_to: o.ship_to ?? null,
         transport_date: o.transport_date ?? null,
         currency: o.currency ?? 'EUR',
-        total: Number(o.total ?? 0),
+        total: o.total == null ? null : Number(o.total),
         notes: o.notes ?? null,
         lines,
         has_shortfall: lines.some((l) => l.shortfall),

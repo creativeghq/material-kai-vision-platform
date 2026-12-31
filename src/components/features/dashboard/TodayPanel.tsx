@@ -6,12 +6,12 @@ import { Button } from '@/components/core/ui/button';
 import {
   HubEmptyState, HubIconTile, HubMaterialWall, HubMosaicNumber, HubStageBar,
 } from '@/components/core/hub';
-import { FINANCE_BASE } from '@/modules/finance/routes';
 import { financeService, type OrderProfitPosition } from '@/modules/finance/services/financeService';
+import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
-import { quotesLink, ordersLink } from './officeLinks';
+import { orderLink, quotesLink, ordersLink, seesOrders } from './officeLinks';
 import { StartStrip } from './StartStrip';
 import { useOrderDecisions, type useOrderBoard, type OrderBoardRow, type OrderDecision } from './useDashboardDay';
 
@@ -20,7 +20,6 @@ const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven
 
 const whole = (n: number | null | undefined, currency: string | null) =>
   formatMoney(n, currency || 'EUR', { decimals: 0, maxDecimals: 0 });
-const orderUrl = (id: string) => `${FINANCE_BASE}/orders/${id}`;
 
 /** The spoken line at the top. Unknown is not "nothing": a failed read falls back to the greeting. */
 export function dayHeadline(decisions: OrderDecision[] | null, person: string): string {
@@ -30,7 +29,9 @@ export function dayHeadline(decisions: OrderDecision[] | null, person: string): 
   return `${NUMBER_WORDS[n] ?? n} ${n === 1 ? 'decision' : 'decisions'}, then the day\u00a0is\u00a0yours.`;
 }
 
-const DecisionCard: React.FC<{ d: OrderDecision; onLater?: () => void }> = ({ d, onLater }) => (
+const DecisionCard: React.FC<{ d: OrderDecision; onLater?: () => void }> = ({ d, onLater }) => {
+  const { can } = usePermissions();
+  return (
   <article className="flex flex-col gap-4 rounded-[1.5rem] border border-hairline bg-card p-6">
     <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
       <span className="inline-flex min-w-0 items-center gap-2.5">
@@ -53,11 +54,12 @@ const DecisionCard: React.FC<{ d: OrderDecision; onLater?: () => void }> = ({ d,
       ))}
     </ul>
     <div className="flex flex-wrap gap-2">
-      <Button asChild><Link to={orderUrl(d.order_id)}><ArrowRight className="h-4 w-4" />Open order</Link></Button>
+      <Button asChild><Link to={orderLink(d.order_id, can)}><ArrowRight className="h-4 w-4" />Open order</Link></Button>
       {onLater && <Button variant="outline" onClick={onLater}><Clock className="h-4 w-4" />Show the next one</Button>}
     </div>
   </article>
-);
+  );
+};
 
 const Decisions: React.FC<{ list: OrderDecision[]; loading: boolean }> = ({ list, loading }) => {
   const [first, setFirst] = React.useState<string | null>(null);
@@ -101,6 +103,8 @@ const Fact: React.FC<{ label: string; value: React.ReactNode; strong?: boolean }
 );
 
 const SelectedOrder: React.FC<{ o: OrderBoardRow; profit: OrderProfitPosition | null }> = ({ o, profit }) => {
+  const { can } = usePermissions();
+  const money = can('finance.operate');
   const known = profit !== null && profit.cogs > 0;
   const paid = o.total != null && o.outstanding != null ? Math.max(o.total - o.outstanding, 0) : null;
   return (
@@ -117,17 +121,19 @@ const SelectedOrder: React.FC<{ o: OrderBoardRow; profit: OrderProfitPosition | 
             </p>
           </div>
         </div>
-        <Button asChild variant="outline"><Link to={orderUrl(o.order_id)}><ArrowRight className="h-4 w-4" />Open order</Link></Button>
+        <Button asChild variant="outline"><Link to={orderLink(o.order_id, can)}><ArrowRight className="h-4 w-4" />Open order</Link></Button>
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-hairline pt-3.5 sm:grid-cols-3 lg:grid-cols-6">
         <Fact label="Order Total" value={whole(o.total, o.currency)} />
+        {money && <>
         <Fact label="Paid" value={paid == null ? '—' : whole(paid, o.currency)} />
         <Fact label="Still to Pay" value={o.outstanding == null ? '—' : whole(o.outstanding, o.currency)} strong={(o.outstanding ?? 0) > 0} />
         <Fact label="Cost" value={known ? whole(profit.cogs, profit.currency) : '—'} />
         <Fact label="Earnings" value={known ? whole(profit.margin, profit.currency) : '—'} />
+        </>}
         <Fact label="Next Delivery" value={o.next_on ? formatDate(o.next_on) : '—'} />
       </dl>
-      {profit !== null && !known && <p className="mt-3 text-sm text-muted-foreground">Earnings show once the cost of this order is recorded.</p>}
+      {money && profit !== null && !known && <p className="mt-3 text-sm text-muted-foreground">Earnings show once the cost of this order is recorded.</p>}
       <HubStageBar stages={STAGES} done={o.stage} className="mt-4 w-full" />
     </div>
   );
@@ -136,19 +142,22 @@ const SelectedOrder: React.FC<{ o: OrderBoardRow; profit: OrderProfitPosition | 
 /** The upper sheet: what needs a decision on the left, the material on the move on the right. */
 export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof useOrderBoard> }> = ({ person, board }) => {
   const navigate = useNavigate();
-  const decisions = useOrderDecisions();
+  const { can } = usePermissions();
+  const onOrders = seesOrders(can);
+  const withProfit = can('finance.operate');
+  const decisions = useOrderDecisions(onOrders);
   const [selected, setSelected] = React.useState<string | null>(null);
   const orders = board.data ?? [];
   const ids = orders.map((o) => o.order_id).join(',');
   const [profits, setProfits] = React.useState<Map<string, OrderProfitPosition>>(new Map());
   React.useEffect(() => {
-    if (!ids) return;
+    if (!ids || !withProfit) return;
     let alive = true;
     financeService.orderProfitPositions(ids.split(','))
       .then((m) => { if (alive) setProfits(m); })
       .catch((err) => console.error('[dashboard] order earnings failed:', err));
     return () => { alive = false; };
-  }, [ids]);
+  }, [ids, withProfit]);
   const current = orders.find((o) => o.order_id === selected) ?? orders[0];
   const head = orders[0];
 
@@ -167,7 +176,7 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
         <StartStrip />
       </div>
 
-      <section aria-label="Material on the move" className="stage min-w-0 flex-[2.1_1_36rem] p-5 sm:p-[1.625rem]">
+      {onOrders && <section aria-label="Material on the move" className="stage min-w-0 flex-[2.1_1_36rem] p-5 sm:p-[1.625rem]">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2.5 text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">
@@ -218,7 +227,7 @@ export const TodayPanel: React.FC<{ person: string; board: ReturnType<typeof use
             )}
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 };

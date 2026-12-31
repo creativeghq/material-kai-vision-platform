@@ -58,7 +58,7 @@ export const OrderDetailsTab: React.FC<{ d: OrderDetail; order: Order }> = ({ d,
         )}
         <div className="rounded-md border border-border/60 p-2">
           <div className="text-xs text-muted-foreground">{isSalesOrder ? 'Paid to Suppliers' : 'Paid to Supplier'}</div>
-          <div className="text-sm font-semibold text-[hsl(var(--text-failed))]">{formatMoney(fin.paid_out + coverPaid, order.currency)}</div>
+          <div className="text-sm font-semibold text-foreground">{formatMoney(fin.paid_out + coverPaid, order.currency)}</div>
           {/* Named, not folded in silently: the cash left on a different order and the
               operator has to be able to find it. */}
           {coverPaid > 0.005 && (

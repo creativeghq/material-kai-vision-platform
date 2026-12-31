@@ -9,10 +9,8 @@ export type AutoSendResult =
   | { status: 'failed'; error: string };
 
 async function autoSendOn(workspaceId: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('finance_settings').select('auto_send_to_aade').eq('workspace_id', workspaceId).maybeSingle();
-  if (error) return true;
-  return (data as { auto_send_to_aade?: boolean | null } | null)?.auto_send_to_aade !== false;
+  const { data, error } = await supabase.rpc('workspace_auto_sends_to_aade' as never, { p_workspace_id: workspaceId } as never);
+  return error ? true : (data as unknown as boolean) !== false;
 }
 
 export async function transmitAfterIssue(

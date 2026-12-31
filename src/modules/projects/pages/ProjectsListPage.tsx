@@ -331,14 +331,14 @@ export const ProjectsListPage: React.FC = () => {
               <ListTodo className="h-4 w-4" />
               My tasks
             </Button>
-            <Button variant="outline" onClick={() => { setFromDrawings(true); setShowCreate(true); }}>
+            {can('projects.use') && <Button variant="outline" onClick={() => { setFromDrawings(true); setShowCreate(true); }}>
               <ScanLine className="h-4 w-4" />
               Start from drawings
-            </Button>
-            <Button onClick={() => { setFromDrawings(false); setShowCreate(true); }}>
+            </Button>}
+            {can('projects.use') && <Button onClick={() => { setFromDrawings(false); setShowCreate(true); }}>
               <Plus className="h-4 w-4" />
               New project
-            </Button>
+            </Button>}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
@@ -440,8 +440,8 @@ export const ProjectsListPage: React.FC = () => {
               <HubEmptyState
                 icon={FolderKanban}
                 title="No projects yet"
-                description="A project is one engagement — its rooms, moodboards, quotes, tasks and budget, kept together and shareable with the client."
-                action={(
+                description={can('projects.use') ? 'A project is one engagement — its rooms, moodboards, quotes, tasks and budget, kept together and shareable with the client.' : 'A project appears here when someone adds you to it.'}
+                action={can('projects.use') && (
                   <Button onClick={() => setShowCreate(true)}>
                     <Plus className="h-4 w-4" />
                     New project

@@ -1,5 +1,6 @@
 import { FINANCE_TAB, financeTabUrl } from '@/modules/finance/routes';
 import type { TaxObligationRow } from '@/modules/finance/services/taxObligationsService';
+import type { PlannedPayment } from '@/modules/finance/services/finance/types/planning';
 import { formatDate, toLocalISODate } from '@/utils/datetime';
 import { docOf, hrefOf, whoOf, type OpenRow } from './openRows';
 
@@ -18,7 +19,11 @@ export const dayLabel = (day: string) => {
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
 
-export function buildWeeks(rows: OpenRow[], taxes: TaxObligationRow[], currency: string): Week[] {
+/** Planned payments that are not the plan for a bill, an invoice or a tax already counted elsewhere. */
+export const ownPlanned = (planned: PlannedPayment[]) =>
+  planned.filter((p) => !p.supplier_bill_id && !p.invoice_id && p.category !== 'tax' && p.category !== 'social_security');
+
+export function buildWeeks(rows: OpenRow[], taxes: TaxObligationRow[], planned: PlannedPayment[], currency: string): Week[] {
   const now = new Date();
   const monday = addDays(toLocalISODate(now), -((now.getDay() + 6) % 7));
   const weeks: Week[] = Array.from({ length: WEEKS }, (_, i) => {
@@ -45,6 +50,14 @@ export function buildWeeks(rows: OpenRow[], taxes: TaxObligationRow[], currency:
     put(day, {
       key: `tax-${t.id ?? t.title}-${t.due_on}`, kind: 'tax', who: t.title, detail: `Tax, ${formatDate(day)}`,
       amount: Number(t.amount), to: `${financeTabUrl(FINANCE_TAB.planning)}&pane=taxes`,
+    });
+  }
+  const today = toLocalISODate(now);
+  for (const p of ownPlanned(planned)) {
+    if (p.scheduled_for < today || p.currency !== currency) continue;
+    put(p.scheduled_for, {
+      key: `planned-${p.id}`, kind: p.direction, who: p.title, detail: `Planned, ${formatDate(p.scheduled_for)}`,
+      amount: Number(p.amount), to: financeTabUrl(FINANCE_TAB.planning),
     });
   }
   return weeks;

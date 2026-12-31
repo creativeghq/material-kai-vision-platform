@@ -59,13 +59,13 @@ export interface MoneyPosition {
 }
 
 /** Runs `load` once the workspace is known; `loading` stays true until then. */
-function useWorkspaceLoad<T>(load: (workspaceId: string, userId: string | null) => Promise<T | null>) {
+function useWorkspaceLoad<T>(load: (workspaceId: string, userId: string | null) => Promise<T | null>, enabled = true) {
   const { activeWorkspaceId, loading: resolving } = useWorkspace();
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [state, setState] = useState<{ data: T | null; loading: boolean }>({ data: null, loading: true });
   useEffect(() => {
-    if (!activeWorkspaceId) {
+    if (!activeWorkspaceId || !enabled) {
       if (!resolving) setState({ data: null, loading: false });
       return;
     }
@@ -76,7 +76,7 @@ function useWorkspaceLoad<T>(load: (workspaceId: string, userId: string | null) 
       .then((data) => { if (alive) setState({ data, loading: false }); });
     return () => { alive = false; };
     // `load` is a module-level function at every call site.
-  }, [activeWorkspaceId, resolving, userId, load]);
+  }, [activeWorkspaceId, resolving, userId, load, enabled]);
   return state;
 }
 
@@ -85,20 +85,20 @@ async function loadBoard(workspaceId: string): Promise<OrderBoardRow[]> {
   if (error) throw error;
   return (data ?? []) as OrderBoardRow[];
 }
-export const useOrderBoard = () => useWorkspaceLoad(loadBoard);
+export const useOrderBoard = (enabled: boolean) => useWorkspaceLoad(loadBoard, enabled);
 
 async function loadDecisions(workspaceId: string): Promise<OrderDecision[]> {
   const { data, error } = await supabase.rpc('get_order_worklist', { p_workspace_id: workspaceId, p_limit: 20 });
   if (error) throw error;
   return ((data ?? []) as OrderDecision[]).filter((r) => r.next_action && r.severity !== 'none');
 }
-export const useOrderDecisions = () => useWorkspaceLoad(loadDecisions);
+export const useOrderDecisions = (enabled: boolean) => useWorkspaceLoad(loadDecisions, enabled);
 
-async function loadMoneyAndWeek(workspaceId: string, userId: string | null): Promise<{ money: MoneyPosition; ledger: AgingLedger | null; meetings: DayEntry[] | null }> {
+async function loadMoneyAndWeek(workspaceId: string, userId: string | null, withMoney: boolean): Promise<{ money: MoneyPosition; ledger: AgingLedger | null; meetings: DayEntry[] | null }> {
   const from = todayLocalISO();
   const [ledger, balances, meetings] = await Promise.all([
-    loadAgingLedger(workspaceId).catch((err) => { console.error('[dashboard] aging ledger failed:', err); return null; }),
-    financeService.getBankAccountBalances(workspaceId).catch((err) => { console.error('[dashboard] balances failed:', err); return null; }),
+    !withMoney ? null : loadAgingLedger(workspaceId).catch((err) => { console.error('[dashboard] aging ledger failed:', err); return null; }),
+    !withMoney ? null : financeService.getBankAccountBalances(workspaceId).catch((err) => { console.error('[dashboard] balances failed:', err); return null; }),
     userId
       ? supabase
         .from('appointments')
@@ -137,4 +137,6 @@ async function loadMoneyAndWeek(workspaceId: string, userId: string | null): Pro
       })),
   };
 }
-export const useMoneyAndWeek = () => useWorkspaceLoad(loadMoneyAndWeek);
+const loadWeekOnly = (workspaceId: string, userId: string | null) => loadMoneyAndWeek(workspaceId, userId, false);
+const loadWithMoney = (workspaceId: string, userId: string | null) => loadMoneyAndWeek(workspaceId, userId, true);
+export const useMoneyAndWeek = (withMoney: boolean) => useWorkspaceLoad(withMoney ? loadWithMoney : loadWeekOnly);

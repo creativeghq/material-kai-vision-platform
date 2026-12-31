@@ -572,7 +572,7 @@ const App = () => (
                   path="/finance/delivery-notes/:id"
                   element={
                     <AuthGuard>
-                      <CapabilityGuard capability="finance.manage">
+                      <CapabilityGuard anyOf={['finance.manage', 'warehouse.manage']}>
                         <Layout>
                           <DeliveryNoteDetailPage />
                         </Layout>
