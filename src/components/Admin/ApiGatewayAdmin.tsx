@@ -385,7 +385,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {apiKeys.map((key, fieldIdx) => (
+                    {apiKeys.map((key) => (
                       <div key={key.id} className={`flex items-center justify-between p-4 border rounded-lg ${key.is_active ? '' : 'opacity-60 bg-muted/30'}`}>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
