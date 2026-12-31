@@ -1,6 +1,6 @@
-# Ads (Google, Facebook and Instagram)
+# Ads (Google, Facebook, Instagram and TikTok)
 
-A workspace connects its own ad accounts and works them from the agent (Edith, the `marketing` agent, and JARVIS) or from **Ads** (`/google-ads`; the address and the module slug kept their first name). Issues: #643, #746.
+A workspace connects its own ad accounts and works them from the agent (Edith, the `marketing` agent, and JARVIS) or from **Ads** (`/google-ads`; the address and the module slug kept their first name). Issues: #643, #746, #752.
 
 ## One spending limit for every network
 
@@ -10,20 +10,36 @@ A workspace connects its own ad accounts and works them from the agent (Edith, t
 - A connected network that cannot be read stops the change. Unknown is never counted as zero. Disconnecting a network takes it out of the sum.
 - An account in another currency than the limit is refused, because the two cannot be added.
 - No limit set means nothing can be started.
+- A campaign whose switch says anything other than off counts as running.
 - A lifetime budget counts with everything it has left, the most it could spend in a day.
 
-It cannot stop a campaign someone starts directly in Google or Meta, and the networks may spend more than the daily budget on a busy day.
+It cannot stop a campaign someone starts directly in Google, Meta or TikTok, and the networks may spend more than the daily budget on a busy day.
 
-## Facebook and Instagram
+## Facebook, Instagram and TikTok
 
 Through Zernio's v2 API (`_shared/zernio-v2.ts`, the same key as social posting), in `supabase/functions/social-ads-api/`.
 
-- **Connect** (Ads → Settings → Facebook & Instagram): an admin signs in with Facebook, chooses the ad account and the Page, and fills in the advertiser name, which EU law requires on the ad. The account id that comes back in the address bar counts only when it sits on the workspace's own Zernio profile.
-- **Create**: an ad drafted in a [Creative Studio](creative-studio.md) plan becomes a campaign, **always paused**, with the parts under it switched on, so one switch starts it. `_shared/ads/metaAd.ts` builds the request and lists what is missing: places, a lead form for leads, a Pixel for sales.
-- **Never twice**: `social_ads_launches` holds one row per plan ad. It is claimed before the call and keeps the request and its key; a retry replays both. When Meta may have created something, the row is `unknown` and a person confirms they looked before another attempt.
-- **Results**: `report` joins the live campaign list with Zernio's synced figures, which can be a few hours old.
-- **Not built**: boosting an existing post, TikTok, interest targeting, and conversions sent back to Meta.
-- **Not yet tried on a real account** (2026-12-31): no workspace has connected one. The request shapes come from Zernio's documentation. Ads need Zernio's usage-based billing; without it the call answers `ads_addon_required`.
+- **Connect** (Ads → Settings → Facebook & Instagram, or TikTok): an admin signs in, chooses the ad account, and the Page or the TikTok account the ads run as. Meta also needs the advertiser name, which EU law requires on the ad. The account id that comes back in the address bar counts only when it sits on the workspace's own Zernio profile.
+- **Create**: an ad drafted in a [Creative Studio](creative-studio.md) plan becomes a campaign, **always paused**, with the parts under it switched on, so one switch starts it. `_shared/ads/socialAd.ts` builds the request and lists what is missing: places, a lead form for leads on Meta, a Pixel for sales and for TikTok leads. TikTok takes a video, no headline, and at least about 20 USD a day per ad set.
+- **Boost**: a post published from the platform becomes an ad, also paused and also claimed in `social_ads_launches` (by `social_post_id` instead of the plan). A post already boosted can be boosted again; two attempts at once cannot.
+- **Never twice**: `social_ads_launches` holds one row per plan ad or boost. It is claimed before the call and keeps the request and its key; a retry replays both. When the network may have created something, the row is `unknown` and a person confirms they looked before another attempt.
+- **Campaign figures**: `report` joins the live campaign list with Zernio's synced figures, which can be a few hours old.
+- **Not built**: interest targeting, and conversions sent back to Meta or TikTok.
+- **Not yet tried on a real account** (2026-12-31): no workspace has connected one, for Meta or TikTok. The request shapes come from Zernio's documentation. Ads need Zernio's usage-based billing; without it the call answers `ads_addon_required`.
+
+## Results: what an enquiry cost
+
+`results` (Ads → Results, `social_ads` `results`) puts every connected network side by side. A network that cannot be read keeps its row with the reason.
+
+- **Enquiries are what each network counts itself**: conversions on Google and TikTok, lead forms plus chats started on Meta. They are not the same thing, so the page names each one and never adds them up.
+- **Reached Us** and **Won Orders** come from our own data, `ads_enquiries(workspace, since)` (service role only): lead forms and chats from an ad in the Inbox, matched by email, phone, contact or deal to a confirmed sales order after the enquiry. An order counts once, for the latest enquiry before it. The value is before VAT, in euro, and unknown when a currency has no rate.
+- An enquiry whose campaign cannot be found keeps its own row.
+- Google does not say which visitor wrote to us, so its orders are not known, never zero.
+- A lead form reaches the Inbox also when only the ad account is connected, without the social account (`zernio-webhook-handler`).
+
+## Competitor ads
+
+`ad_library` (Ads → Competitor Ads, `social_ads` `competitors`) searches Meta's public ad library by company or product. It holds ads shown in the EU or the UK in the last year. Nothing is stored. The library's own preview address carries an access key and is never returned; the link is the public page of the ad. The search needs a payment card on the platform's Zernio account and is limited to 40 an hour for all workspaces together.
 
 ## Google Ads
 
@@ -79,4 +95,4 @@ Audit controls and their thresholds are rows in `google_ads_audit_controls`; cat
 
 ## Not built
 
-Performance Max, and sending CRM conversions back to Google (Data Manager API). Keyword volume and cost-per-click come from DataForSEO (`seo_search_volume`, `seo_keyword_ideas`), because Google's Keyword Planner services are closed at the Explorer access level. TikTok ads are drafted in [Creative Studio](creative-studio.md) and cannot be started here yet (#746).
+Performance Max, and sending CRM conversions back to Google (Data Manager API). Keyword volume and cost-per-click come from DataForSEO (`seo_search_volume`, `seo_keyword_ideas`), because Google's Keyword Planner services are closed at the Explorer access level.

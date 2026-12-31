@@ -4,11 +4,12 @@ import { fromMicros } from '../google-ads/campaignSpec.generated.ts';
 import { accessTokenFor, adsClient, CONNECTION_COLUMNS, type Ads, type Connection } from '../google-ads/client.ts';
 import { ensureZernioSecrets } from '../zernio.ts';
 import { zernioV2All } from '../zernio-v2.ts';
-import { campaignDailyBudget, type LiveAdSet, type LiveCampaign } from './metaAd.ts';
+import { campaignDailyBudget, isOn, type LiveAdSet, type LiveCampaign } from './socialAd.ts';
 
 type Db = any;
-export type AdsNetwork = 'google' | 'meta';
-export const ADS_NETWORK_NAMES: Record<AdsNetwork, string> = { google: 'Google Ads', meta: 'Facebook and Instagram' };
+export type SocialNetwork = 'meta' | 'tiktok';
+export type AdsNetwork = 'google' | SocialNetwork;
+export const ADS_NETWORK_NAMES: Record<AdsNetwork, string> = { google: 'Google Ads', meta: 'Facebook and Instagram', tiktok: 'TikTok' };
 
 export interface AdsLimit { max_daily_budget: number | null; currency_code: string }
 export interface NetworkLive { network: AdsNetwork; currency_code: string | null; daily_total: number | null; error: string | null }
@@ -42,11 +43,12 @@ export async function googleEnabledDaily(ads: Ads, exceptCampaignId?: string): P
   return [...budgets.values()].reduce((s, v) => s + v, 0);
 }
 
-export async function metaLive(adAccountId: string): Promise<{ campaigns: LiveCampaign[]; adSets: LiveAdSet[] }> {
+/** Every campaign and ad set as the network has them now. TikTok takes one status per read, so all are read and the caller filters. */
+export async function readLive(network: SocialNetwork, adAccountId: string): Promise<{ campaigns: LiveCampaign[]; adSets: LiveAdSet[] }> {
   const path = `/ad-accounts/${encodeURIComponent(adAccountId)}`;
   const [campaigns, adSets] = await Promise.all([
-    zernioV2All(`${path}/live-campaigns`, { status: 'ACTIVE,IN_PROCESS,WITH_ISSUES', limit: 200 }),
-    zernioV2All(`${path}/live-ad-sets`, { status: 'ACTIVE,IN_PROCESS,WITH_ISSUES,CAMPAIGN_PAUSED', limit: 200 }),
+    zernioV2All(`${path}/live-campaigns`, { limit: 200 }),
+    zernioV2All(`${path}/live-ad-sets`, { ...(network === 'meta' ? { status: 'ACTIVE,IN_PROCESS,WITH_ISSUES,CAMPAIGN_PAUSED' } : {}), limit: 200 }),
   ]);
   return { campaigns, adSets };
 }
@@ -57,7 +59,7 @@ export async function liveDailyBudgets(
 ): Promise<NetworkLive[]> {
   const [g, m] = await Promise.all([
     db.from('google_ads_connections').select(CONNECTION_COLUMNS).eq('workspace_id', workspaceId).neq('status', 'disconnected').maybeSingle(),
-    db.from('social_ads_connections').select('ad_account_id, currency_code').eq('workspace_id', workspaceId).eq('network', 'meta').eq('status', 'active').maybeSingle(),
+    db.from('social_ads_connections').select('network, ad_account_id, currency_code').eq('workspace_id', workspaceId).eq('status', 'active').not('ad_account_id', 'is', null),
   ]);
   if (g.error || m.error) throw new HttpError(500, `Could not read the ad connections: ${(g.error ?? m.error).message}`);
   const jobs: Array<Promise<NetworkLive>> = [];
@@ -75,13 +77,13 @@ export async function liveDailyBudgets(
       return googleEnabledDaily(ads, except?.network === 'google' ? except.campaignId : undefined);
     }));
   }
-  if (m.data?.ad_account_id) {
-    jobs.push(read('meta', m.data.currency_code, async () => {
+  for (const c of (m.data ?? []) as Array<{ network: SocialNetwork; ad_account_id: string; currency_code: string | null }>) {
+    jobs.push(read(c.network, c.currency_code, async () => {
       await ensureZernioSecrets(db);
-      const { campaigns, adSets } = await metaLive(m.data.ad_account_id);
+      const { campaigns, adSets } = await readLive(c.network, c.ad_account_id);
       return campaigns
-        .filter((c) => !(except?.network === 'meta' && String(c.platformCampaignId) === except.campaignId))
-        .reduce((s, c) => s + campaignDailyBudget(c, adSets), 0);
+        .filter((x) => isOn(x) && !(except?.network === c.network && String(x.platformCampaignId) === except.campaignId))
+        .reduce((s, x) => s + campaignDailyBudget(x, adSets), 0);
     }));
   }
   return Promise.all(jobs);

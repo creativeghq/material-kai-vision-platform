@@ -226,7 +226,7 @@ export interface GoogleAdsChangeLogEntry {
   id: string;
   actor_user_id: string | null;
   source: 'ui' | 'agent';
-  network: 'google' | 'meta' | 'limit';
+  network: 'google' | 'meta' | 'tiktok' | 'limit';
   operation: string;
   target: string | null;
   summary: string;

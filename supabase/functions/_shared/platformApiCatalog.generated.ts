@@ -5010,7 +5010,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     "methods": [
       "POST"
     ],
-    "summary": "A workspace's own Facebook / Instagram ad account through Zernio, and the one daily spending limit for every ad network",
+    "summary": "A workspace's own Facebook / Instagram and TikTok ad accounts through Zernio, boosted posts, cost per enquiry, competitor ads, and the one daily spending limit for every ad network",
     "description": "Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; the limit, connecting, choosing the account and disconnecting require `workspace.manage`. `complete_connect` accepts an account id only when it sits on the workspace's own Zernio profile. `launch` turns one Creative Studio plan ad into a campaign that is always created PAUSED: "
   },
   {

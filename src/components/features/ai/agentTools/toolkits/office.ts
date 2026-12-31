@@ -121,7 +121,7 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
     id: 'google-ads',
     capability: 'marketing.seo',
     name: 'Ads',
-    description: 'Run Google, Facebook and Instagram ads from your own accounts under one daily spending limit: read results, audit Google, create ads paused, and start them only after you approve.',
+    description: 'Run Google, Facebook, Instagram and TikTok ads from your own accounts under one daily spending limit: see what each enquiry cost, boost posts, look at competitor ads, and start anything only after you approve.',
     icon: 'Megaphone',
     moduleSlug: 'google-ads',
     tool_ids: ['google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads', 'social_ads', 'manage_social_ads'],
@@ -143,6 +143,19 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         prompt: 'Show how my Facebook and Instagram ads performed over the last 30 days.',
         done: 'Here are your Facebook and Instagram campaigns.',
         run: { tool: 'social_ads', fixedArgs: { action: 'campaigns', days: 30 } },
+      },
+      {
+        label: 'Cost per Enquiry', description: 'Every network side by side, and which campaigns led to orders', icon: 'BarChart3',
+        prompt: 'What did each enquiry cost on every ad network, and which campaigns led to orders?',
+        done: 'Here is what each network cost and brought.',
+        run: { tool: 'social_ads', fixedArgs: { action: 'results', days: 90 } },
+      },
+      {
+        label: 'Competitor Ads', description: 'What a company or product advertises on Facebook and Instagram', icon: 'Search',
+        prompt: 'Show me the ads a competitor runs on Facebook and Instagram.',
+        done: 'Here are the ads I found.',
+        run: { tool: 'social_ads', fixedArgs: { action: 'competitors' } },
+        form: [{ key: 'query', label: 'Company or Product', kind: 'text', required: true, placeholder: 'A company name or a product' }],
       },
       {
         label: 'Campaign Performance', description: 'Cost, clicks and conversions by campaign', icon: 'BarChart3',

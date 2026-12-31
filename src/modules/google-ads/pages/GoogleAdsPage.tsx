@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BarChart3, ClipboardCheck, Clock, FilePen, KeyRound, LayoutDashboard, Megaphone, Search, Settings, Share2 } from 'lucide-react';
+import { BarChart3, Binoculars, ClipboardCheck, Clock, FilePen, KeyRound, LayoutDashboard, Megaphone, Search, Settings, Share2, Target, Video } from 'lucide-react';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
@@ -16,15 +16,18 @@ import { AuditTab } from '../components/AuditTab';
 import { DraftsTab } from '../components/DraftsTab';
 import { KeywordsTab } from '../components/KeywordsTab';
 import { GoogleAdsOverviewTab } from '../components/OverviewTab';
-import { MetaTab } from '../components/MetaTab';
+import { CompetitorsTab } from '../components/CompetitorsTab';
+import { ResultsTab } from '../components/ResultsTab';
 import { SearchTermsTab } from '../components/SearchTermsTab';
 import { SettingsTab } from '../components/SettingsTab';
-import { LoadError, LoadingBlock, type GoogleAdsTabContext, type GoogleAdsTabId } from '../components/shared';
+import { SocialNetworkTab } from '../components/SocialNetworkTab';
+import { LoadError, LoadingBlock, NETWORK_LABEL, NETWORK_TEXT, type GoogleAdsTabContext, type GoogleAdsTabId } from '../components/shared';
 import { errorSentence, googleAdsService, type GoogleAdsStatus } from '../services/googleAdsService';
 import { socialAdsService, type SocialAdsStatus } from '../services/socialAdsService';
 
 const ADS_SECTIONS: HubSectionGroup[] = [
   { items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }] },
+  { items: [{ id: 'results', label: 'Results', icon: Target }] },
   {
     label: 'Google', icon: Search, items: [
       { id: 'google', label: 'Performance', icon: BarChart3 },
@@ -35,7 +38,9 @@ const ADS_SECTIONS: HubSectionGroup[] = [
       { id: 'audit', label: 'Audit', icon: ClipboardCheck },
     ],
   },
-  { items: [{ id: 'meta', label: 'Facebook & Instagram', icon: Share2 }] },
+  { items: [{ id: 'meta', label: NETWORK_LABEL.meta, icon: Share2 }] },
+  { items: [{ id: 'tiktok', label: NETWORK_LABEL.tiktok, icon: Video }] },
+  { items: [{ id: 'competitors', label: 'Competitor Ads', icon: Binoculars }] },
   { items: [{ id: 'activity', label: 'Activity', icon: Clock }] },
   { items: [{ id: 'settings', label: 'Settings', icon: Settings }] },
 ];
@@ -105,20 +110,24 @@ export const GoogleAdsPage: React.FC = () => {
     }, { replace: true });
   }, [oauthResult, toast, setSearchParams]);
 
-  const metaAccount = searchParams.get('connected') === 'metaads' ? searchParams.get('accountId') : null;
-  const metaError = searchParams.get('view') === 'meta' ? searchParams.get('error_message') ?? searchParams.get('error') : null;
+  const view = searchParams.get('view');
+  const back = searchParams.get('connected');
+  const linking = back === 'metaads' || (!back && view === 'meta') ? 'meta' as const : back === 'tiktokads' || (!back && view === 'tiktok') ? 'tiktok' as const : null;
+  const linkedAccount = back && linking ? searchParams.get('accountId') : null;
+  const linkError = linking ? searchParams.get('error_message') ?? searchParams.get('error') : null;
   useEffect(() => {
-    if (!activeWorkspaceId || (!metaAccount && !metaError)) return;
-    setSearchParams({ tab: 'settings', view: 'meta' }, { replace: true });
-    if (metaError) {
-      toast({ title: 'Facebook was not connected', description: metaError, variant: 'destructive' });
+    if (!activeWorkspaceId || !linking || (!linkedAccount && !linkError)) return;
+    const { app } = NETWORK_TEXT[linking];
+    setSearchParams({ tab: 'settings', view: linking }, { replace: true });
+    if (linkError) {
+      toast({ title: `${app} was not connected`, description: linkError, variant: 'destructive' });
       return;
     }
-    if (!metaAccount) return;
-    socialAdsService.completeConnect(activeWorkspaceId, metaAccount)
-      .then(() => { toast({ title: 'Facebook connected', description: 'Now choose the ad account.' }); void loadStatus(true); })
+    if (!linkedAccount) return;
+    socialAdsService.completeConnect(activeWorkspaceId, linking, linkedAccount)
+      .then(() => { toast({ title: `${app} connected`, description: 'Now choose the ad account.' }); void loadStatus(true); })
       .catch((e: unknown) => toast({ title: 'The connection could not be saved', description: errorSentence(e), variant: 'destructive' }));
-  }, [activeWorkspaceId, metaAccount, metaError, setSearchParams, toast, loadStatus]);
+  }, [activeWorkspaceId, linking, linkedAccount, linkError, setSearchParams, toast, loadStatus]);
 
   const refreshStatus = useCallback(() => { void loadStatus(true); }, [loadStatus]);
 
@@ -131,7 +140,7 @@ export const GoogleAdsPage: React.FC = () => {
       <PageHeader
         icon={Megaphone}
         title="Ads"
-        subtitle="Google, Facebook and Instagram ads from your own accounts, under one daily spending limit."
+        subtitle="Google, Facebook, Instagram and TikTok ads from your own accounts, under one daily spending limit."
       >
         <HubSectionTabs groups={ADS_SECTIONS} activeId={activeTab} onSelect={goToTab} aria-label="Ads sections" />
       </PageHeader>
@@ -151,7 +160,10 @@ export const GoogleAdsPage: React.FC = () => {
           <Tabs value={activeTab} onValueChange={goToTab} className="w-full">
             <TabsContent value="overview" className="mt-0"><AllNetworksTab ctx={ctx} social={social} /></TabsContent>
             <TabsContent value="google" className="mt-0"><GoogleAdsOverviewTab ctx={ctx} /></TabsContent>
-            <TabsContent value="meta" className="mt-0"><MetaTab ctx={ctx} social={social} /></TabsContent>
+            <TabsContent value="results" className="mt-0"><ResultsTab ctx={ctx} /></TabsContent>
+            <TabsContent value="meta" className="mt-0"><SocialNetworkTab key="meta" ctx={ctx} social={social} network="meta" /></TabsContent>
+            <TabsContent value="tiktok" className="mt-0"><SocialNetworkTab key="tiktok" ctx={ctx} social={social} network="tiktok" /></TabsContent>
+            <TabsContent value="competitors" className="mt-0"><CompetitorsTab ctx={ctx} /></TabsContent>
             <TabsContent value="drafts" className="mt-0"><DraftsTab ctx={ctx} /></TabsContent>
             <TabsContent value="search-terms" className="mt-0"><SearchTermsTab ctx={ctx} /></TabsContent>
             <TabsContent value="keywords" className="mt-0"><KeywordsTab ctx={ctx} /></TabsContent>

@@ -1,7 +1,7 @@
 {
   "slug": "google-ads",
   "name": "Ads",
-  "description": "Run Google, Facebook and Instagram ads from the workspace's own accounts under one daily spending limit. Campaigns are always created paused.",
+  "description": "Run Google, Facebook, Instagram and TikTok ads from the workspace's own accounts under one daily spending limit. Campaigns are always created paused.",
   "category": "seo",
   "priceTier": "pro",
   "icon": "Megaphone",

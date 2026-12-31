@@ -1,8 +1,15 @@
 import { HttpError } from '../_shared/api-logger.ts';
 import { ZernioV2Error } from '../_shared/zernio-v2.ts';
+import type { SocialNetwork } from '../_shared/ads/limit.ts';
 
-export interface MetaConnection {
+export const NETWORK: Record<SocialNetwork, { app: string; manager: string; platform: string }> = {
+  meta: { app: 'Facebook', manager: 'Meta Ads Manager', platform: 'metaads' },
+  tiktok: { app: 'TikTok', manager: 'TikTok Ads Manager', platform: 'tiktokads' },
+};
+
+export interface SocialConnection {
   id: string;
+  network: SocialNetwork;
   workspace_id: string;
   status: 'pending_account' | 'active' | 'disconnected';
   zernio_account_id: string;
@@ -16,17 +23,17 @@ export interface MetaConnection {
   page_name: string | null;
   advertiser_name: string | null;
 }
-export const columns = 'id, workspace_id, status, zernio_account_id, ad_account_id, platform_ad_account_id, account_name, currency_code, time_zone, '
+export const columns = 'id, network, workspace_id, status, zernio_account_id, ad_account_id, platform_ad_account_id, account_name, currency_code, time_zone, '
   + 'min_daily_budget, page_id, page_name, advertiser_name';
 
-export interface Ctx { db: any; conn: MetaConnection; userId: string; source: 'ui' | 'agent' }
+export interface Ctx { db: any; conn: SocialConnection; userId: string; source: 'ui' | 'agent' }
 
 export async function logChange(ctx: Ctx, row: {
   operation: string; summary: string; target?: string | null; request?: unknown; result?: unknown;
   status: 'applied' | 'failed' | 'unknown'; error?: string | null;
 }): Promise<void> {
   const { error } = await ctx.db.from('google_ads_change_log').insert({
-    workspace_id: ctx.conn.workspace_id, network: 'meta', actor_user_id: ctx.userId, source: ctx.source,
+    workspace_id: ctx.conn.workspace_id, network: ctx.conn.network, actor_user_id: ctx.userId, source: ctx.source,
     operation: row.operation, summary: row.summary, target: row.target ?? null, request: row.request ?? null,
     result: row.result ?? null, status: row.status, error: row.error ?? null,
   });
@@ -48,6 +55,6 @@ export async function change<T>(ctx: Ctx, c: {
     const failed = refused(e);
     await logChange(ctx, { ...base, status: failed ? 'failed' : 'unknown', error: (e as Error).message });
     if (failed) throw e;
-    throw new HttpError(502, 'Facebook did not answer, so it is not known whether the change was applied. Check the campaign before retrying.');
+    throw new HttpError(502, `${NETWORK[ctx.conn.network].app} did not answer, so it is not known whether the change was applied. Check the campaign before retrying.`);
   }
 }

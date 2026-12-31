@@ -87,7 +87,7 @@ export const PLATFORM_API_CONFIRM: readonly BlockedEndpoint[] = [
   { name: 'stripe-api', reason: 'Moves real money through the Stripe account, and changes the workspace payment account.' },
   { name: 'revolut-api', reason: 'Acts directly on the business bank account.' },
   { name: 'google-ads-api', reason: 'Changes the live Google Ads account, where an enabled campaign spends the advertiser\'s money. Use the Google Ads tools.' },
-  { name: 'social-ads-api', reason: 'Changes the live Facebook and Instagram ad account, where a started campaign spends the advertiser\'s money. Use the ads tools.' },
+  { name: 'social-ads-api', reason: 'Changes the live Facebook, Instagram and TikTok ad accounts, where a started campaign spends the advertiser\'s money. Use the ads tools.' },
   { name: 'stock-api', reason: 'Approves pending intake into stock and moves quantities — the intake queue is worked by a person (rule 6).' },
   {
     name: 'real-estate-api',

@@ -395,7 +395,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | Function | Auth | Summary |
 |---|---|---|
 | `google-ads-api` _(GET + POST)_ | JWT | A workspace's own Google Ads account: connect, report, audit, draft a Search campaign, launch it paused, and manage it |
-| `social-ads-api` | JWT | A workspace's own Facebook / Instagram ad account through Zernio, and the one daily spending limit for every ad network |
+| `social-ads-api` | JWT | A workspace's own Facebook / Instagram and TikTok ad accounts through Zernio, boosted posts, cost per enquiry, competitor ads, and the one daily spending limit for every ad network |
 
 **Marketplace**
 

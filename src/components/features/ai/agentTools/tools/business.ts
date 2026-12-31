@@ -230,16 +230,16 @@ export const BUSINESS_TOOLS: AgentToolEntry[] = [
   },
 
   {
-    id: 'social_ads', name: 'Facebook and Instagram Ads', category: 'Ads',
+    id: 'social_ads', name: 'Social Ads and Results', category: 'Ads',
     moduleSlug: 'google-ads',
-    desc: 'The daily spending limit for all networks, what is live now, the ads prepared in Creative Studio, and results by campaign.',
-    examples: ['How are my Instagram ads doing?', 'Which ads are ready to send?', 'How much am I spending a day on ads?'],
+    desc: 'The daily spending limit for all networks, Facebook, Instagram and TikTok results, cost per enquiry and won orders, posts to boost, and competitor ads.',
+    examples: ['How are my Instagram ads doing?', 'What does an enquiry cost me on each network?', 'What is this competitor advertising?'],
   },
   {
-    id: 'manage_social_ads', name: 'Facebook and Instagram Ad Changes', category: 'Ads',
+    id: 'manage_social_ads', name: 'Social Ad Changes', category: 'Ads',
     moduleSlug: 'google-ads',
-    desc: 'Sends a prepared ad to your account paused, starts or pauses a campaign, changes its budget. Every change asks for Approve/Decline first.',
-    examples: ['Create that Instagram ad, paused', 'Start the campaign', 'Pause my Facebook ads'],
+    desc: 'Sends a prepared Facebook, Instagram or TikTok ad to your account paused, boosts a post, starts or pauses a campaign, changes its budget. Every change asks for Approve/Decline first.',
+    examples: ['Create that Instagram ad, paused', 'Boost my last post', 'Start the campaign', 'Pause my Facebook ads'],
   },
 
   {

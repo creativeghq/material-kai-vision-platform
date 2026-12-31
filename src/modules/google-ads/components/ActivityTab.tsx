@@ -10,7 +10,7 @@ import { HubEmptyState } from '@/components/core/hub';
 import { formatDate } from '@/utils/datetime';
 
 import { errorSentence, googleAdsService, type GoogleAdsChangeLogEntry } from '../services/googleAdsService';
-import { LoadError, LoadingBlock, type GoogleAdsTabContext } from './shared';
+import { LoadError, LoadingBlock, NETWORK_LABEL, type GoogleAdsTabContext } from './shared';
 
 const STATUS: Record<GoogleAdsChangeLogEntry['status'], { label: string; variant: 'success' | 'error' | 'warning' }> = {
   applied: { label: 'Applied', variant: 'success' },
@@ -18,7 +18,7 @@ const STATUS: Record<GoogleAdsChangeLogEntry['status'], { label: string; variant
   unknown: { label: 'Unknown', variant: 'warning' },
 };
 
-const NETWORK: Record<GoogleAdsChangeLogEntry['network'], string> = { google: 'Google', meta: 'Facebook & Instagram', limit: 'All Networks' };
+const NETWORK: Record<GoogleAdsChangeLogEntry['network'], string> = { ...NETWORK_LABEL, limit: 'All Networks' };
 
 export const ActivityTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
   const { user } = useAuth();

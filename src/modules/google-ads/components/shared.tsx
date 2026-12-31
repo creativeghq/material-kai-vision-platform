@@ -16,18 +16,40 @@ import { formatMoney, formatNumber } from '@/utils/decimal';
 import { toTitleCase } from '@/utils/labelCase';
 import { cn } from '@/lib/utils';
 
+import type { AdNetwork } from '@/modules/creative-studio/adDraft';
 import type { GoogleAdsEntityStatus } from '../campaignSpec';
 import {
   errorSentence, googleAdsService, isOutcomeUnknown, type GoogleAdsConnection, type GoogleAdsReport, type GoogleAdsReportRows,
 } from '../services/googleAdsService';
 
-export type GoogleAdsTabId = 'overview' | 'google' | 'meta' | 'drafts' | 'search-terms' | 'keywords' | 'ads' | 'audit' | 'activity' | 'settings';
+export type GoogleAdsTabId = 'overview' | 'results' | 'google' | 'meta' | 'tiktok' | 'competitors' | 'drafts' | 'search-terms' | 'keywords' | 'ads' | 'audit' | 'activity' | 'settings';
 
 export interface GoogleAdsTabContext {
   workspaceId: string;
   connection: GoogleAdsConnection | null;
   canManage: boolean;
   goToTab: (tab: GoogleAdsTabId, view?: string) => void;
+}
+
+/** What each network is called in a sentence, and where people check it by hand. */
+export const NETWORK_TEXT: Record<AdNetwork, { app: string; ads: string; manager: string }> = {
+  meta: { app: 'Facebook', ads: 'Facebook and Instagram', manager: 'Meta Ads Manager' },
+  tiktok: { app: 'TikTok', ads: 'TikTok', manager: 'TikTok Ads Manager' },
+};
+export const NETWORK_LABEL: Record<'google' | AdNetwork, string> = { google: 'Google', meta: 'Facebook & Instagram', tiktok: 'TikTok' };
+
+/** Reads once and again on demand; a late answer to an old question is dropped. */
+export function useLoad<T>(read: () => Promise<T>) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const reload = useCallback(() => {
+    let live = true;
+    setError(null);
+    read().then((d) => { if (live) setData(d); }).catch((e: unknown) => { if (live) { setData(null); setError(errorSentence(e)); } });
+    return () => { live = false; };
+  }, [read]);
+  useEffect(() => reload(), [reload]);
+  return { data, error, reload };
 }
 
 export const isUsable = (c: GoogleAdsConnection | null): c is GoogleAdsConnection =>

@@ -51,7 +51,7 @@ export const SpendingLimitCard: React.FC<{
         <CardTitle>Daily Spending Limit</CardTitle>
         <CardDescription>
           One limit for all networks together. Until it is set, nothing can be started from here. It does not stop
-          campaigns that someone starts directly in Google or Facebook, and a network may spend more than the daily budget
+          campaigns that someone starts directly in Google, Facebook or TikTok, and a network may spend more than the daily budget
           on a busy day.
         </CardDescription>
       </CardHeader>

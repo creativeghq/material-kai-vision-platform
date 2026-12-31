@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Megaphone, Sparkles, Upload, X } from 'lucide-react';
+import { Check, Megaphone, Rocket, Share2, Sparkles, Upload, X } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -10,13 +10,14 @@ import { FormField } from '@/components/core/ui/form-layout';
 import { MoneyInput } from '@/components/core/ui/money-input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState } from '@/components/core/hub';
-import { AD_GOAL_LABELS } from '@/modules/creative-studio/adDraft';
+import { formatDate } from '@/utils/datetime';
+import { AD_GOAL_LABELS, type AdNetwork } from '@/modules/creative-studio/adDraft';
 
-import { errorSentence } from '../services/googleAdsService';
-import { socialAdsService, type MetaCampaignRow, type PlanAd, type SocialAdsStatus } from '../services/socialAdsService';
-import { MetaLaunchDialog } from './MetaLaunchDialog';
+import { connectionOf, socialAdsService, type BoostablePost, type SocialCampaignRow, type PlanAd, type SocialAdsStatus } from '../services/socialAdsService';
+import { BoostDialog } from './BoostDialog';
+import { SocialLaunchDialog } from './SocialLaunchDialog';
 import {
-  ConfirmDialog, LoadError, LoadingBlock, NUM_CELL, NUM_HEAD, RowActions, WindowSelect, count, enumLabel, money, useAdsMutation,
+  ConfirmDialog, LoadError, LoadingBlock, NETWORK_LABEL, NETWORK_TEXT, NUM_CELL, NUM_HEAD, RowActions, WindowSelect, count, enumLabel, money, useAdsMutation, useLoad,
   type GoogleAdsTabContext, type WindowValue,
 } from './shared';
 
@@ -28,33 +29,25 @@ const AD_STATUS: Record<PlanAd['status'], { label: string; variant: 'neutral' | 
   unknown: { label: 'Check It', variant: 'warning' },
 };
 
-function useLoad<T>(read: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(() => {
-    let live = true;
-    setError(null);
-    read().then((d) => { if (live) setData(d); }).catch((e: unknown) => { if (live) { setData(null); setError(errorSentence(e)); } });
-    return () => { live = false; };
-  }, [read]);
-  useEffect(() => reload(), [reload]);
-  return { data, error, reload };
-}
-
-export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStatus }> = ({ ctx, social }) => {
-  const connection = social.connection?.status === 'active' ? social.connection : null;
+export const SocialNetworkTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStatus; network: AdNetwork }> = ({ ctx, social, network }) => {
+  const linked = connectionOf(social, network);
+  const connection = linked?.status === 'active' ? linked : null;
+  const { app, ads } = NETWORK_TEXT[network];
   const ws = ctx.workspaceId;
   const connected = !!connection;
   const [days, setDays] = useState<WindowValue>('30');
-  const plans = useLoad(useCallback(() => socialAdsService.planAds(ws), [ws]));
-  const report = useLoad(useCallback(async () => (connected ? socialAdsService.report(ws, Number(days)) : null), [ws, days, connected]));
+  const plans = useLoad(useCallback(async () => (await socialAdsService.planAds(ws)).filter((a) => a.ad.network === network), [ws, network]));
+  const report = useLoad(useCallback(async () => (connected ? socialAdsService.report(ws, network, Number(days)) : null), [ws, network, days, connected]));
+  const posts = useLoad(useCallback(() => socialAdsService.boostablePosts(ws, network), [ws, network]));
   const [launching, setLaunching] = useState<PlanAd | null>(null);
-  const [pending, setPending] = useState<{ row: MetaCampaignRow; next: 'ACTIVE' | 'PAUSED' } | null>(null);
-  const [budgetRow, setBudgetRow] = useState<MetaCampaignRow | null>(null);
+  const [boosting, setBoosting] = useState<BoostablePost | null>(null);
+  const [pending, setPending] = useState<{ row: SocialCampaignRow; next: 'ACTIVE' | 'PAUSED' } | null>(null);
+  const [budgetRow, setBudgetRow] = useState<SocialCampaignRow | null>(null);
   const [budget, setBudget] = useState<number | null>(null);
   const reloadPlans = plans.reload;
   const reloadReport = report.reload;
-  const refresh = useCallback(() => { reloadPlans(); reloadReport(); }, [reloadPlans, reloadReport]);
+  const reloadPosts = posts.reload;
+  const refresh = useCallback(() => { reloadPlans(); reloadReport(); reloadPosts(); }, [reloadPlans, reloadReport, reloadPosts]);
   const { busy, run } = useAdsMutation(refresh);
   const currency = connection?.currency_code;
 
@@ -64,9 +57,9 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
         <Card>
           <HubEmptyState
             icon={Megaphone}
-            title={social.connection ? 'No ad account chosen' : 'Facebook and Instagram ads are not connected'}
-            description="Connect your own Meta ad account to send ads from here, switched off, and to read their results."
-            action={<Button onClick={() => ctx.goToTab('settings', 'meta')}><Megaphone /> Open Settings</Button>}
+            title={linked ? 'No ad account chosen' : `${ads} ads are not connected`}
+            description={`Connect your own ${app} ad account to send ads from here, switched off, and to read their results.`}
+            action={<Button onClick={() => ctx.goToTab('settings', network)}><Megaphone /> Open Settings</Button>}
           />
         </Card>
       )}
@@ -74,7 +67,7 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
       <Card>
         <CardHeader>
           <CardTitle>Prepared Ads</CardTitle>
-          <CardDescription>Facebook and Instagram ads from your Creative Studio plans. Creating one puts it in your ad account, paused.</CardDescription>
+          <CardDescription>{ads} ads from your Creative Studio plans. Creating one puts it in your ad account, paused.</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {plans.error ? (
@@ -85,7 +78,7 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
             <HubEmptyState
               icon={Sparkles}
               title="No prepared ads"
-              description="Describe what you want to sell and the agent prepares the picture, the words and the settings."
+              description="Describe what you want to sell and the agent prepares the pictures or video, the words and the settings."
               action={<Button asChild><Link to="/agent-hub?capability=creative-studio"><Sparkles /> Plan an Ad Campaign</Link></Button>}
             />
           ) : (
@@ -131,6 +124,60 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Published Posts</CardTitle>
+          <CardDescription>Posts you already published from here. Boosting one shows it to more people and keeps its likes and comments. It starts paused.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {posts.error ? (
+            <LoadError what="the published posts" message={posts.error} onRetry={() => { posts.reload(); }} />
+          ) : !posts.data ? (
+            <LoadingBlock text="Loading published posts" />
+          ) : posts.data.length === 0 ? (
+            <HubEmptyState
+              icon={Rocket}
+              title="No published posts to boost"
+              description={`Publish a post to ${NETWORK_LABEL[network]} from Social Media and it appears here.`}
+              action={<Button asChild variant="outline"><Link to="/profile?tab=social-accounts"><Share2 /> Open Social Media</Link></Button>}
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Post</TableHead>
+                  <TableHead>Where</TableHead>
+                  <TableHead>Published</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-32"><span className="sr-only">Boost</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {posts.data.map((p) => (
+                  <TableRow key={p.post_id}>
+                    <TableCell className="font-medium">
+                      <span className="flex items-center gap-2">
+                        {p.image_url && <img src={p.image_url} alt="" className="h-10 w-10 shrink-0 rounded-sm border border-hairline object-cover" />}
+                        <span className="line-clamp-2 max-w-md">{p.caption ?? 'No text'}</span>
+                      </span>
+                    </TableCell>
+                    <TableCell>{enumLabel(p.platform)}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{p.published_at ? formatDate(p.published_at) : '—'}</TableCell>
+                    <TableCell>
+                      <Badge variant={AD_STATUS[p.status].variant}>{p.status === 'draft' ? 'Not Boosted' : p.status === 'created' ? 'Boosted' : AD_STATUS[p.status].label}</Badge>
+                      {p.last_error && p.status !== 'created' && <p className="mt-1 max-w-xs text-xs text-muted-foreground">{p.last_error}</p>}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {connection && <Button size="sm" variant="outline" onClick={() => setBoosting(p)}><Rocket /> {p.status === 'created' ? 'Boost Again' : 'Boost'}</Button>}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
       {connection && (
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
@@ -163,6 +210,7 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
                     <TableHead className={NUM_HEAD}>Cost</TableHead>
                     <TableHead className={NUM_HEAD}>Impressions</TableHead>
                     <TableHead className={NUM_HEAD}>Clicks</TableHead>
+                    <TableHead className={NUM_HEAD}>Enquiries</TableHead>
                     <TableHead className="w-10"><span className="sr-only">Actions</span></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -176,6 +224,7 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
                       <TableCell className={NUM_CELL}>{money(row.cost, currency)}</TableCell>
                       <TableCell className={NUM_CELL}>{count(row.impressions)}</TableCell>
                       <TableCell className={NUM_CELL}>{count(row.clicks)}</TableCell>
+                      <TableCell className={NUM_CELL}>{count(row.enquiries)}</TableCell>
                       <TableCell>
                         <RowActions
                           label={`Actions for ${row.name}`}
@@ -197,7 +246,11 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
       )}
 
       {launching && connection && (
-        <MetaLaunchDialog workspaceId={ws} ad={launching} connection={connection} onClose={() => setLaunching(null)} onChanged={refresh} />
+        <SocialLaunchDialog workspaceId={ws} ad={launching} connection={connection} onClose={() => setLaunching(null)} onChanged={refresh} />
+      )}
+
+      {boosting && connection && (
+        <BoostDialog workspaceId={ws} network={network} post={boosting} connection={connection} onClose={() => setBoosting(null)} onChanged={refresh} />
       )}
 
       <ConfirmDialog
@@ -208,13 +261,13 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
         busy={busy}
         onConfirm={() => {
           if (!pending) return;
-          void run(() => socialAdsService.setCampaignStatus(ws, pending.row, pending.next), pending.next === 'ACTIVE' ? 'Campaign started' : 'Campaign paused').then(() => setPending(null));
+          void run(() => socialAdsService.setCampaignStatus(ws, network, pending.row, pending.next), pending.next === 'ACTIVE' ? 'Campaign started' : 'Campaign paused').then(() => setPending(null));
         }}
       >
         {pending?.next === 'ACTIVE' ? (
           <p>
             “{pending.row.name}” starts spending real money: about{' '}
-            <span className="font-semibold text-foreground">{money(pending.row.daily_budget, currency)} per day</span>, charged by Meta to the ad account.
+            <span className="font-semibold text-foreground">{money(pending.row.daily_budget, currency)} per day</span>, charged by {app} to the ad account.
           </p>
         ) : <p>“{pending?.row.name}” stops showing and stops spending until someone starts it again.</p>}
       </ConfirmDialog>
@@ -233,7 +286,7 @@ export const MetaTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStat
             <Button
               disabled={busy || !budget || budget <= 0}
               onClick={() => {
-                if (budgetRow && budget) void run(() => socialAdsService.setCampaignBudget(ws, budgetRow.campaign_id, budget), 'Daily budget updated').then((ok) => { if (ok) setBudgetRow(null); });
+                if (budgetRow && budget) void run(() => socialAdsService.setCampaignBudget(ws, network, budgetRow.campaign_id, budget), 'Daily budget updated').then((ok) => { if (ok) setBudgetRow(null); });
               }}
             >
               <Check /> Save Budget

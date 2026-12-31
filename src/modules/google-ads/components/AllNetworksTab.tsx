@@ -9,7 +9,7 @@ import { HubLead } from '@/components/core/hub';
 
 import { errorSentence } from '../services/googleAdsService';
 import { socialAdsService, type AdsLimit, type NetworkLive, type SocialAdsStatus } from '../services/socialAdsService';
-import { LoadError, LoadingBlock, NUM_CELL, NUM_HEAD, isUsable, money, type GoogleAdsTabContext } from './shared';
+import { LoadError, LoadingBlock, NETWORK_LABEL, NUM_CELL, NUM_HEAD, isUsable, money, type GoogleAdsTabContext } from './shared';
 
 export const AllNetworksTab: React.FC<{ ctx: GoogleAdsTabContext; social: SocialAdsStatus }> = ({ ctx, social }) => {
   const [data, setData] = useState<{ limit: AdsLimit | null; networks: NetworkLive[] } | null>(null);
@@ -34,8 +34,9 @@ export const AllNetworksTab: React.FC<{ ctx: GoogleAdsTabContext; social: Social
   const known = data.networks.every((n) => n.daily_total !== null && (n.daily_total === 0 || n.currency_code === currency));
   const total = known ? data.networks.reduce((s, n) => s + (n.daily_total ?? 0), 0) : null;
   const rows = [
-    { network: 'google' as const, name: 'Google', account: ctx.connection?.account_name, connected: isUsable(ctx.connection), tab: 'google' as const },
-    { network: 'meta' as const, name: 'Facebook & Instagram', account: social.connection?.account_name, connected: social.connection?.status === 'active', tab: 'meta' as const },
+    { network: 'google' as const, name: NETWORK_LABEL.google, account: ctx.connection?.account_name, connected: isUsable(ctx.connection), tab: 'google' as const },
+    { network: 'meta' as const, name: NETWORK_LABEL.meta, account: social.connection?.account_name, connected: social.connection?.status === 'active', tab: 'meta' as const },
+    { network: 'tiktok' as const, name: NETWORK_LABEL.tiktok, account: social.tiktok?.account_name, connected: social.tiktok?.status === 'active', tab: 'tiktok' as const },
   ];
 
   return (
@@ -56,7 +57,7 @@ export const AllNetworksTab: React.FC<{ ctx: GoogleAdsTabContext; social: Social
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
             <CardTitle>Networks</CardTitle>
-            <CardDescription>Your own ad accounts. TikTok ads are prepared in Creative Studio and cannot be started from here yet.</CardDescription>
+            <CardDescription>Your own ad accounts, all counted under one limit.</CardDescription>
           </div>
           {!limit && social.can_manage && <Button onClick={() => ctx.goToTab('settings', 'limit')}><Megaphone /> Set the Limit</Button>}
         </CardHeader>

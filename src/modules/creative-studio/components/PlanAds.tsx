@@ -51,8 +51,9 @@ export const PlanAds: React.FC<{ brief?: Record<string, unknown> | null }> = ({ 
       })}
       <p className="text-muted-foreground">
         The ad text is the post's caption.
-        {ads.some((a) => a.network === 'meta') && <>{' '}Send a Facebook or Instagram ad to your account, paused, from <Link to="/google-ads?tab=meta" className="text-accent-text underline">Ads</Link>.</>}
-        {ads.some((a) => a.network === 'tiktok') && ' A TikTok ad cannot be started from here yet: use its settings in your own ad account.'}
+        {(['meta', 'tiktok'] as const).filter((n) => ads.some((a) => a.network === n)).map((n) => (
+          <React.Fragment key={n}>{' '}Send a {AD_NETWORK_LABELS[n]} ad to your account, paused, from <Link to={`/google-ads?tab=${n}`} className="text-accent-text underline">Ads</Link>.</React.Fragment>
+        ))}
       </p>
     </div>
   );

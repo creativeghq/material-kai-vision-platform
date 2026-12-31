@@ -74,7 +74,7 @@ async function verifySignature(rawBody: ArrayBuffer, signature: string): Promise
  */
 async function rowForZernioAccount(
   supabase: any,
-  table: 'social_accounts' | 'messaging_channels',
+  table: 'social_accounts' | 'messaging_channels' | 'social_ads_connections',
   columns: string,
   accountId: string,
 ): Promise<any | null> {
@@ -302,16 +302,7 @@ export function isMediaPlaceholder(text: unknown): boolean {
   return MEDIA_PLACEHOLDERS.has(t.slice(1, -1).trim().toLowerCase());
 }
 
-/**
- * A reaction arriving dressed as a message.
- *
- * Reacting with 👍 on the phone produces BOTH a `reaction.received` event — which carries the
- * emoji and the message it belongs to — and a `message.sent` whose entire text is the literal
- * string `[reaction]`. Filing the second one puts a message in the thread that reads "[reaction]",
- * attached to nothing, signed by whoever reacted. That is what the operator saw.
- *
- * The reaction event is the real one and it is handled; this is its shadow, and it is dropped.
- */
+/** A reaction also arrives as a message whose whole text is `[reaction]`. `reaction.received` is the real one; this is dropped. */
 export function isReactionPlaceholder(text: unknown): boolean {
   if (typeof text !== 'string') return false;
   const t = text.trim().toLowerCase();
@@ -369,17 +360,6 @@ async function fetchAndStoreInboundAttachments(
   }
   return out;
 }
-
-// `refreshWhatsAppProfile` lived here. It tried three endpoints for a profile photo —
-// `/whatsapp/number-info`, `/inbox/conversations/{id}`, `/contacts` — and settled for a Zernio
-// CRM row whose `name` was the phone number. Deleted rather than left unused: a second profile
-// path is how the guessing comes back. The photo comes from ONE place now, the documented
-// `participantPicture` on `GET /v1/inbox/conversations`, read by messaging-api `sync-avatars`.
-
-// materialiseInlineAttachments / normalizeMediaType / extensionFor / storeParticipantPicture all
-// live in _shared/inbox-media.ts — messaging-api needs the identical download for
-// repair-attachments and sync-avatars, and two copies of "how a provider link becomes a stored
-// file" is how they drift.
 
 export function parseSentAt(raw: unknown): string | null {
   if (typeof raw !== 'string' && typeof raw !== 'number') return null;
@@ -1492,8 +1472,15 @@ function leadAnswer(v: unknown): string {
 async function handleLeadReceived(supabase: any, payload: any): Promise<{ thread_id?: string; note?: string }> {
   const lead = payload.lead || {};
   const accountId = accountIdOf(payload.account);
-  const { workspaceId, socialAccountId, connectedBy } = await resolveSocialWorkspace(supabase, accountId);
+  let { workspaceId, socialAccountId, connectedBy } = await resolveSocialWorkspace(supabase, accountId);
+  if (!workspaceId && accountId) {
+    // A business that connected only its ad account has no social account to route by.
+    const ads = await rowForZernioAccount(supabase, 'social_ads_connections', 'workspace_id, connected_by', accountId);
+    workspaceId = ads?.workspace_id ?? null;
+    connectedBy = ads?.connected_by ?? null;
+  }
   if (!workspaceId) return { note: `no workspace for account ${accountId}` };
+  const platform = lead.platform === 'tiktok' ? 'tiktok' : 'facebook';
   const leadgenId = String(lead.leadgenId ?? lead.id ?? '');
   if (!leadgenId) return { note: 'no lead id on the payload' };
 
@@ -1514,7 +1501,7 @@ async function handleLeadReceived(supabase: any, payload: any): Promise<{ thread
     subject: `${formName} · ${name}`.substring(0, 120),
     metadata: {
       social_kind: 'lead',
-      platform: 'facebook',
+      platform,
       zernio_account_id: accountId,
       social_account_id: socialAccountId,
       lead_form_id: lead.formId ?? null,
@@ -1543,7 +1530,7 @@ async function handleLeadReceived(supabase: any, payload: any): Promise<{ thread
     attachments: [],
     message_type: 'text',
     metadata: {
-      channel: 'social', direction: 'incoming', platform: 'facebook', social_kind: 'lead',
+      channel: 'social', direction: 'incoming', platform, social_kind: 'lead',
       leadgen_id: leadgenId, form_id: lead.formId ?? null, fields,
     },
   });

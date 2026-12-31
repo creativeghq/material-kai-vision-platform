@@ -1,12 +1,12 @@
 import { supabase } from '@/integrations/supabase/client';
 import { parseEdgeError } from '@/utils/edgeError';
 
-import type { AdDraft } from '@/modules/creative-studio/adDraft';
+import type { AdButton, AdDraft, AdNetwork, AdSpecialCategory } from '@/modules/creative-studio/adDraft';
 import { GoogleAdsApiError } from './googleAdsService';
 
 export interface AdsLimit { max_daily_budget: number | null; currency_code: string }
 
-export interface MetaConnection {
+export interface SocialConnection {
   status: 'pending_account' | 'active';
   platform_ad_account_id: string | null;
   account_name: string | null;
@@ -20,14 +20,17 @@ export interface MetaConnection {
 
 export interface SocialAdsStatus {
   configured: boolean;
-  connection: MetaConnection | null;
+  connection: SocialConnection | null;
+  tiktok: SocialConnection | null;
   can_manage: boolean;
   limit: AdsLimit | null;
 }
 
-export interface NetworkLive { network: 'google' | 'meta'; currency_code: string | null; daily_total: number | null; error: string | null }
+export const connectionOf = (s: SocialAdsStatus, network: AdNetwork) => (network === 'tiktok' ? s.tiktok : s.connection);
 
-export interface MetaAccountOption {
+export interface NetworkLive { network: 'google' | AdNetwork; currency_code: string | null; daily_total: number | null; error: string | null }
+
+export interface SocialAccountOption {
   platform_ad_account_id: string;
   name: string | null;
   currency_code: string | null;
@@ -53,7 +56,7 @@ export interface PlanAd {
   last_error: string | null;
 }
 
-export interface MetaCampaignRow {
+export interface SocialCampaignRow {
   campaign_id: string;
   name: string;
   status: string;
@@ -63,6 +66,7 @@ export interface MetaCampaignRow {
   cost: number | null;
   impressions: number | null;
   clicks: number | null;
+  enquiries: number | null;
 }
 
 export interface LaunchInput {
@@ -76,6 +80,65 @@ export interface LaunchInput {
   validate_only?: boolean;
   checked?: boolean;
 }
+
+export interface BoostablePost {
+  post_id: string;
+  platform: string;
+  caption: string | null;
+  image_url: string | null;
+  published_at: string | null;
+  housing: boolean;
+  status: PlanAd['status'];
+  campaign_id: string | null;
+  last_error: string | null;
+}
+
+export interface BoostRequest {
+  post_id: string;
+  goal: string;
+  daily_budget: number | null;
+  countries: string[];
+  places: AdPlace[];
+  landing_url?: string;
+  button?: AdButton;
+  special_category?: AdSpecialCategory;
+  validate_only?: boolean;
+  checked?: boolean;
+}
+
+export interface NetworkResult {
+  network: 'google' | AdNetwork;
+  account_name: string | null;
+  currency_code: string | null;
+  cost: number | null;
+  enquiries: number | null;
+  cost_per_enquiry: number | null;
+  error: string | null;
+}
+
+export interface CampaignResult extends Pick<NetworkResult, 'network' | 'currency_code' | 'cost' | 'enquiries' | 'cost_per_enquiry'> {
+  campaign_id: string | null;
+  name: string;
+  inbox_enquiries: number | null;
+  won_orders: number | null;
+  won_value_eur: number | null;
+}
+
+export interface AdsResults { days: number; networks: NetworkResult[]; campaigns: CampaignResult[]; counted: Record<'google' | AdNetwork, string> }
+
+export interface LibraryAd {
+  ad_id: string;
+  company: string | null;
+  page_id: string | null;
+  text: string | null;
+  started: string | null;
+  stopped: string | null;
+  platforms: string[];
+  people_reached_eu: number | null;
+  url: string;
+}
+
+export interface LibrarySearch { query: string; countries: string[]; status: 'ACTIVE' | 'INACTIVE' | 'ALL'; exact: boolean; page_ids?: string[]; cursor?: string }
 
 export interface LaunchResult { ok: boolean; launched: boolean; validated?: boolean; pending?: boolean; problems: string[]; campaign_id?: string | null }
 
@@ -92,17 +155,21 @@ export const socialAdsService = {
   status: (ws: string) => call<SocialAdsStatus>(ws, 'status'),
   liveTotals: (ws: string) => call<{ limit: AdsLimit | null; networks: NetworkLive[] }>(ws, 'live_totals'),
   setLimit: (ws: string, max_daily_budget: number | null, currency_code: string) => call<{ ok: boolean }>(ws, 'set_limit', { max_daily_budget, currency_code }),
-  connectUrl: async (ws: string) => (await call<{ auth_url: string }>(ws, 'connect')).auth_url,
-  completeConnect: (ws: string, account_id: string) => call<{ ok: boolean }>(ws, 'complete_connect', { account_id }),
-  disconnect: (ws: string) => call<{ ok: boolean; access_revoked: boolean }>(ws, 'disconnect'),
-  listAccounts: (ws: string) => call<{ accounts: MetaAccountOption[]; pages: Array<{ id: string; name: string; is_default: boolean }> }>(ws, 'list_accounts'),
-  setAccount: (ws: string, platform_ad_account_id: string) => call<{ ok: boolean }>(ws, 'set_account', { platform_ad_account_id }),
-  setSettings: (ws: string, patch: { advertiser_name?: string; page_id?: string }) => call<{ ok: boolean }>(ws, 'set_settings', patch),
+  connectUrl: async (ws: string, network: AdNetwork) => (await call<{ auth_url: string }>(ws, 'connect', { network })).auth_url,
+  completeConnect: (ws: string, network: AdNetwork, account_id: string) => call<{ ok: boolean }>(ws, 'complete_connect', { network, account_id }),
+  disconnect: (ws: string, network: AdNetwork) => call<{ ok: boolean; access_revoked: boolean }>(ws, 'disconnect', { network }),
+  listAccounts: (ws: string, network: AdNetwork) => call<{ accounts: SocialAccountOption[]; pages: Array<{ id: string; name: string; is_default: boolean }> }>(ws, 'list_accounts', { network }),
+  setAccount: (ws: string, network: AdNetwork, platform_ad_account_id: string) => call<{ ok: boolean }>(ws, 'set_account', { network, platform_ad_account_id }),
+  setSettings: (ws: string, network: AdNetwork, patch: { advertiser_name?: string; page_id?: string }) => call<{ ok: boolean }>(ws, 'set_settings', { ...patch, network }),
   planAds: async (ws: string) => (await call<{ ads: PlanAd[] }>(ws, 'plan_ads')).ads,
-  searchPlaces: async (ws: string, query: string, country_code?: string) => (await call<{ places: AdPlace[] }>(ws, 'search_places', { query, country_code })).places,
-  launchOptions: async (ws: string, goal: string) => (await call<{ options: Array<{ id: string; name: string }> }>(ws, 'launch_options', { goal })).options,
-  launch: (ws: string, input: LaunchInput) => call<LaunchResult>(ws, 'launch', input),
-  report: (ws: string, days: number) => call<{ currency_code: string | null; account_name: string | null; rows: MetaCampaignRow[] }>(ws, 'report', { days }),
-  setCampaignStatus: (ws: string, row: MetaCampaignRow, status: 'ACTIVE' | 'PAUSED') => call<{ ok: boolean }>(ws, 'set_campaign_status', { campaign_id: row.campaign_id, name: row.name, status }),
-  setCampaignBudget: (ws: string, campaign_id: string, daily_budget: number) => call<{ ok: boolean }>(ws, 'set_campaign_budget', { campaign_id, daily_budget }),
+  searchPlaces: async (ws: string, network: AdNetwork, query: string, country_code?: string) => (await call<{ places: AdPlace[] }>(ws, 'search_places', { network, query, country_code })).places,
+  launchOptions: async (ws: string, network: AdNetwork, goal: string) => (await call<{ options: Array<{ id: string; name: string }> }>(ws, 'launch_options', { network, goal })).options,
+  launch: (ws: string, network: AdNetwork, input: LaunchInput) => call<LaunchResult>(ws, 'launch', { ...input, network }),
+  boostablePosts: async (ws: string, network: AdNetwork) => (await call<{ posts: BoostablePost[] }>(ws, 'boostable_posts', { network })).posts,
+  boost: (ws: string, network: AdNetwork, input: BoostRequest) => call<LaunchResult>(ws, 'boost', { ...input, network }),
+  results: (ws: string, days: number) => call<AdsResults>(ws, 'results', { days }),
+  searchLibrary: (ws: string, input: LibrarySearch) => call<{ ads: LibraryAd[]; next_cursor: string | null }>(ws, 'ad_library', input),
+  report: (ws: string, network: AdNetwork, days: number) => call<{ currency_code: string | null; account_name: string | null; rows: SocialCampaignRow[] }>(ws, 'report', { network, days }),
+  setCampaignStatus: (ws: string, network: AdNetwork, row: SocialCampaignRow, status: 'ACTIVE' | 'PAUSED') => call<{ ok: boolean }>(ws, 'set_campaign_status', { network, campaign_id: row.campaign_id, name: row.name, status }),
+  setCampaignBudget: (ws: string, network: AdNetwork, campaign_id: string, daily_budget: number) => call<{ ok: boolean }>(ws, 'set_campaign_budget', { network, campaign_id, daily_budget }),
 };

@@ -4206,8 +4206,8 @@
   {
     "name": "social-ads-api",
     "tag": "Marketing",
-    "summary": "A workspace's own Facebook / Instagram ad account through Zernio, and the one daily spending limit for every ad network",
-    "description": "Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; the limit, connecting, choosing the account and disconnecting require `workspace.manage`. `complete_connect` accepts an account id only when it sits on the workspace's own Zernio profile. `launch` turns one Creative Studio plan ad into a campaign that is always created PAUSED: the row in `social_ads_launches` is claimed first and a retry replays the same request with the same idempotency key, so an ad is never made twice; `validate_only` creates nothing. `set_campaign_status` ACTIVE and a raised budget are refused when the daily budgets live on Google and Meta together would pass `workspace_ads_settings.max_daily_budget`, when a connected network cannot be read, or when no limit is set. Changes are written to `google_ads_change_log` with `network = meta`.",
+    "summary": "A workspace's own Facebook / Instagram and TikTok ad accounts through Zernio, boosted posts, cost per enquiry, competitor ads, and the one daily spending limit for every ad network",
+    "description": "Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; the limit, connecting, choosing the account and disconnecting require `workspace.manage`. `complete_connect` accepts an account id only when it sits on the workspace's own Zernio profile. `launch` turns one Creative Studio plan ad into a campaign that is always created PAUSED: the row in `social_ads_launches` is claimed first and a retry replays the same request with the same idempotency key, so an ad is never made twice; `validate_only` creates nothing. `boost` does the same for one published post. `network` is `meta` (default) or `tiktok`. `results` compares cost per enquiry on every connected network and joins the enquiries that reached the Inbox to the sales orders that followed; a network that cannot be read carries its error. `ad_library` searches Meta's public ad library and never returns its keyed snapshot address. `set_campaign_status` ACTIVE and a raised budget are refused when the daily budgets live on every connected network together would pass `workspace_ads_settings.max_daily_budget`, when a connected network cannot be read, or when no limit is set. Changes are written to `google_ads_change_log` with its `network`.",
     "security": [
       "supabaseJwt"
     ],
@@ -4229,6 +4229,10 @@
       "launch_options",
       "plan_ads",
       "launch",
+      "boostable_posts",
+      "boost",
+      "results",
+      "ad_library",
       "report",
       "set_campaign_status",
       "set_campaign_budget"
@@ -4236,6 +4240,7 @@
     "request": [
       "workspace_id",
       "action",
+      "network",
       "plan_id",
       "group",
       "daily_budget",
@@ -4245,12 +4250,22 @@
       "pixel_id",
       "validate_only",
       "campaign_id",
+      "post_id",
+      "goal",
+      "countries",
+      "landing_url",
+      "button",
+      "special_category",
+      "query",
+      "page_ids",
+      "exact",
+      "cursor",
       "status",
       "days",
       "max_daily_budget",
       "currency_code"
     ],
-    "response": "{ configured, connection, can_manage, limit } | { limit, networks } | { ads } | { ok, launched, validated, pending, problems, campaign_id } | { days, currency_code, rows } | { ok }"
+    "response": "{ configured, connection, tiktok, can_manage, limit } | { limit, networks } | { ads } | { ok, launched, validated, pending, problems, campaign_id } | { days, currency_code, rows } | { posts } | { days, networks, campaigns, counted } | { ads, next_cursor } | { ok }"
   },
   {
     "name": "google-ads-api",

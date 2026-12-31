@@ -30810,7 +30810,7 @@ export type Database = {
       social_ads_launches: {
         Row: {
           ad_account_id: string
-          ad_group: string
+          ad_group: string | null
           attempted_at: string
           connection_id: string | null
           created_at: string
@@ -30821,16 +30821,17 @@ export type Database = {
           last_error: string | null
           name: string
           network: string
-          plan_id: string
+          plan_id: string | null
           platform_campaign_id: string | null
           request: Json
+          social_post_id: string | null
           status: string
           updated_at: string
           workspace_id: string
         }
         Insert: {
           ad_account_id: string
-          ad_group: string
+          ad_group?: string | null
           attempted_at?: string
           connection_id?: string | null
           created_at?: string
@@ -30841,16 +30842,17 @@ export type Database = {
           last_error?: string | null
           name: string
           network: string
-          plan_id: string
+          plan_id?: string | null
           platform_campaign_id?: string | null
           request: Json
+          social_post_id?: string | null
           status?: string
           updated_at?: string
           workspace_id: string
         }
         Update: {
           ad_account_id?: string
-          ad_group?: string
+          ad_group?: string | null
           attempted_at?: string
           connection_id?: string | null
           created_at?: string
@@ -30861,9 +30863,10 @@ export type Database = {
           last_error?: string | null
           name?: string
           network?: string
-          plan_id?: string
+          plan_id?: string | null
           platform_campaign_id?: string | null
           request?: Json
+          social_post_id?: string | null
           status?: string
           updated_at?: string
           workspace_id?: string
@@ -30881,6 +30884,13 @@ export type Database = {
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "creative_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_ads_launches_social_post_id_fkey"
+            columns: ["social_post_id"]
+            isOneToOne: false
+            referencedRelation: "social_posts"
             referencedColumns: ["id"]
           },
           {
@@ -38004,6 +38014,17 @@ export type Database = {
       }
     }
     Functions: {
+      ads_enquiries: {
+        Args: { p_since: string; p_workspace_id: string }
+        Returns: {
+          ad_id: string
+          campaign_id: string
+          enquiries: number
+          network: string
+          won_orders: number
+          won_value_eur: number
+        }[]
+      }
       get_creative_brand: {
         Args: { p_website_id?: string; p_workspace_id: string }
         Returns: Json

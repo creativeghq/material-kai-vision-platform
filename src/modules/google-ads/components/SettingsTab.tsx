@@ -23,7 +23,7 @@ import {
   ConfirmDialog, EntityStatusBadge, LoadError, LoadingBlock, enumLabel, formatCustomerId, isUsable,
   useGoogleAdsReport,
 } from './shared';
-import { MetaSettings } from './MetaSettings';
+import { SocialSettings } from './SocialSettings';
 import { SpendingLimitCard } from './SpendingLimitCard';
 import type { SocialAdsStatus } from '../services/socialAdsService';
 
@@ -308,6 +308,7 @@ const ConversionActions: React.FC<{ workspaceId: string; connection: GoogleAdsCo
 };
 
 const FacebookIcon = ((props: { className?: string }) => <PlatformIcon platform="facebook" {...props} />) as unknown as typeof Search;
+const TikTokIcon = ((props: { className?: string }) => <PlatformIcon platform="tiktok" {...props} />) as unknown as typeof Search;
 
 export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, social, onChanged }) => {
   const { toast } = useToast();
@@ -421,7 +422,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, s
       <HubSubViews
         aria-label="Ads settings"
         views={[
-          { id: 'limit', label: 'Spending Limit', icon: ShieldCheck, content: <SpendingLimitCard workspaceId={workspaceId} status={social} currencies={[connection?.currency_code, social.connection?.currency_code]} onChanged={onChanged} /> },
+          { id: 'limit', label: 'Spending Limit', icon: ShieldCheck, content: <SpendingLimitCard workspaceId={workspaceId} status={social} currencies={[connection?.currency_code, social.connection?.currency_code, social.tiktok?.currency_code]} onChanged={onChanged} /> },
           { id: 'google', label: 'Google', icon: Search, content: !connection ? notConnected : (
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
@@ -493,7 +494,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, s
       </Card>
           ) },
           { id: 'conversions', label: 'Google Conversions', icon: Target, hidden: !usable, content: connection && <ConversionActions workspaceId={workspaceId} connection={connection} /> },
-          { id: 'meta', label: 'Facebook & Instagram', icon: FacebookIcon, content: <MetaSettings workspaceId={workspaceId} status={social} onChanged={onChanged} /> },
+          { id: 'meta', label: 'Facebook & Instagram', icon: FacebookIcon, content: <SocialSettings workspaceId={workspaceId} network="meta" status={social} onChanged={onChanged} /> },
+          { id: 'tiktok', label: 'TikTok', icon: TikTokIcon, content: <SocialSettings workspaceId={workspaceId} network="tiktok" status={social} onChanged={onChanged} /> },
         ]}
       />
 
