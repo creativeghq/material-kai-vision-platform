@@ -760,7 +760,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
       const { html } = await exportAndProcess();
       const { data, error } = await supabase.functions.invoke('email-api', {
         body: {
-          action: 'Send',
+          action: 'send',
           to: testEmail.trim(),
           subject: subject || `[Test] ${template?.name}`,
           html,
