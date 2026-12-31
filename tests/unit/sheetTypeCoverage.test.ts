@@ -244,4 +244,10 @@ describe('the agent can reach the sheet renderer', () => {
     expect(CREATE_SHEET).toMatch(/sheet_type === 'concept_board' && !initial_data\.layout\?\.length\) \{\s*const layout = await moodboardPictures\(/);
     expect(SHEET_TOOL).toMatch(/created \?\? await \(createErr\?\.context/);
   });
+
+  it('prints the recorded client, never the author as their own client', () => {
+    const fetcher = read('supabase/functions/generate-moodboard-sheet-pdf/data-fetcher.ts');
+    expect(fetcher).toMatch(/from\(crm\)\.select\('name'\)\.eq\('id', crmId\)\.in\('workspace_id', workspaceIds\)/);
+    expect(fetcher + SHEET_EDGE).not.toContain('client_fallback_name');
+  });
 });

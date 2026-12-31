@@ -110,26 +110,37 @@ export async function resolveBrandingWorkspaceId(
 }
 
 export interface OwnerBranding {
-  client_fallback_name?: string;
   logo_url?: string;
   company_name?: string;
   contact_line?: string;
 }
 
+/** The client recorded on the moodboard, else on its project; only from a workspace the author belongs to. */
 export async function fetchClientName(
   supabase: DbClient,
-  userId: string,
+  parent: { moodboard_id?: string | null; project_id?: string | null },
+  workspaceIds: string[],
 ): Promise<string | undefined> {
-  const branding = await fetchOwnerBranding(supabase, userId);
-  return branding?.client_fallback_name;
+  if (workspaceIds.length === 0) return undefined;
+  for (const [table, id] of [['moodboards', parent.moodboard_id], ['projects', parent.project_id]] as const) {
+    if (!id) continue;
+    const { data } = await supabase.from(table).select('client_company_id, client_contact_id').eq('id', id).maybeSingle();
+    const row = data as { client_company_id: string | null; client_contact_id: string | null } | null;
+    for (const [crm, crmId] of [['crm_companies', row?.client_company_id], ['crm_contacts', row?.client_contact_id]] as const) {
+      if (!crmId) continue;
+      const { data: party } = await supabase.from(crm).select('name').eq('id', crmId).in('workspace_id', workspaceIds).maybeSingle();
+      const name = (party as { name: string | null } | null)?.name;
+      if (name) return name;
+    }
+  }
+  return undefined;
 }
 
 /**
  * Branding for the sheet title block. Prefers the workspace's finance_settings business
  * identity (business_name + logo + contact) — the SAME source invoices/quotes/catalogs
  * use — so the logo/company match every other document. Falls back to the creator's
- * profile studio branding when finance isn't set up. The client-name fallback always
- * comes from the profile.
+ * profile studio branding when finance isn't set up.
  */
 export async function fetchOwnerBranding(
   supabase: DbClient,
@@ -138,7 +149,7 @@ export async function fetchOwnerBranding(
 ): Promise<OwnerBranding | undefined> {
   const { data: profile } = await supabase
     .from('user_profiles')
-    .select('full_name, email, branding_logo_url, branding_company_name, branding_contact_line')
+    .select('branding_logo_url, branding_company_name, branding_contact_line')
     .eq('user_id', userId)
     .maybeSingle();
 
@@ -172,7 +183,6 @@ export async function fetchOwnerBranding(
   const p = profile as Record<string, string | null> | null;
   if (!p && !fsCompany && !fsLogoUrl) return undefined;
   return {
-    client_fallback_name: p?.full_name || p?.email || undefined,
     logo_url: fsLogoUrl || p?.branding_logo_url || undefined,
     company_name: fsCompany || p?.branding_company_name || undefined,
     contact_line: fsContact || p?.branding_contact_line || undefined,

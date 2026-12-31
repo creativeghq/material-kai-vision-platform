@@ -243,7 +243,9 @@ Deno.serve(withApiLogging('generate-moodboard-sheet-pdf', async (req: Request) =
     const branding = sheet.created_by
       ? await fetchOwnerBranding(supabase, sheet.created_by, brandingWsId)
       : undefined;
-    const clientName = branding?.client_fallback_name;
+    const clientName = await fetchClientName(
+      supabase, { moodboard_id: sheet.moodboard_id, project_id: parent.project_id }, scopeWorkspaceIds,
+    );
 
     // Refuse to render an empty/no-content PDF. Same content rules as the
     // agent tool's validator. Marks the row as failed and returns 422 instead
@@ -607,7 +609,7 @@ async function buildClientViewPdf(
       sheet_title: cover.title,
       sheet_label: 'PRESENTATION DECK',
       date_iso: cover.date,
-      client_name: cover.client_name || branding?.client_fallback_name,
+      client_name: cover.client_name || await fetchClientName(supabase, { project_id: view.project_id }, ownerWorkspaceIds),
       branding_logo_url: branding?.logo_url,
       branding_company_name: branding?.company_name,
       branding_contact_line: branding?.contact_line,
