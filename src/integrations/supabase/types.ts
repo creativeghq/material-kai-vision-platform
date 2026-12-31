@@ -31099,6 +31099,7 @@ export type Database = {
           is_system: boolean | null
           name: string
           updated_at: string | null
+          workspace_id: string | null
         }
         Insert: {
           color?: string
@@ -31109,6 +31110,7 @@ export type Database = {
           is_system?: boolean | null
           name: string
           updated_at?: string | null
+          workspace_id?: string | null
         }
         Update: {
           color?: string
@@ -31119,6 +31121,7 @@ export type Database = {
           is_system?: boolean | null
           name?: string
           updated_at?: string | null
+          workspace_id?: string | null
         }
         Relationships: []
       }

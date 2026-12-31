@@ -841,6 +841,7 @@ export class QuotesService {
        * with no job starts a chain that has none either.
        */
       project_id?: string | null;
+      status_tag_id?: string | null;
     },
   ): Promise<Quote> {
     if (data.status === 'quoted') await this.assertLineVariants(quoteId);
@@ -1437,23 +1438,20 @@ export class QuotesService {
 
   // STATUS TAGS METHODS
 
-  /**
-   * Get all status tags
-   */
-  async getStatusTags(): Promise<StatusTag[]> {
+  /** The workspace's own tags, plus any the platform ships to everyone. */
+  async getStatusTags(workspaceId: string): Promise<StatusTag[]> {
     const { data, error } = await supabase
       .from('status_tags')
       .select('*')
+      .or(`workspace_id.eq.${workspaceId},workspace_id.is.null`)
       .order('display_order', { ascending: true });
 
     if (error) throw error;
     return data || [];
   }
 
-  /**
-   * Create a new status tag
-   */
   async createStatusTag(data: {
+    workspace_id: string;
     name: string;
     color: string;
     description?: string;
@@ -1462,6 +1460,7 @@ export class QuotesService {
     const { data: tag, error } = await supabase
       .from('status_tags')
       .insert({
+        workspace_id: data.workspace_id,
         name: data.name,
         color: data.color,
         description: data.description,
@@ -1473,6 +1472,18 @@ export class QuotesService {
 
     if (error) throw error;
     return tag;
+  }
+
+  async updateStatusTag(id: string, data: { name: string; color: string; description: string | null }): Promise<void> {
+    const { error } = await supabase.from('status_tags')
+      .update({ name: data.name, color: data.color, description: data.description }).eq('id', id);
+    if (error) throw error;
+  }
+
+  /** Quotes carrying the tag go back to "No tag". */
+  async deleteStatusTag(id: string): Promise<void> {
+    const { error } = await supabase.from('status_tags').delete().eq('id', id);
+    if (error) throw error;
   }
 
   // PUBLIC SHARE LINK

@@ -4,7 +4,6 @@ import {
   Key,
   Activity,
   Copy,
-  Settings,
   Loader2,
   Trash2,
   RefreshCw,
@@ -34,14 +33,6 @@ import {
 } from '@/components/core/ui/table';
 import { TablePagination, paginate, TABLE_PAGE_SIZE } from '@/components/core/ui/table-pagination';
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/core/ui/sheet';
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -52,6 +43,7 @@ import {
   apiGatewayService,
   type ApiKey,
 } from '@/services/apiGateway/apiGatewayService';
+import { ApiKeyLimitsSheet } from './ApiKeyLimitsSheet';
 import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { supabase } from '@/integrations/supabase/client';
 import { statusTone } from '@/utils/statusTone';
@@ -140,7 +132,6 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
   const uid = useId();
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
-  const [, setSelectedApiKey] = useState<ApiKey | null>(null);
 
   // API Key generation
   const [showGenerateForm, setShowGenerateForm] = useState(false);
@@ -185,7 +176,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
       setApiKeys(apiKeysData);
     } catch (error) {
       console.error('Error loading API Gateway data:', error);
-      toast.error('Failed to load API Gateway data');
+      toast.error('Could not load the API keys', { description: getErrorMessage(error) });
     } finally {
       setLoading(false);
     }
@@ -424,34 +415,7 @@ export const ApiGatewayAdmin: React.FC<ApiGatewayAdminProps> = ({ embedded = fal
                           </p>
                         </div>
                         <div className="flex items-center gap-1 ml-3 shrink-0">
-                          <Sheet>
-                            <SheetTrigger asChild>
-                              <Button aria-label="Settings" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedApiKey(key)}>
-                                <Settings className="h-4 w-4" />
-                              </Button>
-                            </SheetTrigger>
-                            <SheetContent>
-                              <SheetHeader>
-                                <SheetTitle>Key Settings</SheetTitle>
-                                <SheetDescription>Configure {key.key_name}</SheetDescription>
-                              </SheetHeader>
-                              <div className="mt-6 space-y-4">
-                                <div className="space-y-2">
-                                  <Label htmlFor={`${uid}-rate-limit-override-${fieldIdx}`}>Rate Limit Override</Label>
-                                  <Input id={`${uid}-rate-limit-override-${fieldIdx}`} type="number" placeholder="Custom rate limit (req/min)" defaultValue={key.rate_limit_override || ''} />
-                                  <p className="text-xs text-muted-foreground">Leave empty for default limits</p>
-                                </div>
-                                <div className="space-y-2">
-                                  <Label htmlFor={`${uid}-expiration-date-${fieldIdx}`}>Expiration Date</Label>
-                                  <Input id={`${uid}-expiration-date-${fieldIdx}`} type="datetime-local" defaultValue={key.expires_at ? new Date(key.expires_at).toISOString().slice(0, 16) : ''} />
-                                </div>
-                                <div className="flex gap-2">
-                                  <Button className="flex-1">Update</Button>
-                                  <Button variant="outline" className="flex-1">Reset</Button>
-                                </div>
-                              </div>
-                            </SheetContent>
-                          </Sheet>
+                          <ApiKeyLimitsSheet apiKey={key} onSaved={(limits) => setApiKeys((prev) => prev.map((k) => (k.id === key.id ? { ...k, ...limits } : k)))} />
                           {key.is_active && (
                             <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleRevokeKey(key.id)}>
                               <Trash2 className="h-4 w-4" />

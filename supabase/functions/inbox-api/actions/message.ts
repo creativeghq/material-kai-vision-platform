@@ -300,8 +300,9 @@ export async function messageActions({ db, userId, action, payload, operator }: 
       if (thread.channel !== 'social' || meta.social_kind !== 'comments') {
         throw new HttpError(400, 'Only a social comment can be hidden');
       }
-      const { data: srcMsg } = await db.from('inbox_messages')
+      const { data: srcMsg, error: srcErr } = await db.from('inbox_messages')
         .select('metadata').eq('id', messageId).eq('thread_id', threadId).maybeSingle();
+      if (srcErr) throw srcErr;
       const srcMeta = ((srcMsg?.metadata as Json | undefined) || {});
       const commentId = srcMeta.comment_id as string | undefined;
       if (!commentId) throw new HttpError(400, 'That message is not a comment');

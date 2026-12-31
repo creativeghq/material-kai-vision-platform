@@ -162,7 +162,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
 
   // Search is scoped to the ACTIVE workspace (respects the workspace switcher) rather than an
   // arbitrary `.maybeSingle()` membership row — so multi-workspace users search the right tenant.
-  const { activeWorkspaceId } = useWorkspace();
+  const { activeWorkspaceId, loading: workspaceLoading } = useWorkspace();
 
   const [query, setQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -265,13 +265,13 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
   const autoRanFor = useRef<string | null>(null);
   useEffect(() => {
     const q = initialQuery?.trim();
-    if (!q || autoRanFor.current === q) return;
+    if (!q || workspaceLoading || autoRanFor.current === q) return;
     autoRanFor.current = q;
     setSearchType('text');
     setQuery(q);
     void performSearch(q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialQuery]);
+  }, [initialQuery, workspaceLoading]);
 
   const handleImageSelect = useCallback((file: File) => {
     setSelectedImage(file);

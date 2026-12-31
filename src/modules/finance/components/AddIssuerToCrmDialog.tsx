@@ -40,6 +40,18 @@ export const AddIssuerToCrmDialog: React.FC<{
   // Sub-phase label while the research chain runs ("Checking ΓΕΜΗ registry…").
   const [statusLine, setStatusLine] = useState<string | null>(null);
 
+  const findExisting = async (vat: string) => {
+    const { data, error } = await supabase
+      .from('crm_companies')
+      .select('id, name')
+      .eq('workspace_id', workspaceId)
+      .eq(CRM_VAT_COLUMN, normalizeVat(vat))
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  };
+
   useEffect(() => {
     if (!open) return;
     setName(issuerName ?? '');
@@ -53,19 +65,13 @@ export const AddIssuerToCrmDialog: React.FC<{
     setChecking(true);
     void (async () => {
       try {
-        const vatKey = normalizeVat(vat);
-        const { data } = await supabase
-          .from('crm_companies')
-          .select('id, name')
-          .eq('workspace_id', workspaceId)
-          .eq(CRM_VAT_COLUMN, vatKey)
-          .limit(1)
-          .maybeSingle();
-        if (!cancelled && data) setExisting({ id: (data as any).id, name: (data as any).name ?? null });
-      } catch { /* non-blocking — worst case we create a dup the user can merge */ }
+        const found = await findExisting(vat);
+        if (!cancelled && found) setExisting(found);
+      } catch { /* save() asks again and stops there */ }
       finally { if (!cancelled) setChecking(false); }
     })();
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, issuerVat, issuerName, workspaceId]);
 
   const save = async () => {
@@ -80,6 +86,8 @@ export const AddIssuerToCrmDialog: React.FC<{
     setSaving(true);
     let researchNote: string | null = null;
     try {
+      const already = vat ? await findExisting(vat) : null;
+      if (already) { setExisting(already); return; }
       let payload: Record<string, unknown> = {
         name: typedName || vat,
         vat_number: vat,

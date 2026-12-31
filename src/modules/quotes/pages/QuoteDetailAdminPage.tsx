@@ -27,6 +27,7 @@ import { QuoteAnalyticsPanel } from '../components/QuoteAnalyticsPanel';
 import { QuoteEmailButton } from '../components/QuoteEmailButton';
 import { SendOnWhatsAppButton } from '@/modules/messaging/components/SendOnWhatsAppButton';
 import { QuoteStatusBadge } from '@/lib/quoteStatus';
+import { QuoteTagSubmenu } from '../components/QuoteTagSubmenu';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { QuoteItemsList } from '../components/QuoteItemsList';
 import { AddProductsSheet } from '../components/AddProductsSheet';
@@ -828,6 +829,9 @@ export const QuoteDetailPage: React.FC = () => {
           <DropdownMenuItem onSelect={() => void copyShareLink()}>
             <Link2 className="mr-2 h-4 w-4" /> Copy share link
           </DropdownMenuItem>
+          {quote.workspace_id && (
+            <QuoteTagSubmenu quoteId={quote.id} workspaceId={quote.workspace_id} value={quote.status_tag_id ?? null} onChanged={loadQuoteDetails} />
+          )}
           {(canRevise || canAmend || procurement) && <DropdownMenuSeparator />}
           {canAmend && (
             <DropdownMenuItem onSelect={() => void startAmendment()} disabled={addingAmendment}>

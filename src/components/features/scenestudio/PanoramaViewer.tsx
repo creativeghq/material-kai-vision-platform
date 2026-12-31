@@ -7,6 +7,7 @@ import {
 } from 'three';
 
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import { PANORAMA_WIDTH, lookOf, panoramaHotspots, type Hotspot, type PanoramaStop, type SightPlan } from '@/lib/scene/panorama';
 
 const PANEL = 'pointer-events-auto rounded-md border border-hairline bg-card/95 shadow-overlay backdrop-blur-sm';
@@ -252,7 +253,10 @@ export const PanoramaViewer: React.FC<PanoramaViewerProps> = ({ stops, startId, 
   const toggleGyro = async () => {
     if (gyro) { setGyro(false); return; }
     const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
-    if (ask && (await ask().catch(() => 'denied')) !== 'granted') return;
+    if (ask && (await ask().catch(() => 'denied')) !== 'granted') {
+      toast.error('Your phone refused motion access', { description: 'Allow motion for this site in the browser settings, or drag to look around.' });
+      return;
+    }
     look.current.offset = null;
     setGyro(true);
   };

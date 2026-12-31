@@ -7,9 +7,9 @@ export interface ApiKey {
   /** First 12 characters, for display. The rest is not stored anywhere (#390). */
   key_prefix?: string;
   is_active: boolean;
-  rate_limit_override?: number;
+  rate_limit_override?: number | null;
   allowed_endpoints?: string[];
-  expires_at?: string;
+  expires_at?: string | null;
   last_used_at?: string;
   created_at: string;
   updated_at: string;
@@ -117,6 +117,13 @@ class ApiGatewayService {
       /** Present ONLY on the response that created it. Never returned by any list. */
       plaintextOnce: row.api_key,
     } as ApiKey & { plaintextOnce: string };
+  }
+
+  async updateApiKeyLimits(id: string, limits: { rate_limit_override: number | null; expires_at: string | null }): Promise<void> {
+    const { error } = await supabase.from('api_keys')
+      .update({ rate_limit_override: limits.rate_limit_override, expires_at: limits.expires_at })
+      .eq('id', id);
+    if (error) throw error;
   }
 
   async revokeApiKey(id: string): Promise<void> {

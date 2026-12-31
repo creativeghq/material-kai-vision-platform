@@ -233,6 +233,18 @@ await check('db.table-grants', ['DB_KEY'], async () => {
   return 'every table is granted to the roles its policies name';
 });
 
+await check('db.profile-id-as-login-id', ['DB_KEY'], async () => {
+  const { res, json } = await http(`${SUPABASE_URL}/rest/v1/rpc/lint_profile_id_as_login_id`, {
+    method: 'POST',
+    headers: { apikey: DB_KEY, Authorization: `Bearer ${DB_KEY}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  assert(res.ok, `rpc lint_profile_id_as_login_id → ${res.status} ${(JSON.stringify(json) || '').slice(0, 140)}`);
+  assert(Array.isArray(json), 'lint did not return an array');
+  assert(json.length === 0, `${json.length} comparison(s) that can never match: ` + json.slice(0, 6).map((r) => `${r.object_kind} ${r.object_name}`).join(' | '));
+  return 'no policy or function compares user_profiles.id with the login id';
+});
+
 await check('db.platform-jobs', ['DB_KEY'], async () => {
   const { res, json } = await http(`${SUPABASE_URL}/rest/v1/rpc/lint_platform_jobs`, {
     method: 'POST',

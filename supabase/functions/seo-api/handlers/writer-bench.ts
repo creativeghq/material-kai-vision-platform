@@ -68,8 +68,9 @@ export async function handleWriterBench(req: Request, body: any): Promise<Respon
     const { data: c, error } = await supabase.from('seo_writer_bench_cases').select('*').eq('id', body.case_id).maybeSingle();
     if (error) return jsonResponse({ success: false, error: error.message }, 500);
     if (!c) return jsonResponse({ success: false, error: 'Case not found' }, 404);
-    const { data: running } = await supabase.from('seo_writer_bench_runs').select('id').eq('case_id', c.id).eq('status', 'running')
+    const { data: running, error: runningErr } = await supabase.from('seo_writer_bench_runs').select('id').eq('case_id', c.id).eq('status', 'running')
       .gt('started_at', new Date(Date.now() - 15 * 60_000).toISOString()).limit(1);
+    if (runningErr) return jsonResponse({ success: false, error: runningErr.message }, 500);
     if (running?.length) return jsonResponse({ success: false, error: 'This case is already running.' }, 409);
     const { data: run, error: runErr } = await supabase.from('seo_writer_bench_runs')
       .insert({ case_id: c.id, started_by: userId, baseline_score: c.baseline_score }).select('id').single();
@@ -79,7 +80,8 @@ export async function handleWriterBench(req: Request, body: any): Promise<Respon
   }
 
   if (op === 'set_baseline') {
-    const { data: run } = await supabase.from('seo_writer_bench_runs').select('id, case_id, status, overall_score').eq('id', body.run_id).maybeSingle();
+    const { data: run, error: readErr } = await supabase.from('seo_writer_bench_runs').select('id, case_id, status, overall_score').eq('id', body.run_id).maybeSingle();
+    if (readErr) return jsonResponse({ success: false, error: readErr.message }, 500);
     if (!run || run.status !== 'completed' || run.overall_score == null) return jsonResponse({ success: false, error: 'Only a completed run with a score can be the baseline.' }, 409);
     const { error } = await supabase.from('seo_writer_bench_cases').update({ baseline_run_id: run.id, baseline_score: run.overall_score }).eq('id', run.case_id);
     if (error) return jsonResponse({ success: false, error: error.message }, 500);

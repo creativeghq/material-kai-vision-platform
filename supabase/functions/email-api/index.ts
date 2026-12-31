@@ -1569,11 +1569,12 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         for (const rd of resendDomains) {
           const verificationStatus = rd.status === 'verified' ? 'verified' : rd.status === 'failed' ? 'failed' : 'pending';
 
-          const { data: existing } = await supabaseClient
+          const { data: existing, error: existingError } = await supabaseClient
             .from('email_domains')
             .select('id, verification_status')
             .eq('domain', rd.name)
-            .single();
+            .maybeSingle();
+          if (existingError) throw existingError;
 
           if (existing) {
             // Update status if changed

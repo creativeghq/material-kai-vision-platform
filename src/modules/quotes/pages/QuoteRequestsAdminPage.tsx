@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { FileText, FilterX, RotateCw, Loader2, Eye, Plus, Trash2, UserPlus, ListChecks, Gift, Settings, Inbox, X } from 'lucide-react';
+import { FileText, FilterX, RotateCw, Loader2, Eye, Plus, Trash2, UserPlus, ListChecks, Gift, Settings, Inbox, Tag, X } from 'lucide-react';
 import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
 import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { useNavigate } from 'react-router-dom';
@@ -110,7 +110,8 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
     loadQuoteRequests();
     loadUsers();
     loadStatusTags();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeWorkspaceId]);
 
   // Keyed on the workspace: the inbox is workspace-scoped, and on first paint activeWorkspaceId is
   // still resolving, so loading it alongside the rest would query with undefined and show nothing.
@@ -145,8 +146,9 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
   };
 
   const loadStatusTags = async () => {
+    if (!activeWorkspaceId) { setStatusTags([]); return; }
     try {
-      const tags = await quotesService.getStatusTags();
+      const tags = await quotesService.getStatusTags(activeWorkspaceId);
       setStatusTags(tags);
     } catch (error) {
       console.error('Error loading status tags:', error);
@@ -347,6 +349,7 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
               <HubMoreMenu label="Settings" icon={Settings} size="default">
                 <DropdownMenuItem onSelect={() => setShowTimelinePanel(true)}><ListChecks />Global timeline elements</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setShowUpsellsPanel(true)}><Gift />Global upsells elements</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => navigate('/quotes/settings/status-tags')}><Tag />Status tags</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setShowSettingsPanel(true)}><Settings />Quote settings</DropdownMenuItem>
               </HubMoreMenu>
               <Button

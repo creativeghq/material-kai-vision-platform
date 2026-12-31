@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { Tags, Plus, Edit2, Trash2, Tag, Loader2, X } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
@@ -26,9 +26,11 @@ import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { HubEmptyState } from '@/components/core/hub';
 import { getErrorMessage } from '@/utils/errorText';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 
 export const StatusTagsManagement: React.FC = () => {
   const { toast } = useToast();
+  const { activeWorkspaceId } = useWorkspace();
   const [loading, setLoading] = useState(true);
   const [statusTags, setStatusTags] = useState<StatusTag[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -40,14 +42,11 @@ export const StatusTagsManagement: React.FC = () => {
   const [tagDescription, setTagDescription] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    loadStatusTags();
-  }, []);
-
-  const loadStatusTags = async () => {
+  const loadStatusTags = useCallback(async () => {
+    if (!activeWorkspaceId) return;
     try {
       setLoading(true);
-      const tags = await quotesService.getStatusTags();
+      const tags = await quotesService.getStatusTags(activeWorkspaceId);
       setStatusTags(tags);
     } catch (error) {
       console.error('Error loading status tags:', error);
@@ -59,9 +58,12 @@ export const StatusTagsManagement: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeWorkspaceId, toast]);
 
-  const handleCreateTag = async () => {
+  useEffect(() => { void loadStatusTags(); }, [loadStatusTags]);
+
+  const handleSaveTag = async () => {
+    if (!activeWorkspaceId) return;
     if (!tagName.trim()) {
       toast({
         title: 'Validation Error',
@@ -73,25 +75,21 @@ export const StatusTagsManagement: React.FC = () => {
 
     try {
       setSaving(true);
-      await quotesService.createStatusTag({
-        name: tagName.trim(),
-        color: tagColor,
-        description: tagDescription.trim() || null,
-      });
+      const values = { name: tagName.trim(), color: tagColor, description: tagDescription.trim() || null };
+      if (editingTag) await quotesService.updateStatusTag(editingTag.id, values);
+      else await quotesService.createStatusTag({ workspace_id: activeWorkspaceId, ...values });
 
-      toast({
-        title: 'Success',
-        description: 'Status tag created successfully',
-      });
+      toast({ title: editingTag ? 'Status tag updated' : 'Status tag created' });
 
       setShowCreateModal(false);
       resetForm();
       await loadStatusTags();
     } catch (error) {
-      console.error('Error creating status tag:', error);
+      console.error('Error saving status tag:', error);
+      const taken = (error as { code?: string })?.code === '23505';
       toast({
-        title: 'Could not create status tag',
-        description: getErrorMessage(error),
+        title: 'Could not save the status tag',
+        description: taken ? 'You already have a tag with this name.' : getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -104,6 +102,24 @@ export const StatusTagsManagement: React.FC = () => {
     setTagColor('#3B82F6');
     setTagDescription('');
     setEditingTag(null);
+  };
+
+  const handleOpenEdit = (tag: StatusTag) => {
+    setEditingTag(tag);
+    setTagName(tag.name);
+    setTagColor(tag.color);
+    setTagDescription(tag.description ?? '');
+    setShowCreateModal(true);
+  };
+
+  const handleDeleteTag = async (tag: StatusTag) => {
+    if (!window.confirm(`Delete "${tag.name}"? Quotes that carry it go back to no tag.`)) return;
+    try {
+      await quotesService.deleteStatusTag(tag.id);
+      await loadStatusTags();
+    } catch (error) {
+      toast({ title: 'Could not delete the status tag', description: getErrorMessage(error), variant: 'destructive' });
+    }
   };
 
   const handleOpenCreate = () => {
@@ -200,7 +216,9 @@ export const StatusTagsManagement: React.FC = () => {
                           variant="ghost"
                           size="sm"
                           disabled={tag.is_system}
+                          aria-label="Edit tag"
                           title={tag.is_system ? 'System tags cannot be edited' : 'Edit tag'}
+                          onClick={() => handleOpenEdit(tag)}
                         >
                           <Edit2 className="h-4 w-4" />
                         </Button>
@@ -208,7 +226,9 @@ export const StatusTagsManagement: React.FC = () => {
                           variant="ghost"
                           size="sm"
                           disabled={tag.is_system}
+                          aria-label="Delete tag"
                           title={tag.is_system ? 'System tags cannot be deleted' : 'Delete tag'}
+                          onClick={() => void handleDeleteTag(tag)}
                         >
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
@@ -273,7 +293,7 @@ export const StatusTagsManagement: React.FC = () => {
                 <X />Cancel
               </Button>
               <Button
-                onClick={handleCreateTag}
+                onClick={handleSaveTag}
                 disabled={saving || !tagName.trim()}
               >
                 {saving ? (

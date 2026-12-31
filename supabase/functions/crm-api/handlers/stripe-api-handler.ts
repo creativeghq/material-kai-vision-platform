@@ -227,9 +227,10 @@ export async function handleCrmStripe(req: Request): Promise<Response> {
         .from('user_credits')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
-      if (error) {
+      if (error) throw error;
+      if (!data) {
         return new Response(
           JSON.stringify({ error: 'Credits not found' }),
           { status: 404, headers: corsHeaders },

@@ -139,7 +139,7 @@ export async function fetchOwnerBranding(
   const { data: profile } = await supabase
     .from('user_profiles')
     .select('full_name, email, branding_logo_url, branding_company_name, branding_contact_line')
-    .eq('id', userId)
+    .eq('user_id', userId)
     .maybeSingle();
 
   // Unified branding source: the resolved workspace's finance_settings identity.
