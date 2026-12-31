@@ -130,7 +130,7 @@ describe('#360 CB-1/CB-2 — the Keys panel tells the truth', () => {
 describe('#360 CB-4 — credential entry is owner/admin work', () => {
   it('the panel gates on the workspace role', () => {
     expect(keysTab).toMatch(/if \(!isAdmin\(workspaceRole\)\)/);
-    expect(keysTab).toMatch(/const \{ activeWorkspaceId, workspaceRole \} = useWorkspace\(\)/);
+    expect(keysTab).toMatch(/const \{[^}]*\bworkspaceRole\b[^}]*\} = useWorkspace\(\)/);
   });
 
   it('the gate precedes every card', () => {
