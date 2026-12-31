@@ -171,7 +171,7 @@ export const WebsiteFactoryPage: React.FC = () => {
     <HubRecordPage
       icon={Factory}
       title={factory.name}
-      subtitle={factory.next_step ? `Next: ${factory.next_step}.` : undefined}
+      subtitle={factory.next_step ? `${factory.next_step}.` : undefined}
       breadcrumbs={[...crumbs, { label: factory.name }]}
       badges={factory.paused ? <Badge variant="neutral">Paused</Badge> : !factory.published ? <Badge variant="neutral">No Longer on the Website</Badge> : undefined}
       figures={KINDS.map((k) => ({

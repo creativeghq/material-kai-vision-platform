@@ -76,6 +76,7 @@ export const FactorySettingsDialog: React.FC<{ factory: FactoryDetail; onClose: 
                 <Label htmlFor="wq-paused" className="text-xs">Paused</Label>
               </div>
             </FormGrid>
+            <FormField label="Notes"><Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></FormField>
           </FormSection>
           <FormSection title="Sources" description="One per line.">
             <FormGrid cols={1}>
@@ -85,9 +86,6 @@ export const FactorySettingsDialog: React.FC<{ factory: FactoryDetail; onClose: 
               <FormField label="Sources to Use"><Textarea rows={3} value={use} onChange={(e) => setUse(e.target.value)} /></FormField>
               <FormField label="Sources to Avoid"><Textarea rows={3} value={avoid} onChange={(e) => setAvoid(e.target.value)} /></FormField>
             </FormGrid>
-          </FormSection>
-          <FormSection title="Notes">
-            <FormField label="Notes"><Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></FormField>
           </FormSection>
         </div>
         <DialogFooter>
