@@ -17,13 +17,14 @@ Complete documentation for the Resend email system with domain management, templ
 1. [Overview](#overview)
 2. [Architecture](#architecture)
 3. [Features](#features)
-4. [API Reference](#api-reference)
-5. [Database Schema](#database-schema)
-6. [Setup Guide](#setup-guide)
-7. [Usage Examples](#usage-examples)
-8. [Admin Dashboard](#admin-dashboard)
-9. [Best Practices](#best-practices)
-10. [Troubleshooting](#troubleshooting)
+4. [Email design](#email-design)
+5. [API Reference](#api-reference)
+6. [Database Schema](#database-schema)
+7. [Setup Guide](#setup-guide)
+8. [Usage Examples](#usage-examples)
+9. [Admin Dashboard](#admin-dashboard)
+10. [Best Practices](#best-practices)
+11. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -160,6 +161,15 @@ The Email System provides enterprise-grade email capabilities using **Resend** w
 
 
 ---
+
+## Email design
+
+- **One layout.** `email-api` puts every body inside the shell in `_shared/email-layout.ts` (`wrapInLayout`). A body that is already a complete HTML page is sent as it is.
+- **Whose look.** The platform's own mail (and the root workspace) uses the app's light theme: `OPERATOR_PALETTE` in `_shared/email-parts.ts`, held equal to `src/index.css` by `tests/unit/emailLayout.test.ts`. A workspace gets neutral greys with its own colour, logo, link and footer line, and never the platform's.
+- **Where it is set.** Platform: Admin → Modules → Email → Email Design (`email_settings`). Workspace: Profile → Keys → Email → Email Design (`workspace_email_config`: `brand_color`, `brand_logo_url`, `brand_logo_dark_url`, `brand_url`, `brand_footer_note`, `layout_html`). Without a logo of its own it uses the company logo from Finance → Settings. An own layout must contain `{{content}}`; a CHECK refuses one that does not.
+- **Writing a body.** Use `emailButton`, `emailPanel`, `emailFacts`, `emailNote`, or the classes `mk-btn`, `mk-panel`, `mk-muted`, `mk-num`, `mk-code`. Never a colour, font or radius in a sender: the test fails on one.
+- **Templates.** Made in the visual builder, or uploaded as an HTML file and edited in the HTML editor. A template without a visual design always opens in the HTML editor. In Marketing → Email → Templates, "Use For…" makes a template the body of quotes, invoices, payment reminders, orders, purchase orders, credit notes, delivery notes or statements (`workspace_document_email_templates`); the required placeholders are checked by `document_email_required_tags`.
+- **Preview.** `email-api` action `layout` renders through the send path, with unsaved values, for the platform operator or a member with `finance.operate` or `marketing.email`.
 
 ## API Reference
 

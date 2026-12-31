@@ -14,6 +14,7 @@ import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { isCronAuthorized } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailButton, emailNote } from '../_shared/email-parts.ts';
 
 const money = (n: number | null, ccy = 'EUR') => formatMoney(n, ccy || 'EUR', { decimals: 0, fallback: 'Price on Request' });
 
@@ -69,17 +70,16 @@ serve(withApiLogging('real-estate-buyer-digests', async (req) => {
 
     const portal = `${appUrl}/buyer/${r.portal_token}`;
     const items = fresh.slice(0, 8).map((p: any) => `
-      <tr><td style="padding:8px 0;border-bottom:1px solid #eee">
-        <div style="font-weight:600">${money(p.price, p.currency)}${p.bedrooms != null ? ` · ${p.bedrooms} bed` : ''}</div>
-        <div style="font-size:14px">${escapeHtml(p.title || 'Listing')}${p.town ? ` — ${escapeHtml(p.town)}` : ''}</div>
+      <tr><td>
+        <strong>${money(p.price, p.currency)}${p.bedrooms != null ? ` · ${p.bedrooms} bed` : ''}</strong><br>
+        ${escapeHtml(p.title || 'Listing')}${p.town ? ` — ${escapeHtml(p.town)}` : ''}
       </td></tr>`).join('');
-    const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto">
-      <h2 style="margin:0 0 4px">${fresh.length} new propert${fresh.length === 1 ? 'y' : 'ies'} for you</h2>
-      <p style="color:#666;font-size:14px;margin:0 0 12px">Matching ${escapeHtml(r.label || 'your saved search')}.</p>
-      <table style="width:100%;border-collapse:collapse">${items}</table>
-      <p style="margin:18px 0"><a href="${portal}" style="background:#b0106a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:14px">View All Your Matches</a></p>
-      <p style="color:#999;font-size:12px">You're receiving this because your agent set up a property search for you.</p>
-    </div>`;
+    const html = `
+      <h2>${fresh.length} new propert${fresh.length === 1 ? 'y' : 'ies'} for you</h2>
+      <p>Matching ${escapeHtml(r.label || 'your saved search')}.</p>
+      <table>${items}</table>
+      ${emailButton('View All Your Matches', portal)}
+      ${emailNote("You're receiving this because your agent set up a property search for you.")}`;
 
     try {
       const res = await fetch(`${supabaseUrl}/functions/v1/email-api`, {

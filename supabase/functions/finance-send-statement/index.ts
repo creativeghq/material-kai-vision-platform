@@ -8,6 +8,8 @@ import { embedOpenSans } from '../_shared/fonts/open-sans.ts';
 import { encodeBase64 as base64Encode } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailButton, emailNote, emailPanel } from '../_shared/email-parts.ts';
+import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { resolveSecret } from '../_shared/secrets.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
@@ -448,6 +450,7 @@ async function sendOneStatement(
   // Pay-by-card links (customer side): a durable "Pay balance" link for the whole
   // outstanding total + per-invoice links.
   let payBalanceHtml = '';
+  let payUrl = '';
   let payLinksHtml = '';
   if (opts.side === 'customer') {
     const outstanding = Number(party.receivable_outstanding || 0);
@@ -458,22 +461,17 @@ async function sendOneStatement(
         `${opts.publicAppUrl}/statement/${shareRow.token}`,
       );
       if (balanceUrl) {
-        payBalanceHtml = `<div style="margin:20px 0;text-align:center;">
-          <a href="${balanceUrl}" style="background:#883366;color:white;padding:12px 28px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:600;display:inline-block;">
-            Pay balance ${fmtMoney(outstanding, ledger.currency, opts.lang)}</a>
-        </div>`;
+        payUrl = balanceUrl;
+        payBalanceHtml = emailButton(`Pay Balance ${fmtMoney(outstanding, ledger.currency, opts.lang)}`, balanceUrl);
       }
     }
     const { open, links } = await buildPayLinks(supabase, party.workspace_id, partyType, party.party_id, opts.publicAppUrl);
     if (open.length > 0) {
-      payLinksHtml = `<table style="width:100%;border-collapse:collapse;margin:16px 0;"><thead><tr style="background:#f3f3f3;">
-        <th style="text-align:left;padding:8px;font-size:12px;">Invoice</th>
-        <th style="text-align:right;padding:8px;font-size:12px;">Due</th>
-        <th style="text-align:right;padding:8px;font-size:12px;">Pay by card</th></tr></thead><tbody>
+      payLinksHtml = `<table><thead><tr><th>Invoice</th><th class="mk-num">Due</th><th class="mk-num">Pay by Card</th></tr></thead><tbody>
         ${open.map((i: any) => `<tr>
-          <td style="padding:8px;font-family:monospace;font-size:12px;">${esc(i.internal_number)}</td>
-          <td style="padding:8px;text-align:right;font-size:12px;">${fmtMoney(Number(i.amount_due || 0), i.currency, opts.lang)}</td>
-          <td style="padding:8px;text-align:right;">${links.get(i.id) ? `<a href="${links.get(i.id)}" style="background:#883366;color:white;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;">Pay Now</a>` : '—'}</td>
+          <td>${esc(i.internal_number)}</td>
+          <td class="mk-num">${fmtMoney(Number(i.amount_due || 0), i.currency, opts.lang)}</td>
+          <td class="mk-num">${links.get(i.id) ? `<a href="${links.get(i.id)}">Pay Now</a>` : '—'}</td>
         </tr>`).join('')}</tbody></table>`;
     }
   }
@@ -483,41 +481,45 @@ async function sendOneStatement(
   // Escape party name + the tenant-configured statement body before
   // interpolating into HTML (escape first, THEN turn newlines into <br>).
   const esc = escapeHtml; // shared canonical escaper (was an identical local copy)
-  // Logo header (public URL — generation-images bucket is public-read).
-  let logoHtml = '';
-  if (settings.business_logo_path) {
-    const { data: pub } = supabase.storage.from('generation-images').getPublicUrl(settings.business_logo_path);
-    if (pub?.publicUrl) logoHtml = `<div style="margin-bottom:16px;"><img src="${pub.publicUrl}" alt="${esc(settings.business_name)}" style="max-height:48px;max-width:180px;"></div>`;
-  }
   // Payment-accounts block (alternative to card) — reuse the lines built for the PDF.
   let bankHtml = '';
   if (payment.length > 0) {
     const L = LABELS[opts.lang];
     const rowsHtml = payment.map((l) => esc(l)).join('<br>');
-    bankHtml = `<div style="margin:14px 0;padding:12px 14px;background:#f4f4f7;border-radius:8px;font-size:13px;line-height:1.55;">
-      <strong>${esc(L.payByBank)}</strong><br>${rowsHtml}</div>`;
+    bankHtml = emailPanel(`<p><strong>${esc(L.payByBank)}</strong></p><p>${rowsHtml}</p>`);
   }
-  const html = `<div style="font-family:'Open Sans',Arial,sans-serif;max-width:600px;">
-      ${logoHtml}
+  const accountUrl = opts.side === 'customer' ? customerAccountUrl(targetEmail, party.workspace_id) : '';
+  const html = `
       <p>${esc(party.display_name)},</p>
       <p>${esc(bodyText).replace(/\n/g, '<br>')}</p>
       ${payBalanceHtml}
       ${payLinksHtml}
       ${bankHtml}
-      <p><a href="${pdfUrl}">Download full PDF statement</a> (also attached)</p>
-      ${opts.side === 'customer' ? customerAccountLinkHtml(customerAccountUrl(targetEmail, party.workspace_id)) : ''}
-      <p style="color:#666;font-size:12px;margin-top:32px;">Generated on ${fmtDate(new Date().toISOString(), opts.lang)}. Pay links expire after 90 days.</p>
-    </div>`;
+      <p><a href="${pdfUrl}">Download the full PDF statement</a> (also attached)</p>
+      ${customerAccountLinkHtml(accountUrl)}
+      ${emailNote(`Generated on ${fmtDate(new Date().toISOString(), opts.lang)}.${payBalanceHtml || payLinksHtml ? ' Pay links expire after 90 days.' : ''}`)}`;
 
   // Attach the PDF so it travels with the email (not just a link).
   const pdfBase64 = base64Encode(bytes);
   const attachmentName = `statement-${(party.display_name ?? 'account').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40).replace(/^-+|-+$/g, '') || 'account'}.pdf`;
 
+  const templateSlug = await resolveDocumentEmailTemplate(supabase, party.workspace_id, 'statement');
+  const variables = withAllVars('statement', {
+    customer_name: party.display_name,
+    sender_name: settings.business_name,
+    balance: fmtMoney(closing, ledger.currency, opts.lang),
+    currency: ledger.currency,
+    message: bodyText,
+    pay_url: payUrl,
+    pdf_url: pdfUrl,
+    account_url: accountUrl,
+  });
+
   const { data: dispatch, error: dispatchErr } = await supabase.functions.invoke('email-api', {
     // Tenant business mail (statement to the tenant's customer/supplier) → must send from the
     // workspace's own BYOK Resend, never the shared platform domain. requireWorkspaceSender makes
     // email-api 503 (code=workspace_sender_required) until BYOK is configured; root workspace exempt.
-    body: { action: 'send', to: targetEmail, subject, html, emailType: 'transactional', attachments: [{ filename: attachmentName, content: pdfBase64 }], tags: { feature: 'finance_statement', party_type: partyType, party_id: party.party_id }, workspace_id: party.workspace_id, requireWorkspaceSender: true },
+    body: { action: 'send', to: targetEmail, subject, html, ...(templateSlug ? { templateSlug, variables } : {}), emailType: 'transactional', attachments: [{ filename: attachmentName, content: pdfBase64 }], tags: { feature: 'finance_statement', party_type: partyType, party_id: party.party_id }, workspace_id: party.workspace_id, requireWorkspaceSender: true },
   });
   const refused = await emailRefusal(dispatch, dispatchErr);
   if (refused) {

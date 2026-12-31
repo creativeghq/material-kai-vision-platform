@@ -35953,6 +35953,12 @@ export type Database = {
       }
       workspace_email_config: {
         Row: {
+          brand_color: string | null
+          brand_footer_note: string | null
+          brand_logo_dark_url: string | null
+          brand_logo_url: string | null
+          brand_url: string | null
+          layout_html: string | null
           contacts_auto_sync: boolean
           contacts_last_sync_count: number | null
           contacts_last_sync_error: string | null
@@ -35973,6 +35979,12 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          brand_color?: string | null
+          brand_footer_note?: string | null
+          brand_logo_dark_url?: string | null
+          brand_logo_url?: string | null
+          brand_url?: string | null
+          layout_html?: string | null
           contacts_auto_sync?: boolean
           contacts_last_sync_count?: number | null
           contacts_last_sync_error?: string | null
@@ -35992,6 +36004,12 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          brand_color?: string | null
+          brand_footer_note?: string | null
+          brand_logo_dark_url?: string | null
+          brand_logo_url?: string | null
+          brand_url?: string | null
+          layout_html?: string | null
           contacts_auto_sync?: boolean
           contacts_last_sync_count?: number | null
           contacts_last_sync_error?: string | null

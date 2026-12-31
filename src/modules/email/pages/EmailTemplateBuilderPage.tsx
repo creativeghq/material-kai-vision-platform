@@ -13,7 +13,7 @@ import newsletterPlugin from 'grapesjs-preset-newsletter';
 // so it is bundled from the npm package instead, and `cssIcons` below is emptied.
 import 'font-awesome/css/font-awesome.min.css';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Monitor, Tablet, Smartphone, Send, Info, X } from 'lucide-react';
+import { ArrowLeft, Save, Monitor, Tablet, Smartphone, Send, Info } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
@@ -29,6 +29,9 @@ import { humanizeLabel } from '@/utils/humanize';
 // Invariant 11 — the canonical escaper, plus the URL scheme guard beside it (#357 AE-6).
 import { escapeHtml } from '@/utils/escapeHtml';
 import { safeHref, safeImageSrc } from '@/utils/safeUrl';
+import { emailService } from '@/modules/email/services/emailService';
+import { TemplateHtmlEditor } from '@/modules/email/components/TemplateHtmlEditor';
+import { TemplateTestDialog } from '@/modules/email/components/TemplateTestDialog';
 import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
 import { getErrorMessage } from '@/utils/errorText';
 
@@ -39,11 +42,6 @@ const DEVICE_WIDTHS: Record<DeviceView, number> = {
   desktop: 1200,
   tablet: 768,
   mobile: 375,
-};
-
-const BRAND = {
-  primary: '#3E192A',
-  font: "'Open Sans', Arial, sans-serif",
 };
 
 // ── Template tag documentation ─────────────────────────────────────────────
@@ -91,14 +89,14 @@ function cardHtml(imageUrl: string, title: string, subtitle: string, linkUrl = '
   const imgSrc = safeImageSrc(imageUrl);
   const img = imgSrc
     ? `<img src="${escapeHtml(imgSrc)}" width="100%" style="display:block;max-height:160px;object-fit:cover;border-radius:8px 8px 0 0;" alt="${escapeHtml(title)}" />`
-    : '<div style="height:120px;background:#e8e0d8;border-radius:8px 8px 0 0;text-align:center;padding:40px 0;font-size:28px;">🧱</div>';
+    : '<div style="height:120px;background:#e8e0d8;border-radius:8px 8px 0 0;"></div>';
   return (
     '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff;border-radius:8px;overflow:hidden;border:1px solid #eee;">' +
       `<tr><td>${img}</td></tr>` +
       '<tr><td style="padding:12px;">' +
         `<a href="${escapeHtml(safeHref(linkUrl))}" style="text-decoration:none;">` +
-          `<div style="font-family:${BRAND.font};font-weight:600;font-size:14px;color:#1a1a1a;margin-bottom:4px;">${escapeHtml(title)}</div>` +
-          `<div style="font-family:${BRAND.font};font-size:12px;color:#888;">${escapeHtml(subtitle)}</div>` +
+          `<div style="font-weight:600;font-size:14px;color:#1a1a1a;margin-bottom:4px;">${escapeHtml(title)}</div>` +
+          `<div style="font-size:12px;color:#888;">${escapeHtml(subtitle)}</div>` +
         '</a>' +
       '</td></tr>' +
     '</table>'
@@ -130,8 +128,8 @@ function listHtml(items: { image: string; title: string; subtitle: string; url?:
           `<td width="88" style="vertical-align:top;">${img}</td>` +
           '<td style="padding-left:12px;vertical-align:top;">' +
             `<a href="${escapeHtml(safeHref(it.url))}" style="text-decoration:none;">` +
-              `<div style="font-family:${BRAND.font};font-weight:600;font-size:14px;color:#1a1a1a;">${escapeHtml(it.title)}</div>` +
-              `<div style="font-family:${BRAND.font};font-size:12px;color:#888;margin-top:3px;">${escapeHtml(it.subtitle)}</div>` +
+              `<div style="font-weight:600;font-size:14px;color:#1a1a1a;">${escapeHtml(it.title)}</div>` +
+              `<div style="font-size:12px;color:#888;margin-top:3px;">${escapeHtml(it.subtitle)}</div>` +
             '</a>' +
           '</td>' +
         '</tr></table>' +
@@ -249,7 +247,7 @@ async function addMhBlocks(editor: GrapesEditor, isPlatformOperator: boolean) {
 
   // Inline canvas preview SVG (larger, coloured for the block placeholder)
   const previewSvg = (paths: string) =>
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3E192A" ' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
     'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ' +
     `style="width:28px;height:28px;">${paths}</svg>`;
 
@@ -297,10 +295,10 @@ async function addMhBlocks(editor: GrapesEditor, isPlatformOperator: boolean) {
       category: CAT_BRAND,
       media: svgIcon(ICONS.header),
       content:
-        '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#3E192A;">' +
+        '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#cbb490;">' +
         '<tr><td align="center" style="padding:28px 24px;">' +
-          '<div style="font-family:\'Open Sans\',Arial,sans-serif;color:#ffffff;font-size:28px;font-weight:300;letter-spacing:3px;">MATERIAL KAI</div>' +
-          '<div style="font-family:\'Open Sans\',Arial,sans-serif;color:#ffffff;opacity:0.75;font-size:13px;margin-top:8px;letter-spacing:1px;">Your Weekly Materials Update</div>' +
+          '<div style="color:#180e06;font-size:28px;font-weight:300;letter-spacing:3px;">MATERIAL KAI</div>' +
+          '<div style="color:#180e06;opacity:0.75;font-size:13px;margin-top:8px;letter-spacing:1px;">Your Weekly Materials Update</div>' +
         '</td></tr></table>',
     });
   }
@@ -316,8 +314,8 @@ async function addMhBlocks(editor: GrapesEditor, isPlatformOperator: boolean) {
     content:
       '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border-bottom:1px solid #eee;">' +
       '<tr><td align="center" style="padding:24px;">' +
-        '<div style="font-family:\'Open Sans\',Arial,sans-serif;color:#1a1a1a;font-size:24px;font-weight:600;letter-spacing:1px;">{{companyName}}</div>' +
-        '<div style="font-family:\'Open Sans\',Arial,sans-serif;color:#888;font-size:13px;margin-top:6px;">Add your tagline here</div>' +
+        '<div style="color:#1a1a1a;font-size:24px;font-weight:600;letter-spacing:1px;">{{companyName}}</div>' +
+        '<div style="color:#888;font-size:13px;margin-top:6px;">Add your tagline here</div>' +
       '</td></tr></table>',
   });
 
@@ -325,16 +323,10 @@ async function addMhBlocks(editor: GrapesEditor, isPlatformOperator: boolean) {
     label: 'CTA Button',
     category: CAT_CONTENT,
     media: svgIcon(ICONS.button),
-    // Neutral default — editable link/label. (Was hardcoded to materialkai.com /
-    // "Explore Materials"; neutralised now that this is a workspace-tier block.)
     content:
       '<table width="100%" cellpadding="0" cellspacing="0" border="0">' +
       '<tr><td align="center" style="padding:24px;">' +
-        '<a href="#" style="background:#3E192A;color:#ffffff;' +
-        'font-family:\'Open Sans\',Arial,sans-serif;font-size:15px;font-weight:600;' +
-        'text-decoration:none;padding:14px 40px;border-radius:50px;display:inline-block;">' +
-          'View Details' +
-        '</a></td></tr></table>',
+        '<a class="mk-btn" href="#">View Details</a></td></tr></table>',
   });
 
   // Business / contact info — for tenants sending from their own business identity.
@@ -344,10 +336,10 @@ async function addMhBlocks(editor: GrapesEditor, isPlatformOperator: boolean) {
     media: svgIcon(ICONS.contact),
     content:
       '<table width="100%" cellpadding="0" cellspacing="0" border="0">' +
-      '<tr><td align="center" style="padding:24px 16px;font-family:\'Open Sans\',Arial,sans-serif;color:#555;font-size:13px;line-height:1.7;">' +
+      '<tr><td align="center" style="padding:24px 16px;color:#555;font-size:13px;line-height:1.7;">' +
         '<div style="font-weight:600;color:#1a1a1a;font-size:15px;margin-bottom:6px;">{{companyName}}</div>' +
         '<div>123 Example Street, City, Country</div>' +
-        '<div>+30 210 000 0000 &nbsp;·&nbsp; <a href="mailto:hello@example.com" style="color:#3E192A;text-decoration:none;">hello@example.com</a></div>' +
+        '<div>+30 210 000 0000 &nbsp;·&nbsp; <a href="mailto:hello@example.com">hello@example.com</a></div>' +
       '</td></tr></table>',
   });
 
@@ -371,7 +363,7 @@ async function addMhBlocks(editor: GrapesEditor, isPlatformOperator: boolean) {
     media: svgIcon(ICONS.footer),
     content:
       '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f1ee;">' +
-      '<tr><td align="center" style="padding:24px 16px;font-family:\'Open Sans\',Arial,sans-serif;color:#999;font-size:12px;line-height:1.7;">' +
+      '<tr><td align="center" style="padding:24px 16px;color:#999;font-size:12px;line-height:1.7;">' +
         '<div>© {{currentYear}} {{companyName}}. All rights reserved.</div>' +
         '<div style="margin-top:8px;">You are receiving this email because you are part of {{companyName}}.</div>' +
         '<div style="margin-top:8px;"><a href="{{unsubscribeUrl}}" style="color:#999;text-decoration:underline;">Unsubscribe</a></div>' +
@@ -517,14 +509,14 @@ async function addMhBlocks(editor: GrapesEditor, isPlatformOperator: boolean) {
             : `${count} items · ${layout}${layout === 'Grid' ? ` · ${cols} cols` : ''}`;
 
           el.style.cssText =
-            'background:#f8f4f2;border:2px dashed #c4a0b0;border-radius:8px;' +
-            "padding:20px 24px;text-align:center;font-family:'Open Sans',Arial,sans-serif;" +
+            'color:#604734;background:#f8f3ed;border:2px dashed #cbb490;border-radius:8px;' +
+            'padding:20px 24px;text-align:center;' +
             'margin:0;user-select:none;cursor:default;min-height:80px;' +
             'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;';
 
           el.innerHTML =
             `<div style="pointer-events:none;margin-bottom:2px;">${previewSvg(iconPaths)}</div>` +
-            `<div style="pointer-events:none;color:#3E192A;font-size:13px;font-weight:600;">${label}</div>` +
+            `<div style="pointer-events:none;font-size:13px;font-weight:600;">${label}</div>` +
             `<div style="pointer-events:none;color:#888;font-size:11px;">${detailLine}</div>` +
             '<div style="pointer-events:none;color:#bbb;font-size:10px;margin-top:2px;">' +
               'Click to configure — live data on Save / Send' +
@@ -622,54 +614,60 @@ interface EmailTemplateBuilderProps {
   marketing?: boolean;
 }
 
-export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ backPath, workspaceId, marketing }) => {
+/** Opens a template in the editor it was made with: the visual builder, or the HTML editor for uploaded HTML. */
+export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ backPath = '/emails?tab=templates', workspaceId, marketing }) => {
   const { id } = useParams<{ id: string }>();
+  const { loading: wsLoading, activeWorkspaceId } = useWorkspace();
+  const [template, setTemplate] = useState<any>(undefined);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let stale = false;
+    setTemplate(undefined);
+    setError(null);
+    void supabase.from('email_templates').select('*').eq('id', id ?? '').maybeSingle().then(({ data, error: err }) => {
+      if (stale) return;
+      if (err) setError(getErrorMessage(err));
+      else setTemplate(data);
+    });
+    return () => { stale = true; };
+  }, [id]);
+
+  if (error) return <p className="p-6 text-sm text-destructive">Could not load the template: {error}</p>;
+  if (template === undefined || wsLoading) return <p className="p-6 text-muted-foreground">Loading template…</p>;
+  if (!template) return <HubRecordMissing noun="template" backTo={backPath} backLabel="All templates" />;
+
+  // A template of the platform's own is drawn in the platform's design, whichever workspace is open.
+  const senderWorkspaceId = workspaceId ?? template.workspace_id ?? null;
+  const shared = { template, backPath, marketing };
+  return template.html_template?.trim() && !template.unlayer_design
+    ? <TemplateHtmlEditor {...shared} workspaceId={senderWorkspaceId ?? activeWorkspaceId} />
+    : <VisualTemplateBuilder {...shared} workspaceId={senderWorkspaceId ?? activeWorkspaceId} />;
+};
+
+const VisualTemplateBuilder: React.FC<{ template: any; backPath: string; workspaceId: string | null; marketing?: boolean }> = ({
+  template, backPath, workspaceId, marketing,
+}) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   // Operator-only branded blocks (e.g. "MH Brand Header") are gated on this.
-  // `wsLoading` gates editor init so the flag is settled before blocks register.
-  const { isPlatformOperator, loading: wsLoading, activeWorkspaceId } = useWorkspace();
+  const { isPlatformOperator } = useWorkspace();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef    = useRef<GrapesEditor | null>(null);
   const initGuard    = useRef(false); // prevents StrictMode double-init
-  const topBarRef    = useRef<HTMLDivElement>(null);
 
-  const [loading,      setLoading]      = useState(true);
   const [saving,       setSaving]       = useState(false);
-  const [sendingTest,  setSendingTest]  = useState(false);
   const [editorReady,  setEditorReady]  = useState(false);
-  const [template,     setTemplate]     = useState<any>(null);
-  const [subject,      setSubject]      = useState('');
-  const [previewText,  setPreviewText]  = useState('');
+  const [subject,      setSubject]      = useState<string>(template.subject_template || '');
+  const [previewText,  setPreviewText]  = useState<string>(template.preview_text || '');
   const [previewHtml,  setPreviewHtml]  = useState<string | null>(null);
   const [previewDevice,setPreviewDevice]= useState<DeviceView>('desktop');
   const [showTestDialog, setShowTestDialog] = useState(false);
   const [showTagInfo,    setShowTagInfo]    = useState(false);
-  const [testEmail,      setTestEmail]      = useState('');
 
-  // Load template metadata from Supabase
-  useEffect(() => { if (id) loadTemplate(); }, [id]);
-
-  const loadTemplate = async () => {
-    try {
-      const { data, error } = await supabase.from('email_templates').select('*').eq('id', id).maybeSingle();
-      if (error) throw error;
-      if (!data) throw new Error('Template not found');
-      setTemplate(data);
-      setSubject(data.subject_template || '');
-      setPreviewText(data.preview_text || '');
-    } catch (error) {
-      toast({ title: 'Could not load template', description: getErrorMessage(error), variant: 'destructive' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Initialize GrapesJS once the container is mounted AND the workspace context
-  // has resolved (so `isPlatformOperator` is settled before blocks register).
   useEffect(() => {
-    if (wsLoading || !containerRef.current || initGuard.current) return;
+    if (!containerRef.current || initGuard.current) return;
     initGuard.current = true;
 
     const editor = grapesjs.init({
@@ -694,17 +692,27 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
     // addMhBlocks is async (fetches DB categories for the trait select)
     addMhBlocks(editor, isPlatformOperator).finally(() => setEditorReady(true));
 
+    // The canvas shows a button in the colours it is sent in.
+    emailService.previewDesign({ workspaceId: workspaceId ?? undefined }).then(({ palette: c }) => {
+      const doc = editorRef.current === editor ? editor.Canvas.getDocument() : null;
+      if (!doc || !c) return;
+      const style = doc.createElement('style');
+      style.textContent = `body{font-family:Geologica,-apple-system,'Segoe UI',Arial,sans-serif;color:${c.ink}}`
+        + `.mk-btn{display:inline-block;background:${c.button};color:${c.buttonInk};font-weight:600;line-height:1;text-decoration:none;padding:12px 18px;border-radius:9px}`;
+      doc.head.appendChild(style);
+    }).catch((err) => console.warn('[email builder] design colours unavailable:', err));
+
     return () => {
       editor.destroy();
       editorRef.current = null;
       initGuard.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wsLoading]);
+  }, []);
 
   // Load saved design once both editor and template are ready
   useEffect(() => {
-    if (editorReady && template && editorRef.current) {
+    if (editorReady && editorRef.current) {
       if (template.unlayer_design) {
         try { editorRef.current.loadProjectData(template.unlayer_design); } catch { /* ignore */ }
       }
@@ -735,7 +743,7 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
         unlayer_design:   design, // column keeps its name; now stores GrapesJS JSON
         is_active:        true,
         updated_at:       new Date().toISOString(),
-      }).eq('id', id);
+      }).eq('id', template.id);
       if (error) throw error;
       toast({ title: 'Saved', description: 'Template saved successfully.' });
     } catch (err: any) {
@@ -753,36 +761,6 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
     }
   };
 
-  const handleSendTest = async () => {
-    if (!testEmail.trim()) return;
-    setSendingTest(true);
-    try {
-      const { html } = await exportAndProcess();
-      const { data, error } = await supabase.functions.invoke('email-api', {
-        body: {
-          action: 'send',
-          to: testEmail.trim(),
-          subject: subject || `[Test] ${template?.name}`,
-          html,
-          emailType: marketing ? 'marketing' : 'transactional',
-          // Marketing test sends use the workspace's own Resend (BYOK), strictly — same path
-          // the campaign takes — so the test proves the real sender is configured.
-          workspace_id: workspaceId ?? activeWorkspaceId,
-          ...(marketing ? { requireWorkspaceSender: true } : {}),
-          tags: { test: 'true', template_id: id },
-        },
-      });
-      if (error || !data?.success) throw new Error(data?.error || error?.message || 'Failed to send');
-      toast({ title: 'Test email sent', description: `Delivered to ${testEmail}` });
-      setShowTestDialog(false);
-      setTestEmail('');
-    } catch (err: any) {
-      toast({ title: 'Send failed', description: err.message, variant: 'destructive' });
-    } finally {
-      setSendingTest(false);
-    }
-  };
-
   const handlePreview = (device: DeviceView) => {
     const editor = editorRef.current;
     if (!editor) return;
@@ -791,36 +769,21 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
     setPreviewHtml(injectPreheader(rawHtml, previewText));
   };
 
-  // We never early-return while loading because containerRef must stay in the DOM
-  // so the GrapesJS useEffect (empty deps) can attach to it on first mount.
-
   return (
     <div className="flex flex-col h-screen overflow-hidden">
 
-      {/* Loading / not-found overlays — rendered on top of the (hidden) editor */}
-      {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background z-50">
-          <p className="text-muted-foreground">Loading template…</p>
-        </div>
-      )}
-      {!loading && !template && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background z-50">
-          <HubRecordMissing noun="template" backTo={backPath || '/emails?tab=templates'} backLabel="All templates" />
-        </div>
-      )}
-
-      {/* ── Top bar — hidden until template is ready ──────────────────────── */}
-      <div ref={topBarRef} className="border-b bg-background shrink-0" style={{ display: (!loading && template) ? undefined : 'none' }}>
+      {/* ── Top bar ──────────────────────── */}
+      <div className="border-b bg-background shrink-0">
 
         {/* Row 1: nav + actions */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate(backPath || '/emails?tab=templates')}>
+            <Button variant="ghost" size="sm" onClick={() => navigate(backPath)}>
               <ArrowLeft className="h-4 w-4 mr-1" />Back
             </Button>
             <div>
-              <p className="font-semibold text-sm leading-tight">{template?.name}</p>
-              <p className="text-xs text-muted-foreground capitalize">{humanizeLabel(template?.category)}</p>
+              <p className="font-semibold text-sm leading-tight">{template.name}</p>
+              <p className="text-xs text-muted-foreground capitalize">{humanizeLabel(template.category)}</p>
             </div>
           </div>
 
@@ -880,42 +843,18 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
         </div>
       </div>
 
-      {/* ── GrapesJS canvas — always in DOM so the init useEffect can attach ── */}
-      <div
-        ref={containerRef}
-        className="flex-1 min-h-0"
-        style={{ visibility: (!loading && template) ? 'visible' : 'hidden' }}
-      />
+      {/* ── GrapesJS canvas ── */}
+      <div ref={containerRef} className="flex-1 min-h-0" />
 
       {/* ── Tag info sheet ───────────────────────────────────────────────── */}
       <TagInfoPanel open={showTagInfo} onClose={() => setShowTagInfo(false)} />
 
       {/* ── Send test dialog ─────────────────────────────────────────────── */}
       {showTestDialog && (
-        <Dialog open onOpenChange={open => { if (!open) { setShowTestDialog(false); setTestEmail(''); } }}>
-          <DialogContent className="max-w-sm">
-            <DialogHeader><DialogTitle>Send Test Email</DialogTitle></DialogHeader>
-            <p className="text-sm text-muted-foreground">
-              Sends the current design (with preheader + live data blocks) to an inbox before going live.
-            </p>
-            <div className="space-y-2 pt-1">
-              <Label htmlFor="test-email" className="text-xs">Recipient Email</Label>
-              <Input
-                id="test-email" type="email" value={testEmail}
-                onChange={e => setTestEmail(e.target.value)}
-                placeholder="you@example.com"
-                onKeyDown={e => e.key === 'Enter' && handleSendTest()}
-                autoFocus
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" size="sm" onClick={() => { setShowTestDialog(false); setTestEmail(''); }}><X />Cancel</Button>
-              <Button size="sm" disabled={!testEmail.trim() || sendingTest} onClick={handleSendTest}>
-                <Send className="h-3.5 w-3.5 mr-1" />{sendingTest ? 'Sending…' : 'Send'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <TemplateTestDialog
+          template={template} subject={subject} workspaceId={workspaceId} marketing={marketing}
+          getHtml={async () => (await exportAndProcess()).html} onClose={() => setShowTestDialog(false)}
+        />
       )}
 
       {/* ── Responsive preview modal ─────────────────────────────────────── */}

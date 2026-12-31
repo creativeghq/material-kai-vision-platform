@@ -4,6 +4,8 @@ import { formatMoney } from '../_shared/money.ts';
 import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { embedOpenSans } from '../_shared/fonts/open-sans.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailFacts, emailNote } from '../_shared/email-parts.ts';
+import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
@@ -818,18 +820,26 @@ async function handlePurchaseOrder(body: Body, admin: any, reader: any): Promise
     recipient = (body.to || contactEmail || supplier?.email || '').trim() || null;
     if (!recipient) throw new HttpError(400, 'No supplier email on file — add a supplier contact/company email or pass `to`.');
 
+    const total = `${order.total?.toFixed ? order.total.toFixed(2) : order.total} ${currency}`;
     const subject = `Purchase Order ${orderNumber} — ${buyerName}`;
     const intro = body.message ? `<p>${escapeHtml(body.message)}</p>` : '';
-    const html = `<div style="font-family:system-ui,Arial,sans-serif;color:#1a1a1a">
+    const html = `
+      <h2>Purchase Order ${escapeHtml(orderNumber)}</h2>
       <p>Dear ${escapeHtml(supplier?.name || contactName || 'Supplier')},</p>
-      <p>Please find attached our purchase order <strong>${escapeHtml(orderNumber)}</strong> from ${escapeHtml(buyerName)}.</p>
+      <p>Please find attached our purchase order from <strong>${escapeHtml(buyerName)}</strong>.</p>
       ${intro}
-      <table style="border-collapse:collapse;margin:12px 0">
-        <tr><td style="padding:2px 12px 2px 0;color:#666">Items</td><td><strong>${items.length}</strong></td></tr>
-        <tr><td style="padding:2px 12px 2px 0;color:#666">Total</td><td><strong>${order.total?.toFixed ? order.total.toFixed(2) : order.total} ${escapeHtml(currency)}</strong></td></tr>
-      </table>
-      <p style="color:#666;font-size:13px">The full order detail is in the attached PDF.</p>
-    </div>`;
+      ${emailFacts([['Items', String(items.length)], ['Total', `<strong>${escapeHtml(total)}</strong>`]])}
+      ${emailNote('The full order detail is in the attached PDF.')}`;
+
+    const templateSlug = await resolveDocumentEmailTemplate(admin, order.workspace_id, 'purchase_order');
+    const variables = withAllVars('purchase_order', {
+      document_number: orderNumber,
+      supplier_name: supplier?.name || contactName,
+      sender_name: buyerName,
+      total,
+      currency,
+      message: body.message,
+    });
 
     const { data: mail, error: mailErr } = await admin.functions.invoke('email-api', {
       body: {
@@ -837,6 +847,7 @@ async function handlePurchaseOrder(body: Body, admin: any, reader: any): Promise
         to: recipient,
         subject,
         html,
+        ...(templateSlug ? { templateSlug, variables } : {}),
         emailType: 'transactional',
         attachments: [{ filename: `purchase-order-${orderNumber}.pdf`, content: bytesToBase64(bytes) }],
         tags: { feature: 'purchase_orders', order_id: order.id },

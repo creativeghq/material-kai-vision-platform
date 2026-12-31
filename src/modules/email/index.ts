@@ -12,8 +12,8 @@ const EmailTemplateBuilderPage = lazy(() =>
 const EmailSettingsPanel = lazy(() =>
   import('./components/EmailSettingsPanel').then(m => ({ default: m.EmailSettingsPanel })),
 );
-const EmailLayoutPanel = lazy(() =>
-  import('./components/EmailLayoutPanel').then(m => ({ default: m.EmailLayoutPanel })),
+const PlatformEmailLayoutPanel = lazy(() =>
+  import('./components/EmailLayoutPanel').then(m => ({ default: m.PlatformEmailLayoutPanel })),
 );
 
 const definition: ModuleDefinition = {
@@ -37,9 +37,9 @@ const definition: ModuleDefinition = {
     },
     {
       id: 'layout',
-      label: 'Email Layout',
+      label: 'Email Design',
       icon: LayoutTemplate,
-      component: EmailLayoutPanel,
+      component: PlatformEmailLayoutPanel,
     },
   ],
 };

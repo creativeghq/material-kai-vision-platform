@@ -2,7 +2,6 @@
   "pages": [
     "src/modules/banking-revolut/pages/RevolutCallbackPage.tsx",
     "src/modules/email-marketing/pages/MarketingTemplateBuilderPage.tsx",
-    "src/modules/email/pages/EmailTemplateBuilderPage.tsx",
     "src/modules/quotes/pages/QuotePreviewPage.tsx",
     "src/pages/Admin/OrderDetailPage.tsx",
     "src/pages/AgentHub.tsx",

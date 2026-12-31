@@ -12,6 +12,8 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { Textarea } from '@/components/core/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
+import { FormField } from '@/components/core/ui/form-layout';
+import { HtmlFileButton } from './HtmlFileButton';
 import { useToast } from '@/hooks/use-toast';
 
 const TEMPLATE_CATEGORIES = ['transactional', 'marketing', 'notification'];
@@ -34,6 +36,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
     description: '',
     category: initialCategory && TEMPLATE_CATEGORIES.includes(initialCategory) ? initialCategory : 'transactional',
   });
+  const [upload, setUpload] = useState<{ html: string; fileName: string } | null>(null);
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -70,7 +73,7 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
           description: formData.description || null,
           category: formData.category,
           subject_template: '',
-          html_template: '',
+          html_template: upload?.html ?? '',
           text_template: '',
           variables: [],
           is_active: false, // Set to inactive until template is built
@@ -136,6 +139,10 @@ export const CreateTemplateModal: React.FC<CreateTemplateModalProps> = ({
               Unique identifier for this template (lowercase, hyphens only)
             </p>
           </div>
+
+          <FormField label="Your Own HTML" optional hint={upload ? `${upload.fileName} opens in the HTML editor.` : 'Without a file, the visual builder opens.'}>
+            <HtmlFileButton label={upload ? 'Choose Another File' : 'Upload HTML'} onHtml={(html, fileName) => setUpload({ html, fileName })} />
+          </FormField>
 
           {/* Description */}
           <div className="space-y-2">

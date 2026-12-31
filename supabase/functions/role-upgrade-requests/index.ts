@@ -43,7 +43,7 @@ async function validateVatLive(countryCode: string | null, vatNumber: string | n
       vat_validated_name: null,
       vat_validation_source: 'vies',
       status_text: 'no VAT on file',
-      status_html: '<span style="color:#b91c1c">[no VAT on file]</span>',
+      status_html: '[no VAT on file]',
     };
   }
   const { country, number } = normalizeVat(countryCode, vatNumber);
@@ -54,7 +54,7 @@ async function validateVatLive(countryCode: string | null, vatNumber: string | n
       vat_validated_name: null,
       vat_validation_source: 'vies',
       status_text: 'non-EU, not validated',
-      status_html: '<span style="color:#b45309">[non-EU, not validated]</span>',
+      status_html: '[non-EU, not validated]',
     };
   }
   try {
@@ -82,8 +82,8 @@ async function validateVatLive(countryCode: string | null, vatNumber: string | n
       vat_validation_source: 'vies',
       status_text: data.valid ? `verified via VIES${name ? ` as ${name}` : ''}` : 'VIES says invalid',
       status_html: data.valid
-        ? `<span style="color:#15803d">[✓ verified via VIES${name ? ` as <strong>${escapeHtml(name)}</strong>` : ''}]</span>`
-        : '<span style="color:#b91c1c">[✗ VIES says invalid]</span>',
+        ? `[✓ verified via VIES${name ? ` as <strong>${escapeHtml(name)}</strong>` : ''}]`
+        : '[✗ VIES says invalid]',
     };
   } catch (err) {
     console.warn('[role-upgrade-requests] VIES validation failed:', err);
@@ -93,7 +93,7 @@ async function validateVatLive(countryCode: string | null, vatNumber: string | n
       vat_validated_name: null,
       vat_validation_source: 'vies',
       status_text: 'VIES unreachable at submission time',
-      status_html: '<span style="color:#b45309">[VIES unreachable at submission time]</span>',
+      status_html: '[VIES unreachable at submission time]',
     };
   }
 }
@@ -278,7 +278,7 @@ Deno.serve(withApiLogging('role-upgrade-requests', async (req: Request) => {
           vat_validated_name: business!.vat_validated_name ?? null,
           vat_validation_source: 'vies',
           status_text: `verified via VIES${business!.vat_validated_name ? ` as ${business!.vat_validated_name}` : ''} (cached)`,
-          status_html: `<span style="color:#15803d">[✓ verified via VIES${business!.vat_validated_name ? ` as <strong>${escapeHtml(business!.vat_validated_name)}</strong>` : ''}]</span>`,
+          status_html: `[✓ verified via VIES${business!.vat_validated_name ? ` as <strong>${escapeHtml(business!.vat_validated_name)}</strong>` : ''}]`,
         };
       } else {
         viesSnapshot = await validateVatLive(

@@ -4,6 +4,7 @@ import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { authenticate } from '../_shared/auth.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailButton, emailNote, emailPanel } from '../_shared/email-parts.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { resolveDocumentEmailTemplate, withAllVars } from '../_shared/document-email-template.ts';
 import { customerAccountUrl, customerAccountLinkHtml } from '../_shared/customer-account-link.ts';
@@ -255,24 +256,18 @@ function buildHtml(p: {
   const esc = escapeHtml; // was a local `& < >`-only escaper (attribute-unsafe); now the shared full escaper
   const greeting = p.recipientName ? `Hi ${esc(p.recipientName.split(/\s+/)[0])},` : 'Hello,';
   const expires = p.expiresAt
-    ? `<p style="margin:4px 0;color:#6b7280;font-size:13px;">Valid until ${new Date(p.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Athens' })}</p>`
+    ? emailNote(`Valid until ${new Date(p.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Athens' })}`)
     : '';
   return `
-  <div style="font-family:'Open Sans',Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1a1a2e;">
-    <p style="font-size:15px;">${greeting}</p>
-    ${p.message ? `<p style="font-size:14px;white-space:pre-wrap;">${esc(p.message)}</p>` : ''}
-    <p style="font-size:14px;">Here is your quote${p.quoteNumber ? ` <strong>${esc(p.quoteNumber)}</strong>` : ''}.</p>
-    <div style="border:1px solid #e5e7eb;border-radius:12px;padding:18px;margin:18px 0;background:#fafafa;">
-      <h2 style="margin:0 0 6px;font-size:18px;font-weight:600;">${esc(p.title)}</h2>
-      ${p.total ? `<p style="margin:4px 0;font-size:20px;font-weight:700;">${esc(p.total)}</p>` : ''}
-      ${expires}
-    </div>
-    ${p.attached.length ? `<p style="margin:4px 0 14px;font-size:13px;color:#374151;">Attached: ${p.attached.map(esc).join(', ')}</p>` : ''}
-    ${p.linkedOnly.length ? `<p style="margin:4px 0 14px;font-size:13px;color:#374151;">Available on the quote page: ${p.linkedOnly.map(esc).join(', ')}</p>` : ''}
-    <a href="${p.viewUrl}" style="display:inline-block;background:#7a2e52;color:#fff;text-decoration:none;padding:12px 22px;border-radius:9999px;font-weight:600;font-size:14px;">View Your Quote</a>
-    <p style="margin-top:20px;font-size:12px;color:#9ca3af;">Or open this link: <a href="${p.viewUrl}" style="color:#7a2e52;">${p.viewUrl}</a></p>
-    ${customerAccountLinkHtml(p.accountUrl)}
-  </div>`;
+    <p>${greeting}</p>
+    ${p.message ? `<p>${esc(p.message).replace(/\r?\n/g, '<br>')}</p>` : ''}
+    <p>Here is your quote${p.quoteNumber ? ` <strong>${esc(p.quoteNumber)}</strong>` : ''}.</p>
+    ${emailPanel(`<h3>${esc(p.title)}</h3>${p.total ? `<p><strong>${esc(p.total)}</strong></p>` : ''}${expires}`)}
+    ${p.attached.length ? emailNote(`Attached: ${p.attached.map(esc).join(', ')}`) : ''}
+    ${p.linkedOnly.length ? emailNote(`Available on the quote page: ${p.linkedOnly.map(esc).join(', ')}`) : ''}
+    ${emailButton('View Your Quote', p.viewUrl)}
+    ${emailNote(`Or open this link: <a href="${esc(p.viewUrl)}">${esc(p.viewUrl)}</a>`)}
+    ${customerAccountLinkHtml(p.accountUrl)}`;
 }
 
 function json(body: unknown, status = 200): Response {

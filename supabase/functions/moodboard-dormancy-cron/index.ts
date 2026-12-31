@@ -7,6 +7,7 @@ import { withApiLogging } from '../_shared/api-logger.ts';
 import { authenticatePlatformOperator, isCronAuthorized } from '../_shared/auth.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailButton, emailNote } from '../_shared/email-parts.ts';
 
 const IDLE_DAYS = 30;          // inactivity before the first warning
 const GRACE_DAYS = 15;         // warning → deletion
@@ -25,16 +26,12 @@ function warningEmailHtml(title: string, keepUrl: string, daysLeft: number): str
   // correctly and is strictly safer than deleting characters.
   const safeTitle = escapeHtml(title ?? 'your moodboard');
   return `
-    <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;color:#222">
-      <h2 style="font-weight:600">Is "${safeTitle}" still needed?</h2>
+      <h2>Is "${safeTitle}" still needed?</h2>
       <p>Your moodboard <strong>${safeTitle}</strong> hasn't been touched in ${IDLE_DAYS} days.
       To keep it, just click the button below. Otherwise it will be automatically
       removed in <strong>${daysLeft} days</strong>.</p>
-      <p style="margin:28px 0">
-        <a href="${keepUrl}" style="background:#c2408f;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Keep This Moodboard</a>
-      </p>
-      <p style="font-size:13px;color:#888">If you no longer need it, no action is required — it will be removed automatically.</p>
-    </div>`;
+      ${emailButton('Keep This Moodboard', keepUrl)}
+      ${emailNote('If you no longer need it, no action is required. It will be removed automatically.')}`;
 }
 
 Deno.serve(withApiLogging('moodboard-dormancy-cron', async (req: Request) => {

@@ -4,6 +4,7 @@
 // for compliance + field visibility across every surface (a security control, not cosmetics).
 
 import { escapeHtml } from './html.ts';
+import { emailButton, emailNote } from './email-parts.ts';
 
 const GR = new Set(['EL', 'GR', 'GRC']); // ΑΑΔΕ uses 'EL'; ISO alpha-2 'GR'
 
@@ -193,32 +194,27 @@ export async function sendVendorReport(supabase: any, property: any): Promise<{ 
     n == null ? '—' : new Intl.NumberFormat('en-GB', { style: 'currency', currency: ccy || 'EUR', maximumFractionDigits: 0 }).format(Number(n));
 
   const stat = (label: string, value: string) =>
-    `<td style="padding:10px 12px;border:1px solid #eee;border-radius:10px">
-       <div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#888">${escapeHtml(label)}</div>
-       <div style="font-size:20px;font-weight:600">${escapeHtml(value)}</div>
-     </td>`;
+    `<td><span class="mk-muted">${escapeHtml(label)}</span><br><strong>${escapeHtml(value)}</strong></td>`;
 
   const feedbackHtml = report.feedback.length
-    ? `<h3 style="margin:22px 0 6px;font-size:15px">What viewers said</h3>` +
+    ? '<h3>What viewers said</h3>' +
       report.feedback.map((f: any) =>
-        `<div style="padding:8px 0;border-bottom:1px solid #eee">
-           <div style="font-size:14px">“${escapeHtml(String(f.feedback).slice(0, 400))}”</div>
-           <div style="font-size:12px;color:#999">${new Date(f.at).toLocaleDateString('en-GB')}</div>
-         </div>`).join('')
+        `<blockquote>“${escapeHtml(String(f.feedback).slice(0, 400))}”<br>
+           <span class="mk-muted">${new Date(f.at).toLocaleDateString('en-GB')}</span></blockquote>`).join('')
     : '';
 
   const marketHtml = report.market.suggestion
-    ? `<h3 style="margin:22px 0 6px;font-size:15px">The local market</h3>
-       <p style="font-size:14px;margin:0 0 6px">Based on ${report.market.comps_count} comparable local propert${report.market.comps_count === 1 ? 'y' : 'ies'}, we would expect
+    ? `<h3>The local market</h3>
+       <p>Based on ${report.market.comps_count} comparable local propert${report.market.comps_count === 1 ? 'y' : 'ies'}, we would expect
        <strong>${escapeHtml(money(report.market.suggestion.low, report.property.currency))} – ${escapeHtml(money(report.market.suggestion.high, report.property.currency))}</strong>.
        ${report.market.avg_days_on_market != null ? `They took an average of ${report.market.avg_days_on_market} days to sell.` : ''}</p>
-       ${report.recommendation ? `<p style="font-size:14px;margin:0">${escapeHtml(report.recommendation)}</p>` : ''}`
+       ${report.recommendation ? `<p>${escapeHtml(report.recommendation)}</p>` : ''}`
     : '';
 
-  const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:600px;margin:0 auto;color:#222">
-    <h2 style="margin:0 0 2px">Your property update</h2>
-    <p style="color:#666;font-size:14px;margin:0 0 16px">${escapeHtml(report.property.title || 'Your property')}${report.property.town ? ` — ${escapeHtml(report.property.town)}` : ''} · asking ${escapeHtml(money(report.property.price, report.property.currency))}</p>
-    <table style="width:100%;border-collapse:separate;border-spacing:6px 0"><tr>
+  const html = `
+    <h2>Your property update</h2>
+    <p>${escapeHtml(report.property.title || 'Your property')}${report.property.town ? ` — ${escapeHtml(report.property.town)}` : ''} · asking ${escapeHtml(money(report.property.price, report.property.currency))}</p>
+    <table><tr>
       ${stat('Views (30d)', String(p.views_30d ?? 0))}
       ${stat('Enquiries', String(p.inquiries_total ?? 0))}
       ${stat('Viewings', String(p.viewings_total ?? 0))}
@@ -226,9 +222,8 @@ export async function sendVendorReport(supabase: any, property: any): Promise<{ 
     </tr></table>
     ${feedbackHtml}
     ${marketHtml}
-    ${report.property.public_token ? `<p style="margin:20px 0"><a href="${appUrl}/p/${encodeURIComponent(report.property.public_token)}" style="background:#b0106a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-size:14px">View Your Listing</a></p>` : ''}
-    <p style="color:#999;font-size:12px;margin-top:22px">You're receiving this because we're marketing this property for you. Reply to this email to speak to your agent.</p>
-  </div>`;
+    ${report.property.public_token ? emailButton('View Your Listing', `${appUrl}/p/${encodeURIComponent(report.property.public_token)}`) : ''}
+    ${emailNote("You're receiving this because we're marketing this property for you. Reply to this email to speak to your agent.")}`;
 
   const res = await fetch(`${supabaseUrl}/functions/v1/email-api`, {
     method: 'POST',

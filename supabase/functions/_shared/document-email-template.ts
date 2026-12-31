@@ -3,7 +3,8 @@
 import type { DbClient } from './supabase-client.ts';
 
 /** Document kinds a template may be assigned to. Mirrors the CHECK on the mapping table. */
-export type DocumentEmailKind = 'invoice' | 'quote' | 'invoice_reminder';
+export type DocumentEmailKind = 'invoice' | 'quote' | 'invoice_reminder'
+  | 'order' | 'purchase_order' | 'credit_note' | 'delivery_note' | 'statement';
 
 /**
  * Every variable each kind promises a template author. The assignment guard
@@ -24,6 +25,11 @@ export const DOCUMENT_EMAIL_VARIABLES: Record<DocumentEmailKind, readonly string
     'due_date', 'due_sentence', 'days_overdue', 'pay_url', 'rf_code', 'bank_details', 'revtag',
     'account_url', 'fiscal_mark',
   ],
+  order: ['document_number', 'customer_name', 'sender_name', 'total', 'currency', 'view_url', 'account_url'],
+  purchase_order: ['document_number', 'supplier_name', 'sender_name', 'total', 'currency', 'view_url', 'message'],
+  credit_note: ['document_number', 'invoice_number', 'customer_name', 'sender_name', 'total', 'currency', 'view_url', 'fiscal_mark', 'fiscal_qr_url', 'account_url'],
+  delivery_note: ['document_number', 'customer_name', 'sender_name', 'transport_date', 'view_url', 'fiscal_mark', 'fiscal_qr_url', 'account_url'],
+  statement: ['customer_name', 'sender_name', 'balance', 'currency', 'message', 'pay_url', 'pdf_url', 'account_url'],
 } as const;
 
 

@@ -108,6 +108,20 @@ export interface EmailLog {
   clicked_at?: string;
 }
 
+export interface EmailDesign {
+  layoutHtml: string; brandName: string; brandUrl: string; logoUrl: string; logoDarkUrl: string; brandColor: string; footerNote: string;
+}
+
+export interface EmailDesignPreview {
+  html: string; error: string | null; defaultLayout: string;
+  palette: { button: string; buttonInk: string; ink: string } | null;
+}
+
+const PLATFORM_DESIGN_KEYS = {
+  layoutHtml: 'default_layout_html', brandName: 'brand_name', brandUrl: 'brand_url',
+  logoUrl: 'brand_logo_url', logoDarkUrl: 'brand_logo_dark_url', footerNote: 'brand_footer_note',
+} as const;
+
 export class EmailService {
   /**
    * Send an email via the email-api Edge Function (Resend)
@@ -310,6 +324,58 @@ export class EmailService {
       workspaceId,
       requireWorkspaceSender: true,
     });
+  }
+
+  /** The email design of one workspace, or the platform's own without one. */
+  async getDesign(workspaceId?: string): Promise<EmailDesign> {
+    if (workspaceId) {
+      const { data, error } = await supabase.from('workspace_email_config')
+        .select('layout_html, brand_url, brand_logo_url, brand_logo_dark_url, brand_color, brand_footer_note')
+        .eq('workspace_id', workspaceId).maybeSingle();
+      if (error) throw error;
+      return {
+        layoutHtml: data?.layout_html ?? '', brandName: '', brandUrl: data?.brand_url ?? '', logoUrl: data?.brand_logo_url ?? '',
+        logoDarkUrl: data?.brand_logo_dark_url ?? '', brandColor: data?.brand_color ?? '', footerNote: data?.brand_footer_note ?? '',
+      };
+    }
+    const { data, error } = await supabase.from('email_settings').select('setting_key, setting_value').in('setting_key', Object.values(PLATFORM_DESIGN_KEYS));
+    if (error) throw error;
+    const stored = new Map<string, string>((data ?? []).map((r: { setting_key: string; setting_value: string | null }) => [r.setting_key, r.setting_value ?? '']));
+    const read = (k: keyof typeof PLATFORM_DESIGN_KEYS) => stored.get(PLATFORM_DESIGN_KEYS[k]) ?? '';
+    return {
+      layoutHtml: read('layoutHtml'), brandName: read('brandName'), brandUrl: read('brandUrl'),
+      logoUrl: read('logoUrl'), logoDarkUrl: read('logoDarkUrl'), brandColor: '', footerNote: read('footerNote'),
+    };
+  }
+
+  async saveDesign(design: EmailDesign, workspaceId?: string): Promise<void> {
+    // Upsert both ways: nothing is stored until the first save, and an update of no row reports success.
+    const { error } = workspaceId
+      ? await supabase.from('workspace_email_config').upsert({
+        workspace_id: workspaceId,
+        layout_html: design.layoutHtml.trim() || null,
+        brand_url: design.brandUrl.trim() || null,
+        brand_logo_url: design.logoUrl.trim() || null,
+        brand_logo_dark_url: design.logoDarkUrl.trim() || null,
+        brand_color: design.brandColor.trim() || null,
+        brand_footer_note: design.footerNote.trim() || null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'workspace_id' })
+      : await supabase.from('email_settings').upsert(
+        (Object.keys(PLATFORM_DESIGN_KEYS) as Array<keyof typeof PLATFORM_DESIGN_KEYS>)
+          .map((k) => ({ setting_key: PLATFORM_DESIGN_KEYS[k], setting_value: design[k].trim() })),
+        { onConflict: 'setting_key' },
+      );
+    if (error) throw error;
+  }
+
+  /** Rendered by the send path, from what is on screen; whatever is left out is what is stored. */
+  async previewDesign(input: {
+    workspaceId?: string; layoutHtml?: string; sampleHtml?: string; brand?: Record<string, string>; emailType?: string;
+  }): Promise<EmailDesignPreview> {
+    const { data, error } = await supabase.functions.invoke('email-api', { body: { action: 'layout', ...input } });
+    if (error) throw error;
+    return { html: data?.html ?? '', error: data?.error ?? null, defaultLayout: data?.defaultLayout ?? '', palette: data?.palette ?? null };
   }
 
   /** Save this workspace's BYOK config. The key is written to the CHOSEN provider's column and only

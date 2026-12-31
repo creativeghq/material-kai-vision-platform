@@ -5,6 +5,7 @@ import { jsonResponse as json } from '../_shared/http.ts';
 import { formatMoney } from '../_shared/money.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailNote, emailPanel } from '../_shared/email-parts.ts';
 import { authenticate, isCronAuthorized, listWorkspaceIdsWithCapability, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
@@ -151,38 +152,21 @@ async function buildVariables(supabase: any, workspaceId: string): Promise<Recor
   const followUpsCount = (followUps.data ?? []).length;
 
   // ── HTML fragments (the renderer can't loop, so we render each table here)
-  const cashFlowTableHtml = `
-    <table style="width:100%; border-collapse:collapse; font-size:13px;">
-      <thead><tr style="background:#fafafa;">
-        <th style="padding:8px; text-align:left; font-size:11px; color:#666; text-transform:uppercase;">Window</th>
-        <th style="padding:8px; text-align:right; font-size:11px; color:#666; text-transform:uppercase;">Expected In</th>
-        <th style="padding:8px; text-align:right; font-size:11px; color:#666; text-transform:uppercase;">Expected Out</th>
-        <th style="padding:8px; text-align:right; font-size:11px; color:#666; text-transform:uppercase;">Net</th>
-      </tr></thead>
-      <tbody>
-        ${[
-          ['Next 30 days', w30],
-          ['Next 60 days', w60],
-          ['Next 90 days', w90],
-        ].map(([label, w]: any) => `
-          <tr>
-            <td style="padding:8px; border-top:1px solid #f0f0f0;">${label}</td>
-            <td style="padding:8px; border-top:1px solid #f0f0f0; text-align:right; color:#10b981;">${fmtMoney(w.inSum)}</td>
-            <td style="padding:8px; border-top:1px solid #f0f0f0; text-align:right; color:#cc3333;">${fmtMoney(w.outSum)}</td>
-            <td style="padding:8px; border-top:1px solid #f0f0f0; text-align:right; font-weight:600; color:${w.net < 0 ? '#cc3333' : '#1a1a2e'};">${fmtMoney(w.net)}</td>
-          </tr>`).join('')}
-      </tbody>
-    </table>
-  `;
+  const cashFlowTableHtml = renderRowsTable(
+    [['Next 30 days', w30], ['Next 60 days', w60], ['Next 90 days', w90]],
+    ['Window', 'Expected In', 'Expected Out', 'Net'],
+    '',
+    ([label, w]) => [label, fmtMoney(w.inSum), fmtMoney(w.outSum), `<strong>${fmtMoney(w.net)}</strong>`],
+  );
 
   const topCustomersHtml = renderRowsTable(
     topArRows,
     ['Customer','Open inv.','Outstanding','Max overdue'],
-    'No customers with open balances 🎉',
+    'No customers with open balances',
     (r) => [
       escapeHtml(r.display_name),
       String(r.open_invoice_count ?? 0),
-      `<span style="color:#cc3333; font-weight:600;">${fmtMoney(Number(r.outstanding))}</span>`,
+      `<strong>${fmtMoney(Number(r.outstanding))}</strong>`,
       r.max_days_overdue > 0 ? `${r.max_days_overdue}d` : '—',
     ],
   );
@@ -194,7 +178,7 @@ async function buildVariables(supabase: any, workspaceId: string): Promise<Recor
     (r) => [
       escapeHtml(r.display_name),
       String(r.open_bill_count ?? 0),
-      `<span style="font-weight:600;">${fmtMoney(Number(r.outstanding))}</span>`,
+      `<strong>${fmtMoney(Number(r.outstanding))}</strong>`,
       r.max_days_overdue > 0 ? `${r.max_days_overdue}d` : '—',
     ],
   );
@@ -206,23 +190,15 @@ async function buildVariables(supabase: any, workspaceId: string): Promise<Recor
     (r) => [
       escapeHtml(r.title),
       r.direction === 'in' ? '↓ in' : '↑ out',
-      `<span style="font-weight:600; color:${r.direction === 'in' ? '#10b981' : '#cc3333'};">${fmtMoney(Number(r.amount), r.currency)}</span>`,
+      `<strong>${fmtMoney(Number(r.amount), r.currency)}</strong>`,
       r.scheduled_for,
     ],
-  ) + `
-    <p style="margin:8px 0 0 0; font-size:12px; color:#666;">
-      Net planned this week: <strong style="color:${(plannedIn - plannedOut) < 0 ? '#cc3333' : '#10b981'};">${fmtMoney(plannedIn - plannedOut)}</strong>
-      (${fmtMoney(plannedIn)} in − ${fmtMoney(plannedOut)} out)
-    </p>
-  `;
+  ) + emailNote(`Net planned this week: <strong>${fmtMoney(plannedIn - plannedOut)}</strong>
+      (${fmtMoney(plannedIn)} in − ${fmtMoney(plannedOut)} out)`);
 
-  const followUpsBlockHtml = followUpsCount > 0 ? `
-    <div style="padding:0 24px 20px;">
-      <div style="background:#fff7e6; border-left:3px solid #f0ad4e; padding:12px; border-radius:4px;">
-        <strong style="color:#1a1a2e;">${countOf(followUpsCount, 'quote needs', 'quotes need')} a follow-up.</strong>
-        <div style="margin-top:4px; font-size:12px; color:#666;">Open the Finance dashboard → Follow-ups tab.</div>
-      </div>
-    </div>` : '';
+  const followUpsBlockHtml = followUpsCount > 0
+    ? emailPanel(`<strong>${countOf(followUpsCount, 'quote needs', 'quotes need')} a follow-up.</strong>${emailNote('Open the Finance dashboard → Follow-ups tab.')}`)
+    : '';
 
   // #417 -- a sale delivered or confirmed whose invoice was never raised. This is the platform
   // failing a legal obligation, so it leads the digest rather than sitting behind a tab.
@@ -230,13 +206,9 @@ async function buildVariables(supabase: any, workspaceId: string): Promise<Recor
     .filter((r) => r.state === 'awaiting_invoice' || r.state === 'invoice_never_issued');
   const notInvoicedValue = notInvoiced.reduce((acc, r) => acc + Number(r.total || 0), 0);
   const notInvoicedOldest = notInvoiced.reduce((acc, r) => Math.max(acc, Number(r.age_days || 0)), 0);
-  const notInvoicedBlockHtml = notInvoiced.length > 0 ? `
-    <div style="padding:0 24px 20px;">
-      <div style="background:#fdecea; border-left:3px solid #cc3333; padding:12px; border-radius:4px;">
-        <strong style="color:#1a1a2e;">${countOf(notInvoiced.length, 'sale')} worth ${fmtMoney(notInvoicedValue)} not invoiced yet.</strong>
-        <div style="margin-top:4px; font-size:12px; color:#666;">Oldest ${notInvoicedOldest} days. Open Finance &rarr; Orders.</div>
-      </div>
-    </div>` : '';
+  const notInvoicedBlockHtml = notInvoiced.length > 0
+    ? emailPanel(`<strong>${countOf(notInvoiced.length, 'sale')} worth ${fmtMoney(notInvoicedValue)} not invoiced yet.</strong>${emailNote(`Oldest ${notInvoicedOldest} days. Open Finance → Orders.`)}`)
+    : '';
 
   const monthName = today.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
@@ -261,11 +233,11 @@ async function buildVariables(supabase: any, workspaceId: string): Promise<Recor
 }
 
 function renderRowsTable(rows: any[], headers: string[], emptyText: string, mapRow: (r: any) => string[]): string {
-  const head = `<thead><tr style="background:#fafafa;">${headers.map((h) => `<th style="padding:8px; text-align:${h === headers[0] ? 'left' : 'right'}; font-size:11px; color:#666; text-transform:uppercase;">${h}</th>`).join('')}</tr></thead>`;
+  const cell = (tag: 'th' | 'td', html: string, i: number) => `<${tag}${i === 0 ? '' : ' class="mk-num"'}>${html}</${tag}>`;
   const body = rows.length === 0
-    ? `<tr><td colspan="${headers.length}" style="padding:12px; color:#999; text-align:center; font-size:12px;">${emptyText}</td></tr>`
-    : rows.map((r) => `<tr>${mapRow(r).map((cell, i) => `<td style="padding:8px; border-top:1px solid #f0f0f0; text-align:${i === 0 ? 'left' : 'right'};">${cell}</td>`).join('')}</tr>`).join('');
-  return `<table style="width:100%; border-collapse:collapse; font-size:13px;">${head}<tbody>${body}</tbody></table>`;
+    ? `<tr><td colspan="${headers.length}"><span class="mk-muted">${emptyText}</span></td></tr>`
+    : rows.map((r) => `<tr>${mapRow(r).map((html, i) => cell('td', html, i)).join('')}</tr>`).join('');
+  return `<table><thead><tr>${headers.map((h, i) => cell('th', h, i)).join('')}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 // ───────────────────────────────────────────────────────────

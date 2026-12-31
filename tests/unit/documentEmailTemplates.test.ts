@@ -52,6 +52,12 @@ function resolvedKinds(): Map<string, string[]> {
         if (rel === EDGE) continue; // the helper's own signature, not a call site
         out.set(m[1], [...(out.get(m[1]) ?? []), rel]);
       }
+      if (/resolveDocumentEmailTemplate\([^)]*templateKind\)/.test(src)) {
+        const declared = `${src.match(/type Kind = [^;]*;/)?.[0]} ${src.match(/const templateKind[^;]*;/)?.[0]}`;
+        for (const m of declared.matchAll(/'([a-z_]+)'/g)) {
+          out.set(m[1], [...(out.get(m[1]) ?? []), p.replace(ROOT, '').replace(/\\/g, '/').replace(/^\//, '')]);
+        }
+      }
     }
   };
   walk(join(ROOT, 'supabase/functions'));

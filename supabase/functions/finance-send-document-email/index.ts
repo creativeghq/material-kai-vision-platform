@@ -7,7 +7,9 @@ import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { jsonResponse as json } from '../_shared/http.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml as esc } from '../_shared/html.ts';
+import { emailButton, emailFacts, emailNote } from '../_shared/email-parts.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
+import { resolveDocumentEmailTemplate, withAllVars, type DocumentEmailKind } from '../_shared/document-email-template.ts';
 import { emailRefusal } from '../_shared/email-refusal.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { formatMoney } from '../_shared/money.ts';
@@ -116,35 +118,45 @@ Deno.serve(withApiLogging('finance-send-document-email', async (req) => {
   }
 
   const money = (n: unknown) => esc(formatMoney(Number(n ?? 0), doc.currency ?? 'EUR'));
-  const rows = [
-    invoiceNumber ? `<tr><td style="padding:4px 16px 4px 0;color:#666">For invoice</td><td style="padding:4px 0">${esc(invoiceNumber)}</td></tr>` : '',
-    kind === 'credit_note'
-      ? `<tr><td style="padding:4px 16px 4px 0;color:#666">Credited</td><td style="padding:4px 0;font-weight:600">${money(doc.total ?? doc.amount)}</td></tr>`
-      : '',
-    kind === 'order'
-      ? `<tr><td style="padding:4px 16px 4px 0;color:#666">Total</td><td style="padding:4px 0;font-weight:600">${money(doc.total)}</td></tr>`
-      : '',
-    doc.transport_date ? `<tr><td style="padding:4px 16px 4px 0;color:#666">Transport date</td><td style="padding:4px 0">${esc(String(doc.transport_date).slice(0, 10))}</td></tr>` : '',
-  ].join('');
+  const facts = emailFacts([
+    !!invoiceNumber && ['For invoice', esc(invoiceNumber)],
+    kind === 'credit_note' && ['Credited', `<strong>${money(doc.total ?? doc.amount)}</strong>`],
+    kind === 'order' && ['Total', `<strong>${money(doc.total)}</strong>`],
+    !!doc.transport_date && ['Transport date', esc(String(doc.transport_date).slice(0, 10))],
+  ]);
   const intro = kind === 'order'
     ? (isPo ? `Please find our purchase order from <strong>${esc(sender)}</strong>.` : `Thank you for your order with <strong>${esc(sender)}</strong>. Here is its confirmation.`)
     : `Please find the ${label.toLowerCase()} from <strong>${esc(sender)}</strong>.`;
   const html = `
-    <div style="font-family:'Open Sans',Arial,sans-serif;max-width:560px;margin:auto;color:#222">
-      <h2 style="font-weight:600">${label} ${esc(number)}</h2>
+      <h2>${label} ${esc(number)}</h2>
       <p>Dear ${esc(party.name) || (isPo ? 'supplier' : 'customer')},</p>
       <p>${intro}</p>
-      ${rows ? `<table style="margin:16px 0;border-collapse:collapse">${rows}</table>` : ''}
-      ${viewUrl ? `<p style="margin:18px 0"><a href="${esc(viewUrl)}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">View Online »</a></p>` : ''}
-      ${doc.fiscal_mark ? `<p style="margin:4px 0;color:#666">myDATA MARK: <strong>${esc(doc.fiscal_mark)}</strong></p>` : ''}
-      ${doc.fiscal_aade_qr_url ? `<p style="margin:12px 0"><a href="${esc(doc.fiscal_aade_qr_url)}" style="color:#7a1f5c">Verify on myDATA (government) »</a></p>` : ''}
-      ${isPo ? '' : customerAccountLinkHtml(customerAccountUrl(email, doc.workspace_id))}
-      <p style="color:#999;font-size:12px;margin-top:24px">Sent via ${esc(sender)}.</p>
-    </div>`;
+      ${facts}
+      ${viewUrl ? emailButton('View Online', viewUrl) : ''}
+      ${doc.fiscal_mark ? emailNote(`myDATA MARK: <strong>${esc(doc.fiscal_mark)}</strong>`) : ''}
+      ${doc.fiscal_aade_qr_url ? emailNote(`<a href="${esc(doc.fiscal_aade_qr_url)}">Verify on myDATA (government)</a>`) : ''}
+      ${isPo ? '' : customerAccountLinkHtml(customerAccountUrl(email, doc.workspace_id))}`;
+
+  const templateKind: DocumentEmailKind = isPo ? 'purchase_order' : kind;
+  const templateSlug = await resolveDocumentEmailTemplate(db, doc.workspace_id, templateKind);
+  const variables = withAllVars(templateKind, {
+    document_number: number,
+    invoice_number: invoiceNumber,
+    [isPo ? 'supplier_name' : 'customer_name']: party.name,
+    sender_name: sender,
+    total: formatMoney(Number(doc.total ?? doc.amount ?? 0), doc.currency ?? 'EUR'),
+    currency: doc.currency ?? 'EUR',
+    transport_date: doc.transport_date ? String(doc.transport_date).slice(0, 10) : '',
+    view_url: viewUrl,
+    fiscal_mark: doc.fiscal_mark,
+    fiscal_qr_url: doc.fiscal_aade_qr_url,
+    account_url: isPo ? '' : customerAccountUrl(email, doc.workspace_id),
+  });
 
   const { data: dispatch, error: dispatchErr } = await db.functions.invoke('email-api', {
     body: {
       action: 'send', to: email, subject: `${label} ${number} from ${sender}`, html,
+      ...(templateSlug ? { templateSlug, variables } : {}),
       emailType: 'transactional', tags: { feature: `${kind}_email`, document_id: id, ...(kind === 'order' ? { order_id: id } : {}) },
       attachments, workspace_id: doc.workspace_id, requireWorkspaceSender: true,
       entityType: kind, entityId: id,

@@ -63,12 +63,11 @@ serve(withApiLogging('crm-meeting-reminders', async (req) => {
       let transientFailure = false;
 
       if (m.remind_email && owner?.email) {
-        const html = `<div style="font-family:Arial,sans-serif;color:#222;line-height:1.5">
-          <h2 style="margin:0 0 10px">Meeting reminder</h2>
+        const html = `
+          <h2>Meeting reminder</h2>
           <p>You have a meeting${party ? ` with <strong>${escapeHtml(party)}</strong>` : ''} coming up:</p>
-          <p style="font-size:16px;margin:6px 0"><strong>${escapeHtml(m.subject || 'Meeting')}</strong><br>${escapeHtml(whenLong)}</p>
-          ${m.notes ? `<p style="color:#555;white-space:pre-wrap">${escapeHtml(m.notes)}</p>` : ''}
-        </div>`;
+          <p><strong>${escapeHtml(m.subject || 'Meeting')}</strong><br>${escapeHtml(whenLong)}</p>
+          ${m.notes ? `<p>${escapeHtml(m.notes).replace(/\r?\n/g, '<br>')}</p>` : ''}`;
         const res = await fetch(`${supabaseUrl}/functions/v1/email-api`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${serviceKey}` },

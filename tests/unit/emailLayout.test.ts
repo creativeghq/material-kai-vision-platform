@@ -12,6 +12,7 @@ import {
   LAYOUT_PREVIEW_SAMPLE,
   LayoutHasNoContentSlot,
 } from '../../supabase/functions/_shared/email-layout.ts';
+import { OPERATOR_PALETTE, contrastRatio, emailButton, paletteFor } from '../../supabase/functions/_shared/email-parts.ts';
 import { renderTemplateWithVariables } from '../../supabase/functions/_shared/email-template-vars.ts';
 
 const ROOT = resolve(__dirname, '../..');
@@ -306,6 +307,50 @@ describe('email layout — one source, applied at the send chokepoint', () => {
     // The tenant branch must not read the operator's email_settings layout.
     const unconfigured = senderSrc.indexOf("source: 'unconfigured'");
     expect(unconfigured).toBeGreaterThan(-1);
+  });
+});
+
+describe('email layout — colours', () => {
+  const css = read('src/index.css');
+  const token = (name: string) => {
+    const light = css.slice(css.indexOf('--accent-text: 26 30% 29%'));
+    const [h, s, l] = light.match(new RegExp(`--${name}: ([\\d.]+) ([\\d.]+)% ([\\d.]+)%`))!.slice(1).map(Number);
+    const channel = (n: number) => {
+      const k = (n + h / 30) % 12;
+      const v = l / 100 - (s / 100) * Math.min(l / 100, 1 - l / 100) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return Math.round(v * 255).toString(16).padStart(2, '0');
+    };
+    return `#${channel(0)}${channel(8)}${channel(4)}`;
+  };
+
+  it('the operator palette is the app light theme', () => {
+    expect(OPERATOR_PALETTE).toMatchObject({
+      ground: token('background'), ink: token('foreground'), muted: token('muted-foreground'), line: token('hairline'),
+      sunken: token('surface-sunken'), button: token('primary'), buttonInk: token('primary-foreground'), link: token('accent-text'),
+    });
+  });
+
+  it('a tenant gets its own colour, never ours, and its button text stays readable', () => {
+    for (const brandColor of ['#1F6F5C', '#ffe600', '#777777', '']) {
+      const p = paletteFor('workspace', brandColor);
+      expect(contrastRatio(p.button, p.buttonInk)).toBeGreaterThanOrEqual(4);
+      expect(contrastRatio(p.link, '#ffffff')).toBeGreaterThanOrEqual(4.4);
+      expect(Object.values(p)).not.toContain(OPERATOR_PALETTE.button);
+    }
+    expect(paletteFor('workspace', 'red;}body{display:none').button).toBe(paletteFor('workspace').button);
+  });
+
+  it('styles a part inline, so a custom layout and Outlook still show a button', () => {
+    const { html } = wrap(emailButton('View & Pay', 'https://x/?a=1&b=2'), { layoutHtml: '<html><body>{{content}}</body></html>' });
+    expect(html).toContain('View &amp; Pay</a>');
+    expect(html).toMatch(/class="mk-btn"[^>]*style="[^"]*background:#cbb490/);
+    expect(wrap('<a class="mk-btn" style="background:red">x</a>').html).toContain('style="background:red">x</a>');
+  });
+
+  it('no function that sends mail writes its own colours or shapes', () => {
+    const offenders = grepFiles('supabase/functions')
+      .filter((f) => /action: 'send'|_shared\/email-parts/.test(read(f)) && /style=\\?["'][^"']*(?:#[0-9a-f]{3,6}|border-radius|font-family)/i.test(read(f)));
+    expect(offenders, 'use the parts in _shared/email-parts.ts').toEqual([]);
   });
 });
 

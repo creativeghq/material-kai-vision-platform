@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Badge } from '@/components/core/ui/badge';
 import { AadeCredentialsCard } from '@/modules/myaade/components/AadeCredentialsCard';
+import { EmailLayoutPanel } from '@/modules/email/components/EmailLayoutPanel';
 import { WorkspaceEmailConfigCard } from '@/modules/email/components/WorkspaceEmailConfigCard';
 import { VivaConfigCard } from '@/modules/payments-viva/components/VivaConfigCard';
 import { RevolutConfigCard } from '@/modules/banking-revolut/components/RevolutConfigCard';
@@ -85,7 +86,7 @@ const SectionHead: React.FC<{ icon: React.ElementType; title: string; descriptio
 type SectionId = 'finance' | 'email' | 'documents' | 'hr' | 'shipping' | 'social' | 'publishing' | 'data' | 'embed' | 'quick-fill';
 
 export const WorkspaceKeysTab: React.FC = () => {
-  const { activeWorkspaceId, workspaceRole } = useWorkspace();
+  const { activeWorkspaceId, workspaceRole, isPlatformOperator } = useWorkspace();
   const stockModule = useModule('stock');
   const hrModule = useModule('hr');
   const { isModuleAvailable } = useEntitlements();
@@ -225,6 +226,7 @@ export const WorkspaceKeysTab: React.FC = () => {
               description={`Send transactional + marketing email from your own ${OFFERED_EMAIL_PROVIDER_NAMES} account and verified sender. Until both the key and the from-address are set, this workspace sends no email.`}
             />
             <WorkspaceEmailConfigCard workspaceId={activeWorkspaceId} />
+            {!isPlatformOperator && <EmailLayoutPanel workspaceId={activeWorkspaceId} />}
           </>
         );
       case 'documents':

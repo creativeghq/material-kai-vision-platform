@@ -79,6 +79,44 @@ export async function businessLinesFor(
   }
 }
 
+const DESIGN_COLUMNS = 'layout_html, brand_url, brand_logo_url, brand_logo_dark_url, brand_color, brand_footer_note';
+
+/** What a workspace's own mail looks like. Without a logo of its own it uses the company's. */
+async function designFrom(
+  supabase: SupabaseLike,
+  workspaceId: string,
+  cfg: Record<string, unknown> | null,
+): Promise<{ layoutHtml: string | null; brand: LayoutBrand }> {
+  const text = (v: unknown) => String(v ?? '').trim();
+  const { data: fs } = await supabase.from('finance_settings')
+    .select('business_name, business_logo_path').eq('workspace_id', workspaceId).maybeSingle();
+  const companyLogo = fs?.business_logo_path
+    ? supabase.storage.from('generation-images').getPublicUrl(fs.business_logo_path).data.publicUrl : '';
+  const senderEmail = text(cfg?.from_email);
+  const senderName = text(cfg?.from_name) || senderEmail || text(fs?.business_name);
+  return {
+    layoutHtml: text(cfg?.layout_html) || null,
+    brand: {
+      brandName: senderName,
+      brandUrl: text(cfg?.brand_url),
+      logoUrl: text(cfg?.brand_logo_url) || companyLogo,
+      logoDarkUrl: text(cfg?.brand_logo_dark_url),
+      brandColor: text(cfg?.brand_color),
+      senderName,
+      senderEmail,
+      footerNote: text(cfg?.brand_footer_note),
+      businessLines: await businessLinesFor(supabase, workspaceId),
+      legalLinks: [],
+    },
+  };
+}
+
+export async function workspaceEmailDesign(supabase: SupabaseLike, workspaceId: string) {
+  const { data: cfg } = await supabase.from('workspace_email_config')
+    .select('from_email, from_name, ' + DESIGN_COLUMNS).eq('workspace_id', workspaceId).maybeSingle();
+  return await designFrom(supabase, workspaceId, cfg);
+}
+
 interface PlatformIdentity {
   fromEmail: string;
   fromName: string;
@@ -151,7 +189,7 @@ export async function resolveWorkspaceEmailSender(
   if (workspaceId) {
     const { data: cfg } = await supabase
       .from('workspace_email_config')
-      .select('provider, resend_api_key, sendio_api_key, from_email, from_name, reply_to, enabled, layout_html, brand_url, brand_logo_url, brand_footer_note')
+      .select('provider, resend_api_key, sendio_api_key, from_email, from_name, reply_to, enabled, ' + DESIGN_COLUMNS)
       .eq('workspace_id', workspaceId)
       .maybeSingle();
     const provider = emailProviderOf(cfg?.provider);
@@ -168,18 +206,7 @@ export async function resolveWorkspaceEmailSender(
         fromName,
         replyTo: (cfg.reply_to ?? '').trim(),
         source: 'workspace',
-        layoutHtml: (cfg.layout_html ?? '').trim() || null,
-        brand: {
-          brandName: fromName,
-          brandUrl: (cfg.brand_url ?? '').trim(),
-          logoUrl: (cfg.brand_logo_url ?? '').trim(),
-          logoDarkUrl: (cfg.brand_logo_dark_url ?? '').trim(),
-          senderName: fromName,
-          senderEmail: fromEmail,
-          footerNote: (cfg.brand_footer_note ?? '').trim(),
-          businessLines: await businessLinesFor(supabase, workspaceId),
-          legalLinks: [],
-        },
+        ...(await designFrom(supabase, workspaceId, cfg)),
       };
     }
   }

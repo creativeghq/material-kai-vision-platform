@@ -15,6 +15,7 @@ import { TablePagination, paginate, clampPage } from '@/components/core/ui/table
 import { useToast } from '@/hooks/use-toast';
 import { statusTone } from '@/utils/statusTone';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { HtmlFileButton } from '@/modules/email/components/HtmlFileButton';
 import {
   marketingService, DOCUMENT_EMAIL_KINDS,
   type MarketingTemplate, type DocumentEmailKind,
@@ -58,6 +59,7 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
     }
   }, [searchParams, setSearchParams]);
   const [creating, setCreating] = useState(false);
+  const [upload, setUpload] = useState<{ html: string; fileName: string } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -84,7 +86,7 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
     if (!name.trim()) return;
     setCreating(true);
     try {
-      const id = await marketingService.createTemplate(workspaceId, { name, description });
+      const id = await marketingService.createTemplate(workspaceId, { name, description, html: upload?.html });
       navigate(`/marketing/email/templates/${id}/edit`);
     } catch (e: any) {
       toast({ title: 'Error', description: e?.message || 'Failed to create template', variant: 'destructive' });
@@ -138,7 +140,7 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
         title="Templates"
         subtitle="Design reusable email templates for your campaigns."
         actions={
-          <Button onClick={() => { setName(''); setDescription(''); setShowCreate(true); }}>
+          <Button onClick={() => { setName(''); setDescription(''); setUpload(null); setShowCreate(true); }}>
             <Plus className="h-4 w-4 mr-2" /> New Template
           </Button>
         }
@@ -268,12 +270,14 @@ export const MarketingTemplatesTab: React.FC<{ workspaceId: string }> = ({ works
             <FormField label="Description" htmlFor="tpl-desc" optional>
               <Textarea id="tpl-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
             </FormField>
-            <p className="text-xs text-muted-foreground">You'll be taken to the visual builder to design the email.</p>
+            <FormField label="Your Own HTML" optional hint={upload ? `${upload.fileName} opens in the HTML editor.` : 'Without a file, the visual builder opens.'}>
+              <HtmlFileButton label={upload ? 'Choose Another File' : 'Upload HTML'} onHtml={(html, fileName) => setUpload({ html, fileName })} />
+            </FormField>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)} disabled={creating}><X />Cancel</Button>
             <Button onClick={handleCreate} disabled={!name.trim() || creating}>
-              {creating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />} Create &amp; Design
+              {creating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />} {upload ? 'Create from HTML' : 'Create & Design'}
             </Button>
           </DialogFooter>
         </DialogContent>

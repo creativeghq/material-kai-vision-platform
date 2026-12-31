@@ -16,8 +16,9 @@ import { assertEntitled } from '../_shared/entitlement.ts';
 import { authenticate, isAdminAccess, userHasWorkspaceCapability, listWorkspaceIdsWithCapability, callerIsPlatformOperator } from '../_shared/auth.ts';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { notConfiguredResponse } from '../_shared/api-provider-errors.ts';
-import { resolveWorkspaceEmailSender, checkWorkspaceSendQuota, platformEmailCredential } from '../_shared/email-sender.ts';
+import { resolveWorkspaceEmailSender, workspaceEmailDesign, checkWorkspaceSendQuota, platformEmailCredential } from '../_shared/email-sender.ts';
 import { EMAIL_PROVIDERS, OFFERED_EMAIL_PROVIDER_NAMES, type EmailProviderInfo } from '../_shared/emailProviders.generated.ts';
+import { paletteFor } from '../_shared/email-parts.ts';
 import { wrapInLayout, htmlToPlainText, fillPlain, DEFAULT_LAYOUT_HTML, LAYOUT_PREVIEW_SAMPLE, LayoutHasNoContentSlot } from '../_shared/email-layout.ts';
 import { recordEmailEvent, DOCUMENT_ENTITY_TYPES } from '../_shared/document-events.ts';
 import type { DocumentEntityType } from '../_shared/document-events.ts';
@@ -217,6 +218,9 @@ type AnyClient = any;
 const CONTACT_SYNC_CAP = 150; // Resend writes per run: 150 × ~0.6s fits the 150s edge ceiling
 const CONTACT_WRITE_SPACING_MS = 600;
 /** Roles that send mail to customers in their workspace: all but client, employee and the hr (read-only) role. */
+/** Who may see how their business's email looks: whoever sets it up, and whoever writes templates. */
+const LAYOUT_CAPABILITIES = ['finance.operate', 'marketing.email'] as const;
+
 const EMAIL_SENDER_CAPABILITIES = [
   'crm.view', 'finance.manage', 'invoice.issue', 'quotes.use', 'inbox.use', 'marketing.email',
   'warehouse.manage', 'hr.manage', 'realestate.leads.view',
@@ -1177,17 +1181,37 @@ Deno.serve(withApiLogging('email-api', async (req) => {
 
       case 'layout': {
         // The default never ships to the client as a second copy — the UI asks for it here.
-        if (!isAdminAccess(auth) && !(await callerIsPlatformOperator(auth))) {
-          throw new HttpError(403, 'Platform operator access required');
-        }
-
         const b = (requestBody ?? {}) as {
           layoutHtml?: string | null;
           emailType?: string;
           sampleHtml?: string;
+          workspaceId?: string;
+          brand?: Record<string, unknown>;
         };
+        const wsId = b.workspaceId ?? null;
+        if (wsId) {
+          if (!isAdminAccess(auth) && !(auth.userId && await userHasWorkspaceCapability(supabaseClient, auth.userId, wsId, LAYOUT_CAPABILITIES))) {
+            throw new HttpError(404, 'not found');
+          }
+        } else if (!isAdminAccess(auth) && !(await callerIsPlatformOperator(auth))) {
+          throw new HttpError(403, 'Platform operator access required');
+        }
+        const { data: ws } = wsId
+          ? await supabaseClient.from('workspaces').select('is_root').eq('id', wsId).maybeSingle()
+          : { data: null };
+        // The root workspace sends in the platform's own design.
+        const own = wsId !== null && ws?.is_root !== true;
 
-        const sender = await resolveWorkspaceEmailSender(supabaseClient, null);
+        const design = own
+          ? await workspaceEmailDesign(supabaseClient, wsId)
+          : await resolveWorkspaceEmailSender(supabaseClient, null);
+        const brand = { ...design.brand };
+        for (const key of ['brandName', 'brandUrl', 'logoUrl', 'logoDarkUrl', 'footerNote', 'brandColor'] as const) {
+          const draft = b.brand?.[key];
+          if (typeof draft === 'string' && (draft.trim() || key === 'footerNote' || key === 'brandColor' || key === 'logoDarkUrl')) {
+            brand[key] = draft.trim().slice(0, 500);
+          }
+        }
         const sample = (b.sampleHtml ?? '').trim() || LAYOUT_PREVIEW_SAMPLE;
 
         let preview = '';
@@ -1196,14 +1220,9 @@ Deno.serve(withApiLogging('email-api', async (req) => {
         try {
           const wrapped = wrapInLayout(sample, {
             // `undefined` means "whatever is stored"; an explicit '' previews the built-in default.
-            layoutHtml: b.layoutHtml === undefined ? sender.layoutHtml : (b.layoutHtml || null),
-            kind: 'operator',
-            brand: {
-              ...sender.brand,
-              brandName: sender.brand.brandName || sender.fromName || 'Your brand',
-              senderName: sender.fromName || sender.brand.senderName,
-              senderEmail: sender.fromEmail,
-            },
+            layoutHtml: b.layoutHtml === undefined ? design.layoutHtml : (b.layoutHtml || null),
+            kind: own ? 'workspace' : 'operator',
+            brand: { ...brand, brandName: brand.brandName || 'Your brand' },
             preheader: 'A one-line preview of what this email says.',
             unsubscribeUrl: b.emailType === 'marketing'
               ? `${(Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/+$/, '')}/unsubscribe?preview=1`
@@ -1221,10 +1240,8 @@ Deno.serve(withApiLogging('email-api', async (req) => {
             error,
             html: preview,
             source,
-            storedLayout: sender.layoutHtml,
+            palette: paletteFor(own ? 'workspace' : 'operator', brand.brandColor),
             defaultLayout: DEFAULT_LAYOUT_HTML,
-            sampleHtml: sample,
-            brand: sender.brand,
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
         );

@@ -1,6 +1,7 @@
 /** The one shell every outbound email is delivered in, filled per sender identity. */
 
 import { escapeHtml } from './html.ts';
+import { dressParts, paletteFor, type EmailPalette } from './email-parts.ts';
 
 export type LayoutSource =
   | 'operator_custom'
@@ -17,6 +18,8 @@ export interface LayoutBrand {
   senderName: string;
   senderEmail: string;
   footerNote: string;
+  /** A workspace's own button and link colour, `#rrggbb`. Ignored for the operator. */
+  brandColor?: string;
   /** DERIVED from this sender's own finance_settings — so a tenant's mail carries theirs. */
   businessLines: string[];
   legalLinks: Array<{ label: string; url: string }>;
@@ -67,17 +70,17 @@ export function renderLayout(layout: string, slots: Record<string, string>): str
   });
 }
 
-function brandLogoSlot(brand: LayoutBrand): string {
+function brandLogoSlot(brand: LayoutBrand, c: EmailPalette): string {
   const label = escapeHtml(brand.brandName);
   // Gmail's app darkens background-color and ignores the dark-scheme CSS, but leaves a gradient white.
-  const plate = 'padding:6px 10px;border-radius:4px;background-image:linear-gradient(#ffffff,#ffffff);';
+  const plate = 'padding:6px 10px 6px 0;border-radius:4px;background-image:linear-gradient(#ffffff,#ffffff);';
   const img = (src: string, cls: string) =>
     `<img src="${escapeHtml(src)}" alt="${label}" height="30"`
     + ` class="${cls}" style="height:30px;width:auto;border:0;display:inline-block;${cls === 'mk-logo-dark' ? '' : plate}">`;
 
   let inner: string;
   if (!brand.logoUrl) {
-    inner = `<span class="mk-wordmark" style="font-size:17px;font-weight:600;letter-spacing:-0.01em;color:#1c1b20;">${label}</span>`;
+    inner = `<span class="mk-wordmark" style="font-size:17px;font-weight:600;letter-spacing:-0.01em;color:${c.ink};">${label}</span>`;
   } else if (brand.logoDarkUrl) {
     // One hidden per scheme: no email client can recolour a PNG.
     inner = img(brand.logoUrl, 'mk-logo-light') + img(brand.logoDarkUrl, 'mk-logo-dark');
@@ -85,43 +88,43 @@ function brandLogoSlot(brand: LayoutBrand): string {
     inner = img(brand.logoUrl, 'mk-logo-light mk-logo-only');
   }
   return brand.brandUrl
-    ? `<a href="${escapeHtml(brand.brandUrl)}" style="text-decoration:none;color:#1c1b20;">${inner}</a>`
+    ? `<a href="${escapeHtml(brand.brandUrl)}" style="text-decoration:none;color:${c.ink};">${inner}</a>`
     : inner;
 }
 
-function businessSlot(brand: LayoutBrand): string {
+function businessSlot(brand: LayoutBrand, c: EmailPalette): string {
   const lines = brand.businessLines.map(l => l.trim()).filter(Boolean);
   if (lines.length === 0) return '';
-  const head = `<p class="mk-fine mk-legal" style="margin:0 0 4px;font-size:12px;line-height:1.5;color:#4a4754;font-weight:600;">${escapeHtml(lines[0])}</p>`;
+  const head = `<p class="mk-fine mk-legal" style="margin:0 0 4px;font-size:12px;line-height:1.5;color:${c.ink};font-weight:600;">${escapeHtml(lines[0])}</p>`;
   const rest = lines.slice(1)
-    .map(l => `<p class="mk-fine" style="margin:0 0 2px;font-size:12px;line-height:1.5;color:#6b6875;">${escapeHtml(l)}</p>`)
+    .map(l => `<p class="mk-fine" style="margin:0 0 2px;font-size:12px;line-height:1.5;color:${c.muted};">${escapeHtml(l)}</p>`)
     .join('');
   return head + rest;
 }
 
-function legalLinksSlot(brand: LayoutBrand): string {
+function legalLinksSlot(brand: LayoutBrand, c: EmailPalette): string {
   if (brand.legalLinks.length === 0) return '';
   const items = brand.legalLinks
-    .map(l => `<a href="${escapeHtml(l.url)}" style="color:#6b6875;text-decoration:underline;">${escapeHtml(l.label)}</a>`)
-    .join('<span style="color:#b7b3c0;"> &nbsp;|&nbsp; </span>');
-  return `<p class="mk-fine" style="margin:12px 0 0;font-size:12px;line-height:1.5;color:#6b6875;">${items}</p>`;
+    .map(l => `<a href="${escapeHtml(l.url)}" style="color:${c.muted};text-decoration:underline;">${escapeHtml(l.label)}</a>`)
+    .join(`<span style="color:${c.line};"> &nbsp;|&nbsp; </span>`);
+  return `<p class="mk-fine" style="margin:12px 0 0;font-size:12px;line-height:1.5;color:${c.muted};">${items}</p>`;
 }
 
-function unsubscribeSlot(url: string | undefined): string {
+function unsubscribeSlot(url: string | undefined, c: EmailPalette): string {
   if (!url) return '';
-  return `<p class="mk-fine" style="margin:10px 0 0;font-size:12px;line-height:1.5;color:#6b6875;">`
-    + `<a href="${escapeHtml(url)}" style="color:#6b6875;text-decoration:underline;">Unsubscribe</a>`
+  return `<p class="mk-fine" style="margin:10px 0 0;font-size:12px;line-height:1.5;color:${c.muted};">`
+    + `<a href="${escapeHtml(url)}" style="color:${c.muted};text-decoration:underline;">Unsubscribe</a>`
     + ` from these emails.</p>`;
 }
 
-function colophonSlot(kind: WrapOptions['kind'], brand: LayoutBrand, year: string): string {
+function colophonSlot(kind: WrapOptions['kind'], brand: LayoutBrand, year: string, c: EmailPalette): string {
   if (kind !== 'operator') return '';
-  return `<p class="mk-colophon" style="margin:16px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:1.5;color:#8d8a97;text-align:center;">`
+  return `<p class="mk-colophon" style="margin:16px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:1.5;color:${c.muted};text-align:center;">`
     + `&copy; ${escapeHtml(year)} ${escapeHtml(brand.brandName)}</p>`;
 }
 
 const PREHEADER_STYLE = 'display:none;max-height:0;overflow:hidden;mso-hide:all;'
-  + 'font-size:1px;line-height:1px;color:#f1f0f3;opacity:0;';
+  + 'font-size:1px;line-height:1px;color:#fcfaf3;opacity:0;';
 
 function preheaderDiv(text: string): string {
   return `<div style="${PREHEADER_STYLE}">${escapeHtml(text)}</div>`;
@@ -159,19 +162,29 @@ export function wrapInLayout(content: string, opts: WrapOptions): WrapResult {
     : 'default';
 
   const year = String(new Date().getFullYear());
+  const palette = paletteFor(opts.kind, opts.brand.brandColor);
   const html = renderLayout(layout, {
-    content,
+    content: dressParts(content, palette),
+    color_ground: palette.ground,
+    color_ink: palette.ink,
+    color_muted: palette.muted,
+    color_line: palette.line,
+    color_sunken: palette.sunken,
+    color_button: palette.button,
+    color_button_ink: palette.buttonInk,
+    color_link: palette.link,
+    color_link_dark: palette.linkDark,
     preheader: opts.preheader ?? '',
-    brand_logo: brandLogoSlot(opts.brand),
+    brand_logo: brandLogoSlot(opts.brand, palette),
     brand_name: opts.brand.brandName,
     brand_url: opts.brand.brandUrl,
     sender_name: opts.brand.senderName,
     sender_email: opts.brand.senderEmail,
     footer_note: opts.brand.footerNote,
-    business_block: businessSlot(opts.brand),
-    legal_links: legalLinksSlot(opts.brand),
-    unsubscribe_block: unsubscribeSlot(opts.unsubscribeUrl),
-    colophon: colophonSlot(opts.kind, opts.brand, year),
+    business_block: businessSlot(opts.brand, palette),
+    legal_links: legalLinksSlot(opts.brand, palette),
+    unsubscribe_block: unsubscribeSlot(opts.unsubscribeUrl, palette),
+    colophon: colophonSlot(opts.kind, opts.brand, year, palette),
     current_year: year,
   });
 
@@ -215,7 +228,7 @@ export function htmlToPlainText(html: string): string {
 /** Exercises every styled element, so a missing rule shows up here, not in a real send. */
 export const LAYOUT_PREVIEW_SAMPLE = `<h1>Your December statement is ready</h1>
 <p>Hi Maria,</p>
-<p>Here is the summary for <strong>Keros Hellas</strong>. Nothing needs your attention unless a figure below looks wrong.</p>
+<p>Here is the summary for <strong>Example Company</strong>. Nothing needs your attention unless a figure below looks wrong.</p>
 <table role="presentation">
   <tr><th>Document</th><th>Issued</th><th style="text-align:right;">Amount</th></tr>
   <tr><td>Invoice INV-2026-0412</td><td>3 Dec 2026</td><td style="text-align:right;">&euro;4,820.00</td></tr>
@@ -232,7 +245,7 @@ export const LAYOUT_PREVIEW_SAMPLE = `<h1>Your December statement is ready</h1>
 <hr>
 <p>Questions? Reply to this email and it lands in the same thread, or <a href="https://app.materialshub.gr">open it in the app</a>.</p>`;
 
-/** Descendant selectors under .mk-content dress a fragment the 22 callers cannot style inline. */
+/** Descendant selectors under .mk-content dress a fragment; the parts in email-parts.ts are also styled inline. */
 export const DEFAULT_LAYOUT_HTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -246,27 +259,33 @@ export const DEFAULT_LAYOUT_HTML = `<!doctype html>
   body, table, td, p, a, h1, h2, h3, h4 { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
   table { border-collapse:collapse; }
   img { border:0; outline:none; text-decoration:none; max-width:100%; }
-  a { color:#c9256b; }
+  a { color:{{color_link}}; }
 
-  .mk-content { font-size:15px; line-height:1.62; color:#1c1b20; }
+  .mk-content { font-size:15px; line-height:1.62; color:{{color_ink}}; }
   .mk-content > *:first-child { margin-top:0 !important; }
   .mk-content > *:last-child { margin-bottom:0 !important; }
   .mk-content p { margin:0 0 14px; }
-  .mk-content h1 { margin:0 0 12px; font-size:21px; line-height:1.3; font-weight:600; letter-spacing:-0.01em; color:#1c1b20; }
-  .mk-content h2 { margin:22px 0 10px; font-size:17px; line-height:1.35; font-weight:600; color:#1c1b20; }
-  .mk-content h3, .mk-content h4 { margin:20px 0 8px; font-size:14px; font-weight:600; color:#1c1b20; }
-  .mk-content a { color:#c9256b; text-decoration:underline; }
+  .mk-content h1 { margin:0 0 12px; font-size:21px; line-height:1.3; font-weight:600; letter-spacing:-0.01em; color:{{color_ink}}; }
+  .mk-content h2 { margin:22px 0 10px; font-size:17px; line-height:1.35; font-weight:600; color:{{color_ink}}; }
+  .mk-content h3, .mk-content h4 { margin:20px 0 8px; font-size:14px; font-weight:600; color:{{color_ink}}; }
+  .mk-content a { color:{{color_link}}; text-decoration:underline; }
   .mk-content strong { font-weight:600; }
   .mk-content ul, .mk-content ol { margin:0 0 14px; padding-left:20px; }
   .mk-content li { margin:0 0 6px; }
-  .mk-content hr { border:0; border-top:1px solid #e5e3e8; margin:22px 0; }
-  .mk-content blockquote { margin:0 0 14px; padding:2px 0 2px 14px; border-left:2px solid #e5e3e8; color:#6b6875; }
+  .mk-content hr { border:0; border-top:1px solid {{color_line}}; margin:22px 0; }
+  .mk-content blockquote { margin:0 0 14px; padding:2px 0 2px 14px; border-left:2px solid {{color_line}}; color:{{color_muted}}; }
   .mk-content table { width:100%; font-size:14px; margin:0 0 16px; }
-  .mk-content th { padding:8px 10px; text-align:left; font-size:11px; font-weight:600; color:#6b6875; background:#faf9fb; border-bottom:1px solid #e5e3e8; }
-  .mk-content td { padding:8px 10px; border-bottom:1px solid #e5e3e8; vertical-align:top; font-variant-numeric:tabular-nums; }
-  .mk-content code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; background:#faf9fb; border:1px solid #e5e3e8; border-radius:3px; padding:1px 4px; }
-  .mk-content .mk-btn, .mk-content a.mk-btn { display:inline-block; background:#c9256b; color:#ffffff !important; font-size:15px; font-weight:600; line-height:1; text-decoration:none !important; padding:12px 22px; border-radius:4px; }
-  .mk-content > h1:first-child { text-align:center; font-size:22px; margin:0 0 16px; }
+  .mk-content th { padding:8px 10px; text-align:left; font-size:11px; font-weight:600; color:{{color_muted}}; background:{{color_sunken}}; border-bottom:1px solid {{color_line}}; }
+  .mk-content td { padding:8px 10px; border-bottom:1px solid {{color_line}}; vertical-align:top; font-variant-numeric:tabular-nums; }
+  .mk-content code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; background:{{color_sunken}}; border:1px solid {{color_line}}; border-radius:3px; padding:1px 4px; }
+  .mk-content .mk-btn, .mk-content a.mk-btn { display:inline-block; background:{{color_button}}; color:{{color_button_ink}} !important; font-size:15px; font-weight:600; line-height:1; text-decoration:none !important; padding:12px 18px; border-radius:9px; }
+  .mk-content .mk-muted { color:{{color_muted}}; font-size:13px; }
+  .mk-content .mk-panel { margin:16px 0; padding:14px 16px; background:{{color_sunken}}; border:1px solid {{color_line}}; border-radius:9px; }
+  .mk-content table.mk-facts { width:auto; margin:16px 0; }
+  .mk-content table.mk-facts td { border:0; padding:4px 20px 4px 0; }
+  .mk-content .mk-panel > :last-child { margin-bottom:0; }
+  .mk-content .mk-num { text-align:right; }
+  .mk-content .mk-code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; letter-spacing:1px; }
   .mk-logo-dark { display:none !important; }
 
   @media only screen and (max-width:620px) {
@@ -277,41 +296,43 @@ export const DEFAULT_LAYOUT_HTML = `<!doctype html>
   @media (prefers-color-scheme: dark) {
     .mk-logo-light:not(.mk-logo-only) { display:none !important; }
     .mk-logo-dark { display:inline-block !important; }
-    .mk-body, .mk-ground { background:#0f0d14 !important; }
-    .mk-card { background:#17141d !important; border-color:#2a2532 !important; }
-    .mk-rule { border-color:#2a2532 !important; }
-    .mk-sunken { background:#13101a !important; }
-    .mk-content, .mk-content p, .mk-content li, .mk-content td { color:#ece9f0 !important; }
-    .mk-content h1, .mk-content h2, .mk-content h3, .mk-content h4, .mk-wordmark { color:#ffffff !important; }
-    .mk-content a { color:#f487b6 !important; }
-    .mk-content th { background:#13101a !important; color:#a49fb0 !important; border-color:#2a2532 !important; }
-    .mk-content td { border-color:#2a2532 !important; }
-    .mk-content code { background:#13101a !important; border-color:#2a2532 !important; }
-    .mk-content hr, .mk-content blockquote { border-color:#2a2532 !important; }
-    .mk-content blockquote { color:#a49fb0 !important; }
-    .mk-fine, .mk-fine a { color:#a49fb0 !important; }
-    .mk-legal { color:#d6d2dd !important; }
-    .mk-colophon { color:#7d7889 !important; }
+    .mk-body, .mk-ground { background:#141414 !important; }
+    .mk-card { background:#1f1f1e !important; border-color:#373734 !important; }
+    .mk-rule { border-color:#373734 !important; }
+    .mk-sunken { background:#1a1a19 !important; }
+    .mk-content, .mk-content p, .mk-content li, .mk-content td { color:#efeeeb !important; }
+    .mk-content h1, .mk-content h2, .mk-content h3, .mk-content h4, .mk-wordmark { color:#efeeeb !important; }
+    .mk-content a { color:{{color_link_dark}} !important; }
+    .mk-content th { background:#1a1a19 !important; color:#a9a59b !important; border-color:#373734 !important; }
+    .mk-content td { border-color:#373734 !important; }
+    .mk-content code { background:#1a1a19 !important; border-color:#373734 !important; }
+    .mk-content hr, .mk-content blockquote { border-color:#373734 !important; }
+    .mk-content blockquote { color:#a9a59b !important; }
+    .mk-content .mk-muted { color:#a9a59b !important; }
+    .mk-content .mk-panel { background:#1a1a19 !important; border-color:#373734 !important; }
+    .mk-fine, .mk-fine a { color:#a9a59b !important; }
+    .mk-legal { color:#efeeeb !important; }
+    .mk-colophon { color:#a9a59b !important; }
   }
 </style>
 </head>
-<body class="mk-body" style="margin:0;padding:0;width:100%;background:#f1f0f3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<body class="mk-body" style="margin:0;padding:0;width:100%;background:{{color_ground}};font-family:Geologica,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 <div style="${PREHEADER_STYLE}">{{preheader}}</div>
-<table role="presentation" class="mk-ground" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f0f3;">
+<table role="presentation" class="mk-ground" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{{color_ground}};">
   <tr>
     <td align="center" style="padding:28px 12px;">
-      <table role="presentation" class="mk-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border:1px solid #e5e3e8;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      <table role="presentation" class="mk-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border:1px solid {{color_line}};border-collapse:separate;border-radius:14px;font-family:Geologica,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
         <tr>
-          <td class="mk-pad" style="padding:30px 32px 6px;text-align:center;">{{brand_logo}}</td>
+          <td class="mk-pad" style="padding:30px 32px 6px;text-align:left;">{{brand_logo}}</td>
         </tr>
         <tr>
-          <td class="mk-pad mk-content" style="padding:18px 32px 30px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.62;color:#1c1b20;">{{content}}</td>
+          <td class="mk-pad mk-content" style="padding:18px 32px 30px;font-family:Geologica,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.62;color:{{color_ink}};">{{content}}</td>
         </tr>
         <tr>
-          <td class="mk-pad mk-rule mk-sunken" style="padding:22px 32px;border-top:1px solid #e5e3e8;background:#faf9fb;border-radius:0 0 8px 8px;text-align:center;">
+          <td class="mk-pad mk-rule mk-sunken" style="padding:22px 32px;border-top:1px solid {{color_line}};background:{{color_sunken}};border-radius:0 0 14px 14px;text-align:left;">
             {{business_block}}
-            <p class="mk-fine" style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#6b6875;"><a href="mailto:{{sender_email}}" style="color:#6b6875;text-decoration:underline;">{{sender_email}}</a></p>
-            <p class="mk-fine" style="margin:2px 0 0;font-size:12px;line-height:1.5;color:#6b6875;">{{footer_note}}</p>
+            <p class="mk-fine" style="margin:8px 0 0;font-size:12px;line-height:1.5;color:{{color_muted}};"><a href="mailto:{{sender_email}}" style="color:{{color_muted}};text-decoration:underline;">{{sender_email}}</a></p>
+            <p class="mk-fine" style="margin:2px 0 0;font-size:12px;line-height:1.5;color:{{color_muted}};">{{footer_note}}</p>
             {{legal_links}}
             {{unsubscribe_block}}
           </td>

@@ -1,4 +1,5 @@
 import { escapeHtml } from './html.ts';
+import { emailNote } from './email-parts.ts';
 
 /** The customer's own account (#614): every document email carries it next to the document link. */
 export function customerAccountUrl(email: string | null | undefined, workspaceId: string | null | undefined): string {
@@ -11,6 +12,6 @@ export function customerAccountUrl(email: string | null | undefined, workspaceId
 }
 
 export function customerAccountLinkHtml(url: string): string {
-  return `<p style="margin:14px 0;color:#555;font-size:13px">All your quotes, orders, invoices and statement in one place: `
-    + `<a href="${escapeHtml(url)}" style="color:#7a1f5c;font-weight:600">Your account »</a></p>`;
+  if (!url) return '';
+  return emailNote(`All your quotes, orders, invoices and statement in one place: <a href="${escapeHtml(url)}">Your Account</a>`);
 }

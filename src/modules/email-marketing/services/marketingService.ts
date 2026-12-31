@@ -116,6 +116,36 @@ export const DOCUMENT_EMAIL_KINDS = [
     required: ['invoice_number', 'amount_due', 'pay_url'],
     variables: ['invoice_number', 'customer_name', 'sender_name', 'total', 'amount_due', 'currency', 'due_date', 'due_sentence', 'days_overdue', 'pay_url', 'rf_code', 'bank_details', 'revtag', 'account_url', 'fiscal_mark'],
   },
+  {
+    kind: 'order' as const,
+    label: 'Order Confirmation Emails',
+    required: ['document_number', 'view_url'],
+    variables: ['document_number', 'customer_name', 'sender_name', 'total', 'currency', 'view_url', 'account_url'],
+  },
+  {
+    kind: 'purchase_order' as const,
+    label: 'Purchase Order Emails',
+    required: ['document_number'],
+    variables: ['document_number', 'supplier_name', 'sender_name', 'total', 'currency', 'view_url', 'message'],
+  },
+  {
+    kind: 'credit_note' as const,
+    label: 'Credit Note Emails',
+    required: ['document_number'],
+    variables: ['document_number', 'invoice_number', 'customer_name', 'sender_name', 'total', 'currency', 'view_url', 'fiscal_mark', 'fiscal_qr_url', 'account_url'],
+  },
+  {
+    kind: 'delivery_note' as const,
+    label: 'Delivery Note Emails',
+    required: ['document_number'],
+    variables: ['document_number', 'customer_name', 'sender_name', 'transport_date', 'view_url', 'fiscal_mark', 'fiscal_qr_url', 'account_url'],
+  },
+  {
+    kind: 'statement' as const,
+    label: 'Statement Emails',
+    required: ['balance'],
+    variables: ['customer_name', 'sender_name', 'balance', 'currency', 'message', 'pay_url', 'pdf_url', 'account_url'],
+  },
 ] as const;
 
 export type DocumentEmailKind = typeof DOCUMENT_EMAIL_KINDS[number]['kind'];
@@ -134,7 +164,7 @@ class MarketingService {
 
   /** Create a workspace-scoped marketing template with a globally-unique auto slug, then return
    *  its id so the caller can open the builder. */
-  async createTemplate(workspaceId: string, input: { name: string; description?: string }): Promise<string> {
+  async createTemplate(workspaceId: string, input: { name: string; description?: string; html?: string }): Promise<string> {
     const { data: { user } } = await supabase.auth.getUser();
     const base = input.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40) || 'template';
     const slug = `mkt-${base}-${randomSlugSuffix()}`;
@@ -147,7 +177,7 @@ class MarketingService {
         description: input.description?.trim() || null,
         category: 'marketing',
         subject_template: '',
-        html_template: '',
+        html_template: input.html ?? '',
         text_template: '',
         variables: [],
         is_active: false,

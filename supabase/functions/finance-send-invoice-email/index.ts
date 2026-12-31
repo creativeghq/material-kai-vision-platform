@@ -7,6 +7,7 @@ import { formatMoney } from '../_shared/money.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { escapeHtml } from '../_shared/html.ts';
+import { emailButton, emailFacts, emailNote, emailPanel } from '../_shared/email-parts.ts';
 import { emailRefusal } from '../_shared/email-refusal.ts';
 import { ensureInvoiceRf } from '../_shared/payments/invoice-rf.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
@@ -74,13 +75,13 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
   const total = money(Number(inv.total ?? 0), inv.currency);
   // Escape any tenant/customer-supplied value interpolated into the email HTML.
   const esc = escapeHtml; // shared canonical escaper (was an identical local copy)
-  const mark = inv.fiscal_mark ? `<p style="margin:4px 0;color:#666">myDATA MARK: <strong>${esc(inv.fiscal_mark)}</strong></p>` : '';
+  const mark = inv.fiscal_mark ? emailNote(`myDATA MARK: <strong>${esc(inv.fiscal_mark)}</strong>`) : '';
   // The fiscal QR/URL proves the document to the tax authority — label it as such, not as a
   // generic "view the invoice" link (that's the pay link below).
   // AADE's own validation URL. This link said "Verify on myDATA (government)" and pointed at
   // `fiscal_qr_url` — the PROVIDER's rendering of the invoice. The label was false and the
   // customer was being sent to a copy of the document we never surface. No AADE URL, no link.
-  const qr = inv.fiscal_aade_qr_url ? `<p style="margin:12px 0"><a href="${inv.fiscal_aade_qr_url}" style="color:#7a1f5c">Verify on myDATA (government) »</a></p>` : '';
+  const qr = inv.fiscal_aade_qr_url ? emailNote(`<a href="${esc(inv.fiscal_aade_qr_url)}">Verify on myDATA (government)</a>`) : '';
 
   // The online copy (#527): every invoice carries it, and it doubles as the pay page while money is owed.
   let payLinkHtml = '';
@@ -95,7 +96,7 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
       const base = (Deno.env.get('PUBLIC_APP_URL') || 'https://app.materialshub.gr').replace(/\/$/, '');
       payUrl = `${base}/pay/${token}`;
       const payable = Number(inv.amount_due ?? 0) > 0.005 && inv.status !== 'void' && inv.status !== 'credit_noted';
-      payLinkHtml = `<p style="margin:18px 0"><a href="${payUrl}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">${payable ? 'View / Pay online' : 'View online'} »</a></p>`;
+      payLinkHtml = emailButton(payable ? 'View and Pay Online' : 'View Online', payUrl);
     }
   } catch (e) {
     console.warn('pay link skipped', e);
@@ -141,12 +142,9 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
         // while the code expected the remainder — Viva matches by amount, so the payment would not
         // settle AND the customer would have overpaid by everything already paid.
         const rfAmount = money(Number(rf.amount ?? inv.amount_due ?? 0), inv.currency);
-        rfHtml = `
-      <div style="margin:16px 0;padding:12px 14px;background:#f6f2f5;border-radius:8px">
-        <div style="color:#666;font-size:12px">Pay by bank transfer — no IBAN needed</div>
-        <div style="font-family:monospace;font-size:16px;font-weight:700;letter-spacing:1px;margin-top:4px">${esc(rf.rfCode)}</div>
-        <div style="color:#888;font-size:11px;margin-top:4px">Use this code as the payment reference in your banking app. Transfer exactly ${rfAmount}.</div>
-      </div>`;
+        rfHtml = emailPanel(emailNote('Pay by bank transfer, no IBAN needed')
+          + `<p class="mk-code">${esc(rf.rfCode)}</p>`
+          + emailNote(`Use this code as the payment reference in your banking app. Transfer exactly ${rfAmount}.`));
       }
     }
   } catch (e) {
@@ -175,22 +173,22 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
 
     const card = providers.some((p) => p.methods.includes('card'));
     const box = (title: string, body: string) =>
-      `<div style="margin:12px 0;padding:12px 14px;border:1px solid #e6e3ea;border-radius:6px"><div style="font-weight:600;margin-bottom:6px">${title}</div>${body}</div>`;
+      emailPanel(`<p><strong>${title}</strong></p>${body}`);
     const options: string[] = [];
     if (payUrl) {
       options.push(box(card ? 'Pay by card online' : 'Pay online',
-        `<a href="${payUrl}" style="display:inline-block;background:#7a1f5c;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:4px;font-weight:600">${card ? `Pay ${esc(amountDue)} by card` : 'View invoice and payment options'} »</a>`
-        + (card ? '' : '<div style="color:#888;font-size:12px;margin-top:6px">You can also upload a proof of transfer there.</div>')));
+        emailButton(card ? `Pay ${amountDue} by Card` : 'View Invoice and Payment Options', payUrl)
+        + (card ? '' : emailNote('You can also upload a proof of transfer there.'))));
     }
     if (rfCode) {
       options.push(box('Bank transfer with RF code (no IBAN needed)',
-        `<div style="font-family:monospace;font-size:16px;font-weight:700;letter-spacing:1px">${esc(rfCode)}</div><div style="color:#888;font-size:12px;margin-top:4px">Use this code as the payment reference in your banking app and transfer exactly ${esc(amountDue)}.</div>`));
+        `<p class="mk-code">${esc(rfCode)}</p>${emailNote(`Use this code as the payment reference in your banking app and transfer exactly ${esc(amountDue)}.`)}`));
     }
     if (bank && bank.accounts.length) {
-      const rows = bank.accounts.map((a) =>
-        `<tr><td style="padding:3px 12px 3px 0;color:#666">${esc(a.bank_name ?? 'Bank')}</td><td style="padding:3px 0;font-family:monospace">${esc(a.iban)}${a.bic ? ` · BIC ${esc(a.bic)}` : ''}</td></tr>`).join('');
+      const rows = bank.accounts.map((a): [string, string] =>
+        [a.bank_name ?? 'Bank', `${esc(a.iban)}${a.bic ? ` · BIC ${esc(a.bic)}` : ''}`]);
       options.push(box('Bank transfer',
-        `${bank.beneficiary ? `<div style="margin-bottom:4px">Beneficiary: <strong>${esc(bank.beneficiary)}</strong></div>` : ''}<table role="presentation" style="border-collapse:collapse">${rows}</table><div style="color:#888;font-size:12px;margin-top:4px">Please write <strong>${esc(number)}</strong> as the payment reference.</div>`));
+        `${bank.beneficiary ? `<p>Beneficiary: <strong>${esc(bank.beneficiary)}</strong></p>` : ''}${emailFacts(rows)}${emailNote(`Please write <strong>${esc(number)}</strong> as the payment reference.`)}`));
     }
     if (bank?.revtag) {
       options.push(box('Revolut', `Send to <strong>@${esc(bank.revtag)}</strong> with reference <strong>${esc(number)}</strong>.`));
@@ -237,21 +235,15 @@ Deno.serve(withApiLogging('finance-send-invoice-email', async (req) => {
 
   const subject = `Invoice ${number} from ${sender}`;
   const html = `
-    <div style="font-family:'Open Sans',Arial,sans-serif;max-width:560px;margin:auto;color:#222">
-      <h2 style="font-weight:600">Invoice ${esc(number)}</h2>
+      <h2>Invoice ${esc(number)}</h2>
       <p>Dear ${esc(name) || 'customer'},</p>
       <p>Please find your invoice from <strong>${esc(sender)}</strong>.</p>
-      <table style="margin:16px 0;border-collapse:collapse">
-        <tr><td style="padding:4px 16px 4px 0;color:#666">Total</td><td style="padding:4px 0;font-weight:600">${total}</td></tr>
-        ${inv.due_at && outstanding > 0.005 ? `<tr><td style="padding:4px 16px 4px 0;color:#666">Due</td><td style="padding:4px 0">${dueLabel}</td></tr>` : ''}
-      </table>
+      ${emailFacts([['Total', `<strong>${total}</strong>`], !!inv.due_at && outstanding > 0.005 && ['Due', dueLabel]])}
       ${payLinkHtml}
       ${rfHtml}
       ${mark}
       ${qr}
-      ${customerAccountLinkHtml(accountUrl)}
-      <p style="color:#999;font-size:12px;margin-top:24px">Sent via ${esc(sender)}.</p>
-    </div>`;
+      ${customerAccountLinkHtml(accountUrl)}`;
 
   // A workspace can replace this body with one of its own templates (Email Marketing →
   // Templates → Use for → Invoice emails). Absent an assignment this is null and the built-in
