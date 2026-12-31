@@ -42,6 +42,7 @@ import { chequesService, type Cheque } from '@/modules/finance/services/chequesS
 import { ChequePortfolioCard } from '@/modules/finance/components/ChequePortfolioCard';
 import { chequeJob, deliveryNoteJob, type DocumentJob } from '@/modules/finance/utils/documentJob';
 import { categoryScopeFor, financeCategoriesService, type FinanceCategory } from '@/modules/finance/services/financeCategoriesService';
+import { CategoryCell } from '@/modules/finance/components/CategoryCell';
 import { InvoiceActionsMenu } from '@/modules/finance/components/InvoiceActionsMenu';
 import { useInboundDocActions } from '@/modules/finance/components/useInboundDocActions';
 import { NewInvoiceDialog } from '@/modules/finance/components/NewInvoiceDialog';
@@ -137,26 +138,6 @@ const FiscalCell: React.FC<{ status: any; error?: string | null }> = ({ status, 
   }
   return <span className="text-muted-foreground" title="Not sent to myDATA">—</span>;
 };
-
-const NONE = '__none';
-
-/** Inline category picker used in document rows. Shows the current category + lets the
- *  operator (re)assign it without leaving the list. '__none' clears the category. */
-const CategoryCell: React.FC<{
-  value: string | null;
-  options: FinanceCategory[];
-  onChange: (categoryId: string | null) => void;
-}> = ({ value, options, onChange }) => (
-  // "No category" is the CLEAR action, not a category — it must not read as one more entry in
-  // the workspace's category list, which is what "Uncategorized" sitting above the real names did.
-  <Select value={value ?? NONE} onValueChange={(v) => onChange(v === NONE ? null : v)}>
-    <SelectTrigger className="h-7 w-40 text-xs"><SelectValue placeholder="No category" /></SelectTrigger>
-    <SelectContent>
-      <SelectItem value={NONE}><span className="text-muted-foreground">— No category —</span></SelectItem>
-      {options.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-    </SelectContent>
-  </Select>
-);
 
 const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) => {
   const { toast } = useToast();

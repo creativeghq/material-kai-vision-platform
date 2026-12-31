@@ -67,6 +67,7 @@ import {
   type OrderBalance,
 } from '@/modules/finance/services/ordersService';
 import { invoiceGenerationErrorMessage } from '@/modules/finance/utils/invoiceGateMessage';
+import { CategoryCell } from '@/modules/finance/components/CategoryCell';
 import { OrderAgingInlineEditor } from '@/modules/finance/components/OrderAgingInlineEditor';
 import { NewInvoiceDialog } from '@/modules/finance/components/NewInvoiceDialog';
 import { NewSupplierCreditNoteDialog } from '@/modules/finance/components/NewSupplierCreditNoteDialog';
@@ -634,6 +635,16 @@ const FinancePage: React.FC = () => {
   const incomeCats = useMemo(() => categories.filter((c) => c.kind === 'income' || c.kind === 'both'), [categories]);
   const expenseCats = useMemo(() => categories.filter((c) => c.kind === 'expense' || c.kind === 'both'), [categories]);
 
+  const setAgingCategory = async (kind: 'invoice' | 'bill', id: string, categoryId: string | null) => {
+    try {
+      if (kind === 'invoice') await financeService.updateInvoice(id, { category_id: categoryId });
+      else await financeService.updateSupplierBillMeta(id, { categoryId });
+      if (workspaceId) await loadAll(workspaceId);
+    } catch (err: any) {
+      toast({ title: 'Failed to set category', description: err?.message, variant: 'destructive' });
+    }
+  };
+
   // AR/AP list filters — one declaration per side, both on the shared filter model. The age
   // bucket lives in the same values bag the age figures write, so figure and modal agree.
   const arGroups = useMemo(() => buildAgingFilters('ar', { rows: ar, categories: incomeCats }), [ar, incomeCats]);
@@ -1200,11 +1211,13 @@ const FinancePage: React.FC = () => {
                           )}
                         </td>
                         <td className="px-4 py-3 text-xs">{r.party_name ?? '—'}</td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground" onClick={(e) => isOrder && e.stopPropagation()}>
+                        <td className="px-4 py-3 text-xs text-muted-foreground" onClick={(e) => e.stopPropagation()}>
                           {isOrder ? (
                             <OrderAgingInlineEditor orderId={r.id} categoryId={r.category_id ?? null} categoryName={r.category_name ?? null} expectedDate={r.due_at} categories={incomeCats} onSaved={() => loadAll(workspaceId)}>
                               {r.category_name ?? <span className="text-primary">Set category</span>}
                             </OrderAgingInlineEditor>
+                          ) : !isAccountant && !isCredit && !isOpening ? (
+                            <CategoryCell value={r.category_id ?? null} currentName={r.category_name} options={incomeCats} onChange={(v) => void setAgingCategory('invoice', r.id, v)} />
                           ) : (r.category_name ?? '—')}
                         </td>
                         <td className="px-4 py-3">
@@ -1392,11 +1405,13 @@ const FinancePage: React.FC = () => {
                           )}
                         </td>
                         <td className="px-4 py-3 text-xs">{r.party_name ?? '—'}</td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground" onClick={(e) => isOrder && e.stopPropagation()}>
+                        <td className="px-4 py-3 text-xs text-muted-foreground" onClick={(e) => e.stopPropagation()}>
                           {isOrder ? (
                             <OrderAgingInlineEditor orderId={r.id} categoryId={r.category_id ?? null} categoryName={r.category_name ?? null} expectedDate={r.due_at} categories={expenseCats} onSaved={() => loadAll(workspaceId)}>
                               {r.category_name ?? <span className="text-primary">Set category</span>}
                             </OrderAgingInlineEditor>
+                          ) : !isAccountant ? (
+                            <CategoryCell value={r.category_id ?? null} currentName={r.category_name} options={expenseCats} onChange={(v) => void setAgingCategory('bill', r.id, v)} />
                           ) : (r.category_name ?? '—')}
                         </td>
                         <td className="px-4 py-3">
