@@ -68,8 +68,9 @@ async function loadMail(db: Db, scope: MailActionScope, data: Record<string, unk
   }
   const messageId = id(data.message_id);
   if (!messageId) return null;
-  const { data: msg } = await db.from('inbox_messages')
-    .select('id, body, attachments, metadata, created_at, inbox_threads!inner(workspace_id)').eq('id', messageId).is('deleted_at', null).maybeSingle();
+  const { data: msg, error: msgErr } = await db.from('inbox_messages')
+    .select('id, body, attachments, metadata, created_at, inbox_threads!inbox_messages_thread_id_fkey!inner(workspace_id)').eq('id', messageId).is('deleted_at', null).maybeSingle();
+  if (msgErr) throw new Error(`the message could not be read: ${msgErr.message}`);
   if (!msg || msg.inbox_threads?.workspace_id !== scope.workspaceId) return null;
   const meta = (msg.metadata ?? {}) as Record<string, unknown>;
   const files: MailFile[] = [];

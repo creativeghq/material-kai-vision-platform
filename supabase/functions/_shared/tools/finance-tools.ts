@@ -77,7 +77,7 @@ export const createManageFinanceTool = (
   onChunk?: (chunk: any) => void,
 ) => {
   return tool(
-    async ({ action, customer_company_id, customer_name, unpaid_only, limit = 20, invoice_id, direction, confirm, order_id, order_type, search, from_date, to_date, supplier_company_id, supplier_reference, document_date, vat_percent, lines, payment_id, feed_row_id }) => {
+    async ({ action, customer_company_id, customer_name, unpaid_only, drafts_only, limit = 20, invoice_id, direction, confirm, order_id, order_type, search, from_date, to_date, supplier_company_id, supplier_reference, document_date, vat_percent, lines, payment_id, feed_row_id }) => {
       const gate = await moduleReady(workspaceId);
       if (!gate.ok) return JSON.stringify({ success: false, error: gate.error });
       const sb = callerDbClient(jwt, userId, workspaceId);
@@ -197,18 +197,16 @@ export const createManageFinanceTool = (
           company = await resolveCompany(sb, workspaceId, customer_company_id, customer_name);
           if (!company) return JSON.stringify({ success: false, error: 'customer not found in this workspace' });
         }
-        // `invoice_number` does not exist — see the note in issue_invoice above. This select
-        // was rejected outright, so list_invoices returned an error for every call.
-        let q = sb.from('invoices').select('id, display_number, internal_number, status, total, currency, issued_at, due_at, customer_company_id, customer_contact_id', { count: 'exact' })
+        let q = sb.from('invoices').select('id, display_number, internal_number, status, total, currency, created_at, issued_at, due_at, order_id, customer_company_id, customer_contact_id', { count: 'exact' })
           .eq('workspace_id', workspaceId)
           .order('issued_at', { ascending: false, nullsFirst: false })
+          .order('created_at', { ascending: false })
           .limit(Math.min(limit, 50));
         if (company) q = q.eq('customer_company_id', company.id);
+        if (drafts_only) q = q.eq('status', 'draft');
         if (unpaid_only) q = q.in('status', UNPAID_STATUSES);
         const { data, error, count: invoiceTotal } = await q;
         if (error) return JSON.stringify({ success: false, error: error.message });
-        // The customer id was already here; the NAME was not, so the card had a column of nothing
-        // to link and the reader had a list of invoices with no counterparty on it.
         const invoices = await attachPartyNames(sb, data ?? [], [
           { idField: 'customer_company_id', nameField: 'customer_name' },
           { idField: 'customer_contact_id', nameField: 'customer_name', table: 'crm_contacts' },
@@ -360,15 +358,22 @@ export const createManageFinanceTool = (
         if (denied) return denied;
         const { data: own } = await sb.from('orders').select('id').eq('id', order_id).eq('workspace_id', workspaceId).maybeSingle();
         if (!own) return JSON.stringify({ success: false, error: 'order not found in this workspace' });
-        const [pos, lines] = await Promise.all([
+        const [pos, lines, items] = await Promise.all([
           sb.rpc('get_order_profit_positions', { p_order_ids: [order_id] }),
           sb.rpc('get_order_item_costs', { p_order_ids: [order_id] }),
+          sb.from('order_items').select('id, description, quantity, line_total').eq('order_id', order_id),
         ]);
-        if (pos.error || lines.error) return JSON.stringify({ success: false, error: (pos.error ?? lines.error)!.message });
+        const failed = pos.error ?? lines.error ?? items.error;
+        if (failed) return JSON.stringify({ success: false, error: failed.message });
+        const itemById = new Map(((items.data ?? []) as Array<Record<string, any>>).map((i) => [i.id, i]));
+        const line_costs = ((lines.data ?? []) as Array<Record<string, any>>).map((l) => ({ ...itemById.get(l.order_item_id), ...l }));
         const position = ((pos.data ?? []) as Array<Record<string, unknown>>)[0] ?? null;
         if (!position) return JSON.stringify({ success: false, error: 'order_profit covers sales orders only — this is a purchase order.' });
-        onChunk?.({ type: 'finance_order_profit', order_id, position, line_costs: lines.data ?? [], timestamp: Date.now() });
-        return JSON.stringify({ success: true, order_id, position, line_costs: lines.data ?? [] });
+        onChunk?.({ type: 'finance_order_profit', order_id, position, line_costs, timestamp: Date.now() });
+        return JSON.stringify({
+          success: true, order_id, position, line_costs,
+          note: 'revenue_net, cogs and margin are all before VAT. A line whose unit_cost is null has no buy price recorded: name it and say the margin is overstated by its cost.',
+        });
       }
 
       if (action === 'invoice_profit') {
@@ -468,6 +473,7 @@ export const createManageFinanceTool = (
         customer_company_id: z.string().optional().describe('CRM company UUID (preferred).'),
         customer_name: z.string().optional().describe('Customer company name to fuzzy-match if you don\'t have the id.'),
         unpaid_only: z.boolean().optional().describe('list_invoices: only invoices still owed (issued/partially paid/overdue).'),
+        drafts_only: z.boolean().optional().describe('list_invoices: only drafts, i.e. not issued yet. A draft has its own temporary number (display_number); the legal number comes at issue.'),
         direction: z.enum(['in', 'out']).optional().describe('list_payments: filter money received (in) vs paid out (out).'),
         limit: z.number().int().min(1).max(50).default(20),
         invoice_id: z.string().optional().describe('issue_invoice: the DRAFT invoice UUID to issue. invoice_profit: the invoice UUID.'),

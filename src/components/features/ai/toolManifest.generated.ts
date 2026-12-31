@@ -1335,8 +1335,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'list_my_quotes',
     file: 'supabase/functions/_shared/tools/quote-tools.ts',
     factory: 'createListMyQuotesTool',
-    description: 'List the workspace\'s recent quotes with status, their derived totals (subtotal, discount, VAT, grand total) and how much of each has been invoiced so far (billed_pct / remaining_pct). Use to reference or pick an exist…',
+    description: 'List the workspace\'s quotes, or open one by number to read its lines and what became of it.',
     params: [
+      { name: 'quote', type: 'string', optional: true, description: 'A quote number (MK-…) or id: returns that ONE quote with every line, its totals, and the order and invoices it became.' },
       { name: 'limit', type: 'number', optional: true, description: 'Max quotes to return (default 10, max 50).' },
       { name: 'status', type: 'string', optional: true, description: 'Optional status filter: draft / submitted / quoted / accepted / rejected / expired.' },
     ],
@@ -1766,6 +1767,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'customer_company_id', type: 'string', optional: true, description: 'CRM company UUID (preferred).' },
       { name: 'customer_name', type: 'string', optional: true, description: 'Customer company name to fuzzy-match if you don\'t have the id.' },
       { name: 'unpaid_only', type: 'boolean', optional: true, description: 'list_invoices: only invoices still owed (issued/partially paid/overdue).' },
+      { name: 'drafts_only', type: 'boolean', optional: true, description: 'list_invoices: only drafts, i.e. not issued yet. A draft has its own temporary number (display_number); the legal number comes at issue.' },
       { name: 'direction', type: 'enum', enum: ['in', 'out'], optional: true, description: 'list_payments: filter money received (in) vs paid out (out).' },
       { name: 'limit', type: 'number', optional: true },
       { name: 'invoice_id', type: 'string', optional: true, description: 'issue_invoice: the DRAFT invoice UUID to issue. invoice_profit: the invoice UUID.' },

@@ -24,7 +24,7 @@ export const repairAttachments: Action = async ({ supabaseClient, requestBody, r
 
   let q = supabaseClient
     .from('inbox_messages')
-    .select('id, thread_id, attachments, inbox_threads!inner(workspace_id, channel)')
+    .select('id, thread_id, attachments, inbox_threads!inbox_messages_thread_id_fkey!inner(workspace_id, channel)')
     .eq('inbox_threads.workspace_id', wsId)
     .not('attachments', 'eq', '[]')
     .limit(200);
@@ -165,7 +165,7 @@ export const backfillInbox: Action = async ({ supabaseClient, requestBody, requi
   // Count what LANDS: the importer answers 200 to a message it deliberately drops.
   const countMessages = async (): Promise<number> => {
     const { count, error } = await supabaseClient.from('inbox_messages')
-      .select('id, inbox_threads!inner(workspace_id)', { count: 'exact', head: true }).eq('inbox_threads.workspace_id', wsId);
+      .select('id, inbox_threads!inbox_messages_thread_id_fkey!inner(workspace_id)', { count: 'exact', head: true }).eq('inbox_threads.workspace_id', wsId);
     if (error) throw error;
     return count ?? 0;
   };

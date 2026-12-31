@@ -3309,6 +3309,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "client_view_feedback_request_message_id_fkey"
+            columns: ["request_message_id"]
+            isOneToOne: false
+            referencedRelation: "project_request_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_view_feedback_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "project_requests"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "client_view_feedback_client_view_id_fkey"
             columns: ["client_view_id"]
             isOneToOne: false
@@ -7795,6 +7809,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "delivery_notes_return_of_inbound_document_id_fkey"
+            columns: ["return_of_inbound_document_id"]
+            isOneToOne: false
+            referencedRelation: "inbound_documents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "delivery_notes_invoice_id_fkey"
             columns: ["invoice_id"]
@@ -14216,6 +14237,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "inbox_threads_agent_draft_for_message_id_fkey"
+            columns: ["agent_draft_for_message_id"]
+            isOneToOne: false
+            referencedRelation: "inbox_messages"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "inbox_threads_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
@@ -19440,6 +19468,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "orders_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "orders_category_id_fkey"
             columns: ["category_id"]
             isOneToOne: false
@@ -23173,6 +23208,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "products_category_id_material_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "material_categories"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "products_brand_company_id_fkey"
             columns: ["brand_company_id"]
             isOneToOne: false
@@ -24167,6 +24209,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "project_purchase_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "project_purchase_items_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
@@ -24312,6 +24361,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "project_requests_drawing_revision_id_fkey"
+            columns: ["drawing_revision_id"]
+            isOneToOne: false
+            referencedRelation: "project_document_revisions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "project_requests_project_id_fkey"
             columns: ["project_id"]
@@ -25761,6 +25817,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "properties_vendor_company_id_fkey"
+            columns: ["vendor_company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "properties_walkthrough_floor_plan_id_fkey"
             columns: ["walkthrough_floor_plan_id"]
             isOneToOne: false
@@ -27087,6 +27150,20 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "property_sales_buyer_company_id_fkey"
+            columns: ["buyer_company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_sales_seller_company_id_fkey"
+            columns: ["seller_company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "property_sales_buyer_contact_id_fkey"
             columns: ["buyer_contact_id"]

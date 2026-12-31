@@ -557,7 +557,7 @@ export const RecordPaymentDialog: React.FC<{
           correlated: true,
           submitFiscal: true,
         });
-        creditNoteRef = cn.credit_note_id;
+        creditNoteRef = cn.credit_note_number ?? 'Credit Note';
         creditNoteFiscalError = cn.fiscal_error;
       }
 
@@ -616,7 +616,7 @@ export const RecordPaymentDialog: React.FC<{
         method,
         paidAt: new Date(paidAt).toISOString(),
         categoryId: categoryId || null,
-        reference: reference || (creditNoteRef ? `Refund · CN ${creditNoteRef.slice(0, 8)}` : kind === 'refund' ? 'Refund' : null),
+        reference: reference || (creditNoteRef ? `Refund · ${creditNoteRef}` : kind === 'refund' ? 'Refund' : null),
         notes: notes || null,
         counterpartyCompanyId,
         counterpartyContactId,

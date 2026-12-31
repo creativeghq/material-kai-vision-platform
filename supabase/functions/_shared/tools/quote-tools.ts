@@ -24,6 +24,7 @@ import { moduleGate } from './module-gate.ts';
 import { round2 } from '../money.ts';
 import { foldForSearch, escapeLike } from '../searchFold.ts';
 import { findExistingParty, normalizeEmail } from '../crm-party.ts';
+import { attachPartyNames } from './record-labels.ts';
 
 // One line item as the model supplies it. Either `product_id` (catalog, auto-priced),
 // `configuration_id` (a saved configuration — priced WITH its options), or `name` + `unit_price`
@@ -650,7 +651,44 @@ export const createGenerateQuotePdfTool = (
   );
 };
 
-/** list_my_quotes — the user's recent quotes. */
+/** One quote with its lines, and the order and invoices it already became. */
+async function readQuote(sb: any, workspaceId: string, ref: string, onChunk?: (chunk: any) => void) {
+  const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(ref);
+  const { data: quote, error } = await sb.from('quotes')
+    .select('id, name, status, quote_number, currency, created_at, expires_at, accepted_at, customer_company_id, customer_contact_id')
+    .eq('workspace_id', workspaceId).eq(isId ? 'id' : 'quote_number', ref).maybeSingle();
+  if (error) return { success: false, error: error.message };
+  if (!quote) return { success: false, error: `No quote ${ref} in this workspace.` };
+  const [lines, totals, orders, invoices] = await Promise.all([
+    sb.from('quote_items')
+      .select('custom_product_name, custom_product_description, custom_unit, selected_size, selected_color, quantity, unit_price, discounted_price, line_total, pricing_status, products(name)')
+      .eq('quote_id', quote.id).order('added_at', { ascending: true }),
+    sb.rpc('get_quote_totals', { p_quote_ids: [quote.id] }),
+    sb.from('orders').select('id, order_number, status, total').eq('workspace_id', workspaceId).eq('source_quote_id', quote.id),
+    sb.from('invoices').select('id, display_number, status, total').eq('workspace_id', workspaceId).eq('quote_id', quote.id),
+  ]);
+  const failed = lines.error ?? totals.error ?? orders.error ?? invoices.error;
+  if (failed) return { success: false, error: failed.message };
+  const [named] = await attachPartyNames(sb, [quote], [
+    { idField: 'customer_company_id', nameField: 'customer' },
+    { idField: 'customer_contact_id', nameField: 'customer', table: 'crm_contacts' },
+  ]);
+  const t = totals.data?.[0];
+  onChunk?.({
+    type: 'quotes_list',
+    quotes: [{ quote_id: quote.id, name: quote.name, status: quote.status, quote_number: quote.quote_number, currency: quote.currency || 'EUR', grand_total: t?.grand_total ?? null, item_count: lines.data?.length ?? 0, created_at: quote.created_at }],
+  });
+  return {
+    success: true, quote: named, totals: t ?? null,
+    lines: ((lines.data ?? []) as any[]).map(({ products, ...l }, i) => ({
+      line: i + 1, ...l, custom_product_name: undefined, name: l.custom_product_name ?? products?.name ?? null,
+    })),
+    orders: orders.data ?? [], invoices: invoices.data ?? [],
+    note: orders.data?.length ? 'This quote already has the order listed here: never create another one from it.' : undefined,
+  };
+}
+
+/** list_my_quotes — the user's recent quotes, or one of them in full. */
 export const createListMyQuotesTool = (
   userId: string,
   workspaceId: string,
@@ -658,11 +696,12 @@ export const createListMyQuotesTool = (
   jwt?: string,
 ) => {
   return tool(
-    async (input: { limit?: number; status?: string }) => {
+    async (input: { limit?: number; status?: string; quote?: string }) => {
       const denied = await moduleGate(workspaceId, 'quotes');
       if (denied) return denied;
       if (!jwt) return JSON.stringify({ success: false, error: 'Listing quotes needs a signed-in user session.' });
       const sb = callerDbClient(jwt, userId, workspaceId);
+      if (input.quote?.trim()) return JSON.stringify(await readQuote(sb, workspaceId, input.quote.trim(), onChunk));
       try {
         let q = sb
           .from('quotes')
@@ -722,8 +761,9 @@ export const createListMyQuotesTool = (
     },
     {
       name: 'list_my_quotes',
-      description: "List the workspace's recent quotes with status, their derived totals (subtotal, discount, VAT, grand total) and how much of each has been invoiced so far (billed_pct / remaining_pct). Use to reference or pick an existing quote (returns quote ids usable by generate_quote_pdf), or for \"how much of this quote have we billed\". Each quote also carries net_revenue / cost / gross_profit / margin_pct (over lines WITH a buy price; cost_status 'partial' or 'no_cost' means some or all revenue has no buy price, so the margin is incomplete — say so, never treat it as zero cost). pipeline_summary gives open pipeline value, expected-to-win value and profit, won value, and win rate (null with win_rate_status 'not_enough_history' when fewer than 5 decided quotes) — use it for \"how much money do we expect from quotes\" or \"what profit is in our quotes\".",
+      description: "List the workspace's quotes, or open one by number to read its lines and what became of it. With `quote`: every line, quantity and price of that quote, and the order and invoices it became. Without it: the recent quotes with status, their derived totals (subtotal, discount, VAT, grand total) and how much of each has been invoiced so far (billed_pct / remaining_pct). Use to reference or pick an existing quote (returns quote ids usable by generate_quote_pdf), or for \"how much of this quote have we billed\". Each quote also carries net_revenue / cost / gross_profit / margin_pct (over lines WITH a buy price; cost_status 'partial' or 'no_cost' means some or all revenue has no buy price, so the margin is incomplete — say so, never treat it as zero cost). pipeline_summary gives open pipeline value, expected-to-win value and profit, won value, and win rate (null with win_rate_status 'not_enough_history' when fewer than 5 decided quotes) — use it for \"how much money do we expect from quotes\" or \"what profit is in our quotes\".",
       schema: z.object({
+        quote: z.string().optional().describe('A quote number (MK-…) or id: returns that ONE quote with every line, its totals, and the order and invoices it became.'),
         limit: z.number().optional().describe('Max quotes to return (default 10, max 50).'),
         status: z.string().optional().describe("Optional status filter: draft / submitted / quoted / accepted / rejected / expired."),
       }),

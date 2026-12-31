@@ -132,6 +132,8 @@ same ability, because a table named for one provider holding two rails is how th
 learns the wrong thing. The idempotent `request_id` is written **before** any call. Payment
 **drafts** are the default — the ERP prepares, a human approves in the Revolut app. Direct
 payments, payout links (refund without knowing an IBAN) and FX exist behind explicit confirmation.
+A draft's row closes itself: when the bank feed books the matching transfer (amount, currency, reference), its
+`payout_instructions` row becomes `completed`.
 Every IBAN entering the system is VoP/CoP-validated (`validate-account-name`), and a `not_matched`
 verdict blocks counterparty creation unless forced.
 

@@ -142,7 +142,7 @@ export const shownOf = (rows: readonly unknown[], total: number, noun: string, c
  * produced it. Cards travel separately, so this changes what the model reads and nothing on screen.
  * A tool that needs more than these limits summarises its own data; it does not raise them.
  */
-export const MODEL_RESULT_LIMITS = { rows: 20, text: 1500, depth: 6, budget: 24_000 } as const;
+export const MODEL_RESULT_LIMITS = { rows: 40, text: 1500, depth: 6, budget: 24_000 } as const;
 
 const NEVER_SHAPED = new Set([
   'success', 'error', 'message', 'note', 'status', 'count', 'total', 'shown', 'next_step',
@@ -194,6 +194,7 @@ export function shapeForModel(raw: string): string {
   if (Array.isArray(parsed)) parsed = { items: parsed };
   const passes = [
     { rows: MODEL_RESULT_LIMITS.rows, text: MODEL_RESULT_LIMITS.text, depth: MODEL_RESULT_LIMITS.depth },
+    { rows: 20, text: 1000, depth: 6 },
     { rows: 10, text: 600, depth: 5 },
     { rows: 5, text: 250, depth: 4 },
   ];

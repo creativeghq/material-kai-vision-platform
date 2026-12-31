@@ -317,7 +317,7 @@ export async function fetchProjectScopePhases(
     if (employeeIds.length) {
       const { data: emps, error: empErr } = await supabase
         .from('hr_employees')
-        .select('id, crm_contacts(name)')
+        .select('id, crm_contacts!hr_employees_crm_contact_id_fkey(name)')
         .in('id', employeeIds);
       if (empErr) throw new Error(`Task owners unreadable: ${empErr.message}`);
       for (const e of (emps || []) as Array<Record<string, any>>) {

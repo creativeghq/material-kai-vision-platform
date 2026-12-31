@@ -382,7 +382,7 @@ export async function resolveThread(
   if (refs.length) {
     const { data } = await db
       .from('inbox_messages')
-      .select('thread_id, inbox_threads!inner(workspace_id)')
+      .select('thread_id, inbox_threads!inbox_messages_thread_id_fkey!inner(workspace_id)')
       .in('metadata->>email_message_id', refs)
       .eq('inbox_threads.workspace_id', opts.workspaceId)
       .order('created_at', { ascending: false })

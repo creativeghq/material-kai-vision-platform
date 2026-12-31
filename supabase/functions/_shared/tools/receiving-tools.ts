@@ -15,8 +15,14 @@ const { z } = await import('npm:zod@3.25.76');
 import { callerDbClient } from '../caller-client.ts';
 import { moduleGate } from './module-gate.ts';
 import { stageApproval } from './approval-gate.ts';
+import { attachPartyNames, type PartyNamePair } from './record-labels.ts';
 
 const LIST_MAX = 100;
+// delivery_notes carries no foreign key to either party table, so the names cannot be embedded.
+const NOTE_PARTIES: PartyNamePair[] = [
+  { idField: 'customer_company_id', nameField: 'customer' },
+  { idField: 'customer_contact_id', nameField: 'customer', table: 'crm_contacts' },
+];
 
 export const createManageReceivingTool = (
   userId: string,
@@ -70,7 +76,7 @@ export const createManageReceivingTool = (
 
       if (action === 'uninvoiced_notes') {
         const { data, error } = await db.from('delivery_notes')
-          .select('id, delivery_note_number, issued_at, move_purpose, order_id, customer_company:crm_companies!customer_company_id(name), customer_contact:crm_contacts!customer_contact_id(name)')
+          .select('id, delivery_note_number, issued_at, move_purpose, order_id, customer_company_id, customer_contact_id')
           .eq('workspace_id', ws).eq('kind', 'dispatch').eq('status', 'issued').is('invoice_id', null)
           .is('return_of_inbound_document_id', null).is('fiscal_cancellation_mark', null)
           .or('move_purpose.is.null,move_purpose.in.(1,2)')
@@ -84,13 +90,14 @@ export const createManageReceivingTool = (
           for (const i of inv ?? []) billed.add((i as any).order_id);
         }
         const q = String(customer_query ?? '').trim().toLowerCase();
-        const items = ((data ?? []) as any[]).filter((n) => !billed.has(n.order_id)).map((n) => ({
+        const named = await attachPartyNames(db, ((data ?? []) as any[]).filter((n) => !billed.has(n.order_id)), NOTE_PARTIES);
+        const items = named.map((n: any) => ({
           id: n.id, number: n.delivery_note_number, issued_at: n.issued_at,
-          customer: n.customer_company?.name ?? n.customer_contact?.name ?? null,
-        })).filter((n) => !q || (n.customer ?? '').toLowerCase().includes(q));
+          customer: n.customer ?? null,
+        })).filter((n: any) => !q || (n.customer ?? '').toLowerCase().includes(q));
         onChunk?.({
           type: 'receiving_uninvoiced_notes',
-          items: items.map((n) => ({ number: n.number, customer: n.customer, issued_at: n.issued_at })), timestamp: Date.now(),
+          items: items.map((n: any) => ({ number: n.number, customer: n.customer, issued_at: n.issued_at })), timestamp: Date.now(),
         });
         return JSON.stringify({ success: true, count: items.length, truncated: (data ?? []).length === LIST_MAX, items });
       }
@@ -98,13 +105,14 @@ export const createManageReceivingTool = (
       if (action === 'invoice_notes') {
         const ids = [...new Set((delivery_note_ids ?? []) as string[])];
         if (!ids.length) return fail('Give delivery_note_ids from uninvoiced_notes.');
-        const { data: notes, error } = await db.from('delivery_notes')
-          .select('id, delivery_note_number, customer_company:crm_companies!customer_company_id(name), customer_contact:crm_contacts!customer_contact_id(name)')
+        const { data: noteRows, error } = await db.from('delivery_notes')
+          .select('id, delivery_note_number, customer_company_id, customer_contact_id')
           .eq('workspace_id', ws).in('id', ids);
         if (error) return fail(error.message);
-        if ((notes ?? []).length !== ids.length) return fail('One of those delivery notes is not in this workspace.');
-        const numbers = (notes as any[]).map((n) => n.delivery_note_number ?? 'draft').join(', ');
-        const customers = [...new Set((notes as any[]).map((n) => n.customer_company?.name ?? n.customer_contact?.name ?? 'no customer'))];
+        const notes = await attachPartyNames(db, (noteRows ?? []) as any[], NOTE_PARTIES);
+        if (notes.length !== ids.length) return fail('One of those delivery notes is not in this workspace.');
+        const numbers = notes.map((n: any) => n.delivery_note_number ?? 'draft').join(', ');
+        const customers = [...new Set(notes.map((n: any) => n.customer ?? 'no customer'))];
         if (customers.length > 1) return fail(`One invoice is for one customer; these are for ${customers.join(' and ')}.`);
         if (!confirm) {
           return stageApproval(onChunk, {

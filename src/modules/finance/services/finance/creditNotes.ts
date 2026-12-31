@@ -27,7 +27,7 @@ export const creditNotesMethods = {
       net_value: number; vat_amount: number; vat_category?: number | null; vat_percent?: number | null;
       income_classification_type?: string | null; income_classification_category?: string | null;
     }>;
-  }): Promise<{ credit_note_id: string; fiscal_submitted: boolean; fiscal_error?: string }> {
+  }): Promise<{ credit_note_id: string; credit_note_number: string | null; fiscal_submitted: boolean; fiscal_error?: string }> {
     const lines = input.lines?.length ? input.lines : await creditNotesMethods.creditLinesForAmount(input.invoiceId, input.amount, input.reason);
     const { data: cnId, error } = await supabase.rpc('issue_credit_note', {
       p_invoice_id: input.invoiceId,
@@ -36,6 +36,8 @@ export const creditNotesMethods = {
       p_correlated: input.correlated ?? true,
     });
     if (error) throw error;
+
+    const { data: issued } = await supabase.from('credit_notes').select('credit_note_number').eq('id', cnId as string).maybeSingle();
 
     let fiscalSubmitted = false;
     let fiscalError: string | undefined;
@@ -46,7 +48,7 @@ export const creditNotesMethods = {
       try { await creditNotesMethods.submitCreditNoteFiscal(cnId as string); fiscalSubmitted = true; }
       catch (e: any) { fiscalError = e?.message ?? 'myDATA transmission failed'; }
     }
-    return { credit_note_id: cnId as string, fiscal_submitted: fiscalSubmitted, fiscal_error: fiscalError };
+    return { credit_note_id: cnId as string, credit_note_number: issued?.credit_note_number ?? null, fiscal_submitted: fiscalSubmitted, fiscal_error: fiscalError };
   },
 
   /** The single whole-amount line for an invoice with no stored lines, at the invoice's VAT rate. */
