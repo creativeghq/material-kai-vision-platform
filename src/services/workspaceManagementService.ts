@@ -1,6 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
 import { refreshEntitlements } from '@/hooks/useEntitlements';
-import { escapeHtml } from '@/utils/escapeHtml';
 import { flowEventService } from '@/services/flows/flowEventService';
 import { WORKSPACE_ROLE_META, type WorkspaceInviteRole, type WorkspaceMemberRole } from '@/auth/workspaceRoles';
 
@@ -346,16 +345,11 @@ async function emitInvitation(input: {
   flowEventService.emit('workspace_invitation_sent', {
     to: input.email,
     subject: copy.subject(inviterName, input.workspaceName, roleLabel),
-    body: renderInviteEmailHtml({
-      workspaceName: input.workspaceName,
-      inviterName,
-      heading: copy.heading,
-      lead: copy.lead(input.workspaceName, roleLabel),
-      portal: copy.portal,
-      portalDetail: copy.portalDetail,
-      cta: copy.cta,
-      inviteUrl: url,
-    }),
+    body: `${inviterName} ${copy.lead(input.workspaceName, roleLabel)}`,
+    heading: copy.heading,
+    portal_detail: copy.portalDetail,
+    cta: copy.cta,
+    invite_code: input.code,
     workspace_id: input.workspaceId,
     workspace_name: input.workspaceName,
     access_kind: input.kind === 'customer' ? 'customer' : 'member',
@@ -385,7 +379,7 @@ const INVITE_COPY: Record<InviteKind, {
     portalDetail: 'You will be working inside their workspace alongside their staff.',
     cta: 'Accept invitation',
     subject: (i, w, r) => `${i} invited you to join ${w} as ${r}`,
-    lead: (w, r) => `invited you to join <strong>${escapeHtml(w)}</strong> as <strong>${escapeHtml(r)}</strong>.`,
+    lead: (w, r) => `invited you to join ${w} as ${r}.`,
   },
   owner: {
     roleLabel: 'Owner',
@@ -394,7 +388,7 @@ const INVITE_COPY: Record<InviteKind, {
     portalDetail: 'Your customers, prices and documents are yours alone. You invite your own people.',
     cta: 'Create my login',
     subject: (i, w) => `${i} set up ${w} for you`,
-    lead: (w) => `set up <strong>${escapeHtml(w)}</strong> for you. Accept below to create your login and take ownership of it.`,
+    lead: (w) => `set up ${w} for you. Accept below to create your login and take ownership of it.`,
   },
   guest: {
     roleLabel: 'Guest',
@@ -403,7 +397,7 @@ const INVITE_COPY: Record<InviteKind, {
     portalDetail: 'Only what was shared with you, for as long as it is shared.',
     cta: 'Open what was shared',
     subject: (i, w) => `${i} shared something with you on ${w}`,
-    lead: (w) => `shared work with you on <strong>${escapeHtml(w)}</strong>. Accept below to see it.`,
+    lead: (w) => `shared work with you on ${w}. Accept below to see it.`,
   },
   customer: {
     roleLabel: 'Customer',
@@ -412,37 +406,9 @@ const INVITE_COPY: Record<InviteKind, {
     portalDetail: 'Your orders, invoices, receipts and balance. Nothing else, and nobody else can see it.',
     cta: 'Create my login',
     subject: (i, w) => `${i} set up your account with ${w}`,
-    lead: (w) => `set up an account for you with <strong>${escapeHtml(w)}</strong>, so you can see your own orders, invoices and balance whenever you want them.`,
+    lead: (w) => `set up an account for you with ${w}, so you can see your own orders, invoices and balance whenever you want them.`,
   },
 };
-
-/** Invite email body. All interpolation goes through the canonical `escapeHtml` (attribute-safe). */
-function renderInviteEmailHtml(input: {
-  workspaceName: string;
-  inviterName: string;
-  heading: string;
-  lead: string;
-  portal: string;
-  portalDetail: string;
-  cta: string;
-  inviteUrl: string;
-}): string {
-  const e = escapeHtml;
-  return `<!doctype html>
-<html><body style="font-family:'Open Sans',Arial,sans-serif;max-width:560px;margin:32px auto;padding:24px;color:#222;">
-  <h2 style="margin:0 0 16px;font-weight:300;">${e(input.heading)}</h2>
-  <p style="margin:0 0 12px;"><strong>${e(input.inviterName)}</strong> ${input.lead}</p>
-  <p style="margin:16px 0;padding:12px;background:#f5f5f5;border-left:3px solid #999;">
-    <strong>${e(input.portal)}</strong><br>
-    <span style="font-size:13px;color:#555;">${e(input.portalDetail)}</span>
-  </p>
-  <p style="margin:24px 0;">
-    <a href="${e(input.inviteUrl)}" style="display:inline-block;padding:12px 24px;background:#8a3a6b;color:#fff;text-decoration:none;border-radius:9999px;font-weight:500;">${e(input.cta)}</a>
-  </p>
-  <p style="margin:24px 0 0;font-size:13px;color:#666;">This invitation is tied to your email address and expires in 30 days.</p>
-  <p style="margin:8px 0 0;font-size:12px;color:#999;word-break:break-all;">If the button doesn't work, paste this URL into your browser:<br>${e(input.inviteUrl)}</p>
-</body></html>`;
-}
 
 /** Stash a referral code seen in the URL (?ref=) until the user is authenticated. */
 export const REFERRAL_STORAGE_KEY = 'mk_pending_referral';

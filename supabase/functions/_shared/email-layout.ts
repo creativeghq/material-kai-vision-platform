@@ -69,9 +69,11 @@ export function renderLayout(layout: string, slots: Record<string, string>): str
 
 function brandLogoSlot(brand: LayoutBrand): string {
   const label = escapeHtml(brand.brandName);
+  // Gmail's app darkens background-color and ignores the dark-scheme CSS, but leaves a gradient white.
+  const plate = 'padding:6px 10px;border-radius:4px;background-image:linear-gradient(#ffffff,#ffffff);';
   const img = (src: string, cls: string) =>
     `<img src="${escapeHtml(src)}" alt="${label}" height="30"`
-    + ` class="${cls}" style="height:30px;width:auto;border:0;display:inline-block;">`;
+    + ` class="${cls}" style="height:30px;width:auto;border:0;display:inline-block;${cls === 'mk-logo-dark' ? '' : plate}">`;
 
   let inner: string;
   if (!brand.logoUrl) {

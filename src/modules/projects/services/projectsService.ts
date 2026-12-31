@@ -4,7 +4,6 @@ import type { TaskPriority, TaskStatusValue } from '../taskVocabulary';
 import { CRM_SEARCH_COLUMN, foldedLike } from '@/services/crmSearch';
 import { flowEventService } from '@/services/flows/flowEventService';
 import { edgeError } from '@/utils/edgeError';
-import { escapeHtml } from '@/utils/escapeHtml';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
 import { assertSameWorkspace } from '@/utils/workspaceScope';
 import { parsePlanGeometry, type PlanGeometry } from '@/utils/planGeometry';
@@ -1779,31 +1778,7 @@ class ProjectsService {
       .single();
     if (error) throw error;
 
-    // Fetch project name + inviter name for the email body
-    const { data: project } = await (supabase as any)
-      .from('projects')
-      .select('name')
-      .eq('id', input.project_id)
-      .single();
-    const inviterName = user.user_metadata?.full_name || user.email || 'Your collaborator';
-    const appUrl = (import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/$/, '');
-    const inviteUrl = `${appUrl}/projects/invite/${data.share_token}`;
-
-    // The invite email is delivered by the "Project Invite Sent" flow (Send
-    // Email action), so an admin can pause/edit/redirect it without code changes.
-    flowEventService.emit('project_invitation_sent', {
-      to: email,
-      subject: `${inviterName} invited you to view "${project?.name || 'a project'}"`,
-      body: this._renderInviteEmailHtml({
-        projectName: project?.name || 'a project',
-        inviterName,
-        inviteUrl,
-        message: input.message?.trim() || null,
-      }),
-      project_id: input.project_id,
-      project_name: project?.name || 'a project',
-      inviter_name: inviterName,
-    });
+    await this._emitInvite('project_invitation_sent', data);
 
     return data as ProjectCollaborator;
   }
@@ -1834,30 +1809,7 @@ class ProjectsService {
       .single();
     if (error || !row) throw error || new Error('Invitation not found');
 
-    const { data: project } = await (supabase as any)
-      .from('projects')
-      .select('name')
-      .eq('id', row.project_id)
-      .single();
-    const { data: { user } } = await supabase.auth.getUser();
-    const inviterName = user?.user_metadata?.full_name || user?.email || 'Your collaborator';
-    const appUrl = (import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/$/, '');
-    const inviteUrl = `${appUrl}/projects/invite/${row.share_token}`;
-
-    // Delivered by the "Project Invite Resent" flow (Send Email action).
-    flowEventService.emit('project_invitation_resent', {
-      to: row.email,
-      subject: `${inviterName} invited you to view "${project?.name || 'a project'}"`,
-      body: this._renderInviteEmailHtml({
-        projectName: project?.name || 'a project',
-        inviterName,
-        inviteUrl,
-        message: row.message || null,
-      }),
-      project_id: row.project_id,
-      project_name: project?.name || 'a project',
-      inviter_name: inviterName,
-    });
+    await this._emitInvite('project_invitation_resent', row);
   }
 
   /**
@@ -1889,27 +1841,28 @@ class ProjectsService {
 
   /** Is the current viewer a collaborator on this project (vs the owner)? */
 
-  private _renderInviteEmailHtml(input: {
-    projectName: string;
-    inviterName: string;
-    inviteUrl: string;
-    message: string | null;
-  }): string {
-    const escape = escapeHtml; // shared canonical escaper (was `& < > "`-only — left ' unescaped)
-    const messageBlock = input.message
-      ? `<p style="margin:16px 0;padding:12px;background:#f5f5f5;border-left:3px solid #999;font-style:italic;">${escape(input.message)}</p>`
-      : '';
-    return `<!doctype html>
-<html><body style="font-family:'Open Sans',Arial,sans-serif;max-width:560px;margin:32px auto;padding:24px;color:#222;">
-  <h2 style="margin:0 0 16px;font-weight:300;">You've been invited</h2>
-  <p style="margin:0 0 12px;"><strong>${escape(input.inviterName)}</strong> invited you to view the project <strong>"${escape(input.projectName)}"</strong>.</p>
-  ${messageBlock}
-  <p style="margin:24px 0;">
-    <a href="${escape(input.inviteUrl)}" style="display:inline-block;padding:12px 24px;background:#8a3a6b;color:#fff;text-decoration:none;border-radius:9999px;font-weight:500;">View project</a>
-  </p>
-  <p style="margin:24px 0 0;font-size:13px;color:#666;">No password needed — just confirm your email on the next screen. Link expires in 90 days.</p>
-  <p style="margin:8px 0 0;font-size:12px;color:#999;word-break:break-all;">If the button doesn't work, paste this URL into your browser:<br>${escape(input.inviteUrl)}</p>
-</body></html>`;
+  /** The email's design lives in the "Project Invite" flows, which escape every value: send facts, never HTML. */
+  private async _emitInvite(
+    event: 'project_invitation_sent' | 'project_invitation_resent',
+    row: { email: string; share_token: string; project_id: string; message: string | null },
+  ): Promise<void> {
+    const [{ data: project }, { data: { user } }] = await Promise.all([
+      (supabase as any).from('projects').select('name, workspace_id').eq('id', row.project_id).single(),
+      supabase.auth.getUser(),
+    ]);
+    const projectName = project?.name || 'a project';
+    const inviterName = user?.user_metadata?.full_name || user?.email || 'Your collaborator';
+    flowEventService.emit(event, {
+      to: row.email,
+      subject: `${inviterName} invited you to view "${projectName}"`,
+      body: `${inviterName} invited you to view the project "${projectName}".`,
+      workspace_id: project?.workspace_id ?? null,
+      project_id: row.project_id,
+      project_name: projectName,
+      inviter_name: inviterName,
+      message: row.message || null,
+      share_token: row.share_token,
+    });
   }
 
   // ---------- PURCHASE ITEMS (doors / windows → purchase spec sheet) ----------

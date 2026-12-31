@@ -38,6 +38,12 @@ function bodyOf(src: string, name: string): string {
 }
 
 describe('an invitation is minted and sent in one place', () => {
+  it('sends facts, never HTML: the flow escapes what the app emits, so markup reaches the invitee as text', () => {
+    for (const file of [SERVICE, 'src/modules/projects/services/projectsService.ts']) {
+      expect(read(file)).not.toMatch(/<!doctype|<html|<strong>|style="/i);
+    }
+  });
+
   it('builds the sign-up URL exactly once', () => {
     const src = read(SERVICE);
     const built = src.split('mode=signup&invite=').length - 1;

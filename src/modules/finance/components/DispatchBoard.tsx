@@ -29,8 +29,8 @@ const bucketOf = (o: DispatchQueueOrder): BucketKey => {
   return d < today ? 'overdue' : d === today ? 'today' : d <= localISODateOffset(7) ? 'next7' : 'later';
 };
 
-const PAYMENT_LABEL: Record<string, string> = { paid: 'Paid', partially_paid: 'Part Paid', unpaid: 'Unpaid' };
-const paymentKey = (o: DispatchQueueOrder) => (o.is_paid ? 'paid' : o.payment_status === 'partially_paid' ? 'partially_paid' : 'unpaid');
+const PAYMENT_LABEL: Record<string, string> = { paid: 'Paid', partial: 'Part Paid', unpaid: 'Unpaid' };
+const paymentKey = (o: DispatchQueueOrder) => (o.is_paid ? 'paid' : o.payment_status === 'partial' ? 'partial' : 'unpaid');
 
 const FIELDS: HubTableField<DispatchQueueOrder>[] = [
   { id: 'order', sortValue: (o) => o.internal_number,
