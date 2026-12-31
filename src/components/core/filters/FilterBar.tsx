@@ -67,13 +67,13 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
       {searchField && (
-        <div className="relative">
+        <div className="min-w-[9rem] flex-1 sm:flex-none relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={(values[searchField.key] as string) ?? ''}
             onChange={(e) => onChange({ ...values, [searchField.key]: e.target.value || undefined })}
             placeholder={(searchField as any).placeholder ?? searchPlaceholder}
-            className="h-8 w-56 pl-8 text-xs"
+            className="h-8 w-full pl-8 text-xs sm:w-56"
           />
         </div>
       )}

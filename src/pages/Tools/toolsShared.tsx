@@ -38,6 +38,7 @@ import { Button, buttonVariants } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Skeleton } from '@/components/core/ui/skeleton';
 import { HubLead } from '@/components/core/hub/HubFigures';
+import { HubOpeningIcon } from '@/components/core/hub/HubPhoneOpening';
 import { formatMoney, formatNumber } from '@/utils/decimal';
 import {
   fetchQuota,
@@ -166,12 +167,15 @@ export function ToolsShell({
 
 export function ToolHeader({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
   return (
-    <div className="mb-8">
+    <div className="mb-5 flex items-center gap-3 sm:mb-8 sm:block">
+      <HubOpeningIcon icon={Icon} />
+      <div className="min-w-0">
       <h1 className="flex items-center gap-3 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">
-        <Icon className="h-7 w-7 shrink-0 text-primary" strokeWidth={1.5} />
+        <Icon className="hidden h-7 w-7 shrink-0 text-primary sm:block" strokeWidth={1.5} />
         {title}
       </h1>
-      <p className="mt-3 max-w-2xl text-base text-muted-foreground">{children}</p>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground sm:mt-3 sm:text-base">{children}</p>
+      </div>
     </div>
   );
 }

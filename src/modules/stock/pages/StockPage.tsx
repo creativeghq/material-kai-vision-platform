@@ -133,11 +133,12 @@ export default function StockPage() {
           onSelect={setTab}
           trailing={<div className="hidden items-center gap-3 lg:flex">{extras}</div>}
         />
-        <div className="mt-3 flex flex-wrap items-center gap-3 lg:hidden">{extras}</div>
+        {onOverview && <div className="mt-3 flex flex-wrap items-center gap-3 lg:hidden">{extras}</div>}
       </div>
 
       {onOverview ? <StockOverviewSection workspaceId={ws} onNavigate={setTab} /> : (<>
-        <PageHeader icon={WarehouseIcon} title="Warehouse" subtitle="Inventory, movements, dispatch, resupply & stocktake" />
+        <PageHeader icon={WarehouseIcon} title="Warehouse" subtitle="Inventory, movements, dispatch, resupply & stocktake"
+          actions={<div className="flex flex-wrap items-center gap-3 lg:hidden">{extras}</div>} />
 
           <div className="min-w-0 px-4 pb-8 pt-4 sm:px-6">
             <TabsContent value="inventory" className="mt-0"><WarehousePanel workspaceId={ws} /></TabsContent>

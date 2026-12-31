@@ -11,6 +11,7 @@ import {
 } from '@/components/core/ui/breadcrumb';
 import { cn } from '@/lib/utils';
 import { HubHeaderFigures, type HubFigure } from '@/components/core/hub/HubFigures';
+import { HubOpeningIcon } from '@/components/core/hub/HubPhoneOpening';
 
 /** Every page under /admin/* is a child of the admin dashboard; give it the way back unless it names its own trail. */
 export function useAdminBreadcrumbs(crumbs: PageHeaderCrumb[] | undefined, title: string): PageHeaderCrumb[] | undefined {
@@ -27,11 +28,7 @@ export interface PageHeaderCrumb {
 
 interface PageHeaderProps {
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: React.AriaAttributes['aria-hidden'] }>;
-  /**
-   * A picture standing in for the icon — a project's cover, a product's photo. Rendered in the
-   * same 32px square so the band keeps its height; the icon stays the fallback while it loads
-   * or when there is none. Identity, not decoration: the same picture the list card carried.
-   */
+  /** A picture standing in for the icon: a project's cover, a product's photo. */
   thumbnailUrl?: string | null;
   title: string;
   subtitle?: React.ReactNode;
@@ -115,16 +112,18 @@ export function PageHeader({
   }
   return (
     <section className="page-head px-4 pt-3 sm:px-6 sm:pt-7">
-      {/* The title wraps rather than truncating; on a phone the actions stay beside it while they fit. */}
+      {hasTrail && trail.some((c) => c.to) && <div className="mb-2 text-muted-foreground sm:hidden"><PageBreadcrumbs crumbs={trail} /></div>}
+      {/* On a phone the tile, the name and one line read as one block, with the actions in a row under it. */}
       <div className={cn('flex flex-wrap items-end justify-between gap-x-3 gap-y-3 sm:gap-x-7 sm:gap-y-4', children ? 'pb-4 sm:pb-7' : 'pb-2')}>
-        <div className="flex min-w-0 flex-[1_1_55%] items-start gap-3 sm:flex-[1_1_min(26rem,100%)] sm:gap-4">
+        <div className="flex min-w-0 basis-full items-center gap-3 sm:flex-[1_1_min(26rem,100%)] sm:items-start sm:gap-4">
+          {!thumbnailUrl && <HubOpeningIcon icon={Icon} />}
           {thumbnailUrl && (
-            <img src={thumbnailUrl} alt="" className="h-11 w-11 shrink-0 rounded-xs bg-tile object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
+            <img src={thumbnailUrl} alt="" className="h-14 w-14 shrink-0 rounded-xs bg-tile object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
           )}
-          <div className="min-w-0">
-            <div className="mb-1.5 flex items-center gap-2 text-sm leading-snug text-muted-foreground sm:mb-2.5 sm:text-base">
-              <Icon className="h-[18px] w-[18px] shrink-0 text-primary" aria-hidden="true" />
-              {hasTrail ? <PageBreadcrumbs crumbs={trail} /> : subtitle && <div className="line-clamp-2 min-w-0 sm:line-clamp-none">{subtitle}</div>}
+          <div className="flex min-w-0 flex-col sm:block">
+            <div className={cn('flex items-center gap-2 text-sm leading-snug text-muted-foreground max-sm:order-last max-sm:mt-1 sm:mb-2.5 sm:text-base', (hasTrail || !subtitle) && 'max-sm:hidden')}>
+              <Icon className="hidden h-[18px] w-[18px] shrink-0 text-primary sm:block" aria-hidden="true" />
+              {hasTrail ? <PageBreadcrumbs crumbs={trail} /> : subtitle && <div className="line-clamp-3 min-w-0 sm:line-clamp-none">{subtitle}</div>}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="max-w-[22em] text-balance break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em] text-foreground">
@@ -132,7 +131,7 @@ export function PageHeader({
             </h1>
             {badges && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">{badges}</div>}
             </div>
-            {hasTrail && subtitle && <div className="mt-1.5 line-clamp-2 max-w-[34em] text-sm leading-[1.4] sm:line-clamp-none sm:mt-3 sm:text-[1.1875rem]">{subtitle}</div>}
+            {hasTrail && subtitle && <div className="mt-1 line-clamp-3 max-w-[34em] text-sm leading-snug max-sm:text-muted-foreground sm:leading-[1.4] sm:line-clamp-none sm:mt-3 sm:text-[1.1875rem]">{subtitle}</div>}
           </div>
         </div>
 

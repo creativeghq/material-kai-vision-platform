@@ -625,6 +625,9 @@ the attention-first Overview, fed by `admin_hq_attention()` (one SQL read, share
 - A page about one brand, board, person or company opens with `HubPhoneOpening`: the picture edge to edge with the name and
   its counts on it, or, without a picture, the portrait beside the name. A count of zero is left out. Never a picture, a
   name, a button and numbers stacked as four separate things.
+- Every other page opens the same way through `PageHeader`: its icon in a square tile (`HubOpeningIcon`), the name and one
+  description beside it, the actions in one row under them, then the figures band. A public page without `PageHeader` uses
+  `HubPhoneOpening icon=`. No loose buttons above the title: pass them as `actions`.
 - Anything pressed with a thumb answers a 44px touch (`tap-area` on `Button`, `Switch` and `Checkbox`).
 - A table hides its secondary columns before it scrolls, and the money column is never the one hidden. `HubDataTable`
   shows each row as a block when more than three columns remain or one is `longText`.

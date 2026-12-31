@@ -418,6 +418,12 @@ describe('a phone page starts high', () => {
     ]) expect(read(f), f).toContain('<HubPhoneOpening');
   });
 
+  it('opens every other page with its icon tile beside the name, from the shared header', () => {
+    expect(read('src/components/shared/PageHeader.tsx')).toContain('<HubOpeningIcon');
+    for (const f of ['src/pages/PublicKnowledgeBasePage.tsx', 'src/pages/BrandsIndexPage.tsx', 'src/pages/PublicStorefrontPage.tsx', 'src/pages/PublicListingPage.tsx', 'src/pages/PublicMoodBoardPage.tsx'])
+      expect(read(f), f).toContain('<HubPhoneOpening');
+  });
+
   it('gives shared small controls a 44px touch area', () => {
     for (const f of ['button', 'switch', 'checkbox']) expect(read(`src/components/core/ui/${f}.tsx`), f).toContain('tap-area');
     expect(read('src/index.css')).toMatch(/:where\(\.tap-area\)::after \{[^}]*44px/);

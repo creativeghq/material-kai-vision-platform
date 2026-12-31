@@ -733,11 +733,12 @@ const FinancePage: React.FC = () => {
             </div>
           )}
         />
-        {!isAccountant && <div className="mt-3 flex flex-wrap gap-2 lg:hidden">{jumpOffs}</div>}
+        {!isAccountant && onDashboard && <div className="mt-3 flex flex-wrap gap-2 lg:hidden">{jumpOffs}</div>}
       </div>
 
       {!onDashboard && (
-        <GlobalAdminHeader icon={currentSection?.icon ?? Wallet} title={currentSection?.label ?? 'Finance'} description="Finance" />
+        <GlobalAdminHeader icon={currentSection?.icon ?? Wallet} title={currentSection?.label ?? 'Finance'} description="Finance"
+          actions={!isAccountant && <div className="flex flex-wrap gap-2 lg:hidden">{jumpOffs}</div>} />
       )}
 
       {(error || partError) && (

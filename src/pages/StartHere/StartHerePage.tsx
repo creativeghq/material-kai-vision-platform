@@ -8,6 +8,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, CircleHelp, Clock, Compass, Loader2, X } from 'lucide-react';
+import { HubOpeningIcon } from '@/components/core/hub/HubPhoneOpening';
 
 import { Layout } from '@/components/core/Layout';
 import { Button } from '@/components/core/ui/button';
@@ -347,14 +348,17 @@ const StartHerePage: React.FC = () => {
     <Layout>
       <div className="p-4 sm:p-6 max-w-6xl mx-auto w-full">
         <div className="flex items-start justify-between gap-4 mb-5">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-3">
+            <HubOpeningIcon icon={Compass} />
+            <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <Compass className="h-3.5 w-3.5" />
-              Start Here
-              <span aria-hidden>·</span>
+              <Compass className="hidden h-3.5 w-3.5 sm:block" />
+              <span className="max-sm:sr-only">Start Here</span>
+              <span aria-hidden className="max-sm:hidden">·</span>
               Step {safeIndex + 1} of {steps.length}
             </div>
             <h1 className="mt-1 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Welcome to Materials Hub</h1>
+            </div>
           </div>
           <Button variant="ghost" size="sm" onClick={dismiss} className="shrink-0">
             <X className="h-4 w-4 mr-1" /> Skip for now

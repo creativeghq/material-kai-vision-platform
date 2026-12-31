@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Loader2, ShoppingCart, Plus, Minus, Trash2, Store, ArrowRight, Package, Wrench } from 'lucide-react';
+import { HubPhoneOpening } from '@/components/core/hub/HubPhoneOpening';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -142,9 +143,10 @@ const PublicStorefrontPage: React.FC = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header>
-        <div className="mx-auto max-w-[1380px] px-4 pt-7 sm:px-6">
-          <div className="flex items-center gap-2 text-base text-muted-foreground"><Store className="h-[18px] w-[18px] text-primary" /> {meta?.workspace_name}</div>
-          <h1 className="mt-2.5 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{meta?.headline}</h1>
+        <div className="mx-auto max-w-[1380px] px-4 pt-4 sm:px-6 sm:pt-7">
+          <HubPhoneOpening icon={Store} title={meta?.headline ?? ''} meta={[meta?.workspace_name]} />
+          <div className="hidden items-center gap-2 text-base sm:flex text-muted-foreground"><Store className="h-[18px] w-[18px] text-primary" /> {meta?.workspace_name}</div>
+          <h1 className="mt-2.5 hidden sm:block text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{meta?.headline}</h1>
           {meta?.subheadline && <p className="mt-3 max-w-[34em] text-base">{meta.subheadline}</p>}
         </div>
       </header>

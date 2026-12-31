@@ -1,4 +1,5 @@
 import React from 'react';
+import type { LucideIcon } from 'lucide-react';
 
 import { ProfileMonogram } from '@/components/core/Profile/ProfileMonogram';
 import { cn } from '@/lib/utils';
@@ -21,18 +22,27 @@ export const HubPortrait: React.FC<{
   </div>
 );
 
+/** The square a page without a picture opens with: its own icon. Phones only. */
+export const HubOpeningIcon: React.FC<{ icon: LucideIcon | React.ComponentType<{ className?: string }>; className?: string }> = ({ icon: Icon, className }) => (
+  <span aria-hidden="true" className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-md border border-hairline bg-card text-primary sm:hidden', className)}>
+    <Icon className="h-[22px] w-[22px]" />
+  </span>
+);
+
 interface HubPhoneOpeningProps {
   title: string;
   /** Edge-to-edge picture with the name on it. Without one the name sits beside the portrait. */
   image?: string | null;
   portrait?: React.ReactNode;
+  /** Stands in for the portrait on a page that has neither. */
+  icon?: LucideIcon;
   /** Short facts in one line under the name. Empty ones are left out. */
   meta?: Array<string | null | undefined | false>;
   badges?: React.ReactNode;
 }
 
 /** PHONE OPENING: who or what this page is, as one block. The desktop heading hides below `sm`. */
-export const HubPhoneOpening: React.FC<HubPhoneOpeningProps> = ({ title, image, portrait, meta = [], badges }) => {
+export const HubPhoneOpening: React.FC<HubPhoneOpeningProps> = ({ title, image, portrait, icon, meta = [], badges }) => {
   const line = meta.filter(Boolean).join(' · ');
   const name = 'min-w-0 break-words font-[number:var(--title-weight)] leading-[1.1] tracking-[-0.03em]';
   if (image) {
@@ -52,9 +62,9 @@ export const HubPhoneOpening: React.FC<HubPhoneOpeningProps> = ({ title, image, 
   }
   return (
     <div className="flex items-center gap-3.5 sm:hidden">
-      {portrait}
+      {portrait ?? (icon && <HubOpeningIcon icon={icon} />)}
       <div className="min-w-0 flex-1">
-        <p role="heading" aria-level={1} className={cn(name, 'text-[1.5rem]')}>{title}</p>
+        <p role="heading" aria-level={1} className={cn(name, portrait ? 'text-[1.5rem]' : 'text-[1.375rem]')}>{title}</p>
         {line && <p className="mt-1 text-sm leading-snug text-muted-foreground">{line}</p>}
         {badges && <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">{badges}</div>}
       </div>

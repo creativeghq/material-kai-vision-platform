@@ -10,7 +10,7 @@ import { supplierClaimsService, type SupplierInboundOrder } from '@/services/sup
 import { FilterBar, optionsFromRows, useFilters, type FilterGroupDef } from '@/components/core/filters';
 import { formatDate } from '@/utils/datetime';
 import { BrandAmbassadorsPanel } from '@/components/features/profile/BrandAmbassadorsPanel';
-import { HubEmptyState, HubTabNav } from '@/components/core/hub';
+import { HubEmptyState, HubPhoneOpening, HubTabNav } from '@/components/core/hub';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { useUrlTab } from '@/hooks/useUrlTab';
 
@@ -84,8 +84,9 @@ export default function SupplierPortalPage({ embedded = false }: { embedded?: bo
     <div className="space-y-4">
       {!embedded && (
         <div>
-          <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Incoming orders</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Purchase orders sent to you across every buyer.</p>
+          <HubPhoneOpening icon={Inbox} title="Incoming orders" meta={['Purchase orders sent to you across every buyer.']} />
+          <h1 className="hidden sm:block text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Incoming orders</h1>
+          <p className="mt-2 hidden text-sm text-muted-foreground sm:block">Purchase orders sent to you across every buyer.</p>
         </div>
       )}
 

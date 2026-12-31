@@ -19,7 +19,7 @@ import { ProductTeaser } from '@/components/features/knowledge/ProductTeaser';
 import { mdComponents } from '@/components/features/knowledge/markdownComponents';
 import { AgentAvatar } from '@/components/features/ai/AgentAvatar';
 import { KbArticleRow, KbPublicBar } from '@/components/features/knowledge/KbPublicParts';
-import { HubEmptyState, HubFigures, HubMaterialImage } from '@/components/core/hub';
+import { HubEmptyState, HubFigures, HubMaterialImage, HubPhoneOpening } from '@/components/core/hub';
 import { FilterBar, useFilters } from '@/components/core/filters';
 import { buildKbPublicFilters } from './publicKnowledgeBaseFilters';
 
@@ -580,14 +580,16 @@ export const PublicKnowledgeBasePage: React.FC = () => {
 
       <KbPublicBar crumbs={catParam ? [{ label: 'Knowledge Base', to: '/knowledge-base' }, { label: catLanding?.name || 'Topic' }] : [{ label: 'Knowledge Base' }]} />
 
-      <section className="mx-auto max-w-[1380px] px-4 pt-7 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-6">
+      <section className="mx-auto max-w-[1380px] px-4 pt-4 sm:px-6 sm:pt-7">
+        <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-4 sm:gap-y-6">
           <div className="min-w-0 max-w-2xl flex-[1_1_24rem]">
-            <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{catParam ? (catLanding?.name || 'Topic') : 'Knowledge Base'}</h1>
-            <p className="mt-3 text-lg leading-snug">
+            <HubPhoneOpening icon={BookOpen} title={catParam ? (catLanding?.name || 'Topic') : 'Knowledge Base'}
+              meta={[catParam ? catLanding?.description : 'Installation guides, how-to answers and materials know-how.']} />
+            <h1 className="hidden text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em] sm:block">{catParam ? (catLanding?.name || 'Topic') : 'Knowledge Base'}</h1>
+            <p className="mt-3 hidden text-lg leading-snug sm:block">
               {catParam ? catLanding?.description : 'Installation guides, how-to answers and materials know-how.'}
             </p>
-            <div className="mt-6 flex flex-wrap items-stretch gap-2">
+            <div className="mt-4 flex flex-wrap items-stretch gap-2 sm:mt-6">
               <div className="relative min-w-[14rem] flex-1 rounded-sm border border-hairline bg-card focus-within:ring-2 focus-within:ring-ring">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <input

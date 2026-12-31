@@ -388,7 +388,7 @@ export const MoodBoardDetailPage: React.FC = () => {
           </div>
         )}
         <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
-          <HubPhoneOpening
+          <HubPhoneOpening icon={Palette}
             title={moodboard.title}
             image={heroImage ? getOptimizedImageUrl(heroImage, 'display') : null}
             meta={[moodboard.isPublic ? 'Public' : 'Private', moodboard.status === 'completed' && 'Done']}

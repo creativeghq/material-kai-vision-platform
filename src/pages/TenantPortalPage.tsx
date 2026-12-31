@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { formatMoney } from '@/utils/decimal';
 import { Home, Loader2, Wrench, CheckCircle2 } from 'lucide-react';
+import { HubPhoneOpening } from '@/components/core/hub/HubPhoneOpening';
 import { HubLead } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
@@ -58,8 +59,9 @@ export default function TenantPortalPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-        <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{data.property?.title || 'Your tenancy'}</h1>
-        {where && <p className="mt-0.5 text-sm text-muted-foreground">{where}</p>}
+        <HubPhoneOpening icon={Home} title={data.property?.title || 'Your tenancy'} meta={[where]} />
+        <h1 className="hidden sm:block text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{data.property?.title || 'Your tenancy'}</h1>
+        {where && <p className="mt-0.5 hidden sm:block text-sm text-muted-foreground">{where}</p>}
 
         <HubLead
           className="mt-7"

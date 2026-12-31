@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Package, FileText } from 'lucide-react';
+import { Package, FileText, Tag } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { HubMaterialImage } from '@/components/core/hub';
+import { HubMaterialImage, HubPhoneOpening } from '@/components/core/hub';
 import { KbPublicBar } from '@/components/features/knowledge/KbPublicParts';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { NoneYet } from '@/components/core/hub/NoneYet';
@@ -44,11 +44,12 @@ export const BrandsIndexPage: React.FC = () => {
 
       <KbPublicBar crumbs={[{ label: 'Knowledge Base', to: '/knowledge-base' }, { label: 'Brands' }]} />
       <header>
-        <div className="mx-auto max-w-[1380px] px-4 pt-7 sm:px-6">
-          <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">
+        <div className="mx-auto max-w-[1380px] px-4 pt-4 sm:px-6 sm:pt-7">
+          <HubPhoneOpening icon={Tag} title="Brands" meta={['Each brand’s documentation, certifications and products.']} />
+          <h1 className="hidden sm:block text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">
             Brands
           </h1>
-          <p className="mt-2 text-muted-foreground max-w-2xl">
+          <p className="mt-2 hidden max-w-2xl text-muted-foreground sm:block">
             Explore each brand’s documentation, certifications and products.
           </p>
         </div>

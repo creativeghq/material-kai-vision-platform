@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/core/ui/skeleton';
 import { HubMaterialImage } from '@/components/core/hub';
 import { Button } from '@/components/core/ui/button';
 import { Palette, ExternalLink, Lock, ArrowRight, FileText, Loader2, Check } from 'lucide-react';
+import { HubPhoneOpening } from '@/components/core/hub/HubPhoneOpening';
 import { useToast } from '@/hooks/use-toast';
 import { moodboardAPI } from '@/services/moodboardAPI';
 
@@ -130,6 +131,7 @@ export default function PublicMoodBoardPage() {
   const materialItems = items.filter((i) => i.material_id && i.material);
   const mediaItems = items.filter((i) => i.media_url && !i.material_id);
   const isOwner = board!.viewer_is_owner;
+  const heroImage = materialItems.find((i) => i.material?.thumbnail_url)?.material?.thumbnail_url ?? mediaItems.find((i) => i.media_type !== 'video')?.media_url;
   const canRequestQuote = (materialItems.length > 0 || mediaItems.length > 0) && !isOwner;
 
   const RequestQuoteButton = ({ className = '' }: { className?: string }) => (
@@ -151,15 +153,18 @@ export default function PublicMoodBoardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-[1380px] space-y-9 px-4 py-7 sm:px-6">
+      <div className="mx-auto max-w-[1380px] space-y-7 px-4 pb-7 pt-3 sm:space-y-9 sm:px-6 sm:pt-7">
         <header>
           <div className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-base text-muted-foreground"><Palette className="h-[18px] w-[18px] text-primary" /> Materials Hub</span>
             <Button variant="outline" size="sm" onClick={() => navigate('/auth')}><ExternalLink className="h-4 w-4" /> Create your own</Button>
           </div>
-          <h1 className="mt-4 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{board!.title}</h1>
+          <div className="mt-3 sm:hidden">
+            <HubPhoneOpening icon={Palette} image={heroImage} title={board!.title} meta={[`${items.length} item${items.length !== 1 ? 's' : ''}`]} />
+          </div>
+          <h1 className="mt-4 hidden sm:block text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{board!.title}</h1>
           {board!.description && <p className="mt-3 max-w-[38em] text-base">{board!.description}</p>}
-          <p className="mt-2 text-sm text-muted-foreground">{items.length} item{items.length !== 1 ? 's' : ''}</p>
+          <p className="mt-2 hidden text-sm text-muted-foreground sm:block">{items.length} item{items.length !== 1 ? 's' : ''}</p>
           {canRequestQuote && <RequestQuoteButton className="mt-5" />}
         </header>
 

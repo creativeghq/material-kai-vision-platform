@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useParams, Link } from 'react-router-dom';
 import { Heart, CalendarPlus, Home, Loader2, Building2, ExternalLink } from 'lucide-react';
+import { HubPhoneOpening } from '@/components/core/hub/HubPhoneOpening';
 import { Button } from '@/components/core/ui/button';
 import { Switch } from '@/components/core/ui/switch';
 import { useToast } from '@/hooks/use-toast';
@@ -73,8 +74,9 @@ export default function BuyerPortalPage() {
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6">
         <div className="mb-6">
-          {data.agency && <div className="flex items-center gap-1.5 text-base text-muted-foreground"><Building2 className="h-[18px] w-[18px] text-primary" /> {data.agency}</div>}
-          <h1 className="mt-2 text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Your property matches</h1>
+          <HubPhoneOpening icon={Building2} title="Your property matches" meta={[data.agency]} />
+          {data.agency && <div className="hidden sm:flex items-center gap-1.5 text-base text-muted-foreground"><Building2 className="h-[18px] w-[18px] text-primary" /> {data.agency}</div>}
+          <h1 className="mt-2 hidden sm:block text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">Your property matches</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">{data.requirement.label || criteriaSummary(data.requirement.criteria)} · {data.listings.length} match{data.listings.length === 1 ? '' : 'es'}</p>
           <label className="mt-3 flex items-center gap-2.5 text-sm">
             <Switch checked={alerts} onCheckedChange={toggleAlerts} />

@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { formatMoney } from '@/utils/decimal';
 import { useParams } from 'react-router-dom';
 import { Building2, MapPin, BedDouble, Bath, Ruler, Zap, Send, Loader2, CheckCircle2, ExternalLink } from 'lucide-react';
+import { HubPhoneOpening } from '@/components/core/hub/HubPhoneOpening';
 import { HubFigures } from '@/components/core/hub/HubFigures';
 import { Button } from '@/components/core/ui/button';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -61,8 +62,12 @@ export default function PublicListingPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-[1380px] px-4 py-7 sm:px-6">
-        <div className="mb-6">
+      <div className="mx-auto max-w-[1380px] px-4 pb-7 sm:px-6 sm:pt-7">
+        <div className={cover ? 'sm:hidden' : 'pt-4 sm:hidden'}>
+          <HubPhoneOpening icon={Building2} image={cover?.url} title={l.title || 'Property listing'}
+            meta={[`${money(l.price, l.currency)}${l.price_period ? `/${l.price_period}` : ''}`, location]} />
+        </div>
+        <div className="mb-6 max-sm:hidden">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.035em]">{l.title || 'Property listing'}</h1>
             <div className="text-2xl font-medium tabular-nums tracking-tight">{money(l.price, l.currency)}{l.price_period ? <span className="text-sm text-muted-foreground">/{l.price_period}</span> : null}</div>
@@ -72,7 +77,7 @@ export default function PublicListingPage() {
 
         {cover && (
           <div className="mb-6">
-            <img src={cover.url!} alt={cover.caption ?? ''} className="aspect-[16/9] max-h-[34rem] w-full rounded-xs object-cover" />
+            <img src={cover.url!} alt={cover.caption ?? ''} className="hidden aspect-[16/9] max-h-[34rem] w-full rounded-xs object-cover sm:block" />
             {photos.length > 1 && (
               <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
                 {photos.map((p, i) => (
