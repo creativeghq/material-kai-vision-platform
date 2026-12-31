@@ -38,7 +38,7 @@ Three rules for reading the figures:
 
 Before a keyword tool, look at the site's own search data (`seo_gsc_striking_distance`, `seo_my_rankings`). A query where the site already holds position 1–3 organically is usually the last thing to pay for. Queries with real impressions and a weak position are candidates. Then use `seo_search_volume` or `seo_keyword_ideas` for volume and cost per click, in one batch.
 
-Every ad lands on a page that exists. Take the landing page from the site's own pages; never invent a URL.
+Every ad lands on a page that exists. Take the landing page from the site's own pages; never invent a URL. Check it with `landing-page-check` before the draft is offered for launch.
 
 ## Drafting
 
@@ -48,7 +48,7 @@ Every ad lands on a page that exists. Take the landing page from the site's own 
 - **Match types:** phrase and exact to start. Broad only when the account records conversions and bids on them.
 - **Bidding:** `MAXIMIZE_CLICKS` with a bid cap for an account with no conversion history. Conversion-based strategies need conversions to learn from; say so rather than choosing one that will stall.
 - **Location is not optional.** Resolve it with `google_ads_account` `locations`. No location means worldwide.
-- **Ad copy:** 8–12 distinct headlines, each a different angle (what it is, who it is for, proof, offer, call to action), and 3–4 descriptions. Write in the language of the searches. Count characters before you save; the tool returns every line that is too long.
+- **Ad copy:** 8–12 distinct headlines, each a different angle (what it is, who it is for, proof, offer, call to action), and 3–4 descriptions. When it sells a product, take the facts from the product's own record; load `ad-creative-writer` for the ideas. Write in the language of the searches. Count characters before you save; the tool returns every line that is too long.
 - **Never invent** a price, a discount, a delivery promise, a certification, a review or a number. If the page or the user did not state it, it does not go in an ad.
 - **Negatives in a new draft** are only the obvious ones the user confirms (jobs, free, DIY when they sell installation). Real negatives come later, from the search terms report.
 

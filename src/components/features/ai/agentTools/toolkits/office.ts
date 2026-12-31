@@ -176,6 +176,17 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
+        label: 'Plan an Ad Campaign', description: 'Ads for Google, Facebook, Instagram and TikTok from one brief', icon: 'Megaphone',
+        prompt: 'Plan an ad campaign for me.',
+        promptTemplate: 'Plan paid ads for: {{goal}}. Networks: {{networks}}. Where: {{places}}. Daily budget: {{budget}}. Load the ad-campaign-planner skill and follow it. Check my brand and the landing page first, give me different ideas to choose from, then save the drafts with their credit estimate. Generate and launch nothing yet.',
+        form: [
+          { key: 'goal', label: 'What Should It Sell?', kind: 'text', required: true, placeholder: 'Our new collection' },
+          { key: 'networks', label: 'Networks', kind: 'text', required: false, placeholder: 'Instagram and Google, or let us advise' },
+          { key: 'places', label: 'Where', kind: 'text', required: true, placeholder: 'Athens, Greece' },
+          { key: 'budget', label: 'Daily Budget', kind: 'text', required: false, placeholder: '20' },
+        ],
+      },
+      {
         label: 'Video Ideas', description: 'Which videos a product, project or listing can make now', icon: 'Lightbulb',
         prompt: 'Which videos can we make?',
         promptTemplate: 'Which videos can we make about: {{subject}}? Find it in our products, projects or listings, run video_ideas on it, recommend the best two or three with the reason, and tell me what the others still need. Make nothing yet.',

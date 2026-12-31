@@ -1667,6 +1667,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'website_id', type: 'string', optional: true, description: 'brand_kit / propose_plan / set_brand: the website it is for, from brand_kit. Its brand, voice and language are used. Omit when there is only one.' },
       { name: 'brief', type: 'object', optional: true },
       { name: 'assets', type: 'array', optional: true, description: 'propose_plan: the deliverables, in any order.' },
+      { name: 'ads', type: 'array', optional: true, description: 'propose_plan: paid ads for Facebook, Instagram and TikTok, one per group.' },
       { name: 'category', type: 'enum', enum: ['product', 'project', 'offer', 'teach', 'company'], optional: true, description: 'video_ideas / video_templates: only this group. product, project, offer, teach for tips, or company (holidays, new year, anniversary, team, story, address, delivery).' },
       { name: 'product_id', type: 'string', optional: true, description: 'video_ideas: the catalogue product the video is about.' },
       { name: 'product_colour', type: 'string', optional: true, description: 'video_ideas: one colour of that product, as the catalogue spells it.' },

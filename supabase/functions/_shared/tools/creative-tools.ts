@@ -32,6 +32,7 @@ import {
   VIDEO_CATEGORIES, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
   VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, type VideoFocus, type VideoMap, videoTakesFootage, VIDEO_LISTEN_SERVICE, VIDEO_VOICE_CHARS, VIDEO_VOICE_SERVICE, cleanVideoVoice, timeVideoScene, videoNeedsClip, videoSpeechFits, cleanVideoSpeech, videoVoiceSeconds, videoVoiceUnits, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
+import { AD_BUTTONS, AD_GOALS, AD_NETWORKS, AD_SPECIAL_CATEGORIES, adDraftProblems, cleanAdDrafts } from '../creative-studio/adDraft.generated.ts';
 import { cleanVideoModel, type VideoModel as VideoSubject } from '../creative-studio/videoModel.generated.ts';
 
 import {
@@ -371,6 +372,17 @@ function planProblems(assets: AssetInput[]): string[] {
     }
   }
   return problems;
+}
+
+/** The ad's headline and audience are reviewed with the first asset of its post. */
+function withAdWords(plan: any, assets: any[]): any[] {
+  const ads = new Map(cleanAdDrafts(plan.brief?.ads).map((ad) => [ad.group, ad]));
+  return assets.map((a) => {
+    const ad = ads.get(a.group_key);
+    if (!ad) return a;
+    ads.delete(a.group_key);
+    return { ...a, layout: { ...a.layout, paid_ad: { network: ad.network, headline: ad.headline, audience: ad.audience, area: ad.area } } };
+  });
 }
 
 function avoidedWords(words: Partial<Record<'headline' | 'subhead' | 'cta' | 'price' | 'note' | 'voice_text', unknown>> & { details?: unknown[] | null }, kind: string, group: string, brand: BrandContext): string | null {
@@ -794,6 +806,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (assets.length > CREATIVE_PLAN_MAX_ASSETS) return fail(`A plan holds at most ${CREATIVE_PLAN_MAX_ASSETS} assets; split it into two plans.`);
       const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
       const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...await privatePhotoProblems(jwt, userId, workspaceId, ordered), ...await projectProblems(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
+      const ads = cleanAdDrafts(input.ads);
+      problems.push(...adDraftProblems(ads, ordered));
       const picked = await pickSite(svc, workspaceId, input.website_id);
       if ('error' in picked) return fail(picked.error);
       const site = picked.site;
@@ -801,6 +815,10 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (voiceRules.status === 'unavailable') return fail(`Could not read the brand voice: ${voiceRules.error}`);
       for (const a of ordered) {
         const hit = avoidedWords(a, a.kind, a.group, voiceRules);
+        if (hit) problems.push(hit);
+      }
+      for (const ad of ads) {
+        const hit = avoidedWords({ headline: ad.headline }, 'ad', ad.group, voiceRules);
         if (hit) problems.push(hit);
       }
       const { data: tracks } = await svc.from('creative_video_music').select('slug').eq('is_active', true);
@@ -848,7 +866,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
 
       const { data: plan, error } = await svc.from('creative_plans').insert({
         workspace_id: workspaceId, created_by: userId, title: String(input.title).slice(0, 200),
-        brief: input.brief ?? {}, language: input.brief?.language ?? kitCta.language ?? 'en', website_id: site?.id ?? null, status: 'draft',
+        brief: { ...(input.brief ?? {}), ...(ads.length ? { ads } : {}) }, language: input.brief?.language ?? kitCta.language ?? 'en', website_id: site?.id ?? null, status: 'draft',
       }).select('id').single();
       if (error) return fail(`Could not save the plan: ${error.message}`);
       const imageRatio = (group: string) => ordered.find((x) => x.group === group && x.kind === 'image')?.aspect_ratio ?? '1:1';
@@ -931,7 +949,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (rules.status === 'unavailable') return fail(`Could not read the brand voice: ${rules.error}`);
       const avoided = loaded.assets.map((a) => avoidedWords(a.layout ?? {}, a.kind, a.group_key, rules)).filter(Boolean);
       if (avoided.length) return fail(`${avoided.join(' ')} Propose a corrected plan. Nothing was charged.`);
-      const checked = await reviewPlan(svc, { userId, workspaceId, meta: { plan_id: input.plan_id } }, loaded.assets);
+      const checked = await reviewPlan(svc, { userId, workspaceId, meta: { plan_id: input.plan_id } }, withAdWords(loaded.plan, loaded.assets));
       if (!checked.ok) return fail(checked.error);
       await svc.from('creative_plans').update({ compliance: checked.review }).eq('id', input.plan_id);
       if (checked.review.verdict === 'blocked') {
@@ -1062,6 +1080,9 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '                 A `creative` is the group image with the brand ON it: logo, headline, subhead, CTA button, price, disclaimer.',
       '                 It costs 0 credits; write its words in the post language. Without one the image goes out bare.',
       '                 Assets sharing a `group` become ONE draft post. Returns the estimate. Generates NOTHING.',
+      '                 For a PAID ad on Facebook, Instagram or TikTok also send `ads`, one per group: goal, places, audience, landing page, button.',
+      '                 They are saved and shown with the plan; the platform cannot start these ads yet, so never say one is running.',
+      '                 Google Search ads are google_ads_draft_campaign, not this.',
       '  approve      → asks the user to Approve/Decline the estimate, then a compliance review of every prompt and printed word',
       '                 runs BEFORE any spend; a blocked plan names each issue: propose a corrected plan. Never set confirm yourself.',
       '                 Each generated image is reviewed too; one that breaks ad rules is HELD (kept off the post, refunded).',
@@ -1115,6 +1136,21 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         notes: z.string().optional(),
       }).optional(),
       assets: z.array(assetInput).max(CREATIVE_PLAN_MAX_ASSETS).optional().describe('propose_plan: the deliverables, in any order.'),
+      ads: z.array(z.object({
+        group: z.string().max(40).describe('The group of assets that is the ad; its caption is the ad text.'),
+        network: z.enum(AD_NETWORKS).describe('meta = Facebook and Instagram together.'),
+        goal: z.enum(AD_GOALS).describe('conversions = sales measured on the site.'),
+        countries: z.array(z.string()).describe('Two-letter codes. Required: an ad with no place runs somewhere else.'),
+        area: z.string().max(200).optional().describe('City or region inside the country, as the user said it.'),
+        audience: z.string().max(500).optional().describe('Who it is for, by interest or trade. Never a personal trait such as health, religion or origin.'),
+        age_min: z.number().int().min(18).max(65).optional(),
+        age_max: z.number().int().min(18).max(65).optional(),
+        daily_budget: z.number().positive().optional().describe('Only the amount the user gave, in the ad account currency.'),
+        landing_url: z.string().max(1000).optional().describe('A page that exists on their own site.'),
+        headline: z.string().max(255).optional().describe('meta only: the bold line under the picture. TikTok shows none.'),
+        button: z.enum(AD_BUTTONS).optional(),
+        special_category: z.enum(AD_SPECIAL_CATEGORIES).optional().describe('Required for ads about housing for sale or rent, jobs, or credit.'),
+      })).max(CREATIVE_PLAN_MAX_ASSETS).optional().describe('propose_plan: paid ads for Facebook, Instagram and TikTok, one per group.'),
       category: z.enum(VIDEO_CATEGORIES).optional().describe('video_ideas / video_templates: only this group. product, project, offer, teach for tips, or company (holidays, new year, anniversary, team, story, address, delivery).'),
       product_id: z.string().uuid().optional().describe('video_ideas: the catalogue product the video is about.'),
       product_colour: z.string().max(60).optional().describe('video_ideas: one colour of that product, as the catalogue spells it.'),

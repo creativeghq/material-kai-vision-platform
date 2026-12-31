@@ -80,6 +80,15 @@ A `video` asset whose `layout.template` names a starter is drawn from the worksp
 - Prices: `creative-video-critique` and `creative-video-openings`, charged before the turn and refunded when it gives nothing usable (`paid-turn.ts`, shared with the compliance gate). Prompts: `tool/creative_video_critique`, `tool/creative_video_openings`. Agent actions: `video_review`, `apply_review`, `video_openings`, `use_openings`.
 - **Make a video** sits in the menu of a product, a project and a listing (`MakeVideoMenuItem`) and opens the agent on `video_ideas` for that record. The agent edits an existing video with `edit_video`, `video_shapes` and `video_cover`.
 
+## Paid ads for Facebook, Instagram and TikTok
+
+A plan can carry ad settings next to its posts (`propose_plan` `ads`, one per group; issue #746). They are stored in `creative_plans.brief.ads` and shown under the plan as **Ad Settings**. The ad text is the group's caption.
+
+- `src/modules/creative-studio/adDraft.ts` (mirrored to Deno) holds the fields, `cleanAdDrafts` and `adDraftProblems`, which refuses an incomplete ad before anything is saved: no country, no landing page, a Meta ad without headline or button, a TikTok ad without a video, age targeting on a housing, job or credit ad.
+- The headline and the audience go through the compliance review and the brand's words to avoid, like any printed word.
+- **Nothing here starts an ad.** The settings are used by hand in the user's own ad account until the Zernio connection is built. Google Search ads are drafted and launched in [Google Ads](google-ads.md).
+- Skills: `ad-campaign-planner`, `ad-creative-writer`, `landing-page-check`, `ad-results-review`. Current goals, sizes and rejection rules stay in the "Ads:" Knowledge Base documents, which the skills read.
+
 ## Compliance gate
 
 Every plan is reviewed against Meta / TikTok / Google / LinkedIn ad rules (`_shared/creative-studio/compliance.ts`). Claude only LISTS issues from a fixed code set (`CREATIVE_REVIEW_CODES`) under a strict `output_config.format` schema; the verdict is derived in code (any issue = blocked). A refusal or unreadable reply is a failed review, never a parse target. Prompts are DB rows (`tool/creative_compliance_plan`, `tool/creative_compliance_image`); prices are `creative-compliance-plan` / `-image`.

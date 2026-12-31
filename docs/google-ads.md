@@ -54,4 +54,4 @@ Audit controls and their thresholds are rows in `google_ads_audit_controls`; cat
 
 ## Not built
 
-Performance Max, Meta ads, and sending CRM conversions back to Google (Data Manager API). Keyword volume and cost-per-click come from DataForSEO (`seo_search_volume`, `seo_keyword_ideas`), because Google's Keyword Planner services are closed at the Explorer access level.
+Performance Max, and sending CRM conversions back to Google (Data Manager API). Keyword volume and cost-per-click come from DataForSEO (`seo_search_volume`, `seo_keyword_ideas`), because Google's Keyword Planner services are closed at the Explorer access level. Facebook, Instagram and TikTok ads are drafted in [Creative Studio](creative-studio.md); running them is planned in #746.

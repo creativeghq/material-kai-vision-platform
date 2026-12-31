@@ -43,6 +43,10 @@ import transformationRoadmap from './skills/transformation-roadmap/skill.ts';
 import valueRealization from './skills/value-realization/skill.ts';
 import warGaming from './skills/war-gaming/skill.ts';
 import googleAdsCampaignBuilder from './skills/google-ads-campaign-builder/skill.ts';
+import adCampaignPlanner from './skills/ad-campaign-planner/skill.ts';
+import adCreativeWriter from './skills/ad-creative-writer/skill.ts';
+import adResultsReview from './skills/ad-results-review/skill.ts';
+import landingPageCheck from './skills/landing-page-check/skill.ts';
 
 const SKILL_FILES: Record<string, string> = {
   'b2b-manufacturer-research': b2bManufacturerResearch,
@@ -53,6 +57,10 @@ const SKILL_FILES: Record<string, string> = {
   'property-lead-to-viewing':  propertyLeadToViewing,
   'seo-opportunity-triage':    seoOpportunityTriage,
   'google-ads-campaign-builder': googleAdsCampaignBuilder,
+  'ad-campaign-planner': adCampaignPlanner,
+  'ad-creative-writer': adCreativeWriter,
+  'ad-results-review': adResultsReview,
+  'landing-page-check': landingPageCheck,
   'assumption-audit': assumptionAudit,
   'business-case-builder': businessCaseBuilder,
   'competitive-intel': competitiveIntel,

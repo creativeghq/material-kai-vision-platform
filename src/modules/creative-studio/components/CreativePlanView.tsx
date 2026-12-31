@@ -11,6 +11,7 @@ import {
   CREATIVE_ASPECT_LABELS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_KIND_LABELS, CREATIVE_PLAN_STATUS_LABELS, CREATIVE_REVIEW_LABELS,
   type CreativeAspectRatio, type CreativeReviewCode, type CreativeAssetKind, type CreativeAssetStatus, type CreativeCopyField, type CreativePlanStatus,
 } from '../creativeVocabulary';
+import { PlanAds } from './PlanAds';
 import { videoCritiqueState, type VideoCritique, type VideoCritiqueField, type VideoOpenings } from '../videoCoach';
 import { VIDEO_COPY_LABELS, VIDEO_STYLE_LABELS, VIDEO_TEMPO_LABELS, type VideoStyle, type VideoTempo } from '../videoScene';
 
@@ -258,6 +259,7 @@ export const CreativePlanView: React.FC<{
           </tbody>
         </table>
       </div>
+      <PlanAds brief={plan.brief} />
       {posts.length > 0 && (
         <div className="border-t border-hairline px-3 py-2 text-xs text-muted-foreground">
           {posts.length} draft post{posts.length === 1 ? '' : 's'} ready. Nothing is published until you ask the agent to publish or schedule it
