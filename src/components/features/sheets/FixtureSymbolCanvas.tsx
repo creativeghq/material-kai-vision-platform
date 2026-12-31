@@ -791,7 +791,7 @@ function SymbolProperties({ symbol, def, onChange, onClose }: {
   const [results, setResults] = useState<Array<{ id: string; name: string }>>([]);
   const [searching, setSearching] = useState(false);
   const [linkedName, setLinkedName] = useState<string | null>(null);
-  const debounce = useRef<ReturnType<typeof setTimeout>>();
+  const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Resolve the linked product's name so the panel shows what it is, not a UUID.
   useEffect(() => {

@@ -1,6 +1,6 @@
 /** A door, drawer or lift-up front a person can open: hover shows a pin, the pin (or a double-click) opens it. Shared by Scene Studio and the assembly guides. */
 import { useContext, useEffect, useRef, useState } from 'react';
-import { Html } from '@react-three/drei';
+import { Html } from '@/components/features/scenestudio/SceneHtml';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Group } from 'three';
 import { FrontPressContext } from '@/components/features/scenestudio/frontPress';

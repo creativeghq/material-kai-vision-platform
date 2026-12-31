@@ -474,7 +474,7 @@ const AddSelectionDialog: React.FC<{
   const [price, setPrice] = useState('');
   const [priceCurrency, setPriceCurrency] = useState(currency);
   const [busy, setBusy] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const reset = () => {
     setMode('catalog'); setQuery(''); setResults([]); setPicked(null); setDescription('');

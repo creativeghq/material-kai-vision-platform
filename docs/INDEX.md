@@ -744,7 +744,7 @@ Complete documentation for Material Kai Vision Platform.
 
 ### Technology Stack
 
-**Frontend**: React 18, TypeScript, Vite, Shadcn/ui, Cloudflare Workers
+**Frontend**: React 19, TypeScript, Vite, Shadcn/ui, Cloudflare Workers
 **Backend**: FastAPI, Python 3.11, Uvicorn, self-hosted
 **Database**: PostgreSQL 15 + pgvector 0.8.0 (halfvec), Supabase
 **AI**: Claude (Opus 5 vision tool use + Sonnet 5 chunking + Haiku 4.5 classifiers), Voyage AI (voyage-4 sole text + understanding embedder), PaddleOCR-VL 1.6 (Modal — layout + OCR backbone), SLIG SigLIP2 (Modal, 5×768D visual), GPT-4o/GPT-5 (optional alternatives — not vision) Marble, Google Gemini, xAI Aurora (Grok), Kling, Replicate models

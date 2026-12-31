@@ -65,7 +65,7 @@ Every step — ingestion, search, design, visualization, procurement — runs on
 
 | Layer | Technology | Hosting |
 |-------|-----------|---------|
-| Frontend | React 18 + TypeScript + Vite + Shadcn/UI | Cloudflare Worker + static assets (global edge) |
+| Frontend | React 19 + TypeScript + Vite + Shadcn/UI | Cloudflare Worker + static assets (global edge) |
 | Backend API | FastAPI + Python 3.11 (MIVAA service) | Dedicated server (DigitalOcean) |
 | Database | Supabase PostgreSQL 15 + pgvector 0.8.0 | Supabase managed cloud |
 | Edge Functions | 30+ Deno/TypeScript functions | Supabase managed cloud |

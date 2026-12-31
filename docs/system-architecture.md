@@ -8,7 +8,7 @@ Complete technical architecture of Material Kai Vision Platform.
 
 ┌─────────────────────────────────────────────────────────────┐
 │ FRONTEND TIER (Cloudflare Worker + static assets)           │
-│ React 18 + TypeScript + Vite + Shadcn/UI                   │
+│ React 19 + TypeScript + Vite + Shadcn/UI                   │
 │ - Materials Catalog                                         │
 │ - Search Hub (Semantic, Vector, Hybrid, Visual)            │
 │ - Admin Dashboard                                           │
@@ -359,7 +359,7 @@ py` code, `Settings. Only the `VisionProvider.
 ## 🛠️ Technology Stack
 
 **Frontend**:
-- React 18
+- React 19
 - TypeScript
 - Vite
 - Shadcn/ui

@@ -1,6 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Edges, Html, OrbitControls, PerformanceMonitor } from '@react-three/drei';
+import { ContactShadows, Edges, OrbitControls, PerformanceMonitor } from '@react-three/drei';
+import { Html } from '@/components/features/scenestudio/SceneHtml';
 import {
   ACESFilmicToneMapping, Color, DoubleSide, Material, Mesh, MeshBasicMaterial, OrthographicCamera, Path, Plane, Shape, Vector3,
   type Camera, type Object3D, type Texture, type PerspectiveCamera, type RectAreaLight, type Group, type Scene,
@@ -221,7 +222,7 @@ const BakedLight: React.FC<{ lightmap: LightMapRef; ready(): boolean; rooms: Lit
   return null;
 };
 
-/** n8ao directly: the copy bundled in @react-three/postprocessing 2.x crashes three r187; gammaCorrection on blanks the frame. */
+/** n8ao directly, not the copy in @react-three/postprocessing; gammaCorrection on blanks the frame. */
 const AmbientOcclusion: React.FC = () => {
   const { scene, camera } = useThree();
   const pass = useMemo(() => {

@@ -8,7 +8,7 @@
 > Prose that is not enforced does not survive contact with a large context — it only dilutes the prose that is.
 
 ## Project Structure
-- **Frontend**: React 18 + TypeScript + Vite + Shadcn/UI (`src/`)
+- **Frontend**: React 19 + TypeScript + Vite + Shadcn/UI (`src/`)
 - **Backend**: Python FastAPI (`mivaa-pdf-extractor/`) — **a separate git repo**, mounted as a submodule
 - **Edge Functions**: Deno/TypeScript (`supabase/functions/`)
 - **Database**: Supabase PostgreSQL 15 + pgvector 0.8.0

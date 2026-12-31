@@ -52,7 +52,7 @@ export const MoodboardProductSearchModal: React.FC<MoodboardProductSearchModalPr
   const [hasSearched, setHasSearched] = useState(false);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     if (!open) {

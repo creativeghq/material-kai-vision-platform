@@ -42,7 +42,7 @@ The **Material Kai Vision Platform** is a production-grade AI system that transf
 ### **Technology Stack**
 
 #### **Frontend**
-- **Framework**: React 18 + TypeScript + Vite
+- **Framework**: React 19 + TypeScript + Vite
 - **UI**: Tailwind CSS + Headless UI
 - **State**: React Query + Context API
 - **Deployment**: Cloudflare Worker (`materialshub-app`) + static assets

@@ -47,7 +47,7 @@ Material Kai Vision Platform is an enterprise AI system that automatically extra
 ### Technology Stack
 
 **Frontend**:
-- React 18 + TypeScript + Vite
+- React 19 + TypeScript + Vite
 - Shadcn/ui + TailwindCSS
 - Deployed as a Cloudflare Worker with static assets
 - Real-time updates via Supabase subscriptions

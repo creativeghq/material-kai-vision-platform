@@ -43,6 +43,8 @@ outside: outside (the report), set_roof, set_facade, set_plot, add_zone, add_fen
 `exterior` shows the house from outside, render with mode `exterior` renders it photo-real from outside. create takes
 `pages` (several pages of a project drawing or a PDF link) or `image_urls` (several plan images) and reads a whole house. The editor's strip has Exterior / Open roof and the Roof & Garden dialog.
 
+**Versions** (2026-12-31, #667): React 19.3, React Three Fiber 9.8, drei 10, three r187. `three-gpu-pathtracer` stays on 0.0.28: from 0.0.29 it has no WebGL path tracer, which Photo Mode falls back to and baked light needs. Fiber 9.8 accepts React below 19.4 only. A floating label uses `SceneHtml`, never drei's own `Html`: on React 19 that one silently loses the first label of a scene.
+
 ## 2. Data
 
 `floor_plans` (the scene) · `floor_plan_rooms` · `floor_plan_walls` · `floor_plan_openings` · `floor_plan_objects`

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
+import { Html } from '@/components/features/scenestudio/SceneHtml';
 import * as THREE from 'three';
 
 import { PresetLighting } from '@/components/features/lighting/PresetLighting';

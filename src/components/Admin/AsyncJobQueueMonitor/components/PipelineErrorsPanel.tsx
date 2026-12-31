@@ -14,7 +14,7 @@ interface Props {
   failureSummary: JobFailureSummary | null | undefined;
 }
 
-const sourceIcon: Record<PipelineError['source'], JSX.Element> = {
+const sourceIcon: Record<PipelineError['source'], React.JSX.Element> = {
   product_failure: <FileWarning className="h-4 w-4" />,
   job_failure: <AlertTriangle className="h-4 w-4" />,
   ocr_failure: <Wrench className="h-4 w-4" />,
