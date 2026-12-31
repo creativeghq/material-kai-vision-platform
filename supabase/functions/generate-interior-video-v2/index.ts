@@ -11,16 +11,19 @@ import {
   generateVideoWithSeedance,
   generateVideoWithH3Max,
   generateVideoWithRay,
+  readFalVideo,
+  H3MAX_ENDPOINT,
 } from '../_shared/ai-client.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
 import { emitFlowEvent } from '../_shared/flow-events.ts';
-import { resolveOutputPath, type SessionPathCtx } from '../_shared/storage-paths.ts';
+import { resolveOutputPath, isPlatformGeneratedImage, type SessionPathCtx } from '../_shared/storage-paths.ts';
 import { getServicePricing } from '../_shared/credit-utils.ts';
 import { authenticate, isCronAuthorized, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { fetchBinaryGuarded } from '../_shared/fetch-image.ts';
 import { assertSafeUrl, SSRFError } from '../_shared/ssrf-guard.ts';
 import { captureException } from '../_shared/sentry.ts';
+import { assertEditableSource } from '../_shared/image-edit-gate.ts';
 import {
   CREDIT_COSTS, MAX_DURATION_SECONDS, MODEL_PROVIDER, TYPE_MODEL_PREFERENCE,
   type VideoModel, type VideoType,
@@ -240,33 +243,49 @@ async function failAndRefund(
   return true;
 }
 
-/** Finish Replicate jobs that outran the inline poll. Runs from pg_cron; the claim makes it single-shot per job. */
-async function collectReplicateJobs(db: DbClient): Promise<Record<string, number>> {
+interface ProviderJob { status: 'pending' | 'missing' | 'done'; url?: string | null; failure?: string | null }
+
+async function readProviderJob(job: Record<string, any>): Promise<ProviderJob> {
+  if (job.fal_request_id) {
+    const state = await readFalVideo(H3MAX_ENDPOINT, job.fal_request_id);
+    if (state.status === 'succeeded') return { status: 'done', url: state.url };
+    if (state.status === 'failed') return { status: 'done', failure: state.error };
+    return { status: state.status === 'missing' ? 'missing' : 'pending' };
+  }
+  const res = await fetch(`https://api.replicate.com/v1/predictions/${job.replicate_prediction_id}`, {
+    headers: { 'Authorization': `Token ${await replicateToken()}` },
+  });
+  if (!res.ok) {
+    await res.body?.cancel();
+    return { status: res.status === 404 ? 'missing' : 'pending' };
+  }
+  const pred = await res.json() as { status: string; output?: string | string[]; error?: string };
+  if (pred.status === 'succeeded') return { status: 'done', url: Array.isArray(pred.output) ? pred.output[0] : pred.output };
+  if (pred.status === 'failed' || pred.status === 'canceled') return { status: 'done', failure: pred.error || `Provider reported ${pred.status}` };
+  return { status: 'pending' };
+}
+
+/** Finish jobs that outran the inline poll. Runs from pg_cron; the claim makes it single-shot per job. */
+async function collectVideoJobs(db: DbClient): Promise<Record<string, number>> {
   const counts = { checked: 0, completed: 0, failed: 0, pending: 0 };
 
   const { data: jobs, error } = await db.from('generation_videos')
-    .select('id, user_id, workspace_id, model, video_type, duration_s, credits_used, replicate_prediction_id, social_post_id, collect_claimed_at')
+    .select('id, user_id, workspace_id, model, video_type, duration_s, credits_used, replicate_prediction_id, fal_request_id, social_post_id, collect_claimed_at')
     .eq('status', 'processing')
-    .not('replicate_prediction_id', 'is', null)
-    .in('model', Object.keys(REPLICATE_MODELS))
+    .or('replicate_prediction_id.not.is.null,fal_request_id.not.is.null')
+    .in('model', [...Object.keys(REPLICATE_MODELS), ...Object.keys(H3MAX_RESOLUTION)])
     .lt('created_at', new Date(Date.now() - COLLECT_AFTER_MS).toISOString())
     .limit(20);
   if (error) throw error;
-  const token = await replicateToken();
   for (const job of (jobs ?? []) as Array<Record<string, any>>) {
     counts.checked++;
-    const res = await fetch(`https://api.replicate.com/v1/predictions/${job.replicate_prediction_id}`, {
-      headers: { 'Authorization': `Token ${token}` },
-    });
-    // Replicate no longer knows the prediction: it will never finish, so waiting holds the credits forever.
-    if (res.status === 404) {
-      await res.body?.cancel();
+    const found = await readProviderJob(job);
+    // The provider no longer knows the job: it will never finish, so waiting holds the credits forever.
+    if (found.status === 'missing') {
       if (await failAndRefund(db, job as any, 'The provider no longer has this generation.', '/agent-hub')) counts.failed++;
       continue;
     }
-    if (!res.ok) { await res.body?.cancel(); counts.pending++; continue; }
-    const pred = await res.json() as { status: string; output?: string | string[]; error?: string };
-    if (pred.status !== 'succeeded' && pred.status !== 'failed' && pred.status !== 'canceled') { counts.pending++; continue; }
+    if (found.status === 'pending') { counts.pending++; continue; }
 
     // Claim: a second collector running at the same time finds the lease taken and moves on.
     const lease = new Date(Date.now() - 5 * 60_000).toISOString();
@@ -277,9 +296,9 @@ async function collectReplicateJobs(db: DbClient): Promise<Record<string, number
       .select('id');
     if (!claimed?.length) continue;
 
-    const rawUrl = pred.status === 'succeeded' ? (Array.isArray(pred.output) ? pred.output[0] : pred.output) : null;
+    const rawUrl = found.url;
     let videoUrl: string | null = null;
-    let failure = pred.status === 'succeeded' ? null : (pred.error || `Provider reported ${pred.status}`);
+    let failure = found.failure ?? null;
     if (rawUrl) {
       try {
         videoUrl = await uploadVideoToStorage(db, rawUrl, job.id, false, { userId: job.user_id });
@@ -301,7 +320,7 @@ async function collectReplicateJobs(db: DbClient): Promise<Record<string, number
       const rawCostUsd = pricing ? pricing.cost_per_unit * units : null;
       const { error: usageErr } = await db.from('ai_usage_logs').insert({
         user_id: job.user_id, workspace_id: job.workspace_id ?? null,
-        operation_type: 'interior_video_generation_v2', model_name: job.model, api_provider: 'replicate',
+        operation_type: 'interior_video_generation_v2', model_name: job.model, api_provider: MODEL_PROVIDER[job.model as VideoModel],
         credits_debited: job.credits_used ?? 0, raw_cost_usd: rawCostUsd,
         billed_cost_usd: rawCostUsd === null ? null : rawCostUsd * pricing!.markup_multiplier,
         markup_multiplier: pricing?.markup_multiplier ?? null,
@@ -362,7 +381,7 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
 
   if (body?.action === 'collect') {
     if (!isCronAuthorized(req)) return jsonResponse({ success: false, error: 'Unauthorized' }, 401);
-    return jsonResponse({ success: true, ...(await collectReplicateJobs(supabase)) });
+    return jsonResponse({ success: true, ...(await collectVideoJobs(supabase)) });
   }
 
   let userId: string;
@@ -488,6 +507,17 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
     console.warn(`[generate-interior-video-v2] ${substitutedFrom} unavailable -> ${resolvedModel} for ${video_type}`);
   }
 
+  // Invariant 9b: animating a document forges it as surely as editing it, so every supplied frame is checked before the debit.
+  const suppliedImages = [...new Set([source_image_url, endFrameUrl, ...referenceUrls])].filter((u): u is string => !!u);
+  const verdicts = await Promise.all(suppliedImages.map((url) => assertEditableSource(
+    supabase, url, prompt ?? '', isPlatformGeneratedImage(url), userId, workspace_id ?? null,
+  )));
+  const refused = verdicts.find((v) => !v.allowed);
+  if (refused) {
+    console.warn(`[generate-interior-video-v2] refused (${refused.documentKind ?? 'unknown'}) user=${userId}`);
+    return jsonResponse({ success: false, error: refused.message, refused: true }, 422);
+  }
+
   const creditCost = CREDIT_COSTS[resolvedModel];
 
   // Clamped to the model's ceiling, and defended against a non-numeric or negative body value
@@ -502,6 +532,7 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
   // and `ai_usage_logs` record the clip actually made, not the requested 8.
   const durationSeconds = RAY_RESOLUTION[resolvedModel]
     ? (clampedDuration > 7 ? 10 : 5)
+    : H3MAX_RESOLUTION[resolvedModel] ? Math.max(5, clampedDuration)
     : (resolvedModel === 'gemini-omni-1.2-flash-1080p' || resolvedModel === 'kling-v4.0') ? Math.max(3, clampedDuration) : clampedDuration;
 
   // This function debited credits per video but wrote NO ai_usage_logs row at all, so
@@ -843,12 +874,34 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
         referenceUrls: referenceUrls,
         durationSeconds,
         resolution: H3MAX_RESOLUTION[resolvedModel],
+        // Short enough that this request is done with the job before the collector may touch it.
+        pollTimeoutMs: 60_000,
+        onQueued: async (requestId) => {
+          const { error: idErr } = await supabase.from('generation_videos').update({ fal_request_id: requestId }).eq('id', jobId);
+          if (idErr) console.error(`[generate-interior-video-v2] job ${jobId}: fal request ${requestId} not saved`, idErr);
+        },
         task: 'interior_video_generation_v2',
         userId,
         workspaceId: workspace_id ?? undefined,
         // `logVideoUsage` below owns this call's ai_usage_logs row.
         logUsage: false,
       });
+
+      if (!h3maxResult.url) {
+        return jsonResponse({
+          success: true,
+          job_id: jobId,
+          async_job: true,
+          model_used: resolvedModel,
+          ...(substitutedFrom ? { substituted_from: substitutedFrom } : {}),
+          credits_used: creditCost,
+          video_type,
+          duration_seconds: h3maxResult.durationSeconds,
+          references_dropped: h3maxResult.referencesDropped,
+          status: 'processing',
+          message: 'Video generation in progress. It is collected automatically and you are notified when it is ready.',
+        });
+      }
 
       const videoUrl = await uploadVideoToStorage(supabase, h3maxResult.url, jobId, false, uploadCtx);
       await logVideoUsage(h3maxResult.durationSeconds);

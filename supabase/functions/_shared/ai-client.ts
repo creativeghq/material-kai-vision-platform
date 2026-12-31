@@ -1995,7 +1995,7 @@ export async function generateVideoWithRay(
 // ── H3 Max (video) — fal Research's post-train of MiniMax H3 ───────────────
 const FAL_QUEUE_BASE = 'https://queue.fal.run';
 /** The fal endpoint id. NO `fal-ai/` prefix — H3 Max sits under the `minimax` owner. */
-const H3MAX_ENDPOINT = 'minimax/h3-max/image-to-video';
+export const H3MAX_ENDPOINT = 'minimax/h3-max/image-to-video';
 export type H3MaxResolution = '480P' | '768P';
 /** `ai_model_pricing.model_key`, one per tier because the rate differs. */
 const H3MAX_PRICING_MODEL_ID: Record<H3MaxResolution, string> = {
@@ -2003,9 +2003,46 @@ const H3MAX_PRICING_MODEL_ID: Record<H3MaxResolution, string> = {
   '768P': 'h3-max-768p',
 };
 
+export type FalVideoState =
+  | { status: 'processing' | 'missing' }
+  | { status: 'failed'; error: string }
+  | { status: 'succeeded'; url: string };
+
+/**
+ * Where a queued fal clip stands. Only fal's own verdict is `failed`: an unreadable answer is
+ * `processing`, because fal still finishes (and bills) a job we could not reach.
+ */
+export async function readFalVideo(endpoint: string, requestId: string): Promise<FalVideoState> {
+  const apiKey = await _secret('FAL_KEY');
+  if (!apiKey) return { status: 'processing' };
+  const headers = { Authorization: `Key ${apiKey}` };
+  // fal addresses a request by owner/app, without the rest of the endpoint path.
+  const base = `${FAL_QUEUE_BASE}/${endpoint.split('/').slice(0, 2).join('/')}/requests/${encodeURIComponent(requestId)}`;
+  try {
+    const poll = await fetch(`${base}/status`, { headers, signal: AbortSignal.timeout(15_000) });
+    if (!poll.ok) {
+      await poll.body?.cancel();
+      return { status: poll.status === 404 ? 'missing' : 'processing' };
+    }
+    const state = await poll.json();
+    if (state?.status !== 'COMPLETED') return { status: 'processing' };
+    if (state.error) return { status: 'failed', error: `fal: ${String(state.error).slice(0, 300)}` };
+    const result = await fetch(base, { headers, signal: AbortSignal.timeout(15_000) });
+    if (!result.ok) {
+      const text = (await result.text()).slice(0, 300);
+      const ours = result.status >= 500 || [401, 403, 408, 429].includes(result.status);
+      return ours ? { status: 'processing' } : { status: 'failed', error: `fal result ${result.status}: ${text}` };
+    }
+    const url: string | undefined = (await result.json())?.video?.url;
+    return url ? { status: 'succeeded', url } : { status: 'failed', error: 'fal reported COMPLETED but returned no video URL' };
+  } catch {
+    return { status: 'processing' };
+  }
+}
+
 export interface H3MaxVideoResult {
-  /** fal CDN URL. Callers re-host it through the SSRF guard, exactly as with Ray. */
-  url: string;
+  /** fal CDN URL, re-hosted by callers through the SSRF guard. Null when still rendering at the poll limit. */
+  url: string | null;
   mimeType: string;
   model: string;
   durationSeconds: number;
@@ -2032,6 +2069,8 @@ export async function generateVideoWithH3Max(
     /** Passed by callers that also feed reference-taking models. Always dropped. */
     referenceUrls?: string[];
     pollTimeoutMs?: number;
+    /** Runs once fal has accepted the job, before the wait, so a slow clip can be collected later. */
+    onQueued?: (requestId: string) => Promise<void>;
   },
 ): Promise<H3MaxVideoResult> {
   const _start = Date.now();
@@ -2073,50 +2112,20 @@ export async function generateVideoWithH3Max(
       throw new Error(`fal submit ${submit.status}: ${(await submit.text()).slice(0, 300)}`);
     }
     const queued = await submit.json();
-    const statusUrl: string | undefined = queued?.status_url;
-    const responseUrl: string | undefined = queued?.response_url;
-    if (!statusUrl || !responseUrl) {
-      throw new Error('fal accepted the job but returned no status/response URL');
-    }
-    // Both URLs come back in fal's OWN response, and the next two fetches carry the API
-    // key. Handing a credential to whatever host a provider names is how a redirect or a
-    // compromised response becomes a key leak, so they are pinned to the queue origin
-    // before any header goes out. `@ai-sdk/fal` guards its own poll the same way.
-    const onQueueHost = (u: string) => {
-      try { return new URL(u).origin === FAL_QUEUE_BASE; } catch { return false; }
-    };
-    if (!onQueueHost(statusUrl) || !onQueueHost(responseUrl)) {
-      throw new Error(
-        'fal returned a status/response URL off its own queue host — refusing to send credentials',
-      );
-    }
+    const requestId: string | undefined = queued?.request_id;
+    if (!requestId) throw new Error('fal accepted the job but returned no request id');
+    await config?.onQueued?.(requestId);
 
     const deadline = Date.now() + (config?.pollTimeoutMs ?? 300_000);
     for (;;) {
-      if (Date.now() > deadline) {
-        throw new Error(`fal request ${queued?.request_id ?? '?'} timed out`);
-      }
       await new Promise((r) => setTimeout(r, 1_500));
-      const poll = await fetch(statusUrl, { headers: authHeaders });
-      if (!poll.ok) {
-        throw new Error(`fal poll ${poll.status}: ${(await poll.text()).slice(0, 300)}`);
-      }
-      const status = (await poll.json())?.status;
-      // IN_QUEUE / IN_PROGRESS / COMPLETED is the whole enum, and a FAILED job surfaces as
-      // a non-2xx on the response fetch below rather than as a status value. So anything
-      // unrecognised is treated as still-running and bounded by the deadline, never read
-      // as success — a status we do not know is not a video.
-      if (status !== 'COMPLETED') continue;
+      const state = await readFalVideo(H3MAX_ENDPOINT, requestId);
+      if (state.status === 'failed') throw new Error(state.error);
+      if (state.status !== 'succeeded' && Date.now() <= deadline) continue;
+      const url = state.status === 'succeeded' ? state.url : null;
+      if (!url && !config?.onQueued) throw new Error(`fal request ${requestId} timed out`);
 
-      const result = await fetch(responseUrl, { headers: authHeaders });
-      if (!result.ok) {
-        throw new Error(`fal result ${result.status}: ${(await result.text()).slice(0, 300)}`);
-      }
-      const payload = await result.json();
-      const url: string | undefined = payload?.video?.url;
-      if (!url) throw new Error('fal reported COMPLETED but returned no video URL');
-
-      if (config?.logUsage !== false) await _logUnitCall({
+      if (url && config?.logUsage !== false) await _logUnitCall({
         task: config?.task ?? 'h3max_video_generation',
         modelKey,
         units: seconds,
@@ -2128,7 +2137,7 @@ export async function generateVideoWithH3Max(
 
       return {
         url,
-        mimeType: payload?.video?.content_type ?? 'video/mp4',
+        mimeType: 'video/mp4',
         model: H3MAX_ENDPOINT,
         durationSeconds: seconds,
         resolution,

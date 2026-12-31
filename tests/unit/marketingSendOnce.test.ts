@@ -22,7 +22,7 @@ describe('a social post already sent through Zernio is not sent again', () => {
 
 describe('a failed video is refunded at most once', () => {
   const src = read('supabase/functions/generate-interior-video-v2/index.ts');
-  const fn = src.slice(src.indexOf('async function failAndRefund'), src.indexOf('async function collectReplicateJobs'));
+  const fn = src.slice(src.indexOf('async function failAndRefund'), src.indexOf('async function collectVideoJobs'));
 
   it('the failed status is a conditional claim, and the refund follows it', () => {
     const claim = fn.indexOf(".eq('status', 'processing')");
@@ -36,14 +36,14 @@ describe('a failed video is refunded at most once', () => {
     const handlerCatch = src.slice(src.lastIndexOf('} catch (err) {'));
     expect(handlerCatch).toMatch(/await failAndRefund\(/);
     expect(handlerCatch).not.toMatch(/refund_credits/);
-    const collect = src.slice(src.indexOf('async function collectReplicateJobs'), src.indexOf('Deno.serve('));
+    const collect = src.slice(src.indexOf('async function collectVideoJobs'), src.indexOf('Deno.serve('));
     expect(collect).not.toMatch(/refund_credits/);
   });
 
   it('the collector leaves a fresh job to its inline poll and fails one the provider no longer has', () => {
-    const collect = src.slice(src.indexOf('async function collectReplicateJobs'), src.indexOf('Deno.serve('));
+    const collect = src.slice(src.indexOf('async function collectVideoJobs'), src.indexOf('Deno.serve('));
     expect(collect).toMatch(/\.lt\('created_at', new Date\(Date\.now\(\) - COLLECT_AFTER_MS\)/);
-    expect(collect).toMatch(/res\.status === 404[\s\S]{0,200}failAndRefund\(/);
+    expect(collect).toMatch(/found\.status === 'missing'[\s\S]{0,200}failAndRefund\(/);
   });
 });
 

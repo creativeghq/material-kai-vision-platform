@@ -65,6 +65,15 @@ describe('a video type never defaults to a model the platform cannot run', () =>
     expect(gate).toBeLessThan(debit);
   });
 
+  it('saves the fal request id before waiting, and the collector reads it', () => {
+    const client = read('supabase/functions/_shared/ai-client.ts');
+    const h3 = client.slice(client.indexOf('export async function generateVideoWithH3Max('));
+    expect(h3.indexOf('onQueued?.(requestId)')).toBeGreaterThan(-1);
+    expect(h3.indexOf('onQueued?.(requestId)')).toBeLessThan(h3.indexOf('readFalVideo('));
+    expect(gen).toContain('update({ fal_request_id: requestId })');
+    expect(gen.slice(gen.indexOf('async function readProviderJob'), gen.indexOf('Deno.serve('))).toContain('readFalVideo(');
+  });
+
   it('refuses an explicitly requested model rather than swapping it', () => {
     expect(gen).toMatch(/if \(requestedModel\) \{[\s\S]{0,400}?model_not_configured/);
   });

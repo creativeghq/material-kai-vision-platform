@@ -121,6 +121,9 @@ Deno.serve(withApiLogging('generate-social-video', async (req) => {
         // Surface the downstream failure instead of letting .json() throw opaquely
         // on a non-JSON error body.
         const errText = await veoRes.text().catch(() => '');
+        if (veoRes.status === 422 && errText.includes('"refused":true')) {
+          return jsonResponse(JSON.parse(errText), 422);
+        }
         throw new Error(`${model ?? 'social reel'} generation failed (${veoRes.status}): ${errText.substring(0, 300)}`);
       }
       const veoResult = await veoRes.json();

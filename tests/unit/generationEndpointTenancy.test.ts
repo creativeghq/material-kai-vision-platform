@@ -111,11 +111,11 @@ describe('EX-7 — an image URL is validated before a provider is asked to fetch
 describe('EX-12/EX-13 — a failed write is never reported as a finished job', () => {
   it('generate-interior-video-v2 refunds a collected job that produced no video', () => {
     const src = read('generate-interior-video-v2/index.ts');
-    const collector = src.slice(src.indexOf('async function collectReplicateJobs'));
+    const collector = src.slice(src.indexOf('async function collectVideoJobs'));
     const noVideo = collector.indexOf('if (!videoUrl) {');
     expect(noVideo, 'the collector no longer handles a finished job with no stored video').toBeGreaterThan(-1);
     expect(collector.slice(noVideo, noVideo + 600)).toContain('failAndRefund(');
-    const refunder = src.slice(src.indexOf('async function failAndRefund'), src.indexOf('async function collectReplicateJobs'));
+    const refunder = src.slice(src.indexOf('async function failAndRefund'), src.indexOf('async function collectVideoJobs'));
     expect(refunder).toContain("rpc('refund_credits'");
     expect(noVideo, 'the empty-output check moved after the completion write').toBeLessThan(collector.indexOf("status: 'completed'"));
   });

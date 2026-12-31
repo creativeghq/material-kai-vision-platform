@@ -53,6 +53,14 @@ describe('image-edit source gate', () => {
     ).toBe(true);
   });
 
+  it('guards video too: every supplied frame, before the debit', () => {
+    const src = stripComments(read(join(FUNCS, 'generate-interior-video-v2', 'index.ts')));
+    expect(src).toMatch(/new Set\(\[source_image_url, endFrameUrl, \.\.\.referenceUrls\]\)/);
+    const gateAt = src.indexOf('assertEditableSource(');
+    expect(gateAt).toBeGreaterThan(-1);
+    expect(gateAt).toBeLessThan(src.indexOf("rpc('debit_credits'"));
+  });
+
   it('fails closed — every failure path in the gate blocks', () => {
     const src = stripComments(read(GATE));
     // No branch may return an allowing verdict from a catch/error path. `allowed: true` is

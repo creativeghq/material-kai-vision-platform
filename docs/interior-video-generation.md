@@ -172,9 +172,9 @@ Poll with `GET /functions/v1/generate-interior-video-v2?job_id=<uuid>` until `st
 
 ## Async Polling Pattern
 
-Kling 4.0 takes about 4 minutes, longer than the call waits (about 45s):
+Kling 4.0 takes about 4 minutes, longer than the call waits (50s). H3 Max usually finishes inside its 60s, but a busy queue can hold it longer. Both are collected the same way:
 
-1. The response returns `job_id` and `status: 'processing'`; `replicate_prediction_id` is stored on `generation_videos`.
+1. The response returns `job_id` and `status: 'processing'`; `replicate_prediction_id` (Kling) or `fal_request_id` (H3 Max) is stored on `generation_videos`.
 2. pg_cron `generation-videos-collect` calls `{ action: 'collect' }` every minute while such a job exists.
 3. On success the video is stored in our bucket, the billing row is written, the post (if any) gets the video, and the `video_generation_completed` flow notifies the user. On failure the credits are refunded.
 

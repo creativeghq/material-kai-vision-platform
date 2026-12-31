@@ -11288,6 +11288,7 @@ export type Database = {
           credits_used: number
           duration_s: number
           error_message: string | null
+          fal_request_id: string | null
           id: string
           model: string
           model_version: string | null
@@ -11308,6 +11309,7 @@ export type Database = {
           credits_used?: number
           duration_s?: number
           error_message?: string | null
+          fal_request_id?: string | null
           id?: string
           model?: string
           model_version?: string | null
@@ -11328,6 +11330,7 @@ export type Database = {
           credits_used?: number
           duration_s?: number
           error_message?: string | null
+          fal_request_id?: string | null
           id?: string
           model?: string
           model_version?: string | null
