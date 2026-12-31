@@ -160,6 +160,7 @@ Deno.serve(withApiLogging('finance-mydata-send', async (req) => {
           },
         counterpart: isEntity ? undefined : { vatNumber: ourVat, country: 'GR', branch: 0 },
         lines: linesFor(filed),
+        correlatedMark: filed.correlated_mark ?? undefined,
       };
 
       const problems = expenseEnvelopeProblems(input);
@@ -182,8 +183,15 @@ Deno.serve(withApiLogging('finance-mydata-send', async (req) => {
 
       let outcome: ReturnType<typeof parseSendResponse>;
       try {
-        const res = await post(creds, 'SendInvoices', buildExpenseEnvelope(input));
-        outcome = parseSendResponse(res.status, await res.text());
+        const attempt = async (envelope: ExpenseEnvelopeInput) => {
+          const res = await post(creds, 'SendInvoices', buildExpenseEnvelope(envelope));
+          return parseSendResponse(res.status, await res.text());
+        };
+        outcome = await attempt(input);
+        // ΑΑΔΕ does not publish which types may name the original (205 = this one may not). A refusal files nothing.
+        if (input.correlatedMark && !outcome.ok && !outcome.indeterminate && outcome.errors.some((m) => m.startsWith('205:'))) {
+          outcome = await attempt({ ...input, correlatedMark: undefined });
+        }
         if (outcome.indeterminate) throw new Error(outcome.errors.join(' '));
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

@@ -945,6 +945,12 @@ export async function buildCreditNoteInputFromDb(
     ...(isCorrelated
       ? { correlatedInvoicesLabel: `${invoiceDisplayNumber(inv)} (MARK ${correlatedMark})`.trim() }
       : {}),
+    ...(inv.document_type && inv.series_number != null
+      ? { correctedInvoice: {
+        invoiceType: String(inv.document_type), series: String(inv.series ?? ''), aa: String(inv.series_number),
+        issueDate: fiscalDate(inv.issued_at ?? inv.created_at), branch: Number(inv.branch_code ?? 0),
+      } }
+      : {}),
     lines,
     ...(taxesTotals ? { taxesTotals } : {}),
     summary: {

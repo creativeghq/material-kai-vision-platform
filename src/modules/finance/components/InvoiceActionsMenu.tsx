@@ -10,7 +10,7 @@
 import { getErrorMessage } from '@/utils/errorText';
 import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { peppolService } from '@/modules/finance/services/peppolService';
+import { peppolService, sendByPeppol } from '@/modules/finance/services/peppolService';
 import { edgeErrorMessage } from '@/utils/edgeError';
 import { saveTextFile } from '@/utils/saveTextFile';
 import { MoreVertical, MoreHorizontal, Eye, CreditCard, Send, Copy, ExternalLink, MessageCircle, Hash, Loader2, RefreshCw, Files, Mail, Pencil, Tag, History, Info, Download, Layers, Briefcase, EyeOff, Trash2, BellRing, Network } from 'lucide-react';
@@ -194,29 +194,7 @@ export const InvoiceActionsMenu: React.FC<Props> = ({ invoiceId, financeBase, fi
   };
 
   const [peppolReady, setPeppolReady] = useState(false);
-  const sendPeppol = async () => {
-    if (!activeWorkspaceId) return;
-    try {
-      const { transmission: t, check_error } = await peppolService.status(activeWorkspaceId, invoiceId);
-      if (t && (t.status === 'submitted' || t.status === 'delivered')) {
-        toast({
-          title: t.status === 'delivered' ? 'Delivered through Peppol' : 'Sent through Peppol',
-          description: check_error ? `To ${t.receiver}. Delivery could not be checked: ${check_error}` : t.status === 'delivered' ? `To ${t.receiver}` : `To ${t.receiver}. Not confirmed as delivered yet.`,
-        });
-        return;
-      }
-      const out = await peppolService.send(activeWorkspaceId, invoiceId);
-      if (out.ok) { toast({ title: 'Sent through Peppol', description: `To ${out.receiver}` }); return; }
-      if (out.not_listed) {
-        toast({ title: 'Not on Peppol, sending the PDF by email', description: out.error });
-        await sendEmail();
-        return;
-      }
-      toast({ title: 'Not sent', description: out.error, variant: 'destructive' });
-    } catch (err) {
-      toast({ title: 'Not sent', description: getErrorMessage(err), variant: 'destructive' });
-    }
-  };
+  const sendPeppol = async () => { if (activeWorkspaceId) await sendByPeppol(activeWorkspaceId, { invoice_id: invoiceId }, toast, sendEmail); };
 
   const [reminderOpen, setReminderOpen] = useState(false);
   const [reminding, setReminding] = useState(false);

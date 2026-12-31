@@ -10,7 +10,7 @@ import { todayLocalISO } from '@/utils/datetime';
 import { invoicingSetupService, type RefRow } from '@/services/invoicingSetupService';
 import { MYDATA_EXEMPTION_CATEGORIES } from '@/lib/mydataExemptionCategories';
 import { FileExpenseDialog } from '@/modules/finance/components/FileExpenseDialog';
-import { MYDATA_VAT_RATE as VAT_RATE } from '@/modules/finance/expenseFiling';
+import { CREDIT_FILING_TYPE, MYDATA_VAT_RATE as VAT_RATE } from '@/modules/finance/expenseFiling';
 import { inboundService } from '@/modules/finance/services/inboundService';
 import { getErrorMessage } from '@/utils/errorText';
 
@@ -73,7 +73,7 @@ export const RecordExpenseDocumentDialog: React.FC<Props> = ({ workspaceId, open
   }, [open]);
 
   const isEntity = form.docType.startsWith('17.');
-  const isForeign = ['14.1', '14.2', '14.3', '14.4'].includes(form.docType);
+  const isForeign = ['14.1', '14.2', '14.3', '14.4', CREDIT_FILING_TYPE].includes(form.docType);
   const needsExemption = form.vatCategory === '7';
   const zeroRated = (VAT_RATE[Number(form.vatCategory)] ?? 0) === 0;
   const total = Number(form.net || 0) + Number(form.vatAmount || 0);

@@ -36,6 +36,12 @@ describe('the myDATA expense envelope', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 
+  it('names the purchase a credit note corrects, after the currency', () => {
+    const xml = buildExpenseEnvelope(rent({ invoiceType: '14.31', correlatedMark: '400001234567890' }));
+    expect(xml).toContain('<currency>EUR</currency><correlatedInvoices>400001234567890</correlatedInvoices></invoiceHeader>');
+    expect(buildExpenseEnvelope(rent())).not.toContain('correlatedInvoices');
+  });
+
   it('omits the counterpart for an entity entry, which has none', () => {
     const xml = buildExpenseEnvelope(rent({ invoiceType: '17.1', counterpart: undefined }));
     expect(xml).not.toContain('<counterpart>');

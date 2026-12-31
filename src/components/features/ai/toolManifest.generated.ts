@@ -865,10 +865,12 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     name: 'file_foreign_purchase',
     file: 'supabase/functions/_shared/tools/expense-tools.ts',
     factory: 'createFileForeignPurchaseTool',
-    description: 'Purchases from suppliers abroad that are not yet filed with ΑΑΔΕ (myDATA 14.x), with how many days ago each arrived, and filing one.',
+    description: 'Purchases and credit notes from suppliers abroad that are not yet filed with ΑΑΔΕ (myDATA 14.x), with how many days ago each arrived, and filing one.',
     params: [
       { name: 'action', type: 'enum', enum: ['list', 'file'], optional: false, description: 'Show what is not filed, or file one document.' },
       { name: 'document', type: 'string', optional: true, description: 'For file: the document id, number or supplier name' },
+      { name: 'credit_note', type: 'boolean', optional: true, description: 'For file: true when the supplier\'s document is a credit note, not an invoice' },
+      { name: 'corrects', type: 'string', optional: true, description: 'For file, with a credit note: the number or MARK of the filed purchase it corrects, when known' },
       { name: 'purchase', type: 'enum', enum: ['goods', 'services'], optional: true, description: 'For file: what was bought. Leave out to reuse the last filing for this supplier.' },
       { name: 'category', type: 'string', optional: true, description: 'For file: the expense category code, from the options this tool returned' },
       { name: 'e3_type', type: 'string', optional: true, description: 'For file: the E3 line code, from the options this tool returned' },

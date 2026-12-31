@@ -245,10 +245,7 @@ export interface FiscalInvoiceInput {
     dispatchDate?: string;   // YYYY-MM-DD
     dispatchTime?: string;   // HH:MM:SS
     vehicleNumber?: string;
-    /** AADE Σκοπός Διακίνησης, 1..20 — `MYDATA_MOVE_PURPOSES` in the fiscal vocabulary is the
-     *  one table. The comment that used to sit here named 6 as "inter-premises" and 7 as
-     *  "consignment"; both are wrong (6 = storage, 7 = processing, and inter-premises is 8),
-     *  which is exactly why the codes are no longer described in prose at their use site. */
+    /** AADE Σκοπός Διακίνησης, 1..20: `MYDATA_MOVE_PURPOSES` in the fiscal vocabulary is the one table. */
     movePurpose?: number;
     movePurposeLabel?: string;
     /** Required by AADE when `movePurpose` is 19 (Λοιπές Διακινήσεις) — the free-text name of
@@ -258,9 +255,7 @@ export interface FiscalInvoiceInput {
     loadingAddress?: { street: string; number: string; postalCode: string; city: string };
     deliveryAddress?: { street: string; number: string; postalCode: string; city: string };
     /** The ISSUER's establishment the goods are loaded from / delivered to
-     *  (`startShippingBranch` / `completeShippingBranch`). 0 = headquarters. Both were
-     *  HARDCODED to 0 in the connector while `finance_branches.branch_code` sat unused, so a
-     *  transfer between two of the operator's own premises was filed as HQ→HQ. */
+     *  (`startShippingBranch` / `completeShippingBranch`). 0 = headquarters. */
     loadingBranch?: number;
     deliveryBranch?: number;
     /** Third parties involved in the movement that are neither issuer nor counterpart — the
@@ -321,6 +316,8 @@ export interface FiscalInvoiceInput {
   correlatedInvoices?: number[];
   /** Printed reference to the corrected document; the provider requires it beside correlatedInvoices. */
   correlatedInvoicesLabel?: string;
+  /** The invoice a credit note reverses. Its type says what kind of supply the 0% VAT was. */
+  correctedInvoice?: { invoiceType: string; series: string; aa: string; issueDate: string; branch: number };
   /** B2G (public-sector) extras — emitted as `providerB2gAdditionalInvoiceDetails`
    *  on the same SendInvoices envelope. Present only when the invoice is_b2g. */
   b2g?: {

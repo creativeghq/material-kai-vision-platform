@@ -4,7 +4,7 @@ import { parseParticipant } from '../../supabase/functions/_shared/peppol/partic
 import { decodeOriginal, documentGuidOf, inboundRowOf, receivePeppol } from '../../supabase/functions/_shared/peppol/receive.ts';
 import { PEPPOL_BIS_CUSTOMIZATION_ID, serialiseEn16931Ubl, type PeppolDelivery } from '../../supabase/functions/_shared/fiscal/en16931-ubl.ts';
 import type { FiscalInvoiceInput } from '../../supabase/functions/_shared/fiscal/types.ts';
-import { expenseFilingType, filingBlockedReason, vatReturnField } from '../../src/modules/finance/expenseFiling';
+import { expenseFilingType, filingBlockedReason, purchaseKindOf, vatReturnField } from '../../src/modules/finance/expenseFiling';
 
 const invoice = (invoiceType: string, vatExemptionCategory: number): FiscalInvoiceInput => ({
   issuer: { vatNumber: '094177099', country: 'GR', branch: 0, name: 'Seller SA', address: { city: 'Athens' } },
@@ -28,9 +28,22 @@ describe('an invoice sent through Peppol', () => {
     }
   });
 
-  it('is refused without a MARK, for a credit note and for a type Peppol does not know', () => {
+  it('sends a credit note that names its invoice and keeps the VAT category of that supply', () => {
+    const note = { ...invoice('5.1', 14), correctedInvoice: { invoiceType: '1.2', series: 'A', aa: '9', issueDate: '2026-10-01', branch: 0 } };
+    const r = serialiseEn16931Ubl(note, delivery);
+    if (!r.ok) throw new Error(r.refusals.join());
+    expect(r.xml).toContain('<cbc:ID>094177099|30/10/2026|0|5.1|A|17</cbc:ID>');
+    expect(r.xml).toContain('<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>094177099|01/10/2026|0|1.1|A|9</cbc:ID><cbc:IssueDate>2026-10-01</cbc:IssueDate>');
+    expect(r.xml).toContain('<cac:TaxCategory><cbc:ID>K</cbc:ID>');
+    expect(r.xml).not.toContain('<cbc:DueDate>');
+    const at = ['<cbc:BuyerReference>', '<cac:BillingReference>', '<cac:AdditionalDocumentReference>', '<cac:AccountingSupplierParty>', '<cac:Delivery>', '<cac:PaymentTerms>', '<cac:TaxTotal>', '<cac:CreditNoteLine>'].map((t) => r.xml.indexOf(t));
+    expect(at.every((i) => i > 0) && at.every((i, n) => n === 0 || i > at[n - 1])).toBe(true);
+    expect(serialiseEn16931Ubl({ ...note, correctedInvoice: undefined }, delivery).ok).toBe(false);
+  });
+
+  it('is refused without a MARK, for a retail credit note and for a type Peppol does not know', () => {
     expect(serialiseEn16931Ubl(invoice('1.2', 14), { ...delivery, mark: '' }).ok).toBe(false);
-    expect(serialiseEn16931Ubl(invoice('5.1', 14), delivery).ok).toBe(false);
+    expect(serialiseEn16931Ubl(invoice('11.4', 14), delivery).ok).toBe(false);
     expect(serialiseEn16931Ubl(invoice('2.3', 8), delivery).ok).toBe(false);
   });
 });
@@ -114,7 +127,7 @@ describe('what a purchase from abroad is filed as', () => {
     expect([expenseFilingType('goods', true), expenseFilingType('goods', false), expenseFilingType('services', true), expenseFilingType('services', false)]).toEqual(['14.1', '14.2', '14.3', '14.4']);
     expect([vatReturnField('goods', true, 'x'), vatReturnField('goods', false, 'category2_7'), vatReturnField('services', false, 'x')]).toEqual(['VAT_364', 'VAT_362', 'VAT_366']);
     expect(filingBlockedReason({ issuer_country: 'EL' })).toMatch(/Greek/);
-    expect(filingBlockedReason({ issuer_country: 'DE', doc_type: '14.31' })).toMatch(/credit note/i);
+    expect(purchaseKindOf({ doc_type: '14.31', expenses_classification: [{ classification_type: 'E3_585_016' }, { classification_type: 'VAT_365' }] })).toBe('services');
     expect(filingBlockedReason({ issuer_country: 'DE' })).toBeNull();
   });
 });

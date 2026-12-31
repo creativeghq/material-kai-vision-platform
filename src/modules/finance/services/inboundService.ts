@@ -146,11 +146,16 @@ interface FiledExpense {
   vat_category: number | null; expenses_classification: ExpenseClassificationEntry[] | null;
 }
 
-type LastFiledExpense = FiledExpense & { mark: string; issue_date: string };
+export type FiledPurchase = FiledExpense & {
+  mark: string; issue_date: string; number: string | null; total_net: number | null; currency: string | null; vat_exemption_category: number | null;
+};
 
 export interface ExpenseFilingPrefill {
-  filing: (FiledExpense & { series: string; aa: string; issuer_vat: string; issuer_name: string; vat_exemption_category: number | null }) | null;
-  last_filed: LastFiledExpense | null;
+  filing: (FiledExpense & { series: string; aa: string; issuer_vat: string; issuer_name: string; vat_exemption_category: number | null; correlated_mark: string | null }) | null;
+  last_filed: FiledPurchase | null;
+  /** What was filed for this supplier, newest first: a credit note names the one it corrects. */
+  filed: FiledPurchase[];
+  is_credit: boolean;
   last_error: string | null;
   net_eur: number | null;
 }
@@ -161,6 +166,7 @@ export interface ExpenseFilingInput {
   series: string; aa: string; received_on: string | null;
   vat_category: number; vat_exemption_category: number | null;
   classification_category: string; classification_type: string | null; vat_classification: string | null;
+  correlated_mark: string | null;
 }
 
 export interface ExpenseCombination { doc_type: string; category: string; e3_type: string }

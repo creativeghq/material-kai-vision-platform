@@ -8,7 +8,7 @@ import { findOrCreateParty } from '../crm-party.ts';
 import { localISODateIn } from '../calendar.ts';
 import { postgrestSafeIlikeTerm } from '../order-intake/match.ts';
 import { stageApproval } from './approval-gate.ts';
-import { FILING_STATE_LABEL, MYDATA_VAT_RATE, expenseFilingType, vatReturnField, type FilingState } from '../finance/expenseFiling.generated.ts';
+import { CREDIT_FILING_TYPE, FILING_STATE_LABEL, MYDATA_VAT_RATE, expenseFilingType, purchaseKindOf, vatReturnField, type FilingState } from '../finance/expenseFiling.generated.ts';
 import { PAYMENT_METHODS } from '../paymentVocabulary.generated.ts';
 
 // `tool` is typed non-generically ON PURPOSE. Inferring it pulls @langchain/core's generic
@@ -608,8 +608,8 @@ export const createAttachExpenseDocumentTool = (userId: string, workspaceId: str
 // ───────────────────────────── file_foreign_purchase ─────────────────────────────
 
 export const createFileForeignPurchaseTool = (userId: string, workspaceId: string, userJwt: string | undefined, onChunk?: (c: any) => void) =>
-  tool(async ({ action, document, purchase, category, e3_type, vat_category, exemption_article, received_on, confirm }: {
-    action: 'list' | 'file'; document?: string; purchase?: 'goods' | 'services'; category?: string; e3_type?: string;
+  tool(async ({ action, document, credit_note, corrects, purchase, category, e3_type, vat_category, exemption_article, received_on, confirm }: {
+    action: 'list' | 'file'; document?: string; credit_note?: boolean; corrects?: string; purchase?: 'goods' | 'services'; category?: string; e3_type?: string;
     vat_category?: number; exemption_article?: number; received_on?: string; confirm?: boolean;
   }) => {
     const denied = await moduleGate(workspaceId, 'sales-finance');
@@ -646,12 +646,23 @@ export const createFileForeignPurchaseTool = (userId: string, workspaceId: strin
       const doc = docRes.data as any;
       if (doc.mark || doc.mydata_mark) return fail(`ΑΑΔΕ already holds this document (MARK ${doc.mark ?? doc.mydata_mark}).`);
       const pre = preRes.data as any;
-      const from = pre?.filing ?? pre?.last_filed ?? null;
+      const credit = pre?.is_credit === true || (credit_note ?? pre?.filing?.doc_type === CREDIT_FILING_TYPE);
+      const wanted = corrects?.trim().toLowerCase();
+      const original = credit && wanted
+        ? ((pre?.filed ?? []) as any[]).find((p) => p.mark === wanted || String(p.number ?? '').toLowerCase() === wanted) : null;
+      if (credit && wanted && !original) {
+        return fail(`No purchase filed for this supplier has the number or MARK "${corrects}".`, {
+          filed: ((pre?.filed ?? []) as any[]).slice(0, 10).map((p) => ({ number: p.number, mark: p.mark, date: p.issue_date, net: p.total_net })),
+        });
+      }
+      const correctsMark = original?.mark ?? (credit ? pre?.filing?.correlated_mark : null) ?? null;
+      const from = original ?? pre?.filing ?? pre?.last_filed ?? null;
       const inEu = pre?.supplier_is_eu === true;
-      const kind = purchase ?? (['14.3', '14.4'].includes(from?.doc_type) ? 'services' : from ? 'goods' : null);
+      const kind = purchase ?? (from ? purchaseKindOf(from) : null);
       if (!kind) return fail('Ask whether this was goods or services.', { needs: 'purchase' });
-      const docType = expenseFilingType(kind, inEu);
-      const classes = (from?.doc_type === docType ? from?.expenses_classification ?? [] : []) as any[];
+      const docType = credit ? CREDIT_FILING_TYPE : expenseFilingType(kind, inEu);
+      // Whatever ΑΑΔΕ accepts on a purchase it also accepts on the credit note for it.
+      const classes = (credit || from?.doc_type === docType ? from?.expenses_classification ?? [] : []) as any[];
       const lastE3 = classes.find((c) => !String(c.classification_type ?? '').startsWith('VAT_'));
       const cat = category ?? lastE3?.classification_category ?? classes[0]?.classification_category;
       const combos = ((comboRes.data ?? []) as any[]).filter((c) => c.doc_type === docType);
@@ -671,7 +682,8 @@ export const createFileForeignPurchaseTool = (userId: string, workspaceId: strin
         return fail('Ask which E3 line this belongs to. Offer the names, not the codes.', { needs: 'e3_type', options: await describe('expense_classification_type', e3Options) });
       }
       const vatCat = vat_category ?? from?.vat_category ?? 1;
-      if (vatCat === 7 && !exemption_article) return fail('A purchase without VAT needs its exemption article (myDATA code).', { needs: 'exemption_article' });
+      const article = exemption_article ?? from?.vat_exemption_category ?? undefined;
+      if (vatCat === 7 && !article) return fail('A purchase without VAT needs its exemption article (myDATA code).', { needs: 'exemption_article' });
       const address = pre?.filing?.issuer_address ?? doc.issuer_address ?? pre?.last_filed?.issuer_address ?? {};
       const number = pre?.filing?.aa ?? doc.aa ?? doc.supplier_invoice_number;
       const missing = [!doc.issuer_vat && 'the supplier\'s VAT number', !doc.issuer_country && 'the supplier\'s country', !number && 'the invoice number'].filter(Boolean);
@@ -684,9 +696,11 @@ export const createFileForeignPurchaseTool = (userId: string, workspaceId: strin
         const [catLabel] = await describe('expense_classification_category', [cat]);
         return stageApproval(onChunk, {
           tool: 'file_foreign_purchase',
-          input: { action: 'file', document: doc.id, purchase: kind, category: cat, e3_type: e3, vat_category: vatCat, exemption_article, received_on },
+          input: { action: 'file', document: doc.id, purchase: kind, category: cat, e3_type: e3, vat_category: vatCat, exemption_article: article, received_on, ...(credit ? { credit_note: true, corrects: correctsMark ?? undefined } : {}) },
           title: `File ${number} from ${doc.issuer_name ?? doc.issuer_vat} with ΑΑΔΕ?`,
-          summary: `This files a purchase of ${kind} from ${inEu ? 'the EU' : 'outside the EU'} for €${Number(pre.net_eur).toFixed(2)} net, with €${vat.toFixed(2)} VAT you declare yourself (${rate}%), under "${catLabel.label}". It creates a tax record. Only a cancellation at ΑΑΔΕ undoes it.`,
+          summary: credit
+            ? `This files a credit note for ${kind} from ${inEu ? 'the EU' : 'outside the EU'}: €${Number(pre.net_eur).toFixed(2)} net, taking back €${vat.toFixed(2)} of the VAT you declared (${rate}%), under "${catLabel.label}"${correctsMark ? `, against MARK ${correctsMark}` : ''}. It creates a tax record. Only a cancellation at ΑΑΔΕ undoes it.`
+            : `This files a purchase of ${kind} from ${inEu ? 'the EU' : 'outside the EU'} for €${Number(pre.net_eur).toFixed(2)} net, with €${vat.toFixed(2)} VAT you declare yourself (${rate}%), under "${catLabel.label}". It creates a tax record. Only a cancellation at ΑΑΔΕ undoes it.`,
           danger: true,
           toolkit_id: 'expenses',
         });
@@ -701,7 +715,7 @@ export const createFileForeignPurchaseTool = (userId: string, workspaceId: strin
             doc_type: docType, issuer_vat: doc.issuer_vat, issuer_name: doc.issuer_name ?? '', issuer_country: doc.issuer_country,
             street: address?.street ?? '', street_number: address?.number ?? '', postal_code: address?.postal_code ?? '', city: address?.city ?? '',
             series: pre?.filing?.series ?? doc.series ?? '', aa: number, received_on: received_on ?? null,
-            vat_category: vatCat, vat_exemption_category: vatCat === 7 ? exemption_article : null,
+            vat_category: vatCat, vat_exemption_category: vatCat === 7 ? article : null, correlated_mark: correctsMark,
             classification_category: cat, classification_type: e3 ?? null, vat_classification: vatReturnField(kind, inEu, cat),
           },
         }),
@@ -714,10 +728,12 @@ export const createFileForeignPurchaseTool = (userId: string, workspaceId: strin
     }
   }, {
     name: 'file_foreign_purchase',
-    description: 'Purchases from suppliers abroad that are not yet filed with ΑΑΔΕ (myDATA 14.x), with how many days ago each arrived, and filing one. A foreign supplier does not file for us, so we do. Use "list" for "what have we not filed?". Use "file" to file one: it reuses the category of the last filing for that supplier, or says what to ask. Filing always asks the user to Approve first. Greek suppliers file their own invoices, so never use it for them.',
+    description: 'Purchases and credit notes from suppliers abroad that are not yet filed with ΑΑΔΕ (myDATA 14.x), with how many days ago each arrived, and filing one. A foreign supplier does not file for us, so we do. Use "list" for "what have we not filed?". Use "file" to file one: it reuses the category of the last filing for that supplier, or says what to ask. For a credit note, ask which purchase it corrects unless the user said. Filing always asks the user to Approve first. Greek suppliers file their own invoices, so never use it for them.',
     schema: z.object({
       action: z.enum(['list', 'file']).describe('Show what is not filed, or file one document.'),
       document: z.string().optional().describe('For file: the document id, number or supplier name'),
+      credit_note: z.boolean().optional().describe('For file: true when the supplier\'s document is a credit note, not an invoice'),
+      corrects: z.string().optional().describe('For file, with a credit note: the number or MARK of the filed purchase it corrects, when known'),
       purchase: z.enum(['goods', 'services']).optional().describe('For file: what was bought. Leave out to reuse the last filing for this supplier.'),
       category: z.string().optional().describe('For file: the expense category code, from the options this tool returned'),
       e3_type: z.string().optional().describe('For file: the E3 line code, from the options this tool returned'),

@@ -12,8 +12,8 @@ import { getErrorMessage } from '@/utils/errorText';
 import { MYDATA_EXEMPTION_CATEGORIES } from '@/lib/mydataExemptionCategories';
 import { VAT_COUNTRY_OPTIONS } from '@/lib/vatCountries';
 import { invoicingSetupService, type RefRow } from '@/services/invoicingSetupService';
-import { inboundService, type ExpenseCombination, type InboundDocument } from '@/modules/finance/services/inboundService';
-import { MYDATA_VAT_RATE, expenseFilingType, vatReturnField, type PurchaseKind } from '@/modules/finance/expenseFiling';
+import { inboundService, type ExpenseCombination, type FiledPurchase, type InboundDocument } from '@/modules/finance/services/inboundService';
+import { CREDIT_FILING_TYPE, MYDATA_VAT_RATE, expenseFilingType, purchaseKindOf, vatReturnField, type PurchaseKind } from '@/modules/finance/expenseFiling';
 
 const EU = new Set<string>(VAT_COUNTRY_OPTIONS.filter((o) => o.eu).map((o) => o.code));
 const RATES = Object.entries(MYDATA_VAT_RATE).map(([code, rate]) => ({ code, label: rate > 0 ? `${rate}%` : code === '7' ? 'Without VAT' : 'No VAT Clause (Art. 43b)' }));
@@ -26,9 +26,23 @@ interface Props {
 }
 
 const EMPTY = {
-  kind: 'goods' as PurchaseKind, vat: '', name: '', country: '', street: '', number: '', postal: '', city: '',
+  credit: false, corrects: '', kind: 'goods' as PurchaseKind, vat: '', name: '', country: '', street: '', number: '', postal: '', city: '',
   series: '', aa: '', received: '', vatCategory: '1', exemption: '', category: '', e3: '', vatField: '',
 };
+
+/** A filing is filled from an earlier one: its own draft, the purchase a credit note corrects, or the last for this supplier. */
+function vatAndClassOf(from: Pick<FiledPurchase, 'doc_type' | 'vat_category' | 'vat_exemption_category' | 'expenses_classification'> | null, inEu: boolean) {
+  const kind = purchaseKindOf(from);
+  const classes = from?.expenses_classification ?? [];
+  const e3 = classes.find((x) => !x.classification_type?.startsWith('VAT_'));
+  const category = e3?.classification_category ?? classes[0]?.classification_category ?? '';
+  return {
+    kind, category, e3: e3?.classification_type ?? '',
+    vatCategory: String(from?.vat_category ?? 1),
+    exemption: from?.vat_exemption_category ? String(from.vat_exemption_category) : '',
+    vatField: classes.find((x) => x.classification_type?.startsWith('VAT_'))?.classification_type ?? vatReturnField(kind, inEu, category),
+  };
+}
 
 /** The review before a foreign purchase becomes a tax record. Nothing is sent until the button. */
 export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, onOpenChange, onFiled }) => {
@@ -38,6 +52,8 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
   const [refs, setRefs] = React.useState<RefRow[]>([]);
   const [combos, setCombos] = React.useState<ExpenseCombination[]>([]);
   const [netEur, setNetEur] = React.useState<number | null>(null);
+  const [filed, setFiled] = React.useState<FiledPurchase[]>([]);
+  const [typedCredit, setTypedCredit] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [refused, setRefused] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -64,18 +80,16 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
       const own = pre.filing;
       const from = own ?? pre.last_filed;
       const country = (own?.issuer_country ?? d.issuer_country ?? pre.last_filed?.issuer_country ?? '').toUpperCase();
-      const docType = from?.doc_type ?? d.doc_type ?? '';
-      const kind: PurchaseKind = docType === '14.3' || docType === '14.4' ? 'services' : 'goods';
-      const classes = from?.expenses_classification ?? [];
-      const e3 = classes.find((x) => !x.classification_type?.startsWith('VAT_'));
-      const category = e3?.classification_category ?? classes[0]?.classification_category ?? '';
       const address = own?.issuer_address ?? d.issuer_address ?? pre.last_filed?.issuer_address;
       const receivedAt = (d as { received_at?: string | null }).received_at;
       setDoc(d); setCombos(c); setRefs([...types, ...cats]); setNetEur(pre.net_eur);
+      setFiled(pre.filed); setTypedCredit(pre.is_credit);
       setRefused(pre.last_error);
       setNotice(!own && pre.last_filed ? `Filled in from what you filed for this supplier on ${formatDate(pre.last_filed.issue_date)} (MARK ${pre.last_filed.mark}).` : null);
       setF({
-        kind,
+        ...vatAndClassOf(from ?? { doc_type: d.doc_type ?? '', vat_category: null, vat_exemption_category: null, expenses_classification: null }, EU.has(country)),
+        credit: pre.is_credit || own?.doc_type === CREDIT_FILING_TYPE,
+        corrects: own?.correlated_mark ?? '',
         vat: own?.issuer_vat ?? d.issuer_vat ?? '',
         name: own?.issuer_name ?? d.issuer_name ?? '',
         country,
@@ -84,18 +98,13 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
         series: own?.series && own.series !== '0' ? own.series : d.series ?? '',
         aa: own?.aa ?? d.aa ?? d.supplier_invoice_number ?? '',
         received: receivedAt ? toLocalISODate(new Date(receivedAt)) : '',
-        vatCategory: String(from?.vat_category ?? 1),
-        exemption: own?.vat_exemption_category ? String(own.vat_exemption_category) : '',
-        category, e3: e3?.classification_type ?? '',
-        vatField: classes.find((x) => x.classification_type?.startsWith('VAT_'))?.classification_type
-          ?? vatReturnField(kind, EU.has(country), category),
       });
     }).catch((e) => { if (live) setLoadError(getErrorMessage(e)); });
     return () => { live = false; };
   }, [documentId]);
 
   const label = (code: string) => refs.find((r) => r.code === code)?.description ?? code;
-  const docType = expenseFilingType(f.kind, EU.has(f.country));
+  const docType = f.credit ? CREDIT_FILING_TYPE : expenseFilingType(f.kind, EU.has(f.country));
   const allowed = combos.filter((c) => c.doc_type === docType);
   const categories = [...new Set(allowed.map((c) => c.category))].sort((a, b) => Number(a.split('_')[1]) - Number(b.split('_')[1]));
   const types = allowed.filter((c) => c.category === f.category && c.e3_type).map((c) => c.e3_type).sort();
@@ -106,12 +115,17 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
     : !foreign ? 'The supplier’s country is needed. A Greek supplier files its own invoice.'
       : !f.vat.trim() ? 'The supplier’s VAT number is needed.'
         : !f.name.trim() ? 'The supplier’s name is needed.'
-          : !f.aa.trim() ? 'The supplier’s invoice number is needed.'
+          : !f.aa.trim() ? 'The supplier’s document number is needed.'
             : !f.category ? 'Choose the expense category.'
               : types.length > 0 && !f.e3 ? 'Choose the E3 line.'
                 : f.vatCategory === '7' && !f.exemption ? 'Choose the exemption article.'
                   : netEur === null ? 'There is no exchange rate for this document’s date.'
                     : null;
+
+  const correct = (mark: string) => {
+    const original = filed.find((p) => p.mark === mark);
+    setF((prev) => ({ ...prev, corrects: original?.mark ?? '', ...(original ? vatAndClassOf(original, EU.has(prev.country)) : {}) }));
+  };
 
   const checkRights = async () => {
     setBusy(true);
@@ -131,7 +145,8 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
         street: f.street.trim(), street_number: f.number.trim(), postal_code: f.postal.trim(), city: f.city.trim(),
         series: f.series.trim(), aa: f.aa.trim(), received_on: f.received || null,
         vat_category: Number(f.vatCategory), vat_exemption_category: f.vatCategory === '7' ? Number(f.exemption) : null,
-        classification_category: f.category, classification_type: f.e3 || null, vat_classification: f.vatField || null,
+        classification_category: f.category, classification_type: f.e3 || null, vat_classification: f.vatCategory === '7' ? null : f.vatField || null,
+        correlated_mark: f.credit && f.corrects ? f.corrects : null,
       });
       if (!out.ok) { setRefused(out.errors?.join(' · ') || 'No reason given.'); return; }
       toast({ title: 'Filed with ΑΑΔΕ', description: `MARK ${out.mark}` });
@@ -149,7 +164,7 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
         <DialogHeader>
           <DialogTitle>File with ΑΑΔΕ</DialogTitle>
           <DialogDescription>
-            A purchase from abroad is filed by you, not by the supplier. This creates a tax record; only a cancellation at ΑΑΔΕ undoes it.
+            A purchase from abroad, or a credit note for one, is filed by you and not by the supplier. This creates a tax record; only a cancellation at ΑΑΔΕ undoes it.
           </DialogDescription>
         </DialogHeader>
 
@@ -188,7 +203,27 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
 
             <FormSection title="Document">
               <FormGrid cols={3}>
-                <FormField label="What Was Bought" htmlFor="fx-kind">
+                <FormField label="Document Type" htmlFor="fx-doc" hint={typedCredit ? 'The supplier issued it as a credit note.' : undefined}>
+                  <Select value={f.credit ? 'credit' : 'invoice'} disabled={typedCredit} onValueChange={(v) => set({ credit: v === 'credit', corrects: '', category: '' })}>
+                    <SelectTrigger id="fx-doc" className="h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="invoice">Invoice</SelectItem>
+                      <SelectItem value="credit">Credit Note</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                {f.credit && (
+                  <FormField label="Corrects" htmlFor="fx-corrects" optional className="sm:col-span-2" hint={filed.length === 0 ? 'Nothing has been filed for this supplier yet.' : 'VAT and categories are filled in from it.'}>
+                    <Select value={f.corrects || 'none'} disabled={filed.length === 0} onValueChange={correct}>
+                      <SelectTrigger id="fx-corrects" className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Not One Invoice</SelectItem>
+                        {filed.map((p) => <SelectItem key={p.mark} value={p.mark}>{p.number ?? `MARK ${p.mark}`} · {formatDate(p.issue_date)} · {formatMoney(p.total_net ?? 0, p.currency ?? 'EUR')}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+                )}
+                <FormField label={f.credit ? 'What Is Credited' : 'What Was Bought'} htmlFor="fx-kind">
                   <Select value={f.kind} onValueChange={(v) => set({ kind: v as PurchaseKind })}>
                     <SelectTrigger id="fx-kind" className="h-9"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -197,7 +232,7 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
                     </SelectContent>
                   </Select>
                 </FormField>
-                <FormField label="Invoice Number" htmlFor="fx-aa">
+                <FormField label={f.credit ? 'Credit Note Number' : 'Invoice Number'} htmlFor="fx-aa">
                   <Input id="fx-aa" className="h-9" value={f.aa} onChange={(e) => set({ aa: e.target.value })} />
                 </FormField>
                 <FormField label="Series" htmlFor="fx-series" optional>
@@ -214,20 +249,20 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
 
             <FormSection title="VAT and Classification">
               <FormGrid cols={2}>
-                <FormField label="Greek VAT Rate" htmlFor="fx-rate" hint="You declare it and deduct it yourself. The supplier is not paid it.">
+                <FormField label="Greek VAT Rate" htmlFor="fx-rate" hint={f.credit ? 'Use the rate of the invoice it corrects, so the VAT you declared then is taken back.' : 'You declare it and deduct it yourself. The supplier is not paid it.'}>
                   <Select value={f.vatCategory} onValueChange={(v) => set({ vatCategory: v })}>
                     <SelectTrigger id="fx-rate" className="h-9"><SelectValue /></SelectTrigger>
                     <SelectContent>{RATES.map((r) => <SelectItem key={r.code} value={r.code}>{r.label}</SelectItem>)}</SelectContent>
                   </Select>
                 </FormField>
-                <FormField label="VAT Return Field" htmlFor="fx-vatfield">
+                {f.vatCategory !== '7' && <FormField label="VAT Return Field" htmlFor="fx-vatfield">
                   <Select value={f.vatField} onValueChange={(v) => set({ vatField: v })}>
                     <SelectTrigger id="fx-vatfield" className="h-9"><SelectValue placeholder="Choose…" /></SelectTrigger>
                     <SelectContent>
                       {refs.filter((r) => r.code.startsWith('VAT_36')).map((r) => <SelectItem key={r.code} value={r.code}>{r.code.slice(4)}: {r.description}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                </FormField>
+                </FormField>}
                 {f.vatCategory === '7' && (
                   <FormField label="Exemption Article" htmlFor="fx-exempt" className="sm:col-span-2">
                     <Select value={f.exemption} onValueChange={(v) => set({ exemption: v })}>
@@ -260,7 +295,7 @@ export const FileExpenseDialog: React.FC<Props> = ({ workspaceId, documentId, on
                   {(doc.currency ?? 'EUR') !== 'EUR' && <span className="ml-1 text-xs font-normal text-muted-foreground">({formatMoney(doc.total_net ?? 0, doc.currency)})</span>}
                 </dd>
               </div>
-              <div><dt className="text-xs text-muted-foreground">Self-Assessed VAT</dt><dd className="font-semibold tabular-nums">{vat === null ? '—' : formatMoney(vat, 'EUR')}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">{f.credit ? 'VAT Taken Back' : 'Self-Assessed VAT'}</dt><dd className="font-semibold tabular-nums">{vat === null ? '—' : formatMoney(vat, 'EUR')}</dd></div>
             </dl>
             {missing && <p className="text-xs text-muted-foreground">{missing}</p>}
           </div>

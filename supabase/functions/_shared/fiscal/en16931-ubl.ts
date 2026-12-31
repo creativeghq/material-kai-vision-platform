@@ -34,7 +34,7 @@ export interface PeppolDelivery {
 
 // GR-R-001-5 knows no cross-border type, so the document number names the family;
 // the VAT category (K, AE, G) states the supply and the MARK names the real filing.
-const PEPPOL_GREEK_TYPE: Record<string, string> = { '1.1': '1.1', '1.2': '1.1', '1.3': '1.1', '2.1': '2.1', '2.2': '2.1' };
+const PEPPOL_GREEK_TYPE: Record<string, string> = { '1.1': '1.1', '1.2': '1.1', '1.3': '1.1', '2.1': '2.1', '2.2': '2.1', '5.1': '5.1', '5.2': '5.2' };
 
 const INVOICE_TYPES = new Set(['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '11.1', '11.2']);
 const CREDIT_NOTE_TYPES = new Set(['5.1', '5.2', '11.4']);
@@ -115,12 +115,17 @@ function taxCategoryXml(g: Pick<Group, 'code' | 'percent' | 'exemption'>): strin
     + '<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory>';
 }
 
+const peppolNumber = (vat: string, d: { issueDate: string; branch?: number; invoiceType: string; series?: string; aa: string }): string =>
+  [vat, d.issueDate.split('-').reverse().join('/'), d.branch ?? 0, PEPPOL_GREEK_TYPE[d.invoiceType], d.series?.trim() || '0', d.aa.trim()].join('|');
+
 export function serialiseEn16931Ubl(input: FiscalInvoiceInput, peppol?: PeppolDelivery): En16931Result {
   const { header, issuer, counterpart, lines } = input;
   const refusals: string[] = [];
   const warnings: string[] = [];
 
   const isCredit = CREDIT_NOTE_TYPES.has(header.invoiceType);
+  const original = isCredit ? input.correctedInvoice : undefined;
+  const supplyType = original?.invoiceType ?? header.invoiceType;
   if (!isCredit && !INVOICE_TYPES.has(header.invoiceType)) {
     refusals.push(`Document type ${header.invoiceType} has no EN 16931 equivalent (invoices and credit notes only).`);
   }
@@ -131,13 +136,13 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput, peppol?: PeppolDe
   if (input.taxesTotals?.length) refusals.push('Document-level myDATA taxes have no EN 16931 field in this version.');
 
   if (peppol) {
-    if (isCredit) refusals.push('A credit note is not sent through Peppol from here yet.');
-    else if (!PEPPOL_GREEK_TYPE[header.invoiceType]) refusals.push(`Document type ${header.invoiceType} is not one Peppol accepts from a Greek seller.`);
+    if (isCredit && !PEPPOL_GREEK_TYPE[original?.invoiceType ?? '']) refusals.push('The invoice this credit note corrects is not one Peppol accepts from a Greek seller.');
+    if (!PEPPOL_GREEK_TYPE[header.invoiceType]) refusals.push(`Document type ${header.invoiceType} is not one Peppol accepts from a Greek seller.`);
     if (!/^\d{9}$/.test(issuer.vatNumber)) refusals.push('The seller needs a 9-digit ΑΦΜ.');
-    if (!/^\d+$/.test(peppol.mark)) refusals.push('The invoice has no MARK yet. File it with ΑΑΔΕ first.');
-    if (!present(header.aa)) refusals.push('The invoice has no number.');
-    if (ZERO_ABROAD[header.invoiceType] && !present(counterpart.vatNumber)) refusals.push('The buyer has no VAT number.');
-    if (header.invoiceType === '1.2' && !present(peppol.deliveryCountry)) refusals.push('An intra-community supply needs the country it was delivered to (BR-IC-12).');
+    if (!/^\d+$/.test(peppol.mark)) refusals.push('The document has no MARK yet. File it with ΑΑΔΕ first.');
+    if (!present(header.aa)) refusals.push('The document has no number.');
+    if (ZERO_ABROAD[supplyType] && !present(counterpart.vatNumber)) refusals.push('The buyer has no VAT number.');
+    if (supplyType === '1.2' && !present(peppol.deliveryCountry)) refusals.push('An intra-community supply needs the country it was delivered to (BR-IC-12).');
   }
 
   const nonVat = (l: FiscalLine) => [l.withheldAmount, l.feesAmount, l.stampDutyAmount, l.otherTaxesAmount, l.deductionsAmount]
@@ -155,7 +160,7 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput, peppol?: PeppolDe
     if (Math.abs(l.quantity * l.unitPrice - gross) > CENT) {
       refusals.push(`Line ${l.lineNumber}: quantity × unit price (${amt(l.quantity * l.unitPrice)}) is not net + discount (${amt(gross)}).`);
     }
-    const c = categoryOf(l, header.invoiceType);
+    const c = categoryOf(l, supplyType);
     if (c.code === 'E' && !mydataExemptionLabel(c.exemption)) {
       refusals.push(`Line ${l.lineNumber}: exemption category ${c.exemption} is not in the myDATA table (BR-E-10).`);
     }
@@ -191,11 +196,11 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput, peppol?: PeppolDe
   const qtyTag = isCredit ? 'CreditedQuantity' : 'InvoicedQuantity';
   const number = `${header.series ?? ''} ${header.aa ?? ''}`.trim();
   const documentId = peppol
-    ? [issuer.vatNumber, header.issueDate.split('-').reverse().join('/'), issuer.branch ?? 0, PEPPOL_GREEK_TYPE[header.invoiceType], header.series?.trim() || '0', header.aa.trim()].join('|')
+    ? peppolNumber(issuer.vatNumber, { ...header, branch: issuer.branch })
     : number;
 
   const lineXml = lines.map((l) => {
-    const c = categoryOf(l, header.invoiceType);
+    const c = categoryOf(l, supplyType);
     const unit = UNIT_CODE[String(l.measurementUnitLabel ?? '').trim().toLowerCase()] ?? 'C62';
     return `<cac:${lineTag}><cbc:ID>${l.lineNumber}</cbc:ID>`
       + `<cbc:${qtyTag} unitCode="${unit}">${qty(l.quantity)}</cbc:${qtyTag}>`
@@ -221,13 +226,18 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput, peppol?: PeppolDe
     + (peppol ? `<cbc:ProfileID>${PEPPOL_BIS_PROFILE_ID}</cbc:ProfileID>` : '')
     + `<cbc:ID>${xmlText(documentId)}</cbc:ID>`
     + `<cbc:IssueDate>${xmlText(header.issueDate)}</cbc:IssueDate>`
-    + (peppol ? `<cbc:DueDate>${xmlText(peppol.dueDate ?? header.issueDate)}</cbc:DueDate>` : '')
+    + (peppol && !isCredit ? `<cbc:DueDate>${xmlText(peppol.dueDate ?? header.issueDate)}</cbc:DueDate>` : '')
     + `<cbc:${root}TypeCode>${isCredit ? '381' : '380'}</cbc:${root}TypeCode>`
     + (present(input.documentComments) ? `<cbc:Note>${xmlText(input.documentComments)}</cbc:Note>` : '')
     + `<cbc:DocumentCurrencyCode>${cur}</cbc:DocumentCurrencyCode>`
     + (peppol
       ? `<cbc:BuyerReference>${xmlText(peppol.buyerReference)}</cbc:BuyerReference>`
-        + `<cac:AdditionalDocumentReference><cbc:ID>${xmlText(peppol.mark)}</cbc:ID><cbc:DocumentDescription>##M.AR.K##</cbc:DocumentDescription></cac:AdditionalDocumentReference>`
+      : '')
+    + (original
+      ? `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>${xmlText(peppol ? peppolNumber(issuer.vatNumber, original) : `${original.series} ${original.aa}`.trim())}</cbc:ID><cbc:IssueDate>${xmlText(original.issueDate)}</cbc:IssueDate></cac:InvoiceDocumentReference></cac:BillingReference>`
+      : '')
+    + (peppol
+      ? `<cac:AdditionalDocumentReference><cbc:ID>${xmlText(peppol.mark)}</cbc:ID><cbc:DocumentDescription>##M.AR.K##</cbc:DocumentDescription></cac:AdditionalDocumentReference>`
         + (peppol.verificationUrl
           ? `<cac:AdditionalDocumentReference><cbc:ID>${xmlText(peppol.mark)}</cbc:ID><cbc:DocumentDescription>##INVOICE|URL##</cbc:DocumentDescription><cac:Attachment><cac:ExternalReference><cbc:URI>${xmlText(peppol.verificationUrl)}</cbc:URI></cac:ExternalReference></cac:Attachment></cac:AdditionalDocumentReference>`
           : '')
@@ -240,6 +250,7 @@ export function serialiseEn16931Ubl(input: FiscalInvoiceInput, peppol?: PeppolDe
     + (peppol?.iban
       ? `<cac:PaymentMeans><cbc:PaymentMeansCode>30</cbc:PaymentMeansCode><cac:PayeeFinancialAccount><cbc:ID>${xmlText(peppol.iban.replace(/\s/g, ''))}</cbc:ID>${peppol.bic ? `<cac:FinancialInstitutionBranch><cbc:ID>${xmlText(peppol.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ''}</cac:PayeeFinancialAccount></cac:PaymentMeans>`
       : means && !peppol ? `<cac:PaymentMeans><cbc:PaymentMeansCode>${PAYMENT_MEANS_CODE[means.type]}</cbc:PaymentMeansCode></cac:PaymentMeans>` : '')
+    + (peppol && original ? `<cac:PaymentTerms><cbc:Note>${xmlText(`Credit against invoice ${original.series} ${original.aa}`)}</cbc:Note></cac:PaymentTerms>` : '')
     + `<cac:TaxTotal>${money('TaxAmount', totalVat)}`
     + [...groups.values()].map((g) =>
       `<cac:TaxSubtotal>${money('TaxableAmount', g.taxable)}${money('TaxAmount', g.tax)}${taxCategoryXml(g)}</cac:TaxSubtotal>`).join('')

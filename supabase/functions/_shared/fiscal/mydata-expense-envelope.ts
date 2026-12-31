@@ -34,6 +34,8 @@ export interface ExpenseEnvelopeInput {
   issuer: ExpenseParty;
   counterpart?: ExpenseParty;
   lines: ExpenseLine[];
+  /** The MARK of the purchase a credit note (14.31) corrects. */
+  correlatedMark?: string;
 }
 
 const esc = (v: string): string =>
@@ -131,6 +133,7 @@ export function buildExpenseEnvelope(input: ExpenseEnvelopeInput): string {
     `<issueDate>${esc(input.issueDate)}</issueDate>`,
     `<invoiceType>${esc(input.invoiceType)}</invoiceType>`,
     `<currency>${esc(input.currency ?? 'EUR')}</currency>`,
+    input.correlatedMark ? `<correlatedInvoices>${esc(input.correlatedMark)}</correlatedInvoices>` : '',
     '</invoiceHeader>',
     ...input.lines.map(row),
     '<invoiceSummary>',

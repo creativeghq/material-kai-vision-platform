@@ -1104,7 +1104,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "filing": {
         "type": "object",
-        "description": "The reviewed 14.x filing for a purchase from abroad: doc_type, issuer_vat, issuer_name, issuer_country, series, aa, clas"
+        "description": "The reviewed 14.x filing for a purchase from abroad, or for the supplier's credit note (14.31, with correlated_mark for "
       }
     }
   },
@@ -1145,8 +1145,8 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     "methods": [
       "POST"
     ],
-    "summary": "Sends and receives invoices through Peppol on the workspace's own Storecove account",
-    "description": "`receive` saves waiting documents as received expenses (source `peppol`) without any AI reading. `send` transmits an issued invoice that already has its MARK; when the customer is not on Peppol the answer carries `not_listed: true` and nothing is sent. `status` checks delivery. `credentials` saves or disconnects the account and needs workspace administration.",
+    "summary": "Sends invoices and credit notes and receives documents through Peppol on the workspace's own Storecove account",
+    "description": "`receive` saves waiting documents as received expenses (source `peppol`) without any AI reading. `send` transmits an issued invoice or credit note that already has its MARK; when the customer is not on Peppol the answer carries `not_listed: true` and nothing is sent. `status` checks delivery. `credentials` saves or disconnects the account and needs workspace administration.",
     "fields": {
       "action": {
         "type": "string",
@@ -1159,6 +1159,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "invoice_id": {
         "type": "string",
         "description": "The invoice (send and status)"
+      },
+      "credit_note_id": {
+        "type": "string",
+        "description": "The credit note, instead of invoice_id (send and status)"
       },
       "api_key": {
         "type": "string",

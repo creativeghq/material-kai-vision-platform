@@ -36191,11 +36191,12 @@ export type Database = {
       peppol_transmissions: {
         Row: {
           created_at: string
+          credit_note_id: string | null
           error: string | null
           evidence: Json | null
           id: string
           idempotency_guid: string
-          invoice_id: string
+          invoice_id: string | null
           receiver: string
           sent_by: string | null
           status: string
@@ -36205,11 +36206,12 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          credit_note_id?: string | null
           error?: string | null
           evidence?: Json | null
           id?: string
           idempotency_guid?: string
-          invoice_id: string
+          invoice_id?: string | null
           receiver: string
           sent_by?: string | null
           status?: string
@@ -36219,11 +36221,12 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          credit_note_id?: string | null
           error?: string | null
           evidence?: Json | null
           id?: string
           idempotency_guid?: string
-          invoice_id?: string
+          invoice_id?: string | null
           receiver?: string
           sent_by?: string | null
           status?: string

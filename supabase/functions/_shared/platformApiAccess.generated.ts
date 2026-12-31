@@ -81,7 +81,7 @@ export const PLATFORM_API_CONFIRM: readonly BlockedEndpoint[] = [
   // Filed with ΑΑΔΕ — a transmitted document carries a legal number and cannot be withdrawn.
   { name: 'finance-issue-invoice', reason: 'Issues and transmits a fiscal document to ΑΑΔΕ.' },
   { name: 'finance-mydata-book', reason: 'Signs in to ΑΑΔΕ with your credentials and re-reads your myDATA book. Read-only; nothing is filed.' },
-  { name: 'finance-peppol', reason: 'Sends an invoice to the customer through Peppol. It cannot be called back.' },
+  { name: 'finance-peppol', reason: 'Sends an invoice or a credit note to the customer through Peppol. It cannot be called back.' },
   { name: 'finance-mydata-send', reason: 'Transmits an expense document to ΑΑΔΕ. A MARK cannot be withdrawn.' },
   { name: 'finance-mydata-delivery', reason: 'Files a movement lifecycle leg with ΑΑΔΕ. A MARK cannot be withdrawn.' },
   { name: 'novus-onboarding', reason: 'Signs a provider contract and files a Δήλωση Παρόχου with ΑΑΔΕ.' },

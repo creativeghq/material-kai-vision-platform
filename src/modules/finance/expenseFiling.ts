@@ -10,6 +10,15 @@ export function expenseFilingType(kind: PurchaseKind, supplierInEu: boolean): '1
   return supplierInEu ? '14.3' : '14.4';
 }
 
+/** A supplier's credit note is one type whatever it reverses; goods or services show in its VAT return field. */
+export const CREDIT_FILING_TYPE = '14.31';
+
+export function purchaseKindOf(filed: { doc_type?: string | null; expenses_classification?: { classification_type?: string | null }[] | null } | null): PurchaseKind {
+  const services = filed?.doc_type === '14.3' || filed?.doc_type === '14.4'
+    || (filed?.expenses_classification ?? []).some((c) => c.classification_type === 'VAT_365' || c.classification_type === 'VAT_366');
+  return services ? 'services' : 'goods';
+}
+
 /** The VAT return field the self-assessed VAT belongs to. category2_7 = fixed assets. */
 export function vatReturnField(kind: PurchaseKind, supplierInEu: boolean, category: string): string {
   if (kind === 'services') return supplierInEu ? 'VAT_365' : 'VAT_366';
@@ -19,10 +28,9 @@ export function vatReturnField(kind: PurchaseKind, supplierInEu: boolean, catego
 
 /** Why a document is not offered for filing, or null when it is. */
 export function filingBlockedReason(doc: {
-  source?: string | null; mark?: string | null; mydata_mark?: string | null; status?: string | null; issuer_country?: string | null; doc_type?: string | null;
+  source?: string | null; mark?: string | null; mydata_mark?: string | null; status?: string | null; issuer_country?: string | null;
 }): string | null {
   if (doc.mark || doc.mydata_mark) return 'ΑΑΔΕ already holds this document.';
-  if (doc.doc_type === '14.31' || doc.doc_type === '5.1' || doc.doc_type === '5.2') return 'A credit note is entered in myAADE, not here.';
   if (doc.status === 'unconfirmed') return 'Confirm the document first: it was read from a file.';
   if (doc.status === 'dismissed') return 'Dismissed. Undismiss it first.';
   const country = (doc.issuer_country ?? '').toUpperCase();
@@ -30,11 +38,10 @@ export function filingBlockedReason(doc: {
   return null;
 }
 
-export type FilingState = 'to_confirm' | 'credit_note' | 'not_filed' | 'refused' | 'unknown';
+export type FilingState = 'to_confirm' | 'not_filed' | 'refused' | 'unknown';
 
 export const FILING_STATE_LABEL: Record<FilingState, string> = {
   to_confirm: 'To Confirm First',
-  credit_note: 'Credit Note: File in myAADE',
   not_filed: 'Not Filed',
   refused: 'Refused by ΑΑΔΕ',
   unknown: 'No Answer from ΑΑΔΕ',
