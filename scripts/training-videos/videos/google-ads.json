@@ -3,7 +3,7 @@
   "sample": "mkt",
   "scenes": [
     {
-      "goto": "/google-ads",
+      "goto": "/google-ads?tab=google",
       "say": "Στο Google Ads βλέπετε τι ξοδεύετε στις διαφημίσεις σας, και τι φέρνουν."
     },
     {

@@ -11578,7 +11578,6 @@ export type Database = {
           is_test_account: boolean | null
           last_error: string | null
           login_customer_id: string | null
-          max_daily_budget: number | null
           refresh_secret_id: string | null
           scopes: string[]
           status: string
@@ -11598,7 +11597,6 @@ export type Database = {
           is_test_account?: boolean | null
           last_error?: string | null
           login_customer_id?: string | null
-          max_daily_budget?: number | null
           refresh_secret_id?: string | null
           scopes?: string[]
           status?: string
@@ -11618,7 +11616,6 @@ export type Database = {
           is_test_account?: boolean | null
           last_error?: string | null
           login_customer_id?: string | null
-          max_daily_budget?: number | null
           refresh_secret_id?: string | null
           scopes?: string[]
           status?: string

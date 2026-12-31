@@ -49,7 +49,7 @@ export const AllNetworksTab: React.FC<{ ctx: GoogleAdsTabContext; social: Social
         }}
         figures={[
           { label: 'Daily Spending Limit', value: limit ? money(limit, currency) : 'Not Set', note: limit ? undefined : 'Nothing can be started until it is set.', help: 'The most all networks together may have live per day, set in Settings.' },
-          { label: 'Left Today', value: limit && total !== null ? money(Math.max(limit - total, 0), currency) : '—', help: 'The limit minus the daily budgets that are live now.' },
+          { label: 'Left per Day', value: limit && total !== null ? money(Math.max(limit - total, 0), currency) : '—', help: 'The limit minus the daily budgets that are live now.' },
         ]}
       />
       <Card>
