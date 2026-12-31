@@ -12,6 +12,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { logger } from '@/services/logger.service';
+import { reloadOnceForNewDeploy, reloadWithFreshAssets } from '@/utils/staleAssets';
 
 interface Props {
   children: ReactNode;
@@ -30,19 +31,6 @@ interface State {
 
 const CHUNK_ERROR = /dynamically imported module|importing a module script failed|Unexpected token '<'/i;
 const isChunkError = (e: Error | null): boolean => !!e && CHUNK_ERROR.test(e.message);
-
-/** One guarded reload per 5 minutes, shared with main.tsx so the two cannot loop each other. */
-function reloadOnceForNewDeploy(): boolean {
-  try {
-    const last = Number(sessionStorage.getItem('mk-chunk-reload-at') || 0);
-    if (Date.now() - last < 300000) return false;
-    sessionStorage.setItem('mk-chunk-reload-at', String(Date.now()));
-  } catch {
-    return false;
-  }
-  window.location.reload();
-  return true;
-}
 
 export class ErrorBoundary extends Component<Props, State> {
   private retryCount = 0;
@@ -130,7 +118,7 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   private handleReload = () => {
-    window.location.reload();
+    void reloadWithFreshAssets();
   };
 
   private handleGoHome = () => {

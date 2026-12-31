@@ -6,6 +6,7 @@ import './index.css';
 import { reportRefusedCopies } from './utils/clipboardNotice';
 import { initializeGlobalErrorHandlers } from './utils/globalErrorHandler';
 import { NOISE_PATTERNS, isNoiseMessage, rebuildConsoleMessage } from './utils/sentryConsoleMessage';
+import { reloadOnceForNewDeploy } from './utils/staleAssets';
 
 function tolerateTranslatedDom(): void {
   if (typeof Node !== 'function' || !Node.prototype) return;
@@ -32,15 +33,7 @@ initializeGlobalErrorHandlers();
 // critical error boundary. Reload once to pull the fresh index + chunks. The 5-minute
 // guard prevents a reload loop if the failure is genuine (not a stale deploy).
 window.addEventListener('vite:preloadError', (e) => {
-  try {
-    const last = Number(sessionStorage.getItem('mk-chunk-reload-at') || 0);
-    if (Date.now() - last < 300000) return;
-    sessionStorage.setItem('mk-chunk-reload-at', String(Date.now()));
-    e.preventDefault();
-    window.location.reload();
-  } catch {
-    window.location.reload();
-  }
+  if (reloadOnceForNewDeploy()) e.preventDefault();
 });
 
 // Sentry loads as its own chunk; errors thrown before it is ready are queued and replayed.

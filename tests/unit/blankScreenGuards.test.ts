@@ -120,8 +120,7 @@ describe('the boot watchdog', () => {
   it('retries once before it purges, and never purges a missing file', () => {
     const at = html.indexOf('function check()');
     const block = html.slice(at, html.indexOf('function probeEntry', at));
-    // Clearing a device cannot conjure a chunk the server will not serve, so the network branch
-    // reloads once and then reports. It must never reach the purge.
+    // Clearing a device cannot conjure a chunk the server will not serve.
     const netBranch = block.slice(block.indexOf('if (netFault)'), block.indexOf('if (tried)'));
     expect(netBranch).toContain('RELOAD_KEY');
     expect(netBranch).toContain('location.reload()');

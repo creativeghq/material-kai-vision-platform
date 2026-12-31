@@ -1,5 +1,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
+import { reloadWithFreshAssets } from '@/utils/staleAssets';
+
 /** Drop-in replacement for React.lazy that survives stale-deploy chunk failures. */
 const RELOAD_GUARD_KEY = 'lazyWithRetry:reloaded';
 
@@ -9,14 +11,10 @@ export function lazyWithRetry<T extends ComponentType<any>>(
   return lazy(async () => {
     try {
       const mod = await factory();
-      // A stale/partial chunk can RESOLVE (not reject) to `undefined` or an object
-      // with no `default` — React then reads `.default` off it and white-screens
-      // ("Cannot read properties of undefined (reading 'default')"). Treat that as a
-      // load failure so the reload path below runs instead.
+      // A stale chunk can RESOLVE to `undefined`, and React then white-screens reading `.default`.
       if (!mod || typeof mod.default === 'undefined') {
         throw new Error('lazyWithRetry: module resolved without a default export');
       }
-      // Success — clear the guard so a future stale deploy can reload again.
       try { window.sessionStorage.removeItem(RELOAD_GUARD_KEY); } catch { /* ignore */ }
       return mod;
     } catch (err) {
@@ -25,7 +23,7 @@ export function lazyWithRetry<T extends ComponentType<any>>(
 
       if (!alreadyReloaded) {
         try { window.sessionStorage.setItem(RELOAD_GUARD_KEY, '1'); } catch { /* ignore */ }
-        window.location.reload();
+        void reloadWithFreshAssets();
         // Keep the Suspense fallback up while the reload happens.
         return new Promise<{ default: T }>(() => { /* never resolves */ });
       }

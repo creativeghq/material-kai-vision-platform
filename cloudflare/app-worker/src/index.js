@@ -24,7 +24,13 @@ export default {
     if (kb) return kbPrerender(request, url, decodeSlug(kb[1]), env);
 
     const res = await env.ASSETS.fetch(request);
-    if (res.status !== 404 || !SPA_ROUTE.test(url.pathname)) return res;
+    if (res.status !== 404) return res;
+    if (!SPA_ROUTE.test(url.pathname)) {
+      // `_headers` marks a miss immutable too, so the browser would remember it for a year.
+      const miss = new Response(res.body, res);
+      miss.headers.set('Cache-Control', 'no-store');
+      return miss;
+    }
 
     return env.ASSETS.fetch(new Request(new URL('/', url), request));
   },

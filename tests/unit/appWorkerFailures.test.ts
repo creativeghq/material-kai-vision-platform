@@ -47,6 +47,15 @@ describe('app Worker: a failed read is not an absent page', () => {
   });
 });
 
+describe('app Worker: a missing page file is not remembered', () => {
+  const missing = { ...env, ASSETS: { fetch: async () => new Response(null, { status: 404, headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }) } };
+  it('sends the 404 with no-store', async () => {
+    const res = await worker.fetch(new Request('https://app.test/assets/gone-abc.js'), missing);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+  });
+});
+
 describe('app Worker: article text reaches the head intact', () => {
   it('does not expand replacement patterns found in a title', async () => {
     upstream(200, [doc({ title: "Under 50$' & $` tiles" })]);

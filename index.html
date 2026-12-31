@@ -306,6 +306,8 @@
             // plain reload once (fixes a transient or half-propagated deploy, and costs nothing),
             // then SAY which file and stop. Purging cannot conjure a missing chunk, and signing
             // someone out to not-fix it is the harm this replaced.
+            var fileFailed = /^failed to load .*\/assets\//.test(firstError || '');
+            if (!netFault && fileFailed && !tried) netFault = firstError;
             if (netFault) {
               var retried = false;
               try { retried = sessionStorage.getItem(RELOAD_KEY) === '1'; } catch (e) { /* storage blocked */ }
@@ -337,7 +339,7 @@
           if (!window.fetch || !urls.length) return Promise.resolve(null);
           try {
             return Promise.all(urls.map(function (u) {
-              return fetch(u, { cache: 'no-store', credentials: 'same-origin' })
+              return fetch(u, { cache: 'reload', credentials: 'same-origin' })
                 .then(function (r) { return r.ok ? null : basename(u) + ' HTTP ' + r.status; })
                 .catch(function (e) { return basename(u) + ' ' + String((e && e.message) || 'network error'); });
             })).then(function (rs) {
