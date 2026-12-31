@@ -266,18 +266,20 @@ export function checkPublishRequirements(
   const missing: string[] = [];
 
   if (p.transaction_type === 'short_let') {
-    if (!p.short_term_rental_license) missing.push('short_term_rental_license (ΑΜΑ)');
+    if (!p.short_term_rental_license) missing.push('short-let licence (ΑΜΑ)');
   } else if (p.property_type === 'land') {
-    if (!p.land_use) missing.push('land_use / zoning');
+    if (!p.land_use) missing.push('land use or zoning');
   } else {
     // residential / commercial / other = a building
-    if (!p.energy_class) missing.push('energy_class (ΠΕΑ)');
-    if (!p.electronic_building_id) missing.push('electronic_building_id (Ηλεκτρονική Ταυτότητα Κτηρίου)');
+    if (!p.energy_class) missing.push('energy class (ΠΕΑ)');
+    if (!p.electronic_building_id) missing.push('Electronic Building ID (Ηλεκτρονική Ταυτότητα Κτηρίου)');
   }
   // Universally sensible publish preconditions (hard everywhere).
   const base: string[] = [];
   if (!p.title && !(p.description_i18n && Object.keys(p.description_i18n).length)) base.push('title or description');
-  if (p.price == null && !p.price_on_request) base.push('price (or price_on_request)');
+  if (p.price == null && !p.price_on_request) base.push('price, or Price on Request');
+  // The legal rules depend on it, so a blank country must not read as "no rules".
+  if (!p.country_code) base.push('country');
 
   if (isGR) return { ok: missing.length === 0 && base.length === 0, hardErrors: [...missing, ...base], warnings: [] };
   return { ok: base.length === 0, hardErrors: base, warnings: missing };

@@ -217,6 +217,7 @@ export default function PropertyWorkbench() {
 
   const [property, setProperty] = useState<Property | null>(null);
   const [canEdit, setCanEdit] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [cmaOpen, setCmaOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
@@ -253,7 +254,8 @@ export default function PropertyWorkbench() {
       f.description_en = r.property.description_i18n?.en ?? '';
       f.description_el = r.property.description_i18n?.el ?? '';
       setForm(f);
-    } catch (e) { toast({ title: 'Failed to load listing', description: (e as Error).message, variant: 'destructive' }); }
+      setLoadError(null);
+    } catch (e) { setLoadError((e as Error).message); toast({ title: 'Failed to load listing', description: (e as Error).message, variant: 'destructive' }); }
   }, [ws, id, toast]);
 
   useEffect(() => { void load(); }, [load]);
@@ -349,6 +351,23 @@ export default function PropertyWorkbench() {
     const url = `${window.location.origin}/p/${property?.public_listing_token}`;
     void navigator.clipboard.writeText(url); toast({ title: 'Public link copied' });
   };
+
+  if (!property && loadError) {
+    const missing = /not found/i.test(loadError);
+    return (
+      <div className="min-h-screen">
+        <PageHeader icon={Building2} title="Listing" />
+        <HubEmptyState
+          icon={Building2}
+          title={missing ? 'Listing not found' : 'This listing could not be loaded'}
+          description={missing ? 'It was deleted, or it belongs to another agent.' : loadError}
+          action={missing
+            ? <Button onClick={() => navigate('/properties?tab=listings')}><Building2 className="h-4 w-4" />All listings</Button>
+            : <Button onClick={() => void load()}><RefreshCw className="h-4 w-4" />Try again</Button>}
+        />
+      </div>
+    );
+  }
 
   // Loading state — header + centered spinner (matches Finance/CRM), never a full-page skeleton block.
   if (wsLoading || !property) {

@@ -406,7 +406,7 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
     // An existing contact with this email is reused; an anonymous caller never rewrites its consent or role.
     const party = await findOrCreateParty(supabase, 'crm_contacts', workspaceId, { email }, {
       name, email, phone: String(body?.phone ?? '').slice(0, 40) || null,
-      contact_type: 'seller', lead_source: 'valuation_request', lead_status: 'new',
+      contact_type: 'private', lead_source: 'valuation_request', lead_status: 'new',
       // Optional marketing opt-in, captured separately from the required processing consent above.
       marketing_consent: body?.marketing_consent === true,
     });

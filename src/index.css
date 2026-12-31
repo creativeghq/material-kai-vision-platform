@@ -725,32 +725,31 @@ All colors MUST be HSL.
   .mobile-content > * {
     flex-shrink: 0;
   }
+}
 
-  /* Horizontal tab rows become a single swipeable strip instead of a ragged,
-     space-wasting multi-row wrap. Scoped to HORIZONTAL tablists so vertical
-     sidebar tabs (e.g. Finance) are left alone. */
-  [role='tablist'][aria-orientation='horizontal'],
-  [role='tablist']:not([aria-orientation]) {
-    flex-wrap: nowrap !important;
-    /* The base TabsList is justify-center; once the row scrolls, centring
-       clips BOTH ends and hides the leading tab — anchor to the start. */
-    justify-content: flex-start;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
-  }
-  [role='tablist'][aria-orientation='horizontal']::-webkit-scrollbar,
-  [role='tablist']:not([aria-orientation])::-webkit-scrollbar {
-    display: none;
-  }
-  [role='tablist'][aria-orientation='horizontal'] > *,
-  [role='tablist']:not([aria-orientation]) > * {
-    flex: 0 0 auto;
-    scroll-snap-align: start;
-  }
-
+/* Horizontal tab rows become a single swipeable strip instead of a ragged,
+   space-wasting multi-row wrap. Scoped to HORIZONTAL tablists so vertical
+   sidebar tabs (e.g. Finance) are left alone. */
+[role='tablist'][aria-orientation='horizontal'],
+[role='tablist']:not([aria-orientation]) {
+  flex-wrap: nowrap !important;
+  /* The base TabsList is justify-center; once the row scrolls, centring
+     clips BOTH ends and hides the leading tab — anchor to the start. */
+  justify-content: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+[role='tablist'][aria-orientation='horizontal']::-webkit-scrollbar,
+[role='tablist']:not([aria-orientation])::-webkit-scrollbar {
+  display: none;
+}
+[role='tablist'][aria-orientation='horizontal'] > *,
+[role='tablist']:not([aria-orientation]) > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
 }
 
 /* "There's more" affordance: fade whichever edge still has off-screen items. Driven by the

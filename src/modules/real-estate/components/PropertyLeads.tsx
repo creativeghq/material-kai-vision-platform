@@ -105,7 +105,7 @@ const Summary: React.FC<{ leads: ListedLead[] }> = ({ leads }) => {
         { label: 'New', value: fresh, tone: fresh ? 'attention' : 'default', note: fresh ? 'Not contacted yet' : undefined },
         { label: 'Qualified', value: at('qualified') },
         { label: 'Viewing Booked', value: at('viewing_booked') },
-        { label: 'Without an Agent', value: unowned, help: 'Open leads no routing rule gave to anyone.' },
+        { label: 'Without an Agent', value: unowned, help: 'Open leads nobody is assigned to.' },
         { label: 'Closed', value: at('closed') },
       ]}
     />

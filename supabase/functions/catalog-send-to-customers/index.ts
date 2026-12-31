@@ -166,20 +166,22 @@ Deno.serve(withApiLogging('catalog-send-to-customers', async (req) => {
     // so anyone whose category-membership came from a CRM contact (not a
     // platform user) still passes the email-gate without a fallback flow.
     if (body.ensure_grants) {
-      const grantRows = recipients.map((r) => ({
-        catalog_id: catalog.id,
-        email: r.email,
-        note: 'auto-granted via catalog send',
-        granted_by: auth.userId || catalog.owner_user_id,
-      }));
-      // Bulk upsert; per-row failures are OK because RLS on the unique index
-      // already prevents dupes.
-      await supabase.from('catalog_email_grants').upsert(grantRows, {
-        onConflict: 'catalog_id,email',
-        ignoreDuplicates: true,
-      } as any).then(({ error }) => {
-        if (error) console.warn('[catalog-send] ensure_grants upsert failed:', error.message);
-      });
+      // The unique index is on lower(email), which an upsert cannot name, so insert only the missing.
+      const { data: held, error: heldErr } = await supabase
+        .from('catalog_email_grants').select('email').eq('catalog_id', catalog.id);
+      if (heldErr) return jsonResponse({ success: false, error: heldErr.message }, 500);
+      const has = new Set((held ?? []).map((g: { email: string }) => g.email.toLowerCase()));
+      const missing = [...new Set(recipients.map((r) => r.email.trim().toLowerCase()))].filter((e) => e && !has.has(e));
+      if (missing.length > 0) {
+        const { error: grantErr } = await supabase.from('catalog_email_grants').insert(missing.map((email) => ({
+          catalog_id: catalog.id,
+          email,
+          note: 'auto-granted via catalog send',
+          granted_by: auth.userId || catalog.owner_user_id,
+        })));
+        // Without the grant a recipient gets a link they cannot open, so nothing is sent.
+        if (grantErr && grantErr.code !== '23505') return jsonResponse({ success: false, error: grantErr.message }, 500);
+      }
     }
 
     // pre-flight the workspace sender BEFORE looping 200 recipients. The per-recipient send uses

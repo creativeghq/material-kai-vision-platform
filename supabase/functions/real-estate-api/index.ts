@@ -246,6 +246,15 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
   // 3) RBAC.
   const access = await resolveRealEstateAccess(supabase, userId, workspaceId);
   if (!access.canView) return json({ error: 'You do not have access to Real Estate in this workspace.' }, 403);
+  /** What a non-broker sees: their own listings plus any opened to the whole team. */
+  const visibleToAgent = `listing_agent_id.eq.${userId},created_by.eq.${userId},open_for_all.eq.true`;
+  const businessCountry = async (): Promise<string | null> => {
+    const { data, error } = await supabase.from('finance_settings')
+      .select('business_country_code').eq('workspace_id', workspaceId).maybeSingle();
+    if (error) throw new HttpError(500, error.message);
+    const code = String(data?.business_country_code ?? '').trim().toUpperCase();
+    return code === 'EL' ? 'GR' : code || null;
+  };
   const requireManage = () => {
     if (!access.canManage) throw new HttpError(403, 'You need the listings-manage role for this action.');
   };
@@ -307,6 +316,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         // Exact head counts, not a capped page: a count read off the latest N rows is a floor.
         const countListings = (apply?: (q: any) => any) => {
           let q = supabase.from('properties').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId);
+          if (!access.isBroker) q = q.or(visibleToAgent);
           if (apply) q = apply(q);
           return q;
         };
@@ -369,7 +379,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         if (body.status) q = q.eq('listing_status', String(body.status));
         if (body.property_type) q = q.eq('property_type', String(body.property_type));
         // Estate-agent scoping: own listings + any flagged open_for_all. Brokers (owner/admin) see all.
-        if (!access.isBroker) q = q.or(`listing_agent_id.eq.${userId},created_by.eq.${userId},open_for_all.eq.true`);
+        if (!access.isBroker) q = q.or(visibleToAgent);
         const { data, error } = await q;
         if (error) throw new HttpError(400, error.message);
         return json({ properties: data ?? [] });
@@ -415,6 +425,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         assertHttpUrls(payload);
         // The creator becomes the listing agent (owner) unless a broker explicitly assigns another.
         if (payload.listing_agent_id === undefined) payload.listing_agent_id = userId;
+        if (!payload.country_code) payload.country_code = await businessCountry();
         const { data, error } = await supabase.from('properties')
           .insert({ ...payload, workspace_id: workspaceId, created_by: userId })
           .select('*').single();
@@ -1132,6 +1143,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
 
         const dryRun = body.dry_run === true;
         const results: any[] = [];
+        const importCountry = dryRun ? null : await businessCountry();
 
         for (const [i, raw] of rows.entries()) {
           const { payload, errors } = normaliseImportRow(raw);
@@ -1167,6 +1179,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
           } else {
             const { data, error } = await supabase.from('properties').insert({
               ...payload,
+              country_code: payload.country_code ?? importCountry,
               workspace_id: workspaceId, created_by: userId, listing_agent_id: userId,
               // Imported listings land as unpublished drafts, always. They have not been through
               // checkPublishRequirements, and a bulk import that silently pushed 300 listings to the
@@ -1438,7 +1451,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         const leadName = inq.name || inq.email || 'Website lead';
         const party = await findOrCreateParty(supabase, 'crm_contacts', workspaceId, { email: inqEmail, name: leadName }, {
           name: leadName, email: inqEmail ?? inq.email, phone: inq.phone,
-          contact_type: 'buyer', lead_source: 'property_portal', lead_status: 'new',
+          contact_type: 'private', lead_source: 'property_portal', lead_status: 'new',
           responsible_sales_user_ids: [userId],
           // Carry the enquiry's marketing opt-in onto the contact. This is the ONLY bridge between the
           // consent the buyer gave on the public page and the flag the direct-to-buyer alert and the
@@ -1520,7 +1533,7 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
 
         const party = await findOrCreateParty(supabase, 'crm_contacts', workspaceId, { email, name }, {
           name, email: normalizeEmail(email) ?? email, phone,
-          contact_type: 'buyer', lead_source: 'manual', lead_status: 'new',
+          contact_type: 'private', lead_source: 'manual', lead_status: 'new',
           responsible_sales_user_ids: [userId],
         });
         if (party.status === 'unavailable' || party.status === 'failed') throw new HttpError(400, party.message);
@@ -1543,6 +1556,10 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         await supabase.from('property_interests').upsert(
           { workspace_id: workspaceId, property_id: propertyId, crm_contact_id: contact.id, interest_type: 'interested', note: 'manually added lead' },
           { onConflict: 'property_id,crm_contact_id,interest_type' });
+        const { error: roleErr } = await supabase.from('property_contacts_ext').upsert(
+          { crm_contact_id: contact.id, workspace_id: workspaceId, contact_role: 'buyer' },
+          { onConflict: 'crm_contact_id', ignoreDuplicates: true });
+        if (roleErr) console.error('[real-estate-api] buyer role write failed:', roleErr.message);
         return json({ inquiry: inq, crm_contact_id: contact.id });
       }
 
