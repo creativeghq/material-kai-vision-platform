@@ -60,6 +60,10 @@ describe('the end of a turn', () => {
     expect(step).toBeGreaterThan(Math.max(...tools));
   });
 
+  it('may visit two nodes for every step it is allowed, which the library default does not cover', () => {
+    expect(graph).toMatch(/graph\.compile\(\)\.withConfig\(\{ recursionLimit: maxIterations \* 2 \+ \d+ \}\)/);
+  });
+
   it('records a direct run through the same log as a chat turn, turn id included', () => {
     expect(strippedSource(`${AGENT}turn/directTool.ts`)).toMatch(/logToolRuns\(who, \[/);
     expect(graph).toMatch(/logToolRuns\(who, /);

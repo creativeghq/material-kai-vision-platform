@@ -70,7 +70,8 @@ export const createRequestInputTool = (onChunk: ChunkSink) => {
         asked: fields.map((f) => f.key),
         instruction: 'The form is on screen. Do not restate these questions in prose and do not guess the answers. '
           + 'If the user asked something you already have the answer to (what is missing, what failed, how much), give that '
-          + 'answer in full first: the form never replaces it. Then one short line telling the user the form is there, and STOP. '
+          + 'answer in full first: the form never replaces it. If a tool already produced something this turn, say what it made and '
+          + 'name every check or assumption it reported. Then one short line telling the user the form is there, and STOP. '
           + 'Their answers, or their instruction to proceed with defaults, arrive as the next message.',
       });
     },

@@ -490,7 +490,7 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
   // Above the longest single-tool limit, or that tool ends the whole turn instead of itself.
   const TOOLS_NODE_TIMEOUT_MS = 118_000;
   // The wrap-up writes prose over an existing transcript and calls nothing, so it is fast — but
-  // it runs when the turn is ALREADY long, which is precisely when there is least room left.
+  // it runs when the turn is ALREADY long.
   const FINALIZE_NODE_TIMEOUT_MS = 45_000;
   const graph = new StateGraph(agentStateSchema())
     .addNode('agent', agentNode, { timeout: AGENT_NODE_TIMEOUT_MS })
@@ -505,5 +505,6 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
     .addEdge('tools', 'agent')
     .addEdge('finalize', END);
 
-  return graph.compile();
+  // LangGraph throws at 25 node visits by default, and one step is two: agent, then tools.
+  return graph.compile().withConfig({ recursionLimit: maxIterations * 2 + 5 });
 }
