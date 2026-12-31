@@ -20,7 +20,7 @@ export const InboundAttachCell: React.FC<{
   const currency = doc.currency ?? 'EUR';
 
   return (
-    <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+    <div className="mt-1 flex flex-col items-start gap-1 whitespace-nowrap">
       {attachments === undefined && (
         <span className="text-xs text-primary" title="The attachments could not be loaded. That does not mean there are none.">
           Attachments unknown
@@ -33,14 +33,14 @@ export const InboundAttachCell: React.FC<{
       ))}
       {attachments?.payments.map((p) => (
         <Badge key={p.allocation_id} variant="success" title={p.reference ?? undefined}>
-          {formatMoney(p.amount, currency)}{p.paid_at ? ` · ${formatDate(p.paid_at)}` : ''}
+          Paid {formatMoney(p.amount, currency)}{p.paid_at ? ` · ${formatDate(p.paid_at)}` : ''}
         </Badge>
       ))}
       {!readOnly && (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-0.5 rounded-sm px-1 text-xs text-muted-foreground hover:bg-surface-sunken hover:text-foreground"
+          className="-ml-1 inline-flex items-center gap-1 rounded-sm px-1 text-xs text-muted-foreground hover:bg-surface-sunken hover:text-foreground"
           title="Attach an order, a payment or another document"
         >
           <Paperclip className="h-3 w-3" aria-hidden="true" /> Attach

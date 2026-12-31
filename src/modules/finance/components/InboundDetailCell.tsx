@@ -1,5 +1,7 @@
 /** The Detail column of the Expenses inbox, which answers for BOTH halves of one purchase. */
 import React from 'react';
+import { X } from 'lucide-react';
+import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { inboundService, type InboundDocument, type InboundLinkSummary } from '@/modules/finance/services/inboundService';
 import { needsLineDetail } from '@/modules/finance/utils/inboundProvenance';
@@ -18,12 +20,17 @@ export const InboundDetailCell: React.FC<{
   const [reviewing, setReviewing] = React.useState(false);
   const cell = correlationCellLabel(link);
 
+  const needsDetail = (
+    <Badge
+      variant="warning"
+      title="Value-only lines — nothing here can be received to the warehouse or turned into a product until someone says what was on it."
+    >
+      Needs Detail
+    </Badge>
+  );
+
   // No correlation to report: the column falls back to its own two answers.
-  if (!cell) {
-    return needsLineDetail(doc)
-      ? <span className="text-xs text-primary" title="Value-only lines — nothing here can be received to the warehouse or turned into a product until someone says what was on it.">Needs detail</span>
-      : <span className="text-xs text-muted-foreground/50">—</span>;
-  }
+  if (!cell) return needsLineDetail(doc) ? needsDetail : <span className="text-xs text-muted-foreground/50">—</span>;
 
   /**
    * The warning STAYS UP unless this correlation is the thing that answers it.
@@ -34,23 +41,15 @@ export const InboundDetailCell: React.FC<{
    * a human — 12 live documents were in that state.
    */
   const stillNeedsDetail = needsLineDetail(doc) && !cell.suppliesDetail;
-  const warning = stillNeedsDetail ? (
-    <span
-      className="text-xs text-primary"
-      title="Value-only lines — nothing here can be received to the warehouse or turned into a product until someone says what was on it."
-    >
-      Needs detail
-    </span>
-  ) : null;
-  const sep = warning ? <span className="text-xs text-muted-foreground/50"> · </span> : null;
+  const warning = stillNeedsDetail ? needsDetail : null;
 
   // A settled fact: AADE's own declaration, or a link somebody already accepted.
   if (!cell.actionable) {
     return (
-      <span className="inline-flex items-center">
-        {warning}{sep}
+      <span className="flex flex-col items-start gap-1">
+        {warning}
         <span
-          className="text-xs text-muted-foreground cursor-help border-b border-dotted border-muted-foreground/40"
+          className="cursor-help whitespace-nowrap border-b border-dotted border-muted-foreground/40 text-xs capitalize text-muted-foreground"
           title={cell.title}
         >
           {cell.text}
@@ -77,23 +76,26 @@ export const InboundDetailCell: React.FC<{
 
   // Accepting happens only in the review, where both documents are on screen.
   return (
-    <span className="inline-flex items-center gap-1">
-      {warning}{sep}
-      <button
-        type="button"
-        onClick={() => setReviewing(true)}
-        className="text-xs text-primary border-b border-dotted border-primary/40 hover:border-solid"
-        title={`${cell.title} Click to compare the two documents.`}
-      >
-        {cell.text}
-      </button>
-      {!readOnly && (
+    <span className="flex flex-col items-start gap-1">
+      {warning}
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
         <button
-          type="button" disabled={busy} onClick={() => void rule(false)}
-          className="rounded-sm px-1 text-xs text-muted-foreground hover:bg-surface-sunken hover:text-foreground disabled:opacity-50"
-          title="No — dismiss this match. It will not be suggested again."
-        >✗</button>
-      )}
+          type="button"
+          onClick={() => setReviewing(true)}
+          className="border-b border-dotted border-primary/40 text-xs capitalize text-[hsl(var(--accent-text))] hover:border-solid"
+          title={`${cell.title} Click to compare the two documents.`}
+        >
+          {cell.text}
+        </button>
+        {!readOnly && (
+          <button
+            type="button" disabled={busy} onClick={() => void rule(false)}
+            aria-label="Dismiss this match"
+            className="rounded-sm p-1 text-muted-foreground hover:bg-surface-sunken hover:text-foreground disabled:opacity-50"
+            title="No — dismiss this match. It will not be suggested again."
+          ><X className="h-3 w-3" aria-hidden="true" /></button>
+        )}
+      </span>
       {link && reviewing && (
         <InboundMatchReviewDialog
           docId={doc.id}

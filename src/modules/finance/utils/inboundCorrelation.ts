@@ -63,7 +63,8 @@ const typeWord = (docType: string | null | undefined): string => {
 
 /** What to CALL the other document. */
 export function documentLabel(link: InboundLinkSummary): string {
-  const label = (link.other_label ?? '').trim();
+  // A supplier with no series files a dot or a dash in its place.
+  const label = (link.other_label ?? '').trim().replace(/^[.\-–_/\s]+/, '');
   if (!label) return `${typeWord(link.other_doc_type)} ${link.other_mark}`;
   if (/\p{L}/u.test(label)) return label;
   return `${typeWord(link.other_doc_type)} ${label}`;

@@ -1899,7 +1899,7 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
             <td className={`px-4 py-2 text-right ${reverseCharged ? 'text-muted-foreground' : 'font-medium'}`}>
               {formatMoney(invoicedTotal(d), d.currency)}
             </td>
-            <td className="px-4 py-3 text-center">
+            <td className="px-4 py-3">
               <InboundDetailCell doc={d} link={links[d.id]} readOnly={readOnly} onChanged={onChanged} />
               <InboundAttachCell
                 doc={d}
@@ -1983,7 +1983,7 @@ const InboundTable: React.FC<{ rows: InboundDocument[]; financeBase: string; wor
               showed its whole amount under "Payable" forever. What is still owed lives on the
               bill (its derived amount_due), reachable from the expense this row opens. */}
           <th className="px-4 py-3 text-right">Gross</th>
-          <th className="px-4 py-3 text-center">Detail</th>
+          <th className="px-4 py-3 text-left">Detail</th>
           <th className="px-4 py-3 text-center">Handled</th>
           <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
         </tr>

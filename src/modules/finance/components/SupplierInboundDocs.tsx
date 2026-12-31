@@ -323,7 +323,7 @@ export const SupplierInboundDocs: React.FC<{
                 {/* Value-only lines: the money is transmitted, the detail never was — and on a
                     supplier who files a ΔΑ alongside, the detail IS transmitted, on the OTHER
                     document. One cell answers both, and names which. */}
-                <TableCell className="hidden text-center md:table-cell">
+                <TableCell className="hidden md:table-cell">
                   <InboundDetailCell doc={d} link={links[d.id]} readOnly={readOnly} onChanged={load} />
                 </TableCell>
                 <TableCell className="text-center">
@@ -439,7 +439,7 @@ export const SupplierInboundDocs: React.FC<{
             <SortHead id="net" label="Net" sort={t.sort} onSort={t.toggleSort} align="right" className="hidden lg:table-cell" />
             <SortHead id="vat" label="VAT" sort={t.sort} onSort={t.toggleSort} align="right" className="hidden lg:table-cell" />
             <SortHead id="payable" label="Payable" sort={t.sort} onSort={t.toggleSort} align="right" />
-            <TableHead className="hidden text-center md:table-cell">Detail</TableHead>
+            <TableHead className="hidden md:table-cell">Detail</TableHead>
             <TableHead className="text-center">Handled</TableHead>
             {!readOnly && <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>}
           </TableRow>

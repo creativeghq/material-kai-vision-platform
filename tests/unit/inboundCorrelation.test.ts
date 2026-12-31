@@ -161,9 +161,9 @@ describe('one cell, not one per table', () => {
       expect(src).toContain('<InboundDetailCell');
       // No re-inlined copy of the cell's own wording. Matched on the RENDERED form (`>Needs
       // detail<`), so a comment explaining what the cell falls back to is not mistaken for one.
-      expect(src).not.toMatch(/>\s*Needs detail\s*</);
+      expect(src).not.toMatch(/>\s*Needs [Dd]etail\s*</);
     }
-    expect(read('src/modules/finance/components/InboundDetailCell.tsx')).toMatch(/>\s*Needs detail\s*</);
+    expect(read('src/modules/finance/components/InboundDetailCell.tsx')).toMatch(/>\s*Needs [Dd]etail\s*</);
   });
 });
 
@@ -231,6 +231,7 @@ describe('the other document is named in a way the operator can act on', () => {
   it('adds the document kind when the label has no letters to speak for itself', () => {
     expect(documentLabel(link({ other_label: '0 000008', other_doc_type: '1.1' }))).toBe('invoice 0 000008');
     expect(documentLabel(link({ other_label: '1 1', other_doc_type: '9.3' }))).toBe('delivery note 1 1');
+    expect(documentLabel(link({ other_label: '. 347', other_doc_type: '9.3' }))).toBe('delivery note 347');
     expect(documentLabel(link({ other_label: '', other_doc_type: '9.3' }))).toBe('delivery note 400015175778744');
   });
 
