@@ -103,7 +103,7 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
   // `profile_reviews` is scoped to the signed-in user, and Profile → Reviews is the surface that
   // shows exactly that set — so the reviews card has a real page to hand off to. openInLabel
   // because "Open in Service Hub" would name a hub, not the screen it lands on.
-  { id: 'google-ads', label: 'Google Ads', hub: 'marketing', openInLabel: 'Google Ads', pageRoute: '/google-ads', agentId: 'marketing', agentTool: 'google_ads_report', toolkitId: 'google-ads', quickStartLabel: 'Campaign Performance', recordTable: 'google_ads_campaign_drafts', moduleSlug: 'google-ads' },
+  { id: 'google-ads', label: 'Ads', hub: 'marketing', openInLabel: 'Ads', pageRoute: '/google-ads', agentId: 'marketing', agentTool: 'google_ads_report', toolkitId: 'google-ads', quickStartLabel: 'Campaign Performance', recordTable: 'google_ads_campaign_drafts', moduleSlug: 'google-ads' },
   { id: 'creative-studio', label: 'Creative Studio', hub: 'marketing', openInLabel: 'Creative Studio', pageRoute: '/creative-studio', agentId: 'marketing', agentTool: 'manage_creative', toolkitId: 'creative-studio', quickStartLabel: 'My Campaign Plans', recordTable: 'creative_plans', moduleSlug: 'creative-studio' },
   { id: 'reviews', label: 'Reviews', hub: 'service', openInLabel: 'Reviews', pageRoute: '/profile?tab=reviews', agentId: 'social-media', agentTool: 'manage_reviews', toolkitId: 'reviews', quickStartLabel: 'Unanswered Reviews', recordTable: 'profile_reviews', moduleSlug: 'reviews' },
 
@@ -169,6 +169,10 @@ export const RESULT_TYPE_CAPABILITY: Record<string, string> = {
   google_ads_drafts: 'google-ads',
   google_ads_draft: 'google-ads',
   google_ads_change: 'google-ads',
+  social_ads_account: 'google-ads',
+  social_ads_prepared: 'google-ads',
+  social_ads_report: 'google-ads',
+  social_ads_change: 'google-ads',
   creative_plan: 'creative-studio',
   creative_plans: 'creative-studio',
   // The whole `manage_social` result family, which had NOT ONE entry here — the same dead end
@@ -213,7 +217,8 @@ export const RESULT_SETUP_DESTINATION: Record<string, { destination: string; lab
   embed_readiness_result: { destination: 'workspace-keys', label: 'Manage Embed Keys' },
   embed_overview_result: { destination: 'workspace-keys', label: 'Manage Embed Keys' },
   document_templates_list: { destination: 'admin-knowledge-base', label: 'Add a Template' },
-  google_ads_account: { destination: 'google-ads-settings', label: 'Open Google Ads Settings' },
+  google_ads_account: { destination: 'google-ads-settings', label: 'Open Ads Settings' },
+  social_ads_account: { destination: 'google-ads-settings', label: 'Open Ads Settings' },
   creative_brand_kit: { destination: 'website-brand', label: 'Edit the Brand' },
   creative_video_templates: { destination: 'creative-studio-video-templates', label: 'Open Video Templates' },
 };
@@ -250,6 +255,8 @@ const UNCREATABLE_RESULT_TYPES = new Set([
   'google_ads_audit',
   'google_ads_draft',
   'google_ads_change',
+  'social_ads_report',
+  'social_ads_change',
   'receiving_waiting',
   'receiving_differences',
   'receiving_uninvoiced_notes',

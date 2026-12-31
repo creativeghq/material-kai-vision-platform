@@ -1,7 +1,5 @@
 /** Google Ads toolkit — reads, the audit and drafts run freely; every change to the live account waits for the user. */
 
-// deno-lint-ignore-file no-explicit-any
-
 // `tool` is typed non-generically on purpose: inferring it pulls @langchain/core's generic graph
 // into every tool module, which is what pushes agent-chat past the edge typecheck's memory.
 const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
@@ -30,7 +28,6 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 type Chunk = (chunk: any) => void;
 type Edge = { ok: true; data: any } | { ok: false; status?: number; error: string };
 
-/** Calls google-ads-api AS the user, so its own capability, entitlement and ceiling checks apply. */
 async function callAds(jwt: string | undefined, workspaceId: string, payload: Record<string, unknown>): Promise<Edge> {
   if (!jwt) return { ok: false, error: 'Google Ads tools need a signed-in user session.' };
   try {
@@ -70,10 +67,11 @@ export const createGoogleAdsAccountTool = (workspaceId: string, jwt: string | un
         state: c.status === 'active' ? 'Connected' : c.status === 'pending_account' ? 'Connected, No Account Chosen' : 'Needs Reconnect',
         account: c.account_name, customer_id: c.customer_id, currency: c.currency_code, time_zone: c.time_zone,
         test_account: c.is_test_account === true,
-        daily_budget_ceiling: c.max_daily_budget ?? 'Not set — nothing can be launched or enabled until an admin sets it',
+        daily_spending_limit_all_networks: res.data.limit?.max_daily_budget
+          ? `${res.data.limit.max_daily_budget} ${res.data.limit.currency_code}` : 'Not set — nothing can be launched or enabled until an admin sets it',
       } : { state: 'Not Connected' };
       onChunk?.({ type: 'google_ads_account', account, timestamp: Date.now() });
-      return JSON.stringify({ success: true, connected: c?.status === 'active', account, setup: 'Google Ads → Settings' });
+      return JSON.stringify({ success: true, connected: c?.status === 'active', account, setup: 'Ads → Settings' });
     }
 
     if (action === 'locations') {
@@ -105,8 +103,8 @@ export const createGoogleAdsAccountTool = (workspaceId: string, jwt: string | un
     name: 'google_ads_account',
     description:
       'The workspace\'s Google Ads connection and the lookups a campaign draft needs. `status`: is an account connected, which one, and the '
-      + 'daily budget ceiling. `locations`: turn a place name into Google location ids. `languages`: Google language ids. `drafts`: the '
-      + 'saved campaign drafts. Read-only, 0 credits. Connecting an account is done by a person under Google Ads → Settings.',
+      + 'daily spending limit. `locations`: turn a place name into Google location ids. `languages`: Google language ids. `drafts`: the '
+      + 'saved campaign drafts. Read-only, 0 credits. Connecting an account is done by a person under Ads → Settings.',
     schema: z.object({
       action: z.enum(['status', 'locations', 'languages', 'drafts']).default('status'),
       query: z.string().optional().describe('locations: the place name to look up, e.g. "Athens".'),
@@ -349,7 +347,6 @@ export const createManageGoogleAdsTool = (workspaceId: string, jwt: string | und
       payload = { action, name: args.name, category: args.category, default_value: args.default_value };
     }
 
-    // Invariant 9: the human gate sits before anything reaches the advertiser's account.
     if (confirm !== true) {
       onChunk?.({
         type: 'action_confirmation', tool: 'manage_google_ads', input: { ...args, action, ...(status ? { status } : {}) },
@@ -391,7 +388,7 @@ export const createManageGoogleAdsTool = (workspaceId: string, jwt: string | und
     description:
       'Change the live Google Ads account. `launch` creates a saved draft as a PAUSED campaign (it spends nothing until enabled). '
       + '`set_campaign_status` enables, pauses or removes a campaign — ENABLED starts real spending and is refused above the workspace daily '
-      + 'budget ceiling. `set_campaign_budget`, `update_campaign` (name, target CPA, target ROAS, networks), `set_ad_status`, '
+      + 'spending limit. `set_campaign_budget`, `update_campaign` (name, target CPA, target ROAS, networks), `set_ad_status`, '
       + '`set_keyword_status`, `add_negative_keywords` (only from a search terms report you have read), `add_keywords`, '
       + '`create_conversion_action`. EVERY action asks the user to Approve or Decline first; never set confirm yourself, and never present a '
       + 'change as done before the tool reports it applied. An answer of outcome_unknown means read the account before trying again. 0 credits.',

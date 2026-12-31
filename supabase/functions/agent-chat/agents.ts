@@ -108,7 +108,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'mail_search', 'mail_read', 'mail_attachment', 'mail_book_bill', 'mail_reply', 'mail_update', 'mail_sender_to_crm', 'mail_rules', 'mail_templates',
       // Reviews (module-gated; per-user via RLS; public reply is confirm-gated)
       'manage_reviews',
-      'google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads',
+      'google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads', 'social_ads', 'manage_social_ads',
       'manage_creative',
       // Appointments / meetings (crm module + entitlement gated; per-user via RLS; 0 cr)
       'manage_appointments',
@@ -395,7 +395,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Email marketing — compose drafts + confirm-gated send (Edith is the marketing agent)
       'manage_email_campaign',
       'propose_brand_change',
-      'google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads',
+      'google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads', 'social_ads', 'manage_social_ads',
       'manage_creative',
     ],
   },

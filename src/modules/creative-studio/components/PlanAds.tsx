@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 import { PlatformIcon } from '@/components/core/icons/PlatformIcon';
 import { formatNumber } from '@/utils/decimal';
@@ -48,7 +49,11 @@ export const PlanAds: React.FC<{ brief?: Record<string, unknown> | null }> = ({ 
           </div>
         );
       })}
-      <p className="text-muted-foreground">The ad text is the post's caption. These ads cannot be started from here yet: use the settings in your own ad account.</p>
+      <p className="text-muted-foreground">
+        The ad text is the post's caption.
+        {ads.some((a) => a.network === 'meta') && <>{' '}Send a Facebook or Instagram ad to your account, paused, from <Link to="/google-ads?tab=meta" className="text-accent-text underline">Ads</Link>.</>}
+        {ads.some((a) => a.network === 'tiktok') && ' A TikTok ad cannot be started from here yet: use its settings in your own ad account.'}
+      </p>
     </div>
   );
 };

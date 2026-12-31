@@ -35,7 +35,7 @@ Default rate limits: 60 req/min user (standard), 30 req/min user (streaming), we
 
 ---
 
-## 1. Supabase Edge Functions (200)
+## 1. Supabase Edge Functions (201)
 
 Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}`
 
@@ -395,6 +395,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | Function | Auth | Summary |
 |---|---|---|
 | `google-ads-api` _(GET + POST)_ | JWT | A workspace's own Google Ads account: connect, report, audit, draft a Search campaign, launch it paused, and manage it |
+| `social-ads-api` | JWT | A workspace's own Facebook / Instagram ad account through Zernio, and the one daily spending limit for every ad network |
 
 **Marketplace**
 

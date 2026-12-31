@@ -30,7 +30,7 @@ Choose what the business can count: an enquiry, a message, a call, a sale. A bus
 | People already search for it by name or need | Google Search |
 | It has to be seen before anyone wants it | Facebook and Instagram |
 | There is a real video of it, and the buyer watches short videos | TikTok |
-| A post of theirs already does better than usual | Boost that post before making a new ad |
+| A post of theirs already does better than usual | Boost that post, in the Facebook or Instagram app, before making a new ad |
 
 Recommend one network, two at most, with the reason. A small budget split over four networks teaches nothing about any of them.
 
@@ -50,7 +50,8 @@ An ad about homes for sale or rent, jobs or credit carries its `special_category
 ## What you may promise
 
 - Google campaigns can be launched here, always paused, once an account is connected.
-- Facebook, Instagram and TikTok ads are drafts. The platform cannot start them yet: the user takes the picture, the text and the settings to their own ad account. Say so once, plainly.
+- Facebook and Instagram ads can be sent to the user's own ad account, always paused, with `manage_social_ads` `create_paused`, once the plan is generated and an account is connected (`social_ads` `status`). Starting one is a second approval.
+- TikTok ads are drafts. The platform cannot start them yet: the user takes the video, the text and the settings to their own ad account. Say so once, plainly.
 - Never forecast sales, clicks or a cost per result.
 
 ## Ending

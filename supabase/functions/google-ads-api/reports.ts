@@ -1,9 +1,7 @@
-/** The GAQL behind each report, flattened to rows in currency units, plus the audit's evidence reads. */
-// deno-lint-ignore-file no-explicit-any
 import type { GoogleAdsReportKind } from '../_shared/google-ads/campaignSpec.generated.ts';
 import { fromMicros } from '../_shared/google-ads/campaignSpec.generated.ts';
 import type { GoogleAdsAuditEvidence } from '../_shared/google-ads/audit.generated.ts';
-import { type Ads, dateClause } from './gads.ts';
+import { type Ads, dateClause } from '../_shared/google-ads/client.ts';
 
 type Row = Record<string, any>;
 const n = (v: unknown) => Number(v ?? 0);

@@ -120,17 +120,29 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
   {
     id: 'google-ads',
     capability: 'marketing.seo',
-    name: 'Google Ads',
-    description: 'Read and audit your Google Ads account, draft Search campaigns from your own search data, launch them paused, and manage budgets and keywords. Every change asks to Approve first.',
+    name: 'Ads',
+    description: 'Run Google, Facebook and Instagram ads from your own accounts under one daily spending limit: read results, audit Google, create ads paused, and start them only after you approve.',
     icon: 'Megaphone',
     moduleSlug: 'google-ads',
-    tool_ids: ['google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads'],
+    tool_ids: ['google_ads_account', 'google_ads_report', 'google_ads_audit', 'google_ads_draft_campaign', 'manage_google_ads', 'social_ads', 'manage_social_ads'],
     quick_starts: [
       {
-        label: 'Account Status', description: 'Which account is connected and its budget ceiling', icon: 'BadgeCheck',
+        label: 'Account Status', description: 'Which Google account is connected', icon: 'BadgeCheck',
         prompt: 'Is my Google Ads account connected?',
         done: 'Here is your Google Ads connection.',
         run: { tool: 'google_ads_account', fixedArgs: { action: 'status' } },
+      },
+      {
+        label: 'Spending Limit and Live Ads', description: 'Your daily limit and what is live now on each network', icon: 'Gauge',
+        prompt: 'What is my daily ad spending limit and what is live now?',
+        done: 'Here is your limit and what is live now.',
+        run: { tool: 'social_ads', fixedArgs: { action: 'status' } },
+      },
+      {
+        label: 'Facebook and Instagram Results', description: 'Cost, impressions and clicks by campaign', icon: 'BarChart3',
+        prompt: 'Show how my Facebook and Instagram ads performed over the last 30 days.',
+        done: 'Here are your Facebook and Instagram campaigns.',
+        run: { tool: 'social_ads', fixedArgs: { action: 'campaigns', days: 30 } },
       },
       {
         label: 'Campaign Performance', description: 'Cost, clicks and conversions by campaign', icon: 'BarChart3',

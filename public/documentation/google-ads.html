@@ -3,38 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Google Ads | MaterialsHub Documentation</title>
+<title>Ads | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Google Ads</div>
-  <h1>Google Ads</h1>
-  <div class="routes"><span class="badge route">/google-ads</span> <span class="badge route">/google-ads?tab=drafts</span> <span class="badge route">/google-ads?tab=audit</span> <span class="badge route">/google-ads?tab=settings</span> <span class="badge gated">Google Ads module</span> <span class="badge gated">Marketing access</span></div>
-<p class="lead">Run your own Google Ads account from MaterialsHub: read the results, find wasted money, prepare Search campaigns and change budgets. Two rules protect you. A new campaign is always created <strong>paused</strong>, and nothing can spend above a <strong>daily ceiling</strong> that an owner or admin sets.</p>
-  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/google-ads.jpg" aria-label="Διαφημίσεις στη Google"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/google-ads.mp4" type="video/mp4"></video><figcaption><a href="video-google-ads.html">Follow your Google ads</a>, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Ads</div>
+  <h1>Ads</h1>
+  <div class="routes"><span class="badge route">/google-ads</span> <span class="badge route">/google-ads?tab=meta</span> <span class="badge route">/google-ads?tab=drafts</span> <span class="badge route">/google-ads?tab=audit</span> <span class="badge route">/google-ads?tab=settings</span> <span class="badge gated">Ads module</span> <span class="badge gated">Marketing access</span></div>
+<p class="lead">Run your own Google, Facebook and Instagram ads from MaterialsHub: read the results, prepare campaigns, start them and change budgets. Two rules protect you. A new campaign is always created <strong>paused</strong>, and nothing is started from here above <strong>one daily spending limit</strong> for all networks, which an owner or admin sets.</p>
 
-  <div class="callout"><p><strong>Where:</strong> <a href="apps.html">App Launcher</a> → <strong>Marketing Hub</strong> → <strong>SEO &amp; Content</strong> → <strong>Google Ads</strong>, or <span class="badge route">/google-ads</span>. The tabs are <strong>Overview</strong>, <strong>Drafts</strong>, <strong>Search Terms</strong>, <strong>Keywords</strong>, <strong>Ads</strong>, <strong>Audit</strong>, <strong>Activity</strong> and <strong>Settings</strong>.</p></div>
+  <div class="callout"><p><strong>Where:</strong> <a href="apps.html">App Launcher</a> → <strong>Marketing Hub</strong> → <strong>SEO &amp; Content</strong> → <strong>Ads</strong>, or <span class="badge route">/google-ads</span>. The tabs are <strong>Overview</strong>, <strong>Google</strong> (Performance, Drafts, Search Terms, Keywords, Ads and Audit), <strong>Facebook &amp; Instagram</strong>, <strong>Activity</strong> and <strong>Settings</strong>.</p></div>
 
-  <div class="callout warn"><p><strong>You need your own Google Ads account.</strong> The money for clicks is billed by Google to that account, never by MaterialsHub. The page itself uses no credits. Asking the assistant uses credits as usual.</p></div>
+  <div class="callout warn"><p><strong>You need your own ad accounts.</strong> Google and Meta bill the ads to them, never MaterialsHub. The page itself uses no credits. Asking the assistant uses credits as usual.</p></div>
 
-  <h2>Connecting the account</h2>
+  <h2>The daily spending limit</h2>
+  <p>An owner or admin sets it under <strong>Settings → Spending Limit</strong>. It covers Google, Facebook and Instagram together. <strong>Overview</strong> shows the limit, what is live per day on each network, and what is left.</p>
+  <ul class="feat">
+    <li>While it is not set, nothing can be started.</li>
+    <li>If a connected network cannot be read, starting is refused until it can.</li>
+    <li>All your ad accounts must use the currency of the limit.</li>
+    <li>It does not stop a campaign that someone starts directly in Google or Facebook, and a network may spend more than the daily budget on a busy day.</li>
+  </ul>
+
+  <h2>Connecting Google</h2>
   <p>Only a workspace owner or admin can do this.</p>
   <ol>
-    <li>Open <strong>Settings → Connection</strong> and connect with Google. On Google's screen, tick the access to Google Ads.</li>
+    <li>Open <strong>Settings → Google</strong> and connect with Google. On Google's screen, tick the access to Google Ads.</li>
     <li>Pick the advertiser account and press <strong>Choose</strong>. A manager account cannot be chosen. Pick the client account under it.</li>
-    <li>Open <strong>Spending Guard</strong>, set the <strong>Daily Budget Ceiling</strong> and save it.</li>
     <li>Choose the <strong>Linked Website</strong>: the site your ads send people to.</li>
   </ol>
-  <div class="callout tip"><p><strong>The ceiling is a total.</strong> It covers the daily budgets of all enabled campaigns together. While it is not set, nothing can be launched or enabled.</p></div>
 
-  <h2>Reading the results</h2>
-  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/marketing/google-ads.png" alt="Google Ads, Overview tab with cost, clicks, conversions and a list of campaigns"><figcaption>Overview: what the account spent and what came back, one line for each campaign.</figcaption></figure>
+  <h2>Facebook and Instagram</h2>
+  <p>To connect, an owner or admin opens <strong>Settings → Facebook &amp; Instagram</strong> and presses <strong>Connect Facebook Ads</strong>. On Facebook's screen, tick your ad account and your Page. Back here, choose the ad account and the Page, and fill in the <strong>Advertiser Name</strong>, which EU law requires.</p>
+  <ol>
+    <li>Prepare the ad in <a href="creative-studio.html">Creative Studio</a>, or ask the assistant to plan a campaign. Approve and generate it.</li>
+    <li>Open <strong>Facebook &amp; Instagram</strong>. The ad is under <strong>Prepared Ads</strong>. Press <strong>Create Paused</strong>.</li>
+    <li>Check the daily budget and choose where it shows. An ad that collects leads needs a lead form, and an ad for sales needs a Meta Pixel.</li>
+    <li>Press <strong>Check with Facebook</strong>, which creates nothing, then <strong>Create Paused</strong>. The ad is in your account and spends nothing.</li>
+    <li>To start it, open its menu under <strong>Campaigns</strong> and press <strong>Start</strong>. The window shows what it may spend per day.</li>
+  </ol>
+  <p>The figures under Campaigns can be a few hours old. TikTok ads are prepared in Creative Studio, but you start them in TikTok yourself.</p>
+
+  <h2>Reading the Google results</h2>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/google-ads.jpg" aria-label="Διαφημίσεις στη Google"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/google-ads.mp4" type="video/mp4"></video><figcaption><a href="video-google-ads.html">Follow your Google ads</a>, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
+  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/marketing/google-ads.png" alt="Google performance with cost, clicks, conversions and a list of campaigns"><figcaption>Performance: what the account spent and what came back, one line for each campaign.</figcaption></figure>
   <p>Figures are read live from Google for complete days, ending yesterday. Nothing is copied or estimated.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Tab</th><th>What it answers</th></tr></thead>
     <tbody>
-      <tr><td><strong>Overview</strong></td><td>What did we spend, and what came back? Cost, clicks, impressions, conversions, cost per conversion, and every campaign with its daily budget.</td></tr>
+      <tr><td><strong>Performance</strong></td><td>What did we spend, and what came back? Cost, clicks, impressions, conversions, cost per conversion, and every campaign with its daily budget.</td></tr>
       <tr><td><strong>Search Terms</strong></td><td>What did people really type? Tick the terms that are not for you and press <strong>Add Negative Keywords</strong>, so your ads stop showing for them.</td></tr>
       <tr><td><strong>Keywords</strong></td><td>Which keywords cost money, with their quality score and average price per click.</td></tr>
       <tr><td><strong>Ads</strong></td><td>Which ads run, and how strong Google rates them.</td></tr>
@@ -42,14 +60,14 @@
   </table></div>
   <p>For a negative keyword, <strong>Exact</strong> blocks only that search, <strong>Phrase</strong> blocks searches that contain it, and <strong>Broad</strong> blocks any search with all its words.</p>
 
-  <h2>Creating a campaign</h2>
+  <h2>Creating a Google campaign</h2>
   <ol>
     <li>On <strong>Drafts</strong> press <strong>New Campaign Draft</strong>. You can also ask the assistant to prepare one.</li>
     <li>Fill in the campaign name, <strong>Daily Budget</strong>, bidding, <strong>Locations</strong>, <strong>Languages</strong>, and the ad groups with their keywords and ads.</li>
     <li>Fix every line marked <strong>Error</strong>. A <strong>Warning</strong> is advice.</li>
     <li>Press <strong>Save Draft</strong>, then <strong>Check with Google</strong>. Google checks everything and creates nothing.</li>
     <li>Press <strong>Launch Paused</strong>. The campaign now exists in Google Ads, but it spends nothing.</li>
-    <li>When you are ready, open <strong>Overview</strong> → the campaign's menu → <strong>Enable</strong>. The window shows the most it may spend per day. Only now does it start.</li>
+    <li>When you are ready, open <strong>Performance</strong> → the campaign's menu → <strong>Enable</strong>. The window shows the most it may spend per day. Only now does it start.</li>
   </ol>
   <div class="table-wrap"><table>
     <thead><tr><th>Part of an ad</th><th>Google's limit</th></tr></thead>
@@ -60,18 +78,18 @@
       <tr><td>Keyword</td><td>up to 10 words and 80 characters</td></tr>
     </tbody>
   </table></div>
-  <p>Only Search campaigns can be drafted. After launch the draft is locked, and the campaign is managed on Overview.</p>
+  <p>Only Search campaigns can be drafted. After launch the draft is locked, and the campaign is managed on Performance.</p>
 
-  <h2>Changing a running campaign</h2>
+  <h2>Changing a running Google campaign</h2>
   <p>The menu on each campaign has <strong>Pause</strong> or <strong>Enable</strong>, <strong>Edit Daily Budget</strong> and <strong>Remove</strong>. Keywords and ads have their own menu.</p>
   <ul class="feat">
     <li>A new budget on an enabled campaign starts at once.</li>
-    <li>Enabling, or raising a budget, is refused when the total would pass the ceiling.</li>
+    <li>Enabling, or raising a budget, is refused when the total of all networks would pass the limit.</li>
     <li>A removed campaign cannot be enabled again. To stop for a while, use Pause.</li>
     <li>Every change from the assistant waits for your approval.</li>
   </ul>
 
-  <h2>The audit</h2>
+  <h2>The Google audit</h2>
   <p>Press <strong>Run Audit</strong>. Eleven checks answer <strong>Pass</strong>, <strong>Fail</strong>, <strong>Unknown</strong> or <strong>Not Applicable</strong>, each with its finding.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Group</th><th>What is checked</th></tr></thead>
@@ -84,18 +102,18 @@
   </table></div>
   <p><strong>Unknown</strong> means Google did not give the data. It is not a pass. When too little could be read, the health reads <strong>Not Graded</strong>.</p>
 
-  <h2>Measuring results</h2>
-  <p>Without conversions you know the clicks, not the leads. Under <strong>Settings → Conversions</strong> press <strong>Create Conversion Action</strong>, choose what counts (for example a lead form) and copy the code to your website. It records nothing until the code is on the site.</p>
+  <h2>Measuring Google results</h2>
+  <p>Without conversions you know the clicks, not the leads. Under <strong>Settings → Google Conversions</strong> press <strong>Create Conversion Action</strong>, choose what counts (for example a lead form) and copy the code to your website. It records nothing until the code is on the site.</p>
 
   <h2>If something looks wrong</h2>
   <ul class="feat">
-    <li><strong>Launch or enable is refused:</strong> the ceiling is not set, or the total would pass it. See Settings → Spending Guard.</li>
+    <li><strong>Launch or enable is refused:</strong> the limit is not set, the total would pass it, or a network could not be read. See Overview.</li>
     <li><strong>A draft or change reads Outcome Unknown or Unknown:</strong> Google did not answer. Look at the campaign first. Launching again finds it and does not create a second one.</li>
     <li><strong>Google access was revoked or expired:</strong> an owner or admin reconnects under Settings.</li>
     <li><strong>No advertiser account found:</strong> sign in with the Google login that manages the ads.</li>
-    <li><strong>Who changed this?</strong> <strong>Activity</strong> lists every change sent from here, with the person, the time and Google's answer.</li>
+    <li><strong>Who changed this?</strong> <strong>Activity</strong> lists every change sent from here, with the network, the person, the time and the answer.</li>
   </ul>
-  <div class="callout warn"><p><strong>Disconnecting does not stop your ads.</strong> Campaigns keep running and spending in Google Ads. Pause them first if you want them to stop.</p></div>
+  <div class="callout warn"><p><strong>Disconnecting does not stop your ads.</strong> Campaigns keep running and spending in Google or Facebook. Pause them first if you want them to stop.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

@@ -108,7 +108,7 @@ export const SearchTermsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) 
               icon={Search}
               title="No search terms in this window"
               description="Google reported no searches that triggered an ad. Terms appear once an enabled campaign gets impressions."
-              action={<Button variant="outline" onClick={() => ctx.goToTab('overview')}>Open Overview</Button>}
+              action={<Button variant="outline" onClick={() => ctx.goToTab('google')}>Open Performance</Button>}
             />
           ) : (
             <Table>

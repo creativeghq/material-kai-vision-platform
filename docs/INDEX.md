@@ -254,7 +254,7 @@ Complete documentation for Material Kai Vision Platform.
 - Anonymous lead writes require GDPR consent and are capped at 8/hour/IP (hashed)
 - API: [real-estate-system.md](real-estate-system.md)
 
-**[google-ads.md](google-ads.md)** — Google Ads: connect, audit, draft, launch paused, manage (2026-12, #643)
+**[google-ads.md](google-ads.md)** — Ads: Google, Facebook and Instagram under one daily spending limit; connect, audit, create paused, manage (2026-12, #643, #746)
 **[creative-studio.md](creative-studio.md)** — Creative Studio: brief → approved plan → generated draft posts, brand kit (2026-12, #344)
 
 **[seo-system.md](seo-system.md)** — SEO & Content ✨ NEW (2026-07)

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Copy, Link2, Loader2, Megaphone, Plus, RefreshCw, ShieldCheck, Target, Check, X } from 'lucide-react';
+import { AlertTriangle, Copy, Loader2, Megaphone, Plus, RefreshCw, Search, ShieldCheck, Target, Check, X } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/core/ui/badge';
@@ -7,6 +7,7 @@ import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { FormField, FormGrid } from '@/components/core/ui/form-layout';
+import { PlatformIcon } from '@/components/core/icons/PlatformIcon';
 import { Input } from '@/components/core/ui/input';
 import { MoneyInput } from '@/components/core/ui/money-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
@@ -19,19 +20,23 @@ import {
   type GoogleAdsConversionActionCreated, type GoogleAdsStatus, type GoogleAdsWebsiteOption,
 } from '../services/googleAdsService';
 import {
-  ConfirmDialog, EntityStatusBadge, LoadError, LoadingBlock, enumLabel, formatCustomerId, isUsable, money,
+  ConfirmDialog, EntityStatusBadge, LoadError, LoadingBlock, enumLabel, formatCustomerId, isUsable,
   useGoogleAdsReport,
 } from './shared';
+import { MetaSettings } from './MetaSettings';
+import { SpendingLimitCard } from './SpendingLimitCard';
+import type { SocialAdsStatus } from '../services/socialAdsService';
 
 const NO_WEBSITE = '__none';
 
 interface SettingsTabProps {
   workspaceId: string;
   status: GoogleAdsStatus;
+  social: SocialAdsStatus;
   onChanged: () => void;
 }
 
-const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+export const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="min-w-0">
     <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
     <dd className="mt-0.5 truncate text-sm text-foreground">{children}</dd>
@@ -302,20 +307,18 @@ const ConversionActions: React.FC<{ workspaceId: string; connection: GoogleAdsCo
   );
 };
 
-export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, onChanged }) => {
+const FacebookIcon = ((props: { className?: string }) => <PlatformIcon platform="facebook" {...props} />) as unknown as typeof Search;
+
+export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, social, onChanged }) => {
   const { toast } = useToast();
   const { connection, can_manage: canManage, configured } = status;
   const [connecting, setConnecting] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [ceiling, setCeiling] = useState<number | null>(connection?.max_daily_budget ?? null);
-  const [savingCeiling, setSavingCeiling] = useState(false);
   const [websites, setWebsites] = useState<GoogleAdsWebsiteOption[]>([]);
   const [websitesError, setWebsitesError] = useState<string | null>(null);
   const [savingWebsite, setSavingWebsite] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
-
-  useEffect(() => { setCeiling(connection?.max_daily_budget ?? null); }, [connection?.max_daily_budget]);
 
   const loadWebsites = useCallback(async () => {
     setWebsitesError(null);
@@ -335,19 +338,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
     } catch (e) {
       toast({ title: 'Could not start Google sign-in', description: errorSentence(e), variant: 'destructive' });
       setConnecting(false);
-    }
-  };
-
-  const saveCeiling = async () => {
-    setSavingCeiling(true);
-    try {
-      await googleAdsService.setSettings(workspaceId, { max_daily_budget: ceiling });
-      toast({ title: ceiling ? 'Daily budget ceiling saved' : 'Daily budget ceiling cleared' });
-      onChanged();
-    } catch (e) {
-      toast({ title: 'Could not save the ceiling', description: errorSentence(e), variant: 'destructive' });
-    } finally {
-      setSavingCeiling(false);
     }
   };
 
@@ -389,32 +379,28 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
     </Button>
   );
 
-  if (!connection) {
-    return (
-      <Card>
-        <HubEmptyState
-          icon={Megaphone}
-          title="Google Ads is not connected"
-          description={
-            !configured
-              ? 'Google sign-in is not configured on this platform yet, so an account cannot be connected. Contact support.'
-              : canManage
-                ? 'Connect the workspace\'s own Google Ads account. Access is read and manage; nothing is created or spent without a confirmation here.'
-                : 'A workspace owner or admin connects the Google Ads account. Ask one of them to open this page.'
-          }
-          action={configured && canManage ? connectButton('Connect Google Ads') : undefined}
-        />
-      </Card>
-    );
-  }
+  const notConnected = (
+    <Card>
+      <HubEmptyState
+        icon={Megaphone}
+        title="Google Ads is not connected"
+        description={
+          !configured
+            ? 'Google sign-in is not configured on this platform yet, so an account cannot be connected. Contact support.'
+            : canManage
+              ? 'Connect the workspace\'s own Google Ads account. Access is read and manage; nothing is created or spent without a confirmation here.'
+              : 'A workspace owner or admin connects the Google Ads account. Ask one of them to open this page.'
+        }
+        action={configured && canManage ? connectButton('Connect Google Ads') : undefined}
+      />
+    </Card>
+  );
 
   const usable = isUsable(connection);
-  const currency = connection.currency_code;
-  const ceilingDirty = (ceiling ?? null) !== (connection.max_daily_budget ?? null);
 
   return (
     <div className="space-y-6">
-      {connection.status === 'needs_reconnect' && (
+      {connection?.status === 'needs_reconnect' && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[hsl(var(--warning)/0.25)] bg-[hsl(var(--warning-bg))] p-4">
           <div className="flex min-w-0 items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[hsl(var(--warning))]" aria-hidden="true" />
@@ -433,9 +419,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
       )}
 
       <HubSubViews
-        aria-label="Google Ads settings"
+        aria-label="Ads settings"
         views={[
-          { id: 'connection', label: 'Connection', icon: Link2, content: (
+          { id: 'limit', label: 'Spending Limit', icon: ShieldCheck, content: <SpendingLimitCard workspaceId={workspaceId} status={social} currencies={[connection?.currency_code, social.connection?.currency_code]} onChanged={onChanged} /> },
+          { id: 'google', label: 'Google', icon: Search, content: !connection ? notConnected : (
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
@@ -468,48 +455,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
             )}
             <Fact label="Connected Google Login">{connection.google_email ?? '—'}</Fact>
           </dl>
-        </CardContent>
-        {(connection.status === 'pending_account' || picking) && (
-          <div className="border-t border-hairline">
-            {canManage ? (
-              <AccountPicker
-                workspaceId={workspaceId}
-                current={connection.customer_id}
-                onChosen={() => { setPicking(false); onChanged(); }}
-              />
-            ) : (
-              <p className="px-4 py-6 text-sm text-muted-foreground">A workspace owner or admin chooses the advertiser account.</p>
-            )}
-          </div>
-        )}
-      </Card>
-          ) },
-          { id: 'spending', label: 'Spending Guard', icon: ShieldCheck, hidden: !connection.customer_id, content: (
-        <Card>
-          <CardHeader>
-            <CardTitle>Spending Guard</CardTitle>
-            <CardDescription>
-              Nothing can be launched or enabled until a daily budget ceiling is set, and the total of enabled campaign
-              budgets may not exceed it.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          {connection.customer_id && (
             <FormGrid cols={2}>
-              <FormField
-                label={`Daily Budget Ceiling (${currency ?? 'EUR'})`}
-                hint={connection.max_daily_budget
-                  ? `Currently ${money(connection.max_daily_budget, currency)} per day.`
-                  : 'Not set: launching and enabling are refused.'}
-              >
-                <div className="flex gap-2">
-                  <MoneyInput value={ceiling} onValueChange={setCeiling} disabled={!canManage} />
-                  {canManage && (
-                    <Button variant="outline" disabled={savingCeiling || !ceilingDirty} onClick={() => { void saveCeiling(); }}>
-                      {savingCeiling && <Loader2 className="animate-spin" />} Save
-                    </Button>
-                  )}
-                </div>
-              </FormField>
               <FormField
                 label="Linked Website"
                 optional
@@ -528,13 +475,25 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workspaceId, status, o
                 </Select>
               </FormField>
             </FormGrid>
-            {!canManage && (
-              <p className="mt-3 text-xs text-muted-foreground">Only a workspace owner or admin can change these settings.</p>
+          )}
+        </CardContent>
+        {(connection.status === 'pending_account' || picking) && (
+          <div className="border-t border-hairline">
+            {canManage ? (
+              <AccountPicker
+                workspaceId={workspaceId}
+                current={connection.customer_id}
+                onChosen={() => { setPicking(false); onChanged(); }}
+              />
+            ) : (
+              <p className="px-4 py-6 text-sm text-muted-foreground">A workspace owner or admin chooses the advertiser account.</p>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        )}
+      </Card>
           ) },
-          { id: 'conversions', label: 'Conversions', icon: Target, hidden: !usable, content: <ConversionActions workspaceId={workspaceId} connection={connection} /> },
+          { id: 'conversions', label: 'Google Conversions', icon: Target, hidden: !usable, content: connection && <ConversionActions workspaceId={workspaceId} connection={connection} /> },
+          { id: 'meta', label: 'Facebook & Instagram', icon: FacebookIcon, content: <MetaSettings workspaceId={workspaceId} status={social} onChanged={onChanged} /> },
         ]}
       />
 

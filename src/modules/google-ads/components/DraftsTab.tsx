@@ -145,7 +145,7 @@ export const DraftsTab: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) => {
                         label={`Actions for ${draft.name}`}
                         actions={[
                           { label: editable ? 'Edit' : 'Open', onSelect: () => setEditing({ draft }) },
-                          ...(draft.status === 'launched' ? [{ label: 'Open Overview', onSelect: () => ctx.goToTab('overview') }] : []),
+                          ...(draft.status === 'launched' ? [{ label: 'Open Performance', onSelect: () => ctx.goToTab('google') }] : []),
                           ...(editable ? [{ label: 'Delete', onSelect: () => setDeleting(draft), destructive: true }] : []),
                         ]}
                       />

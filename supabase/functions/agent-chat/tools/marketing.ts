@@ -45,6 +45,10 @@ export const MARKETING_TOOLS = [
     google_ads_draft_campaign: (m, c) => m.createGoogleAdsDraftCampaignTool(c.workspaceId, c.userJwt, c.onChunk),
     manage_google_ads: (m, c) => m.createManageGoogleAdsTool(c.workspaceId, c.userJwt, c.onChunk),
   }),
+  group(() => import('../../_shared/tools/social-ads-tools.ts'), 'everyone', {
+    social_ads: (m, c) => m.createSocialAdsTool(c.workspaceId, c.userJwt, c.onChunk),
+    manage_social_ads: (m, c) => m.createManageSocialAdsTool(c.workspaceId, c.userJwt, c.onChunk),
+  }),
   group(() => import('../../_shared/tools/creative-tools.ts'), 'everyone', {
     manage_creative: (m, c) => m.createManageCreativeTool(c.userId, c.workspaceId, c.userJwt, c.onChunk),
   }),

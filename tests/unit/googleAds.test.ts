@@ -119,7 +119,8 @@ describe('a launch is one atomic request that cannot spend', () => {
     const send = launch.lastIndexOf('googleAds:mutate');
     expect(claim).toBeGreaterThan(-1);
     expect(claim).toBeLessThan(send);
-    expect(launch.indexOf('requireCeiling(')).toBeLessThan(claim);
+    expect(launch.indexOf('requireAdsLimit(')).toBeGreaterThan(-1);
+    expect(launch.indexOf('requireAdsLimit(')).toBeLessThan(claim);
     expect(launch).toContain("status: 'launch_unknown'");
   });
 });
@@ -128,12 +129,12 @@ describe('spending is gated by the ceiling and by a person', () => {
   const src = code('supabase/functions/google-ads-api/index.ts');
   const tool = code('supabase/functions/_shared/tools/google-ads-tools.ts');
 
-  it('checks the ceiling before a campaign is enabled or its budget raised', () => {
+  it('checks the limit across networks before a campaign is enabled or its budget raised', () => {
     for (const action of ['set_campaign_status', 'set_campaign_budget']) {
       const start = src.indexOf(`case '${action}'`);
       const body = src.slice(start, src.indexOf('return json(', start));
-      expect(body.indexOf('requireCeiling('), action).toBeGreaterThan(-1);
-      expect(body.indexOf('requireCeiling('), action).toBeLessThan(body.indexOf('ads.mutate('));
+      expect(body.indexOf('requireRoom('), action).toBeGreaterThan(-1);
+      expect(body.indexOf('requireRoom('), action).toBeLessThan(body.indexOf('ads.mutate('));
     }
   });
 

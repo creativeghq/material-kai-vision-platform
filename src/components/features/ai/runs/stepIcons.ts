@@ -38,7 +38,7 @@ const CATEGORY_ICON: Record<string, string> = {
   'Brand': 'BadgeCheck',
   'CRM': 'Users',
   'Custom Fields': 'ListChecks',
-  'Google Ads': 'Megaphone',
+  'Ads': 'Megaphone',
   'Creative Studio': 'Sparkles',
   'Calculators': 'Calculator',
   'Catalogs': 'BookOpen',

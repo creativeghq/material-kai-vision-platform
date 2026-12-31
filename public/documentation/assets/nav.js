@@ -185,7 +185,7 @@
         { file: "seo-ai-citations.html", title: "AI Citations" },
         { file: "seo-toolkit.html", title: "The SEO Toolkit (Edith)" },
         { file: "seo-articles.html", title: "SEO Article Writer" },
-        { file: "google-ads.html", title: "Google Ads" },
+        { file: "google-ads.html", title: "Ads" },
       ]},
       { file: "flows.html", title: "Automations", icon: "🔀" },
       { file: "team-docs.html", title: "Team Docs", icon: "📓" },

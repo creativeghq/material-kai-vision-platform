@@ -341,7 +341,7 @@ export const DraftEditor: React.FC<DraftEditorProps> = ({ ctx, draft, onClose, o
           <Notice
             tone="success"
             title="This draft is launched and can no longer be edited"
-            action={<Button variant="outline" onClick={() => ctx.goToTab('overview')}>Open Overview</Button>}
+            action={<Button variant="outline" onClick={() => ctx.goToTab('google')}>Open Performance</Button>}
           >
             <p>The campaign lives in Google Ads now. Enable, pause or change its budget on the Overview tab.</p>
           </Notice>

@@ -199,34 +199,47 @@ export const BUSINESS_TOOLS: AgentToolEntry[] = [
   },
 
   {
-    id: 'google_ads_account', name: 'Google Ads Account', category: 'Google Ads',
+    id: 'google_ads_account', name: 'Google Ads Account', category: 'Ads',
     moduleSlug: 'google-ads',
-    desc: 'Which Google Ads account is connected, its daily budget ceiling, and the location and language lookups a draft needs.',
+    desc: 'Which Google Ads account is connected, the daily spending limit, and the location and language lookups a draft needs.',
     examples: ['Is Google Ads connected?', 'Show my campaign drafts'],
   },
   {
-    id: 'google_ads_report', name: 'Google Ads Report', category: 'Google Ads',
+    id: 'google_ads_report', name: 'Google Ads Report', category: 'Ads',
     moduleSlug: 'google-ads',
     desc: 'Live cost, clicks, conversions and impression share by campaign, ad group, keyword, ad or search term.',
     examples: ['How did my campaigns do this month?', 'Which search terms cost the most?'],
   },
   {
-    id: 'google_ads_audit', name: 'Google Ads Audit', category: 'Google Ads',
+    id: 'google_ads_audit', name: 'Google Ads Audit', category: 'Ads',
     moduleSlug: 'google-ads',
     desc: 'Checks tracking, wasted spend, blocked keywords, budget and ad quality; each check passes, fails or is reported unknown.',
     examples: ['Audit my Google Ads account'],
   },
   {
-    id: 'google_ads_draft_campaign', name: 'Google Ads Campaign Draft', category: 'Google Ads',
+    id: 'google_ads_draft_campaign', name: 'Google Ads Campaign Draft', category: 'Ads',
     moduleSlug: 'google-ads',
     desc: 'Writes a Search campaign draft (keywords, ads, budget, targeting) and checks it against Google\'s rules. Nothing reaches Google.',
     examples: ['Draft a search campaign for my best-selling product page'],
   },
   {
-    id: 'manage_google_ads', name: 'Google Ads Changes', category: 'Google Ads',
+    id: 'manage_google_ads', name: 'Google Ads Changes', category: 'Ads',
     moduleSlug: 'google-ads',
     desc: 'Launches a draft paused, enables or pauses campaigns, changes budgets, keywords and negatives. Every change asks for Approve/Decline first.',
     examples: ['Launch that draft', 'Pause the brand campaign', 'Add those search terms as negatives'],
+  },
+
+  {
+    id: 'social_ads', name: 'Facebook and Instagram Ads', category: 'Ads',
+    moduleSlug: 'google-ads',
+    desc: 'The daily spending limit for all networks, what is live now, the ads prepared in Creative Studio, and results by campaign.',
+    examples: ['How are my Instagram ads doing?', 'Which ads are ready to send?', 'How much am I spending a day on ads?'],
+  },
+  {
+    id: 'manage_social_ads', name: 'Facebook and Instagram Ad Changes', category: 'Ads',
+    moduleSlug: 'google-ads',
+    desc: 'Sends a prepared ad to your account paused, starts or pauses a campaign, changes its budget. Every change asks for Approve/Decline first.',
+    examples: ['Create that Instagram ad, paused', 'Start the campaign', 'Pause my Facebook ads'],
   },
 
   {

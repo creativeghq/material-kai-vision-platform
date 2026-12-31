@@ -1992,7 +1992,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "A workspace's own Google Ads account: connect, report, audit, draft a Search campaign, launch it paused, and manage it",
-    "description": "One connection per workspace on the platform Google OAuth client (`adwords` scope); the refresh token lives in Vault and never reaches a client. Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; connecting, choosing the account, the daily budget ceiling and disconnecting require `workspace.manage`. Reads are live GAQL (`report"
+    "description": "One connection per workspace on the platform Google OAuth client (`adwords` scope); the refresh token lives in Vault and never reaches a client. Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; connecting, choosing the account and disconnecting require `workspace.manage`. Reads are live GAQL (`report`), nothing is mirrored. `"
   },
   {
     "name": "gsc-api",
@@ -5003,6 +5003,15 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "description": "Which operation to run."
       }
     }
+  },
+  {
+    "name": "social-ads-api",
+    "tag": "Marketing",
+    "methods": [
+      "POST"
+    ],
+    "summary": "A workspace's own Facebook / Instagram ad account through Zernio, and the one daily spending limit for every ad network",
+    "description": "Every action derives the workspace from the verified JWT and requires `marketing.seo` there plus the `google-ads` module; the limit, connecting, choosing the account and disconnecting require `workspace.manage`. `complete_connect` accepts an account id only when it sits on the workspace's own Zernio profile. `launch` turns one Creative Studio plan ad into a campaign that is always created PAUSED: "
   },
   {
     "name": "social-research",

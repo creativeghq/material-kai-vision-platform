@@ -11479,6 +11479,7 @@ export type Database = {
           created_at: string
           error: string | null
           id: string
+          network: string
           operation: string
           request: Json | null
           result: Json | null
@@ -11494,6 +11495,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           id?: string
+          network?: string
           operation: string
           request?: Json | null
           result?: Json | null
@@ -11509,6 +11511,7 @@ export type Database = {
           created_at?: string
           error?: string | null
           id?: string
+          network?: string
           operation?: string
           request?: Json | null
           result?: Json | null
@@ -30711,6 +30714,159 @@ export type Database = {
           },
         ]
       }
+      social_ads_connections: {
+        Row: {
+          account_name: string | null
+          ad_account_id: string | null
+          advertiser_name: string | null
+          connected_by: string | null
+          created_at: string
+          currency_code: string | null
+          id: string
+          min_daily_budget: number | null
+          network: string
+          page_id: string | null
+          page_name: string | null
+          platform_ad_account_id: string | null
+          status: string
+          time_zone: string | null
+          updated_at: string
+          workspace_id: string
+          zernio_account_id: string
+        }
+        Insert: {
+          account_name?: string | null
+          ad_account_id?: string | null
+          advertiser_name?: string | null
+          connected_by?: string | null
+          created_at?: string
+          currency_code?: string | null
+          id?: string
+          min_daily_budget?: number | null
+          network: string
+          page_id?: string | null
+          page_name?: string | null
+          platform_ad_account_id?: string | null
+          status?: string
+          time_zone?: string | null
+          updated_at?: string
+          workspace_id: string
+          zernio_account_id: string
+        }
+        Update: {
+          account_name?: string | null
+          ad_account_id?: string | null
+          advertiser_name?: string | null
+          connected_by?: string | null
+          created_at?: string
+          currency_code?: string | null
+          id?: string
+          min_daily_budget?: number | null
+          network?: string
+          page_id?: string | null
+          page_name?: string | null
+          platform_ad_account_id?: string | null
+          status?: string
+          time_zone?: string | null
+          updated_at?: string
+          workspace_id?: string
+          zernio_account_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_ads_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_ads_launches: {
+        Row: {
+          ad_account_id: string
+          ad_group: string
+          attempted_at: string
+          connection_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          idempotency_key: string
+          job_id: string | null
+          last_error: string | null
+          name: string
+          network: string
+          plan_id: string
+          platform_campaign_id: string | null
+          request: Json
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          ad_account_id: string
+          ad_group: string
+          attempted_at?: string
+          connection_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          idempotency_key?: string
+          job_id?: string | null
+          last_error?: string | null
+          name: string
+          network: string
+          plan_id: string
+          platform_campaign_id?: string | null
+          request: Json
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          ad_account_id?: string
+          ad_group?: string
+          attempted_at?: string
+          connection_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          idempotency_key?: string
+          job_id?: string | null
+          last_error?: string | null
+          name?: string
+          network?: string
+          plan_id?: string
+          platform_campaign_id?: string | null
+          request?: Json
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_ads_launches_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "social_ads_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_ads_launches_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "creative_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_ads_launches_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_post_analytics: {
         Row: {
           avg_watch_seconds: number | null
@@ -35422,6 +35578,38 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "workspace_aade_credentials_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_ads_settings: {
+        Row: {
+          currency_code: string
+          max_daily_budget: number | null
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          currency_code: string
+          max_daily_budget?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          currency_code?: string
+          max_daily_budget?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_ads_settings_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: true
             referencedRelation: "workspaces"

@@ -231,7 +231,7 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Beyond Google', to: '/agent-hub?capability=seo-multi-engine', icon: Layers, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'Full Site Audit', to: '/agent-hub?capability=seo-composite', icon: BadgeCheck, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
     { label: 'AI Visibility', to: '/agent-hub?capability=ai-visibility', icon: Bot, moduleSlug: 'seo-toolkit', requireAnyCapability: ['agent.use'] },
-    { label: 'Google Ads', to: '/google-ads', icon: Megaphone, moduleSlug: 'google-ads', requireAnyCapability: ['marketing.seo'] },
+    { label: 'Ads', to: '/google-ads', icon: Megaphone, moduleSlug: 'google-ads', requireAnyCapability: ['marketing.seo'] },
   ],
   'creative-studio': [
     { label: 'Plans', to: '/creative-studio?tab=plans', icon: ClipboardList },

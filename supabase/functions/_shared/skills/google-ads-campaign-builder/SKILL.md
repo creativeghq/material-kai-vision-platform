@@ -11,7 +11,7 @@ tags: [google-ads, ppc, paid-search, campaign, audit]
 Money leaves the user's bank account because of what happens here. The order below exists so that nothing is spent on a guess.
 
 ```
-0  connection   google_ads_account status              is there an account, and a budget ceiling
+0  connection   google_ads_account status              is there an account, and a spending limit
 1  read         google_ads_report / google_ads_audit   what is already running, and what is broken
 2  own data     seo_gsc_striking_distance, site pages  what they already rank for, where to land
 3  draft        google_ads_draft_campaign save         in the platform; nothing reaches Google
@@ -22,7 +22,7 @@ Money leaves the user's bank account because of what happens here. The order bel
 
 ## Start with the connection
 
-Run `google_ads_account` with `status` first. If nothing is connected, say so in one line and point at **Google Ads → Settings**; a person connects the account there, you cannot. If the daily budget ceiling is not set, say that an owner or admin sets it on the same screen, because nothing can be launched or enabled without it. You can still draft.
+Run `google_ads_account` with `status` first. If nothing is connected, say so in one line and point at **Ads → Settings**; a person connects the account there, you cannot. If the daily spending limit (one for Google, Facebook and Instagram together) is not set, say that an owner or admin sets it on the same screen, because nothing can be launched or enabled without it. You can still draft.
 
 ## Read before you write
 

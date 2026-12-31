@@ -11,7 +11,8 @@ tags: [ads, reporting, performance, testing, budget]
 ## Get the figures
 
 - **Google:** `google_ads_report` for this period, and once more with twice the days to see the period before. `google_ads_audit` when nothing seems to be counted.
-- **Facebook, Instagram and TikTok ads:** the platform cannot read ad accounts there yet. Ask for the figures or a screenshot: money spent, people reached, clicks and results, for each ad, with the dates.
+- **Facebook and Instagram:** `social_ads` `campaigns`, for this period and once more with twice the days. It has cost, impressions and clicks, not enquiries: ask how many came.
+- **TikTok ads:** the platform cannot read them yet. Ask for the figures or a screenshot: money spent, people reached, clicks and results, for each ad, with the dates.
 - **Ordinary posts:** `manage_social` `post_analytics`, when you have that tool. These are not ads; keep them apart.
 
 Say the period and the currency. A figure that could not be read is **unknown**, never zero, and is left out of every sum.

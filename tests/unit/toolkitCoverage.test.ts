@@ -117,7 +117,7 @@ const OPTIONS_EXEMPT = new Set([
   // conversationally by their agent, not by one modal.
   'track_job_search', 'add_purchase_item', 'google_ads_draft_campaign',
   // Every action names a campaign, ad group or draft id that only a report or a saved draft supplies.
-  'manage_google_ads',
+  'manage_google_ads', 'manage_social_ads',
   // Its `priceDocType` enum only applies when the query is aimed at pricing documents;
   // the KB quick-start is deliberately a plain question box, and deriving the other
   // four params to reach it would bury the one field that matters.

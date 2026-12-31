@@ -1,9 +1,7 @@
-/** Google Ads REST client: token refresh, GAQL search, mutate, and errors turned into sentences. */
-// deno-lint-ignore-file no-explicit-any
-import { HttpError } from '../_shared/api-logger.ts';
-import { refreshGoogleToken } from '../_shared/google-oauth.ts';
-import { resolveSecret } from '../_shared/secrets.ts';
-import type { DbClient } from '../_shared/supabase-client.ts';
+import { HttpError } from '../api-logger.ts';
+import { refreshGoogleToken } from '../google-oauth.ts';
+import { resolveSecret } from '../secrets.ts';
+import type { DbClient } from '../supabase-client.ts';
 
 export interface Connection {
   id: string;
@@ -17,12 +15,11 @@ export interface Connection {
   time_zone: string | null;
   is_test_account: boolean | null;
   website_id: string | null;
-  max_daily_budget: number | null;
   last_error: string | null;
 }
 
 export const CONNECTION_COLUMNS =
-  'id, workspace_id, status, google_email, customer_id, login_customer_id, account_name, currency_code, time_zone, is_test_account, website_id, max_daily_budget, last_error';
+  'id, workspace_id, status, google_email, customer_id, login_customer_id, account_name, currency_code, time_zone, is_test_account, website_id, last_error';
 
 /** Google answered and refused; `network` is the other case, where the outcome is not known. */
 export class GoogleAdsError extends Error {
@@ -44,7 +41,7 @@ async function apiBase(db: DbClient): Promise<string> {
 export async function accessTokenFor(db: DbClient, connectionId: string): Promise<string> {
   const { data: refresh, error } = await db.rpc('google_ads_refresh_token', { p_connection_id: connectionId });
   if (error) throw new HttpError(500, `Could not read the Google Ads connection: ${error.message}`);
-  if (!refresh) throw new HttpError(409, 'Google Ads is not connected. Connect it under Google Ads → Settings.');
+  if (!refresh) throw new HttpError(409, 'Google Ads is not connected. Connect it under Ads → Settings.');
   try {
     return (await refreshGoogleToken(String(refresh))).access_token;
   } catch (e) {
@@ -52,7 +49,7 @@ export async function accessTokenFor(db: DbClient, connectionId: string): Promis
       const { error: upErr } = await db.from('google_ads_connections')
         .update({ status: 'needs_reconnect', last_error: 'Google access was revoked or expired.' }).eq('id', connectionId);
       if (upErr) console.error('[google-ads-api] could not mark needs_reconnect', upErr.message);
-      throw new HttpError(409, 'Google access was revoked or expired. Reconnect Google Ads under Google Ads → Settings.');
+      throw new HttpError(409, 'Google access was revoked or expired. Reconnect Google Ads under Ads → Settings.');
     }
     throw new HttpError(502, `Google did not refresh the access token: ${(e as Error).message}`);
   }

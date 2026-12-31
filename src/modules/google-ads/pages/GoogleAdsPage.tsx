@@ -1,37 +1,46 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ClipboardCheck, Clock, FilePen, KeyRound, LayoutDashboard, Megaphone, Search, Settings } from 'lucide-react';
+import { BarChart3, ClipboardCheck, Clock, FilePen, KeyRound, LayoutDashboard, Megaphone, Search, Settings, Share2 } from 'lucide-react';
 
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Card } from '@/components/core/ui/card';
 import { Tabs, TabsContent } from '@/components/core/ui/tabs';
-import { HubTabNav, type HubTabItem } from '@/components/core/hub';
+import { HubSectionTabs, type HubSectionGroup } from '@/components/core/hub';
 
 import { ActivityTab } from '../components/ActivityTab';
 import { AdsTab } from '../components/AdsTab';
+import { AllNetworksTab } from '../components/AllNetworksTab';
 import { AuditTab } from '../components/AuditTab';
 import { DraftsTab } from '../components/DraftsTab';
 import { KeywordsTab } from '../components/KeywordsTab';
 import { GoogleAdsOverviewTab } from '../components/OverviewTab';
+import { MetaTab } from '../components/MetaTab';
 import { SearchTermsTab } from '../components/SearchTermsTab';
 import { SettingsTab } from '../components/SettingsTab';
 import { LoadError, LoadingBlock, type GoogleAdsTabContext, type GoogleAdsTabId } from '../components/shared';
 import { errorSentence, googleAdsService, type GoogleAdsStatus } from '../services/googleAdsService';
+import { socialAdsService, type SocialAdsStatus } from '../services/socialAdsService';
 
-const GOOGLE_ADS_TABS: HubTabItem[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'drafts', label: 'Drafts', icon: FilePen },
-  { id: 'search-terms', label: 'Search Terms', icon: Search },
-  { id: 'keywords', label: 'Keywords', icon: KeyRound },
-  { id: 'ads', label: 'Ads', icon: Megaphone },
-  { id: 'audit', label: 'Audit', icon: ClipboardCheck },
-  { id: 'activity', label: 'Activity', icon: Clock },
-  { id: 'settings', label: 'Settings', icon: Settings },
+const ADS_SECTIONS: HubSectionGroup[] = [
+  { items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }] },
+  {
+    label: 'Google', icon: Search, items: [
+      { id: 'google', label: 'Performance', icon: BarChart3 },
+      { id: 'drafts', label: 'Drafts', icon: FilePen },
+      { id: 'search-terms', label: 'Search Terms', icon: Search },
+      { id: 'keywords', label: 'Keywords', icon: KeyRound },
+      { id: 'ads', label: 'Ads', icon: Megaphone },
+      { id: 'audit', label: 'Audit', icon: ClipboardCheck },
+    ],
+  },
+  { items: [{ id: 'meta', label: 'Facebook & Instagram', icon: Share2 }] },
+  { items: [{ id: 'activity', label: 'Activity', icon: Clock }] },
+  { items: [{ id: 'settings', label: 'Settings', icon: Settings }] },
 ];
 
-const isTab = (v: string | null): v is GoogleAdsTabId => GOOGLE_ADS_TABS.some((t) => t.id === v);
+const isTab = (v: string | null): v is GoogleAdsTabId => ADS_SECTIONS.some((g) => g.items.some((t) => t.id === v));
 
 const OAUTH_RESULT: Record<string, { title: string; description?: string; failed?: boolean }> = {
   connected: { title: 'Google connected', description: 'Choose the advertiser account to work in, if it is not chosen yet.' },
@@ -54,24 +63,27 @@ export const GoogleAdsPage: React.FC = () => {
   const tabParam = searchParams.get('tab');
   const activeTab: GoogleAdsTabId = isTab(tabParam) ? tabParam : 'overview';
   const [status, setStatus] = useState<GoogleAdsStatus | null>(null);
+  const [social, setSocial] = useState<SocialAdsStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const goToTab = useCallback((tab: string) => {
+  const goToTab = useCallback((tab: string, view?: string) => {
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev);
       if (tab === 'overview') params.delete('tab'); else params.set('tab', tab);
-      params.delete('view');
+      if (view) params.set('view', view); else params.delete('view');
       return params;
     });
   }, [setSearchParams]);
 
   const loadStatus = useCallback(async (quiet = false) => {
-    if (!activeWorkspaceId) { setStatus(null); setLoading(false); return; }
+    if (!activeWorkspaceId) { setStatus(null); setSocial(null); setLoading(false); return; }
     if (!quiet) setLoading(true);
     setError(null);
     try {
-      setStatus(await googleAdsService.status(activeWorkspaceId));
+      const [google, meta] = await Promise.all([googleAdsService.status(activeWorkspaceId), socialAdsService.status(activeWorkspaceId)]);
+      setStatus(google);
+      setSocial(meta);
     } catch (e) {
       setError(errorSentence(e));
     } finally {
@@ -93,6 +105,21 @@ export const GoogleAdsPage: React.FC = () => {
     }, { replace: true });
   }, [oauthResult, toast, setSearchParams]);
 
+  const metaAccount = searchParams.get('connected') === 'metaads' ? searchParams.get('accountId') : null;
+  const metaError = searchParams.get('view') === 'meta' ? searchParams.get('error_message') ?? searchParams.get('error') : null;
+  useEffect(() => {
+    if (!activeWorkspaceId || (!metaAccount && !metaError)) return;
+    setSearchParams({ tab: 'settings', view: 'meta' }, { replace: true });
+    if (metaError) {
+      toast({ title: 'Facebook was not connected', description: metaError, variant: 'destructive' });
+      return;
+    }
+    if (!metaAccount) return;
+    socialAdsService.completeConnect(activeWorkspaceId, metaAccount)
+      .then(() => { toast({ title: 'Facebook connected', description: 'Now choose the ad account.' }); void loadStatus(true); })
+      .catch((e: unknown) => toast({ title: 'The connection could not be saved', description: errorSentence(e), variant: 'destructive' }));
+  }, [activeWorkspaceId, metaAccount, metaError, setSearchParams, toast, loadStatus]);
+
   const refreshStatus = useCallback(() => { void loadStatus(true); }, [loadStatus]);
 
   const ctx: GoogleAdsTabContext | null = activeWorkspaceId && status
@@ -103,26 +130,28 @@ export const GoogleAdsPage: React.FC = () => {
     <div className="min-h-screen">
       <PageHeader
         icon={Megaphone}
-        title="Google Ads"
-        subtitle="Performance, audit, campaign drafts and changes for the workspace's own Google Ads account."
+        title="Ads"
+        subtitle="Google, Facebook and Instagram ads from your own accounts, under one daily spending limit."
       >
-        <HubTabNav page items={GOOGLE_ADS_TABS} activeId={activeTab} onSelect={goToTab} aria-label="Google Ads sections" />
+        <HubSectionTabs groups={ADS_SECTIONS} activeId={activeTab} onSelect={goToTab} aria-label="Ads sections" />
       </PageHeader>
 
       <div className="p-4 sm:p-6">
         {loading ? (
-          <LoadingBlock text="Loading Google Ads" />
-        ) : error || !ctx || !status ? (
+          <LoadingBlock text="Loading ads" />
+        ) : error || !ctx || !status || !social ? (
           <Card>
             <LoadError
-              what="Google Ads"
+              what="the ads page"
               message={error ?? 'No workspace is selected.'}
               onRetry={() => { void loadStatus(); }}
             />
           </Card>
         ) : (
           <Tabs value={activeTab} onValueChange={goToTab} className="w-full">
-            <TabsContent value="overview" className="mt-0"><GoogleAdsOverviewTab ctx={ctx} /></TabsContent>
+            <TabsContent value="overview" className="mt-0"><AllNetworksTab ctx={ctx} social={social} /></TabsContent>
+            <TabsContent value="google" className="mt-0"><GoogleAdsOverviewTab ctx={ctx} /></TabsContent>
+            <TabsContent value="meta" className="mt-0"><MetaTab ctx={ctx} social={social} /></TabsContent>
             <TabsContent value="drafts" className="mt-0"><DraftsTab ctx={ctx} /></TabsContent>
             <TabsContent value="search-terms" className="mt-0"><SearchTermsTab ctx={ctx} /></TabsContent>
             <TabsContent value="keywords" className="mt-0"><KeywordsTab ctx={ctx} /></TabsContent>
@@ -130,7 +159,7 @@ export const GoogleAdsPage: React.FC = () => {
             <TabsContent value="audit" className="mt-0"><AuditTab ctx={ctx} /></TabsContent>
             <TabsContent value="activity" className="mt-0"><ActivityTab ctx={ctx} /></TabsContent>
             <TabsContent value="settings" className="mt-0">
-              <SettingsTab workspaceId={ctx.workspaceId} status={status} onChanged={refreshStatus} />
+              <SettingsTab workspaceId={ctx.workspaceId} status={status} social={social} onChanged={refreshStatus} />
             </TabsContent>
           </Tabs>
         )}

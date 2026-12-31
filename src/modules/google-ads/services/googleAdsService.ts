@@ -35,7 +35,6 @@ export interface GoogleAdsConnection {
   time_zone: string | null;
   is_test_account: boolean | null;
   website_id: string | null;
-  max_daily_budget: number | null;
   last_error: string | null;
 }
 
@@ -227,6 +226,7 @@ export interface GoogleAdsChangeLogEntry {
   id: string;
   actor_user_id: string | null;
   source: 'ui' | 'agent';
+  network: 'google' | 'meta' | 'limit';
   operation: string;
   target: string | null;
   summary: string;
@@ -272,7 +272,7 @@ export const googleAdsService = {
   setAccount: (ws: string, customerId: string) =>
     call<{ ok: boolean; connection: GoogleAdsConnection }>(ws, 'set_account', { customer_id: customerId }),
 
-  setSettings: (ws: string, patch: { max_daily_budget?: number | null; website_id?: string | null }) =>
+  setSettings: (ws: string, patch: { website_id?: string | null }) =>
     call<{ ok: boolean; connection: GoogleAdsConnection }>(ws, 'set_settings', patch),
 
   report: <K extends keyof GoogleAdsReportRows>(ws: string, kind: K, days: number, limit = 200) =>
@@ -347,7 +347,7 @@ export const googleAdsService = {
   async listChangeLog(ws: string, limit = 200): Promise<GoogleAdsChangeLogEntry[]> {
     const { data, error } = await supabase
       .from('google_ads_change_log')
-      .select('id, actor_user_id, source, operation, target, summary, status, error, created_at')
+      .select('id, actor_user_id, source, network, operation, target, summary, status, error, created_at')
       .eq('workspace_id', ws)
       .order('created_at', { ascending: false })
       .limit(limit);

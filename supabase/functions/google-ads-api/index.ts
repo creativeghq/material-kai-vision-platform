@@ -1,5 +1,4 @@
 /** google-ads-api — a workspace's own Google Ads account: connect, report, audit, draft, launch paused, manage. */
-// deno-lint-ignore-file no-explicit-any
 import { createClient } from '@supabase/supabase-js';
 import { withApiLogging, HttpError } from '../_shared/api-logger.ts';
 import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
@@ -19,7 +18,8 @@ import {
 import { evaluateGoogleAdsAudit } from '../_shared/google-ads/audit.generated.ts';
 import {
   accessTokenFor, adsClient, CONNECTION_COLUMNS, gaqlString, GoogleAdsError, type Ads, type Connection,
-} from './gads.ts';
+} from '../_shared/google-ads/client.ts';
+import { readAdsLimit, requireAdsLimit, requireRoom } from '../_shared/ads/limit.ts';
 import { gatherAuditEvidence, runReport } from './reports.ts';
 
 type Db = any;
@@ -49,9 +49,9 @@ async function loadConnection(db: Db, workspaceId: string): Promise<Connection |
 
 async function activeAds(db: Db, workspaceId: string): Promise<{ conn: Connection; ads: Ads }> {
   const conn = await loadConnection(db, workspaceId);
-  if (!conn || conn.status === 'disconnected') throw new HttpError(409, 'Google Ads is not connected. Connect it under Google Ads → Settings.');
-  if (conn.status === 'needs_reconnect') throw new HttpError(409, 'Google access was revoked or expired. Reconnect under Google Ads → Settings.');
-  if (!conn.customer_id) throw new HttpError(409, 'No Google Ads account is chosen yet. Choose one under Google Ads → Settings.');
+  if (!conn || conn.status === 'disconnected') throw new HttpError(409, 'Google Ads is not connected. Connect it under Ads → Settings.');
+  if (conn.status === 'needs_reconnect') throw new HttpError(409, 'Google access was revoked or expired. Reconnect under Ads → Settings.');
+  if (!conn.customer_id) throw new HttpError(409, 'No Google Ads account is chosen yet. Choose one under Ads → Settings.');
   const token = await accessTokenFor(db, conn.id);
   return { conn, ads: await adsClient(db, token, conn.customer_id, conn.login_customer_id) };
 }
@@ -85,25 +85,6 @@ async function applyChange<T>(db: Db, ctx: { conn: Connection; userId: string; s
     await logChange(db, { ...base, status: 'unknown', error: (e as Error).message });
     throw new HttpError(502, 'Google Ads did not answer, so it is not known whether the change was applied. Check the account before retrying.');
   }
-}
-
-/** Daily budgets of every ENABLED campaign except `exceptCampaignId`, in account currency. */
-async function enabledBudgetTotal(ads: Ads, exceptCampaignId?: string): Promise<number> {
-  const rows = await ads.search(
-    "SELECT campaign.id, campaign.campaign_budget, campaign_budget.amount_micros FROM campaign WHERE campaign.status = 'ENABLED'", 5000);
-  const budgets = new Map<string, number>();
-  for (const r of rows) {
-    if (String(r.campaign?.id) === exceptCampaignId) continue;
-    budgets.set(String(r.campaign?.campaignBudget), fromMicros(r.campaignBudget?.amountMicros));
-  }
-  return [...budgets.values()].reduce((s, v) => s + v, 0);
-}
-
-function requireCeiling(conn: Connection): number {
-  if (!conn.max_daily_budget) {
-    throw new HttpError(409, 'No daily budget ceiling is set. A workspace admin sets it under Google Ads → Settings before anything can spend.');
-  }
-  return Number(conn.max_daily_budget);
 }
 
 async function campaignBudget(ads: Ads, campaignId: string) {
@@ -162,9 +143,9 @@ async function launchDraft(db: Db, ctx: { conn: Connection; ads: Ads; userId: st
   if (issues.some((i) => i.level === 'error')) {
     return { ok: false, launched: false, issues, error: 'The draft has problems Google would refuse. Fix them first.' };
   }
-  const ceiling = requireCeiling(ctx.conn);
+  const ceiling = await requireAdsLimit(db, ctx.conn.workspace_id, ctx.conn.currency_code);
   if (spec.daily_budget > ceiling) {
-    throw new HttpError(409, `The draft's daily budget (${spec.daily_budget}) is above the workspace ceiling (${ceiling} ${ctx.conn.currency_code ?? ''}).`);
+    throw new HttpError(409, `The draft's daily budget (${spec.daily_budget}) is above the workspace limit (${ceiling} ${ctx.conn.currency_code ?? ''}).`);
   }
   const operations = buildGoogleAdsLaunchOperations(spec, ctx.ads.customerId);
 
@@ -240,7 +221,7 @@ Deno.serve(withApiLogging('google-ads-api', async (req) => {
   const url = new URL(req.url);
 
   if (req.method === 'GET' && (url.searchParams.has('code') || url.searchParams.has('error'))) {
-    const back = (msg: string) => Response.redirect(`${APP_URL()}/google-ads?tab=settings&gads=${encodeURIComponent(msg)}`, 302);
+    const back = (msg: string) => Response.redirect(`${APP_URL()}/google-ads?tab=settings&view=google&gads=${encodeURIComponent(msg)}`, 302);
     const state = await verifyOAuthState(db, url.searchParams.get('state') ?? '');
     if (!state?.user_id || !state.workspace_id) return back('invalid_state');
     if (url.searchParams.has('error')) return back(url.searchParams.get('error') === 'access_denied' ? 'denied' : 'failed');
@@ -288,7 +269,7 @@ Deno.serve(withApiLogging('google-ads-api', async (req) => {
     case 'status': {
       const conn = await loadConnection(db, workspaceId);
       const canManage = await userHasWorkspaceCapability(db, userId, workspaceId, 'workspace.manage');
-      return json({ configured: !!googleClientId(), connection: conn && conn.status !== 'disconnected' ? conn : null, can_manage: canManage });
+      return json({ configured: !!googleClientId(), connection: conn && conn.status !== 'disconnected' ? conn : null, can_manage: canManage, limit: await readAdsLimit(db, workspaceId) });
     }
 
     case 'connect': {
@@ -344,11 +325,6 @@ Deno.serve(withApiLogging('google-ads-api', async (req) => {
       const conn = await loadConnection(db, workspaceId);
       if (!conn) throw new HttpError(409, 'Connect Google first.');
       const patch: Record<string, unknown> = {};
-      if ('max_daily_budget' in body) {
-        const v = body.max_daily_budget === null || body.max_daily_budget === '' ? null : Number(body.max_daily_budget);
-        if (v !== null && !(v > 0)) throw new HttpError(400, 'The daily budget ceiling must be above zero.');
-        patch.max_daily_budget = v;
-      }
       if ('website_id' in body) {
         const wid = body.website_id ? String(body.website_id) : null;
         if (wid) {
@@ -476,11 +452,9 @@ Deno.serve(withApiLogging('google-ads-api', async (req) => {
       if (!(GOOGLE_ADS_ENTITY_STATUSES as readonly string[]).includes(status)) throw new HttpError(400, 'status must be ENABLED, PAUSED or REMOVED.');
       const current = await campaignBudget(ads, campaignId);
       if (status === 'ENABLED') {
-        const ceiling = requireCeiling(conn);
-        const total = (await enabledBudgetTotal(ads, campaignId)) + current.amount;
-        if (total > ceiling) {
-          throw new HttpError(409, `Enabling "${current.name}" would put ${total.toFixed(2)} ${conn.currency_code ?? ''} per day live, above the workspace ceiling of ${ceiling}.`);
-        }
+        await requireRoom(db, workspaceId, {
+          network: 'google', campaignId, amount: current.amount, currency: conn.currency_code, what: `Enabling "${current.name}"`,
+        });
       }
       const resourceName = `customers/${ads.customerId}/campaigns/${campaignId}`;
       await applyChange(db, { conn, userId, source }, {
@@ -498,9 +472,11 @@ Deno.serve(withApiLogging('google-ads-api', async (req) => {
       if (!(amount > 0)) throw new HttpError(400, 'daily_budget must be above zero.');
       const current = await campaignBudget(ads, campaignId);
       if (current.shared) throw new HttpError(409, 'This campaign uses a shared budget; change it in Google Ads so the other campaigns are not surprised.');
-      const ceiling = requireCeiling(conn);
-      const live = current.status === 'ENABLED' ? (await enabledBudgetTotal(ads, campaignId)) + amount : amount;
-      if (live > ceiling) throw new HttpError(409, `That would put ${live.toFixed(2)} ${conn.currency_code ?? ''} per day live, above the workspace ceiling of ${ceiling}.`);
+      if (current.status === 'ENABLED' && amount > current.amount) {
+        await requireRoom(db, workspaceId, { network: 'google', campaignId, amount, currency: conn.currency_code, what: 'That budget' });
+      } else if (amount > await requireAdsLimit(db, workspaceId, conn.currency_code)) {
+        throw new HttpError(409, 'That budget alone is above the workspace limit.');
+      }
       await applyChange(db, { conn, userId, source }, {
         operation: 'set_campaign_budget', target: current.budgetResource, request: { from: current.amount, to: amount },
         summary: `Daily budget of "${current.name}" ${current.amount} → ${amount} ${conn.currency_code ?? ''}`,

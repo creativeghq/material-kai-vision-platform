@@ -21,13 +21,13 @@ import {
   errorSentence, googleAdsService, isOutcomeUnknown, type GoogleAdsConnection, type GoogleAdsReport, type GoogleAdsReportRows,
 } from '../services/googleAdsService';
 
-export type GoogleAdsTabId = 'overview' | 'drafts' | 'search-terms' | 'keywords' | 'ads' | 'audit' | 'activity' | 'settings';
+export type GoogleAdsTabId = 'overview' | 'google' | 'meta' | 'drafts' | 'search-terms' | 'keywords' | 'ads' | 'audit' | 'activity' | 'settings';
 
 export interface GoogleAdsTabContext {
   workspaceId: string;
   connection: GoogleAdsConnection | null;
   canManage: boolean;
-  goToTab: (tab: GoogleAdsTabId) => void;
+  goToTab: (tab: GoogleAdsTabId, view?: string) => void;
 }
 
 export const isUsable = (c: GoogleAdsConnection | null): c is GoogleAdsConnection =>
@@ -87,7 +87,7 @@ export const NotConnected: React.FC<{ ctx: GoogleAdsTabContext }> = ({ ctx }) =>
       icon={Megaphone}
       title={!c ? 'Google Ads is not connected' : c.status === 'needs_reconnect' ? 'Google Ads needs reconnecting' : 'No account chosen'}
       description={description}
-      action={<Button onClick={() => ctx.goToTab('settings')}>Open Settings</Button>}
+      action={<Button onClick={() => ctx.goToTab('settings', 'google')}>Open Settings</Button>}
     />
   );
 };

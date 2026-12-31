@@ -86,7 +86,7 @@ A plan can carry ad settings next to its posts (`propose_plan` `ads`, one per gr
 
 - `src/modules/creative-studio/adDraft.ts` (mirrored to Deno) holds the fields, `cleanAdDrafts` and `adDraftProblems`, which refuses an incomplete ad before anything is saved: no country, no landing page, a Meta ad without headline or button, a TikTok ad without a video, age targeting on a housing, job or credit ad.
 - The headline and the audience go through the compliance review and the brand's words to avoid, like any printed word.
-- **Nothing here starts an ad.** The settings are used by hand in the user's own ad account until the Zernio connection is built. Google Search ads are drafted and launched in [Google Ads](google-ads.md).
+- **Nothing here starts an ad.** A Facebook or Instagram ad is sent to the user's account, paused, from [Ads](google-ads.md); a TikTok ad's settings are used by hand. Google Search ads are drafted and launched in Ads too.
 - Skills: `ad-campaign-planner`, `ad-creative-writer`, `landing-page-check`, `ad-results-review`. Current goals, sizes and rejection rules stay in the "Ads:" Knowledge Base documents, which the skills read.
 
 ## Compliance gate
