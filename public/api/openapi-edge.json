@@ -42980,6 +42980,11 @@
             "format": "uuid",
             "nullable": true,
             "description": "The purchase order this payout pays, so the feed attaches the transfer to it when it lands. · Postgres `uuid`"
+          },
+          "provider_draft_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The id the bank gave the draft; provider_id becomes the transaction id once the money moves · Postgres `text`"
           }
         }
       },
