@@ -221,7 +221,7 @@ export const SubscriptionPlansPage: React.FC = () => {
                   >
                     <Mail />Request self hosting
                   </Button>
-                ) : (
+                ) : plan.price_in_cents === 0 && !isCurrentPlan ? null : (
                 <Button
                   onClick={() => handleSubscribe(plan.id)}
                   disabled={isCurrentPlan || isProcessing}
