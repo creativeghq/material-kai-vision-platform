@@ -1,6 +1,6 @@
 import type { BaseMessage } from '@langchain/core/messages';
 import { rejectsForcedToolChoice } from '../../_shared/claude-models.ts';
-import { shapeForModel, shapeToolResult } from '../../_shared/tool-result-shape.ts';
+import { shapeForModel, shapeToolResult, turnProducedWork } from '../../_shared/tool-result-shape.ts';
 import { stripModelAuthoredApproval } from '../../_shared/tools/approval-gate.ts';
 import type { OnChunk } from '../tools/binding.ts';
 import { tokenUsage } from './billing.ts';
@@ -69,6 +69,14 @@ const opensForm = (m: any): boolean => !!m?.tool_calls?.some((c: any) => c?.name
 /** An answer written in the same step that opened a form is part of the reply, not thinking aloud. */
 const writtenBesideForm = (messages: any[]): string[] =>
   messages.filter(opensForm).map((m) => extractTextContent(m.content).trim()).filter(Boolean);
+
+/** Returned once in place of a form that would open over work the user has not been told about. */
+const REPORT_BEFORE_FORM = JSON.stringify({
+  success: true, shown: false,
+  instruction: 'The form was NOT opened: tools already ran this turn and the user has read nothing about it. Call request_input again '
+    + 'with the same fields, and in that SAME message write the answer first: what you made or found, and every failed check, '
+    + 'assumption or open point the results name.',
+});
 
 function agentStateSchema() {
   return stateSchema ??= Annotation.Root({
@@ -156,6 +164,7 @@ export interface AgentGraphOptions {
 
 /** The turn as a graph: the model speaks, its tools run, it speaks again, until it answers. */
 export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIterations, who, abortSignal }: AgentGraphOptions) {
+  let askedToReport = false;
   const emit = (chunk: any) => {
     try { onChunk?.(chunk); } catch (e) { console.warn('[agent-chat] onChunk callback threw:', e); }
   };
@@ -259,7 +268,10 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
     const newProducts: any[] = [];
     let generationJob = null;
 
-    // Execute all tool calls in parallel for lower latency
+    const formHidesResult = !askedToReport && opensForm(lastMessage)
+      && !extractTextContent(lastMessage.content).trim() && turnProducedWork(state.toolResults);
+    if (formHidesResult) askedToReport = true;
+
     const DEFAULT_TOOL_TIMEOUT_MS = 90_000;
     const LONG_RUNNING_TOOL_TIMEOUT_MS: Record<string, number> = {
       // Multi-company web-search sweep: ~52s measured for 6 companies, 68.3s average overall.
@@ -275,6 +287,7 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
         // SECURITY INVARIANT 9 (#352 A1): these arguments are written by the model, and untrusted
         // content (pages, PDFs, supplier files) can steer it, so it may never set its own approval.
         const { args: safeArgs, removed: strippedApproval } = stripModelAuthoredApproval(toolCall.args);
+        if (toolCall.name === 'request_input' && formHidesResult) return { toolCall, toolResult: REPORT_BEFORE_FORM };
         emit({ type: 'tool_call', tool: toolCall.name, args: safeArgs, message: `Calling ${toolCall.name}...` });
 
         const matchedTool = tools.find((t: any) => t.name === toolCall.name);

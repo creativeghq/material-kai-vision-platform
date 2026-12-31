@@ -64,6 +64,12 @@ describe('the end of a turn', () => {
     expect(graph).toMatch(/graph\.compile\(\)\.withConfig\(\{ recursionLimit: maxIterations \* 2 \+ \d+ \}\)/);
   });
 
+  it('opens no form over work the person has not been told about, and asks for the report only once', () => {
+    expect(graph).toMatch(/formHidesResult = !askedToReport && opensForm\(lastMessage\)\s*&& !extractTextContent\(lastMessage\.content\)\.trim\(\) && turnProducedWork\(state\.toolResults\);\s*if \(formHidesResult\) askedToReport = true;/);
+    const run = graph.slice(graph.indexOf('toolCalls.map(async'));
+    expect(run.indexOf('formHidesResult) return')).toBeLessThan(run.indexOf('matchedTool.invoke('));
+  });
+
   it('records a direct run through the same log as a chat turn, turn id included', () => {
     expect(strippedSource(`${AGENT}turn/directTool.ts`)).toMatch(/logToolRuns\(who, \[/);
     expect(graph).toMatch(/logToolRuns\(who, /);

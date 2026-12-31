@@ -2,7 +2,7 @@
 import type { DbClient } from '../_shared/supabase-client.ts';
 import { createClient } from '@supabase/supabase-js';
 import { PDFDocument } from 'pdf-lib';
-import { authenticate as authenticateCaller } from '../_shared/auth.ts';
+import { authenticate as authenticateCaller, isServiceRoleRequest } from '../_shared/auth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,12 +17,8 @@ const corsHeaders = {
 //     in which case ownership is verified upstream when the row is inserted.
 //   - A user JWT, in which case the row's `created_by` MUST equal the JWT user.
 async function authenticate(req: Request): Promise<{ success: boolean; userId?: string; isService?: boolean; error?: string }> {
-  const authHeader = req.headers.get('Authorization') || '';
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-  if (!token) return { success: false, error: 'Missing Authorization header' };
-
-  // Service-role key path (internal callers)
-  if (token === supabaseServiceKey) return { success: true, isService: true };
+  if (isServiceRoleRequest(req)) return { success: true, isService: true };
+  if (!req.headers.get('Authorization')) return { success: false, error: 'Missing Authorization header' };
 
   try {
     const caller = await authenticateCaller(req, { requireUser: true });

@@ -10,6 +10,7 @@ const ROOT = process.cwd();
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 
 const CREATE_SHEET = read('supabase/functions/generate-moodboard-sheet-pdf/create-sheet.ts');
+const SHEET_EDGE = read('supabase/functions/generate-moodboard-sheet-pdf/index.ts');
 const EDGE_TYPES = read('supabase/functions/generate-moodboard-sheet-pdf/types.ts');
 const BUILDERS = read('supabase/functions/generate-moodboard-sheet-pdf/builders.ts');
 const SHEET_TOOL = read('supabase/functions/_shared/tools/presentation-sheet-tool.ts');
@@ -231,5 +232,11 @@ describe('symbol-plan glyph coverage', () => {
     const allDefs = [...CANVAS.matchAll(/type:\s*'([a-z_0-9]+)'/g)].map((m) => m[1]);
     const missing = allDefs.filter((t) => !toolSymbols.includes(t));
     expect(missing, 'symbols the canvas offers but the agent cannot place').toEqual([]);
+  });
+});
+
+describe('the agent can reach the sheet renderer', () => {
+  it('accepts the service key on either header, because supabase-js sends it as apikey', () => {
+    expect(SHEET_EDGE).toMatch(/if \(isServiceRoleRequest\(req\)\) return \{ success: true, isService: true \}/);
   });
 });

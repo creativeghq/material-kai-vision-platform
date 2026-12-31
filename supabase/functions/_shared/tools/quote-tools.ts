@@ -681,7 +681,7 @@ async function readQuote(sb: any, workspaceId: string, ref: string, onChunk?: (c
   return {
     success: true, quote: named, totals: t ?? null,
     lines: ((lines.data ?? []) as any[]).map(({ products, id, ...l }, i) => ({
-      line: i + 1, quote_item_id: id, ...l, custom_product_name: undefined, name: l.custom_product_name ?? products?.name ?? null,
+      line: i + 1, quote_item_id: id, in_catalogue: !!l.product_id, ...l, custom_product_name: undefined, name: l.custom_product_name ?? products?.name ?? null,
     })),
     orders: orders.data ?? [], invoices: invoices.data ?? [],
     note: orders.data?.length ? 'This quote already has the order listed here: never create another one from it.' : undefined,
