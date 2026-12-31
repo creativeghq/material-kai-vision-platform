@@ -1,49 +1,45 @@
 # Social Research
 
-Research on public TikTok and Instagram content, and A/B tests on a workspace's own posts (issue #555).
+Research on public Instagram content, and A/B tests on a workspace's own posts (issue #555).
 It is its own module, `social-research`, a satellite of `social-media`: a workspace needs both, and an
 operator can switch Social Research off without touching publishing.
 
-## Whose key
+## Where the data comes from
 
-Every provider call runs on the **workspace's own ScrapeCreators key**. There is no platform key and no
-fallback: without a key the feature answers `409 code=key_not_configured` and the UI links to
-Profile → Keys → Social & Messaging.
+Zernio, on an Instagram account the workspace connected **through Facebook Login**
+(`_shared/social-research/instagram.ts`). Meta serves these reads only that way, so an account connected with
+plain Instagram Login is refused (`409 code=facebook_login_needed`) and *Connect Instagram* on the Research tab
+signs it in again (`zernio-api` `connect` with `login_method: facebook_login`). With no account the answer is
+`409 code=instagram_not_connected`.
 
-- The key is verified against `GET /v1/account/credit-balance` (free) before it is stored.
-- It is stored in Vault. `workspace_social_research_credentials` holds only the secret id, a hint, the
-  remaining credits at the last check and the last key error.
-- `social_research_store_credentials` and `social_research_credentials` are `service_role` only.
+| Read | Zernio route | Limits |
+|---|---|---|
+| Hashtag | `/accounts/{id}/instagram/hashtag-search` | 30 different hashtags per account in 7 days; "recent" is 24 hours; no author, no views |
+| Creator | `/accounts/{id}/instagram/business-discovery` | Business and creator accounts only; likes are null when the owner hides them; views on reels only |
+
+There is no TikTok research, no keyword search and no reading of comments on other people's posts: no official
+route exists for them. ScrapeCreators, a paid scraper, was the first source and was removed on 2026-12-31 before
+anyone had connected a key.
 
 ## What costs what
 
-| Action | ScrapeCreators credits (tenant's account) | Platform credits |
-|---|---|---|
-| Search, one page | 1 | none |
-| Track or refresh a creator | 1 for the profile + 1 per page of posts | none |
-| Look up a post by link | 1 | none |
-| Break a post down | 0–1 for the transcript | `social-research-decode` |
-| Analyse comments | 1 per page of comments | `social-research-comments` |
-| Measure a hashtag (when an Instagram caption is drafted) | 1 per tag not measured in the last 30 days | none |
-| A/B readings | none (read from the connected account) | none |
-
-The two platform prices are `ai_model_pricing` rows. The debit happens before the model call and is
-refunded on every failure path, including "the post had no comments".
+Reads cost nothing. *Break It Down* debits `social-research-decode` (`ai_model_pricing`) before the model call and
+refunds it on every failure path. A/B readings cost nothing.
 
 ## Data
 
 | Table | Holds |
 |---|---|
-| `social_research_config` | Thresholds and limits: viral views, outlier multiple, default search filters, comment sample, retention |
+| `social_research_config` | Thresholds and limits: viral views, outlier multiple, posts read per creator, retention |
 | `social_tracked_creators` | Creators a workspace follows, with the status of the last read |
-| `social_research_posts` | Posts found by search, creator read or lookup, with the stored breakdown and comment analysis |
+| `social_research_posts` | Posts found by a hashtag search or a creator read, with the stored breakdown |
 | `social_post_experiments` | A pair of the workspace's own `social_posts` as variants A and B |
 | `social_experiment_readings` | One row per variant per checkpoint (1, 6, 24, 48 hours) |
 
 Clients read; every write goes through the `social-research` edge function as the service role.
 `upsert_social_research_posts` is the one post writer: figures refresh, but a row keeps its first source,
-its saved flag and its analyses. Unsaved search results older than `search_retention_days` are removed
-during the next search. Raw comments are never stored, only the analysis.
+its saved flag and its breakdown. Unsaved search results older than `search_retention_days` are removed
+during the next search.
 
 ## Derived, not stored
 
@@ -53,8 +49,8 @@ during the next search. Raw comments are never stored, only the analysis.
 - `get_social_experiments` derives the result: `waiting_to_publish`, `no_reading`, `in_progress` (a
   leader so far) or `final` (the 48-hour reading), with the leader and the lift.
 
-A figure the platform did not return is null. Instagram's reel search returns no view count, so those
-posts show "Views Unknown" and are not filtered out by the view minimum.
+A figure Instagram did not return is null. A hashtag search returns no view count and no author, so those
+posts never get a viral or median verdict.
 
 ## A/B readings are taken on demand
 
@@ -66,16 +62,15 @@ approval.
 
 ## Analysis
 
-Both prompts live in `prompts` (`tool` / `social_research_decode`, `tool` / `social_research_comments`).
-Post text, transcripts and comments are passed as delimited data, and the output is a strict schema.
-The model labels each comment; the counts per tag are computed from those labels in the edge function.
-The breakdown records how the words were obtained: native captions, a machine transcript, or the written
-caption only.
+Both prompts live in `prompts` (`tool` / `social_research_decode`, `tool` / `social_research_transcript`).
+Post text and transcript are passed as delimited data, and the output is a strict schema. For a video the
+file is read again (Instagram's links expire) and transcribed by `transcribeAudioWithGemini`, up to 18 MB.
+Instagram withholds the file when the audio is licensed music; then the breakdown uses the written caption,
+and `transcript_method` says so.
 
 ## Surfaces
 
 - Profile → Social Accounts: **Research**, **Creators**, **A/B Tests** tabs (module + `marketing.seo`).
-- Profile → Keys → Social & Messaging: the ScrapeCreators key card.
 - Agent (Hermes), toolkit `social-research`: `find_viral_posts`, `decode_social_post`,
   `track_social_creator`, `social_ab_test`. Each asks `moduleGate`.
 - Edge function `social-research`; shared value-sets in

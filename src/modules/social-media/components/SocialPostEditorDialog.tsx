@@ -49,7 +49,7 @@ interface FullPost {
   scheduled_at: string | null;
   published_at: string | null;
   social_account_id: string | null;
-  metadata: { platform_post_url?: string | null; hashtag_check?: { note?: string; counts?: { tag: string; posts: number | null }[] } | null } | null;
+  metadata: { platform_post_url?: string | null } | null;
 }
 
 /** `2026-09-06T14:30` — what <input type="datetime-local"> wants, in the OPERATOR's clock.
@@ -145,8 +145,6 @@ export const SocialPostEditorDialog: React.FC<{
 
   const hasTitle = !!post?.video_url && post.platform === 'youtube';
   const titleProblems = hasTitle ? titleCoverProblems(videoTitle, coverWords, rule) : [];
-  const tagPosts = new Map((post?.metadata?.hashtag_check?.counts ?? []).map((c) => [c.tag.toLowerCase(), c.posts]));
-  const measuredTags = parsedTags.flatMap((t) => { const n = tagPosts.get(t.toLowerCase()); return n == null ? [] : [`#${t} ${n.toLocaleString()} posts`]; });
 
   const save = useCallback(async (): Promise<boolean> => {
     if (!post) return false;
@@ -342,11 +340,6 @@ export const SocialPostEditorDialog: React.FC<{
                   </span>
                 )}
               </p>
-              {(measuredTags.length > 0 || post.metadata?.hashtag_check?.note) && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {measuredTags.length > 0 ? `Measured on Instagram: ${measuredTags.join(', ')}.` : post.metadata?.hashtag_check?.note}
-                </p>
-              )}
             </div>
 
             {editable && (

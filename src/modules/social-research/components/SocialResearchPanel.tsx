@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, KeyRound, Loader2, Search, Telescope, List } from 'lucide-react';
+import { Bookmark, BookmarkCheck, Instagram, Loader2, Search, Telescope, List } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { Input } from '@/components/core/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/core/ui/table';
 import { HubEmptyState, HubSection } from '@/components/core/hub';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -13,21 +11,40 @@ import { useToast } from '@/hooks/use-toast';
 import {
   socialResearchService, SocialResearchError, type ResearchPost, type ResearchThresholds,
 } from '../socialResearchService';
-import { RESEARCH_PLATFORMS, RESEARCH_PLATFORM_LABELS, type ResearchPlatform } from '../socialResearchVocabulary';
 import { ResearchPostDialog } from './ResearchPostDialog';
 import { getErrorMessage } from '@/utils/errorText';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 export const figure = (n: number | null) => (n === null ? '—' : compact.format(n));
 
-export const KeyNeededState: React.FC = () => (
-  <HubEmptyState
-    icon={KeyRound}
-    title="Connect your ScrapeCreators key"
-    description="Social Research reads public posts through your own ScrapeCreators account. There is no shared key."
-    action={<Button asChild size="sm"><Link to="/profile?tab=keys&section=social">Connect the Key</Link></Button>}
-  />
-);
+/** Instagram's picture links expire. */
+export const hideBroken = (e: React.SyntheticEvent<HTMLImageElement>) => { e.currentTarget.style.visibility = 'hidden'; };
+
+export const needsInstagram = (e: unknown) => e instanceof SocialResearchError && (e.code === 'instagram_not_connected' || e.code === 'facebook_login_needed');
+
+export const InstagramNeededState: React.FC = () => {
+  const { activeWorkspaceId } = useWorkspace();
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const connect = async () => {
+    if (!activeWorkspaceId) return;
+    setBusy(true);
+    try {
+      window.location.assign(await socialResearchService.connectInstagram(activeWorkspaceId));
+    } catch (e) {
+      toast({ title: 'Not connected', description: getErrorMessage(e), variant: 'destructive' });
+      setBusy(false);
+    }
+  };
+  return (
+    <HubEmptyState
+      icon={Instagram}
+      title="Connect Instagram through Facebook"
+      description="Research reads public posts through your own Instagram business or creator account. It must be linked to a Facebook Page."
+      action={<Button size="sm" onClick={() => void connect()} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Instagram className="h-4 w-4" />}Connect Instagram</Button>}
+    />
+  );
+};
 
 export const SocialResearchPanel: React.FC = () => {
   const { activeWorkspaceId } = useWorkspace();
@@ -35,7 +52,6 @@ export const SocialResearchPanel: React.FC = () => {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [posts, setPosts] = useState<ResearchPost[] | null>(null);
   const [thresholds, setThresholds] = useState<ResearchThresholds | null>(null);
-  const [platform, setPlatform] = useState<ResearchPlatform>('tiktok');
   const [query, setQuery] = useState('');
   const [savedOnly, setSavedOnly] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,7 +72,7 @@ export const SocialResearchPanel: React.FC = () => {
 
   useEffect(() => {
     if (!activeWorkspaceId) return;
-    void socialResearchService.credential(activeWorkspaceId).then((c) => setConnected(!!c?.enabled)).catch(() => setConnected(false));
+    void socialResearchService.instagramConnected(activeWorkspaceId).then(setConnected).catch(() => setConnected(false));
     void load();
   }, [activeWorkspaceId, load]);
 
@@ -65,20 +81,13 @@ export const SocialResearchPanel: React.FC = () => {
     setBusy(true);
     setNote(null);
     try {
-      const isUrl = /^https?:\/\//i.test(query.trim());
-      if (isUrl) {
-        const r = await socialResearchService.lookup(activeWorkspaceId, query.trim());
-        await load();
-        setOpenId(r.post_id);
-      } else {
-        const r = await socialResearchService.search(activeWorkspaceId, platform, query.trim());
-        setNote(r.kept === 0
-          ? `${r.found} posts found for "${query.trim()}", none above the view and comment minimums.`
-          : `${r.kept} of ${r.found} posts kept${r.views_unknown ? `; ${r.views_unknown} have no view count from ${RESEARCH_PLATFORM_LABELS[platform]}` : ''}. ${r.provider_credits_used} ScrapeCreators ${r.provider_credits_used === 1 ? 'credit' : 'credits'} used.`);
-        await load();
-      }
+      const r = await socialResearchService.search(activeWorkspaceId, query.trim());
+      const used = r.hashtags_used_7_days !== null && r.hashtags_limit_7_days !== null
+        ? ` ${r.hashtags_used_7_days} of ${r.hashtags_limit_7_days} hashtags used in the last 7 days.` : '';
+      setNote(`${r.found === 0 ? `Instagram returned no posts for #${r.hashtag}.` : `${r.found} posts for #${r.hashtag}.`}${used}`);
+      await load();
     } catch (e) {
-      if (e instanceof SocialResearchError && e.code === 'key_not_configured') setConnected(false);
+      if (needsInstagram(e)) setConnected(false);
       toast({ title: 'The search failed', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
@@ -100,19 +109,13 @@ export const SocialResearchPanel: React.FC = () => {
     <HubSection icon={Telescope} title="Research">
       <div className="-mt-2 mb-6 space-y-4">
         <p className="max-w-[80ch] text-sm text-muted-foreground">
-          Find public videos that already perform for a keyword, or paste a post link to study one.
-          {thresholds && ` Viral means ${figure(thresholds.viral_views)} views or more; an outlier beats its creator's median by ${thresholds.outlier_multiple}x.`}
+          See the top and newest public Instagram posts for a hashtag. Instagram allows 30 different hashtags in 7 days, and does not say who posted or how many views a post has.
+          {thresholds && ` For reels of a creator you follow, Viral means ${figure(thresholds.viral_views)} views or more, and an outlier beats the creator's median by ${thresholds.outlier_multiple}x.`}
         </p>
         {connected && (
           <div className="flex flex-wrap items-center gap-2">
-            <Select value={platform} onValueChange={(v) => setPlatform(v as ResearchPlatform)}>
-              <SelectTrigger className="w-36" aria-label="Platform"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {RESEARCH_PLATFORMS.map((p) => <SelectItem key={p} value={p}>{RESEARCH_PLATFORM_LABELS[p]}</SelectItem>)}
-              </SelectContent>
-            </Select>
             <Input
-              id="social-research-query" className="min-w-0 flex-1 basis-full sm:basis-0" aria-label="Keyword or post link" placeholder="Keyword, #hashtag or a post link"
+              id="social-research-query" className="min-w-0 flex-1 basis-full sm:basis-0" aria-label="Hashtag" placeholder="#bathroomtiles"
               value={query} onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void search(); }}
             />
@@ -129,11 +132,11 @@ export const SocialResearchPanel: React.FC = () => {
         {connected === null || posts === null ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : !connected && posts.length === 0 ? (
-          <KeyNeededState />
+          <InstagramNeededState />
         ) : posts.length === 0 ? (
           savedOnly
             ? <HubEmptyState variant="filtered" title="No saved posts" description="Save a post from a search to keep it here." action={<Button size="sm" variant="outline" onClick={() => setSavedOnly(false)}><List className="h-4 w-4" />Show All Posts</Button>} />
-            : <HubEmptyState icon={Telescope} title="No research yet" description="Search a keyword to see what already works for it." action={<Button size="sm" onClick={() => document.getElementById('social-research-query')?.focus()}><Search className="h-4 w-4" />Search a Keyword</Button>} />
+            : <HubEmptyState icon={Telescope} title="No research yet" description="Search a hashtag to see what already works for it." action={<Button size="sm" onClick={() => document.getElementById('social-research-query')?.focus()}><Search className="h-4 w-4" />Search a Hashtag</Button>} />
         ) : (
           <Table>
             <TableHeader>
@@ -153,10 +156,10 @@ export const SocialResearchPanel: React.FC = () => {
                   <TableCell className="max-w-md">
                     <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => setOpenId(p.id)}>
                       {p.thumbnail_url
-                        ? <img src={p.thumbnail_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-12 w-9 shrink-0 rounded-sm object-cover" />
+                        ? <img src={p.thumbnail_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={hideBroken} className="h-12 w-9 shrink-0 rounded-sm object-cover" />
                         : <span className="h-12 w-9 shrink-0 rounded-sm bg-surface-sunken" />}
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">{p.author_handle ? `@${p.author_handle}` : 'Unknown creator'} · {RESEARCH_PLATFORM_LABELS[p.platform]}</span>
+                        <span className="block truncate text-sm font-medium">{p.author_handle ? `@${p.author_handle}` : `#${p.search_query ?? 'instagram'}`}</span>
                         <span className="block truncate text-xs text-muted-foreground">{p.caption ?? 'No caption'}</span>
                       </span>
                     </button>
@@ -170,7 +173,6 @@ export const SocialResearchPanel: React.FC = () => {
                       {p.is_viral && <Badge variant="success">Viral</Badge>}
                       {p.is_outlier && <Badge variant="info">{p.vs_median}x Median</Badge>}
                       {p.decode_status === 'ok' && <Badge variant="neutral">Decoded</Badge>}
-                      {p.views === null && <Badge variant="neutral">Views Unknown</Badge>}
                     </span>
                   </TableCell>
                   <TableCell>

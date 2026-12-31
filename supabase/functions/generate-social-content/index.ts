@@ -15,7 +15,6 @@ import { checkCopy, cleanHashtag, loadCopyRules } from '../_shared/copy-check.ts
 import { SOCIAL_POST_FORMATS, type SocialPostFormat } from '../_shared/social-post-formats.ts';
 import { captureException } from '../_shared/sentry.ts';
 import { recordContentOutputs } from '../_shared/content-outputs.ts';
-import { hashtagKey, measureHashtags, pickMeasuredHashtags } from '../_shared/social-research/hashtags.ts';
 import { titleCoverProblems } from '../_shared/videoPostRules.generated.ts';
 import { paidTurn } from '../_shared/creative-studio/paid-turn.ts';
 import type { DbClient } from '../_shared/supabase-client.ts';
@@ -94,8 +93,6 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
   const tagCap = rule.hashtag_limit ?? Number.POSITIVE_INFINITY;
   const tagCount = includeHashtags ? Math.min(requestedTags ?? rule.hashtag_recommended ?? 0, tagCap) : 0;
 
-  // Instagram tags are measured afterwards and most are dropped, so more are asked for than are kept.
-  const tagsAsked = platform === 'instagram' ? tagCount * 3 : tagCount;
   const wantsTitle = !!rule.title_max_chars && (platform === 'youtube' || format === 'video' || format === 'reel');
 
   const debitResult = await debitExternalServiceCredits(
@@ -120,8 +117,8 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
       title_instruction: wantsTitle
         ? `Return video_title: at most ${rule.title_max_chars} characters, with the subject named in the first ${rule.title_subject_chars ?? rule.title_max_chars}. Return cover_words: at most ${rule.cover_max_words ?? 3} words for the cover picture. The two are read together, so no word of the title may appear on the cover. Both use only stated facts.`
         : 'Not asked for: return video_title and cover_words empty.',
-      hashtag_instruction: tagsAsked > 0
-        ? `Return ${tagsAsked} hashtag${tagsAsked === 1 ? '' : 's'}, never more — ${rule.hashtag_style ?? 'specific topic labels'}.`
+      hashtag_instruction: tagCount > 0
+        ? `Return ${tagCount} hashtag${tagCount === 1 ? '' : 's'}, never more — ${rule.hashtag_style ?? 'specific topic labels'}.`
         : 'Return no hashtags (an empty list).',
     }) + (brand ? await formatBrandContextForPrompt(supabase, brand, 'internal') : '');
 
@@ -155,13 +152,7 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
     });
     if (!written.length) throw new Error('No caption passed the fact check.');
 
-    const candidates = [...new Set(parsed.hashtags.map(cleanHashtag).filter(Boolean))].slice(0, tagsAsked);
-    const brandTags = new Set([...(brand ? brandContextLines(brand, 'internal').join(' ') : '').matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => hashtagKey(m[1])));
-    const own = candidates.filter((t) => brandTags.has(hashtagKey(t))).slice(0, tagCount);
-    const others = candidates.filter((t) => !own.includes(t));
-    const measured = ws ? await measureHashtags(supabase, ws, platform, others) : { status: 'not_measured' as const, counts: [], limits: null, note: '' };
-    const hashtags = [...own, ...pickMeasuredHashtags(others, measured, tagCount - own.length)];
-    const hashtagCheck = { status: measured.status, note: measured.note, counts: measured.counts };
+    const hashtags = [...new Set(parsed.hashtags.map(cleanHashtag).filter(Boolean))].slice(0, tagCount);
     const videoTitle = wantsTitle ? parsed.video_title.trim() || null : null;
     const coverWords = wantsTitle ? parsed.cover_words.trim() || null : null;
     const titleWarnings = titleCoverProblems(videoTitle, coverWords, rule, parsed.search_phrases[0]);
@@ -184,7 +175,7 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
       avoid_hits: [...new Set(captions.flatMap((c) => c.avoid_hits))],
     };
     let saveError: string | null = null;
-    const generation = { topic, tone, format, platform, all_captions: captions, search_phrases: parsed.search_phrases, brand_check: brandCheck, copy_rules_checked: rules.status === 'ok', hashtag_check: hashtagCheck };
+    const generation = { topic, tone, format, platform, all_captions: captions, search_phrases: parsed.search_phrases, brand_check: brandCheck, copy_rules_checked: rules.status === 'ok' };
     const titled = wantsTitle ? { video_title: videoTitle, cover_words: coverWords } : {};
 
     let savedPostId = postId;
@@ -230,7 +221,6 @@ Deno.serve(withApiLogging('generate-social-content', async (req) => {
       post_id: savedPostId,
       captions,
       hashtags,
-      hashtag_check: hashtagCheck,
       ...titled,
       title_warnings: titleWarnings,
       search_phrases: parsed.search_phrases,

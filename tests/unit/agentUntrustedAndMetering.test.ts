@@ -167,7 +167,7 @@ describe('#352 A9 — the scraper validates its URL', () => {
 
 describe('third-party social, signal, mention and job text is quarantined', () => {
   const cases: Array<[string, string[]]> = [
-    ['social-research-tools.ts', ['result: fenced(listed.data)', 'result: fenced(result)', "wrapUntrusted(decode ? 'social post breakdown'"]],
+    ['social-research-tools.ts', ['result: fenced(listed.data)', 'result: fenced(result)', "wrapUntrusted('social post breakdown'"]],
     ['signals-tools.ts', ["postings: wrapUntrusted('job postings'", "companies: wrapUntrusted('job posting evidence'", "signals: wrapUntrusted('company signals'", "matches: wrapUntrusted('signal matches'"]],
     ['mention-tools.ts', ["rows: wrapUntrusted('mentions found on third-party pages'", "visibility: wrapUntrusted('AI answers"]],
     ['job-research-tools.ts', ["sections: wrapUntrusted('job listings'"]],

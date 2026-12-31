@@ -151,11 +151,6 @@ action files its own half-finished draft instead.
   `action: describe_images` (service `social-alt-text`), which fills only the empty ones.
 - **Title and cover are a pair.** On YouTube `video_title` is sent as the title. `cover_words` is what the
   cover says; `titleCoverProblems` warns when the two repeat a word or run long.
-- **Hashtags are measured.** On Instagram the writer asks for three times the tags it needs, reads each
-  one's size on the workspace's own ScrapeCreators key (one provider credit per tag, kept in
-  `social_hashtag_counts`) and keeps those between `hashtag_min_posts` and `hashtag_max_posts`
-  (`social_research_config`). The count is the one Instagram shows on the tag's topic page. The brand's own
-  tags are always kept. With no key, or on another network, the draft says its tags are not measured.
 
 ## Watch figures
 

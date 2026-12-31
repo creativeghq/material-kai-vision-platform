@@ -30711,38 +30711,6 @@ export type Database = {
           },
         ]
       }
-      social_hashtag_counts: {
-        Row: {
-          checked_at: string
-          platform: string
-          post_count: number | null
-          tag: string
-          workspace_id: string
-        }
-        Insert: {
-          checked_at?: string
-          platform: string
-          post_count?: number | null
-          tag: string
-          workspace_id: string
-        }
-        Update: {
-          checked_at?: string
-          platform?: string
-          post_count?: number | null
-          tag?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "social_hashtag_counts_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       social_post_analytics: {
         Row: {
           avg_watch_seconds: number | null

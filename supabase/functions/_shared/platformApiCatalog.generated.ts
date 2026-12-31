@@ -5010,17 +5010,16 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     "methods": [
       "POST"
     ],
-    "summary": "Public TikTok / Instagram research on the workspace's own ScrapeCreators key, and A/B tests on its own posts (Social Research module)",
-    "description": "Issue #555. Requires the `social-media` and `social-research` modules and `marketing.seo` on the workspace. Every provider call uses the workspace's own ScrapeCreators key (Profile → Keys, stored in Vault); there is no platform key, so a workspace without one gets 409 code=key_not_configured. Searches and creator reads cost ScrapeCreators credits only. `decode` and `comments` also debit platform c",
+    "summary": "Public Instagram research through the workspace's own connected account, and A/B tests on its own posts (Social Research module)",
+    "description": "Issue #555. Requires the `social-media` and `social-research` modules and `marketing.seo` on the workspace. Reads go through Zernio on an Instagram account the workspace connected with Facebook Login; without one the answer is 409 code=instagram_not_connected or facebook_login_needed. Instagram allows 30 different hashtags per account in 7 days (429 code=hashtag_limit). A figure Instagram did not ",
     "fields": {
       "action": {
         "type": "string",
         "enum": [
+          "status",
           "search",
           "list_posts",
-          "lookup",
           "decode",
-          "comments",
           "save",
           "track_creator",
           "refresh_creator",
@@ -5028,8 +5027,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "experiment_create",
           "experiment_read",
           "experiment_close",
-          "list_experiments",
-          "credentials"
+          "list_experiments"
         ],
         "required": true,
         "description": "Which operation to run"
@@ -5038,25 +5036,9 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "description": "Workspace"
       },
-      "platform": {
-        "type": "string",
-        "description": "tiktok | instagram"
-      },
       "query": {
         "type": "string",
-        "description": "Keyword; on TikTok a leading # searches a hashtag"
-      },
-      "min_views": {
-        "type": "number",
-        "description": "Minimum views; platform default when omitted"
-      },
-      "min_comments": {
-        "type": "number",
-        "description": "Minimum comments; platform default when omitted"
-      },
-      "since_days": {
-        "type": "number",
-        "description": "Days back; platform default when omitted"
+        "description": "One hashtag, with or without #"
       },
       "creator_id": {
         "type": "string",
@@ -5069,10 +5051,6 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "search": {
         "type": "string",
         "description": "Text filter"
-      },
-      "url": {
-        "type": "string",
-        "description": "Public TikTok or Instagram post link"
       },
       "post_id": {
         "type": "string",
@@ -5109,14 +5087,6 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "experiment_id": {
         "type": "string",
         "description": "Test id"
-      },
-      "api_key": {
-        "type": "string",
-        "description": "ScrapeCreators API key"
-      },
-      "disconnect": {
-        "type": "boolean",
-        "description": "Disable the key"
       }
     }
   },
@@ -5878,6 +5848,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "reconnect_account_id": {
         "type": "string",
         "description": "Sign in again to this connected account; a login to another account is refused"
+      },
+      "login_method": {
+        "type": "string",
+        "description": "Instagram only: facebook_login signs in through a Facebook Page, which Social Research needs"
       },
       "zernio_account_id": {
         "type": "string",

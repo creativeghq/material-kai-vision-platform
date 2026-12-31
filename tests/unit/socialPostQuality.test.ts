@@ -2,12 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 vi.mock('../../supabase/functions/_shared/zernio.ts', () => ({ zernioApi: vi.fn() }));
-vi.mock('../../supabase/functions/_shared/entitlement.ts', () => ({ isWorkspaceEntitled: vi.fn() }));
 
 import { titleCoverProblems, videoLengthNote, type VideoPostRule } from '@/config/videoPostRules';
 import { analyticsRow, youtubeWatchFigures } from '../../supabase/functions/_shared/social-metrics.ts';
 import { checkAccountIdentity } from '../../supabase/functions/_shared/social-account-identity.ts';
-import { pickMeasuredHashtags } from '../../supabase/functions/_shared/social-research/hashtags.ts';
 
 const rule: VideoPostRule = {
   label: 'YouTube', video_min_seconds: 20, video_max_seconds: 25, photo_reel_seconds: 15, title_max_chars: 60, title_subject_chars: 40, cover_max_words: 3,
@@ -44,18 +42,6 @@ describe('the account a post goes to', () => {
     const src = readFileSync('supabase/functions/zernio-api/handlers/publish.ts', 'utf8');
     expect(src.indexOf('= checkAccountIdentity(account')).toBeGreaterThan(-1);
     expect(src.indexOf('= checkAccountIdentity(account')).toBeLessThan(src.indexOf("zernioApi('POST', '/posts'"));
-  });
-});
-
-describe('hashtags', () => {
-  const read = { status: 'measured' as const, note: '', limits: { min: 5000, max: 1_000_000 }, counts: [
-    { tag: 'πλακάκια', posts: 40_000 }, { tag: 'tiles', posts: 30_000_000 }, { tag: 'μπάνιοαθήνα', posts: 12 }, { tag: 'ανακαίνιση', posts: 90_000 }, { tag: 'άγνωστο', posts: null },
-  ] };
-  it('keeps only measured tags of middle size, biggest first', () => {
-    expect(pickMeasuredHashtags(['Πλακάκια', 'Tiles', 'ΜπάνιοΑθήνα', 'Ανακαίνιση', 'Άγνωστο', 'NeverRead'], read, 3)).toEqual(['Ανακαίνιση', 'Πλακάκια']);
-  });
-  it('leaves tags alone when nothing could be measured', () => {
-    expect(pickMeasuredHashtags(['a', 'b', 'c'], { ...read, status: 'not_measured' }, 2)).toEqual(['a', 'b']);
   });
 });
 

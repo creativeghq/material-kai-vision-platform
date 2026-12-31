@@ -72,7 +72,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | `generate-social-image` | JWT / kai_* | Generate a social media image |
 | `generate-social-video` | JWT / kai_* | Generate a short-form social video (Kling 4.0, Gemini Omni, Wan3.0, Seedance 2.5 and Ray3.2 selectable) |
 | `render-template-video` | JWT / kai_* | Make a Creative Studio template video: the workspace's own photos and words, in its brand, as an MP4 |
-| `social-research` | JWT | Public TikTok / Instagram research on the workspace's own ScrapeCreators key, and A/B tests on its own posts (Social Research module) |
+| `social-research` | JWT | Public Instagram research through the workspace's own connected account, and A/B tests on its own posts (Social Research module) |
 | `zernio-api` _(GET + POST)_ | JWT / kai_* | Social media publishing, OAuth account management, and analytics via Zernio. |
 | `zernio-webhook-handler` | sig | Receives Zernio webhooks for social post events and WhatsApp messaging events. |
 

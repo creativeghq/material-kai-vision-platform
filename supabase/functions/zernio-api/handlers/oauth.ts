@@ -186,6 +186,7 @@ export async function handleZernioOauth(req: Request, body: any): Promise<Respon
       // Zernio: GET /v1/connect/{platform}?profileId=&redirect_url= → { authUrl, state }
       const qs = new URLSearchParams({ profileId, redirect_url: appRedirect });
       if (reconnectId) qs.set('reconnectAccountId', reconnectId);
+      if (platform === 'instagram' && body.login_method === 'facebook_login') qs.set('loginMethod', 'facebook_login');
       const data = await zernioApi('GET', `/connect/${platform}?${qs.toString()}`);
 
       return jsonResponse({

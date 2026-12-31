@@ -2345,8 +2345,8 @@
   {
     "name": "social-research",
     "tag": "Social",
-    "summary": "Public TikTok / Instagram research on the workspace's own ScrapeCreators key, and A/B tests on its own posts (Social Research module)",
-    "description": "Issue #555. Requires the `social-media` and `social-research` modules and `marketing.seo` on the workspace. Every provider call uses the workspace's own ScrapeCreators key (Profile → Keys, stored in Vault); there is no platform key, so a workspace without one gets 409 code=key_not_configured. Searches and creator reads cost ScrapeCreators credits only. `decode` and `comments` also debit platform credits before the model call and refund on failure. A provider failure is returned as 502 status=collector_failed, never as an empty list. A/B readings are taken on demand at 1, 6, 24 and 48 hours after each variant is published.",
+    "summary": "Public Instagram research through the workspace's own connected account, and A/B tests on its own posts (Social Research module)",
+    "description": "Issue #555. Requires the `social-media` and `social-research` modules and `marketing.seo` on the workspace. Reads go through Zernio on an Instagram account the workspace connected with Facebook Login; without one the answer is 409 code=instagram_not_connected or facebook_login_needed. Instagram allows 30 different hashtags per account in 7 days (429 code=hashtag_limit). A figure Instagram did not return is null, never zero.",
     "security": [
       "supabaseJwt"
     ],
@@ -2356,8 +2356,20 @@
     ],
     "actions": [
       {
+        "name": "status",
+        "summary": "Whether the workspace has a connected Instagram account.",
+        "params": [
+          {
+            "name": "workspace_id",
+            "type": "string",
+            "required": true,
+            "desc": "Workspace"
+          }
+        ]
+      },
+      {
         "name": "search",
-        "summary": "Search public videos for a keyword and store those above the view and comment minimums.",
+        "summary": "Read the top and newest public Instagram posts for one hashtag and store them.",
         "params": [
           {
             "name": "workspace_id",
@@ -2366,37 +2378,13 @@
             "desc": "Workspace"
           },
           {
-            "name": "platform",
-            "type": "string",
-            "required": true,
-            "desc": "tiktok | instagram"
-          },
-          {
             "name": "query",
             "type": "string",
             "required": true,
-            "desc": "Keyword; on TikTok a leading # searches a hashtag"
-          },
-          {
-            "name": "min_views",
-            "type": "number",
-            "required": false,
-            "desc": "Minimum views; platform default when omitted"
-          },
-          {
-            "name": "min_comments",
-            "type": "number",
-            "required": false,
-            "desc": "Minimum comments; platform default when omitted"
-          },
-          {
-            "name": "since_days",
-            "type": "number",
-            "required": false,
-            "desc": "Days back; platform default when omitted"
+            "desc": "One hashtag, with or without #"
           }
         ],
-        "response": "{success: boolean, data: {status, found, kept, post_ids: string[], views_unknown, provider_credits_used, filters}}"
+        "response": "{success: boolean, data: {status, hashtag, found, post_ids: string[], hashtags_used_7_days, hashtags_limit_7_days}}"
       },
       {
         "name": "list_posts",
@@ -2407,12 +2395,6 @@
             "type": "string",
             "required": true,
             "desc": "Workspace"
-          },
-          {
-            "name": "platform",
-            "type": "string",
-            "required": false,
-            "desc": "tiktok | instagram"
           },
           {
             "name": "creator_id",
@@ -2436,25 +2418,6 @@
         "response": "{success: boolean, data: {thresholds, posts: object[]}}"
       },
       {
-        "name": "lookup",
-        "summary": "Read one public post by its link and store it.",
-        "params": [
-          {
-            "name": "workspace_id",
-            "type": "string",
-            "required": true,
-            "desc": "Workspace"
-          },
-          {
-            "name": "url",
-            "type": "string",
-            "required": true,
-            "desc": "Public TikTok or Instagram post link"
-          }
-        ],
-        "response": "{success: boolean, data: {status, post_id}}"
-      },
-      {
         "name": "decode",
         "summary": "Break a stored post into hook, tension, payoff, beats and a reusable template. Debits platform credits.",
         "params": [
@@ -2472,25 +2435,6 @@
           }
         ],
         "response": "{success: boolean, data: {status, post_id, url, transcript_method, decode}}"
-      },
-      {
-        "name": "comments",
-        "summary": "Tag a stored post's public comments and derive themes and content ideas. Debits platform credits.",
-        "params": [
-          {
-            "name": "post_id",
-            "type": "string",
-            "required": true,
-            "desc": "Stored post id"
-          },
-          {
-            "name": "language",
-            "type": "string",
-            "required": false,
-            "desc": "Language of the analysis; English by default"
-          }
-        ],
-        "response": "{success: boolean, data: {status: 'ok' | 'no_comments', post_id, analysis?}}"
       },
       {
         "name": "save",
@@ -2520,12 +2464,6 @@
             "type": "string",
             "required": true,
             "desc": "Workspace"
-          },
-          {
-            "name": "platform",
-            "type": "string",
-            "required": true,
-            "desc": "tiktok | instagram"
           },
           {
             "name": "handle",
@@ -2643,31 +2581,6 @@
           }
         ],
         "response": "{success: boolean, data: {experiments: object[]}}"
-      },
-      {
-        "name": "credentials",
-        "summary": "Connect, replace or disconnect the workspace's own ScrapeCreators key (owner or admin). The key is verified against ScrapeCreators before it is stored in Vault.",
-        "params": [
-          {
-            "name": "workspace_id",
-            "type": "string",
-            "required": true,
-            "desc": "Workspace"
-          },
-          {
-            "name": "api_key",
-            "type": "string",
-            "required": false,
-            "desc": "ScrapeCreators API key"
-          },
-          {
-            "name": "disconnect",
-            "type": "boolean",
-            "required": false,
-            "desc": "Disable the key"
-          }
-        ],
-        "response": "{success: boolean, data: {connected: boolean, credits_remaining?: number}}"
       }
     ]
   },
@@ -9602,6 +9515,12 @@
             "type": "string",
             "required": false,
             "desc": "Sign in again to this connected account; a login to another account is refused"
+          },
+          {
+            "name": "login_method",
+            "type": "string",
+            "required": false,
+            "desc": "Instagram only: facebook_login signs in through a Facebook Page, which Social Research needs"
           }
         ],
         "response": "{success:true, authUrl:string}"

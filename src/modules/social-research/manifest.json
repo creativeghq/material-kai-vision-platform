@@ -1,7 +1,7 @@
 {
   "slug": "social-research",
   "name": "Social Research",
-  "description": "See what already works on TikTok and Instagram before you post: viral videos for a keyword, a hook breakdown, comment analysis, competitor tracking and A/B tests on your own posts. Runs on your own ScrapeCreators key.",
+  "description": "See what already works on Instagram before you post: top posts for a hashtag, a hook breakdown, competitor tracking and A/B tests on your own posts. Runs on your own connected Instagram account.",
   "category": "communications",
   "parent": "social-media",
   "priceTier": "pro",

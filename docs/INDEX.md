@@ -113,8 +113,8 @@ Complete documentation for Material Kai Vision Platform.
 - Deployment checklist + required secrets
 
 **[social-research.md](social-research.md)** - Social Research module (#555)
-- Public TikTok / Instagram research on each workspace's own ScrapeCreators key
-- Viral search, post breakdown, comment analysis, creator tracking
+- Public Instagram research through each workspace's own connected account (Zernio)
+- Hashtag search, post breakdown, creator tracking
 - A/B tests on a workspace's own posts, read on demand
 
 **[flow-engine.md](flow-engine.md)** - Workflow Automation System ✨ NEW

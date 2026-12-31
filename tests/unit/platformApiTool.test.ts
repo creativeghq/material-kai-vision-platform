@@ -344,7 +344,6 @@ describe('dispatchers, bulk money writes and stored keys', () => {
   it('changing or removing a stored key or connection stops for approval, the rest stays open', () => {
     expect(platformApiAccess('flight-search', { action: 'credentials', disconnect: true }).access).toBe('confirm');
     expect(platformApiAccess('flight-search', { action: 'search' }).access).toBe('open');
-    expect(platformApiAccess('social-research', { action: 'credentials' }).access).toBe('confirm');
     expect(platformApiAccess('social-research', { action: 'search' }).access).toBe('open');
     expect(platformApiAccess('gsc-api', { action: 'disconnect' }).access).toBe('confirm');
     expect(platformApiAccess('gsc-api', { action: 'sync' }).access).toBe('open');

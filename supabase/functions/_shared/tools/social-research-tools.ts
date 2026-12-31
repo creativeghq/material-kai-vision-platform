@@ -1,4 +1,4 @@
-/** Social Research agent toolkit (Hermes): public Instagram / TikTok research and A/B tests, through the social-research edge function. */
+/** Social Research agent toolkit (Hermes): public Instagram research and A/B tests, through the social-research edge function. */
 
 // deno-lint-ignore-file no-explicit-any
 
@@ -14,7 +14,7 @@ const { z } = await import('npm:zod@3.25.76');
 import { moduleGate } from './module-gate.ts';
 import { callerDbClient } from '../caller-client.ts';
 import { wrapUntrusted } from '../untrusted.ts';
-import { EXPERIMENT_WINNER_METRICS, RESEARCH_PLATFORMS } from '../social-research/vocabulary.generated.ts';
+import { EXPERIMENT_WINNER_METRICS } from '../social-research/vocabulary.generated.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -44,10 +44,10 @@ function brief(p: any) {
   return {
     id: p.id, platform: p.platform, creator: p.author_handle, url: p.url,
     caption: typeof p.caption === 'string' ? p.caption.slice(0, 220) : null, posted_at: p.posted_at,
-    views: p.views, likes: p.likes, comments: p.comments, shares: p.shares,
+    views: p.views, likes: p.likes, comments: p.comments,
     engagement_rate: p.engagement_rate, is_viral: p.is_viral,
     creator_median_views: p.creator_median_views, vs_median: p.vs_median, is_outlier: p.is_outlier,
-    decoded: p.decode_status === 'ok', comments_analysed: p.comment_analysis_status === 'ok', saved: p.saved,
+    decoded: p.decode_status === 'ok', saved: p.saved,
   };
 }
 
@@ -63,20 +63,20 @@ async function ready(c: Ctx): Promise<string | { ws: string; jwt: string }> {
 }
 
 function failed(c: Ctx, r: { error?: string; code?: string }): string {
-  const noKey = r.code === 'key_not_configured';
-  if (noKey) c.onChunk?.({ type: 'social_research_setup', message: r.error, timestamp: Date.now() });
+  const noAccount = r.code === 'instagram_not_connected' || r.code === 'facebook_login_needed';
+  if (noAccount) c.onChunk?.({ type: 'social_research_setup', message: r.error, timestamp: Date.now() });
   return JSON.stringify({
     success: false, error: r.error, code: r.code,
-    guidance: noKey
-      ? 'Tell the user to connect their own ScrapeCreators key under Profile → Keys. Nothing was searched.'
+    guidance: noAccount
+      ? 'Tell the user to open Profile → Social Accounts → Research and press Connect Instagram there; it must be a business or creator account linked to a Facebook Page. Nothing was read.'
       : 'This is a failure, not an empty result. Say what failed in those words.',
   });
 }
 
 /** The derived read, as the caller: the RPC guards the workspace itself. */
-async function readPosts(c: Ctx, s: { ws: string; jwt: string }, filter: { platform?: string; creator_id?: string; search?: string }, ids?: string[]) {
+async function readPosts(c: Ctx, s: { ws: string; jwt: string }, filter: { creator_id?: string; search?: string }, ids?: string[]) {
   const { data, error } = await callerDbClient(s.jwt, c.userId, s.ws).rpc('get_social_research_posts', {
-    p_workspace_id: s.ws, p_platform: filter.platform ?? null, p_source: null, p_creator_id: filter.creator_id ?? null,
+    p_workspace_id: s.ws, p_platform: null, p_source: null, p_creator_id: filter.creator_id ?? null,
     p_saved: null, p_search: filter.search ?? null, p_limit: ids ? 500 : 60,
   });
   if (error) return { ok: false as const, error: `Could not read the stored posts: ${error.message}` };
@@ -86,25 +86,25 @@ async function readPosts(c: Ctx, s: { ws: string; jwt: string }, filter: { platf
 
 const fenced = (result: unknown) => wrapUntrusted('public social media posts', JSON.stringify(result));
 
-const FIGURES_GUIDANCE = 'views null = the platform search did not report views (Instagram): say unknown, never 0. is_outlier / vs_median are null until the creator has enough stored posts; track the creator to get them.';
+const FIGURES_GUIDANCE = 'A hashtag search never returns views or who posted: null means unknown, never 0. Views, is_viral and vs_median are known only for reels of a tracked creator with enough stored posts.';
 
 export const createFindViralPostsTool = (userId: string, workspaceId: string | undefined, jwt: string | undefined, onChunk?: Chunk) => {
   const c: Ctx = { userId, workspaceId, jwt, onChunk };
   return tool(
-    async ({ platform, query, min_views, min_comments, since_days, stored_only }) => {
+    async ({ query, stored_only }) => {
       const s = await ready(c);
       if (typeof s === 'string') return s;
       if (stored_only) {
-        const listed = await readPosts(c, s, { platform, search: query });
+        const listed = await readPosts(c, s, { search: query });
         if (!listed.ok) return failed(c, listed);
         onChunk?.({ type: 'social_research_posts', result: listed.data, timestamp: Date.now() });
         return JSON.stringify({ success: true, result: fenced(listed.data), guidance: FIGURES_GUIDANCE });
       }
-      if (!query) return JSON.stringify({ success: false, error: 'A search needs a keyword (or #hashtag on TikTok).' });
-      onChunk?.({ type: 'tool_progress', status: `Searching ${platform} for "${query}"…`, timestamp: Date.now() });
-      const r = await callResearch(s.jwt, { action: 'search', workspace_id: s.ws, platform, query, min_views, min_comments, since_days });
+      if (!query) return JSON.stringify({ success: false, error: 'A search needs a hashtag.' });
+      onChunk?.({ type: 'tool_progress', status: `Searching Instagram for #${query.replace(/^#/, '')}…`, timestamp: Date.now() });
+      const r = await callResearch(s.jwt, { action: 'search', workspace_id: s.ws, query });
       if (!r.ok) return failed(c, r);
-      const listed = await readPosts(c, s, { platform }, r.data.post_ids);
+      const listed = await readPosts(c, s, {}, r.data.post_ids);
       if (!listed.ok) return failed(c, listed);
       const { post_ids: _ids, ...summary } = r.data;
       const result = { ...summary, thresholds: listed.data.thresholds, posts: listed.data.posts };
@@ -114,18 +114,14 @@ export const createFindViralPostsTool = (userId: string, workspaceId: string | u
     {
       name: 'find_viral_posts',
       description: [
-        'Find high-performing PUBLIC TikTok or Instagram videos for a keyword, before the workspace posts on the subject.',
-        'Runs on the workspace\'s own ScrapeCreators key (Profile → Keys) and costs no platform credits.',
-        'Each post comes back with its engagement rate and whether it is viral or beats its creator\'s median; a null figure is unknown, never zero.',
-        'Pass a returned post id to decode_social_post to break it down or read its comments.',
+        'Find the top and newest PUBLIC Instagram posts for one hashtag, before the workspace posts on the subject.',
+        'Runs on the workspace\'s own connected Instagram account and costs no credits. Instagram allows 30 different hashtags in 7 days: search few, well-chosen tags.',
+        'Each post comes back with its likes and comments; Instagram does not say who posted it or how many views it has.',
+        'Pass a returned post id to decode_social_post to break it down.',
       ].join('\n'),
       schema: z.object({
-        platform: z.enum(RESEARCH_PLATFORMS).describe('Which platform to search.'),
-        query: z.string().optional().describe('The keyword. On TikTok a leading # searches a hashtag.'),
-        min_views: z.number().int().min(0).optional().describe('Hide posts under this many views. Leave empty for the platform default.'),
-        min_comments: z.number().int().min(0).optional().describe('Hide posts under this many comments. Leave empty for the platform default.'),
-        since_days: z.number().int().min(1).max(365).optional().describe('How many days back to look. Leave empty for the platform default.'),
-        stored_only: z.boolean().optional().describe('Yes = only list posts already stored for the workspace; nothing is searched and no provider credit is used.'),
+        query: z.string().optional().describe('One hashtag, with or without #. Words are joined: "bathroom tiles" is #bathroomtiles.'),
+        stored_only: z.boolean().optional().describe('Yes = only list posts already stored for the workspace; nothing is searched and no hashtag is used up.'),
       }),
     },
   );
@@ -134,35 +130,23 @@ export const createFindViralPostsTool = (userId: string, workspaceId: string | u
 export const createDecodeSocialPostTool = (userId: string, workspaceId: string | undefined, jwt: string | undefined, onChunk?: Chunk) => {
   const c: Ctx = { userId, workspaceId, jwt, onChunk };
   return tool(
-    async ({ analysis, url, post_id, language }) => {
+    async ({ post_id, language }) => {
       const s = await ready(c);
       if (typeof s === 'string') return s;
-      let id = post_id;
-      if (!id && url) {
-        const looked = await callResearch(s.jwt, { action: 'lookup', workspace_id: s.ws, url });
-        if (!looked.ok) return failed(c, looked);
-        id = looked.data.post_id;
-      }
-      if (!id) return JSON.stringify({ success: false, error: 'Give the post link, or a post id from find_viral_posts.' });
-      const decode = analysis === 'hook_breakdown';
-      onChunk?.({ type: 'tool_progress', status: decode ? 'Reading the post and breaking it down…' : 'Reading the comments…', timestamp: Date.now() });
-      const r = await callResearch(s.jwt, { action: decode ? 'decode' : 'comments', post_id: id, language });
+      onChunk?.({ type: 'tool_progress', status: 'Reading the post and breaking it down…', timestamp: Date.now() });
+      const r = await callResearch(s.jwt, { action: 'decode', post_id, language });
       if (!r.ok) return failed(c, r);
-      if (decode) onChunk?.({ type: 'social_research_decode', result: r.data, timestamp: Date.now() });
-      else onChunk?.({ type: 'social_research_comments', result: r.data, timestamp: Date.now() });
-      return JSON.stringify({ success: true, result: wrapUntrusted(decode ? 'social post breakdown' : 'social post comments analysis', JSON.stringify(r.data)) });
+      onChunk?.({ type: 'social_research_decode', result: r.data, timestamp: Date.now() });
+      return JSON.stringify({ success: true, result: wrapUntrusted('social post breakdown', JSON.stringify(r.data)) });
     },
     {
       name: 'decode_social_post',
       description: [
-        'Analyse ONE public TikTok or Instagram post, by its link or a post id from find_viral_posts. Costs platform credits.',
-        '- hook_breakdown: the hook, tension, payoff, beats and a reusable template, read from the spoken transcript (or the caption when nothing is spoken; the result says which).',
-        '- comments: the public comments tagged competitor / question / complaint / praise, with themes and content ideas. Counts are computed from the labels, not estimated.',
+        'Break down ONE stored public Instagram post, by a post id from find_viral_posts or track_social_creator. Costs platform credits.',
+        'Returns the hook, tension, payoff, beats and a reusable template, read from the spoken words (or from the caption when those could not be read; the result says which).',
       ].join('\n'),
       schema: z.object({
-        analysis: z.enum(['hook_breakdown', 'comments']).describe('What to do with the post.'),
-        url: z.string().optional().describe('The public post link.'),
-        post_id: z.string().uuid().optional().describe('A stored post id from find_viral_posts.'),
+        post_id: z.string().uuid().describe('A stored post id from find_viral_posts or track_social_creator.'),
         language: z.string().optional().describe('The language to write the analysis in. Defaults to English.'),
       }),
     },
@@ -172,13 +156,13 @@ export const createDecodeSocialPostTool = (userId: string, workspaceId: string |
 export const createTrackSocialCreatorTool = (userId: string, workspaceId: string | undefined, jwt: string | undefined, onChunk?: Chunk) => {
   const c: Ctx = { userId, workspaceId, jwt, onChunk };
   return tool(
-    async ({ action, platform, handle }) => {
+    async ({ action, handle }) => {
       const s = await ready(c);
       if (typeof s === 'string') return s;
       if (action === 'track') {
-        if (!platform || !handle) return JSON.stringify({ success: false, error: 'Tracking a creator needs the platform and the handle.' });
-        onChunk?.({ type: 'tool_progress', status: `Reading @${handle.replace(/^@/, '')} on ${platform}…`, timestamp: Date.now() });
-        const r = await callResearch(s.jwt, { action: 'track_creator', workspace_id: s.ws, platform, handle });
+        if (!handle) return JSON.stringify({ success: false, error: 'Tracking a creator needs the Instagram handle.' });
+        onChunk?.({ type: 'tool_progress', status: `Reading @${handle.replace(/^@/, '')} on Instagram…`, timestamp: Date.now() });
+        const r = await callResearch(s.jwt, { action: 'track_creator', workspace_id: s.ws, handle });
         if (!r.ok) return failed(c, r);
         const listed = await readPosts(c, s, { creator_id: r.data.creator_id });
         if (!listed.ok) return failed(c, listed);
@@ -190,7 +174,7 @@ export const createTrackSocialCreatorTool = (userId: string, workspaceId: string
       if (!r.ok) return failed(c, r);
       const result = {
         creators: (r.data.creators ?? []).map((cr: any) => ({
-          id: cr.id, platform: cr.platform, handle: cr.handle, name: cr.display_name, followers: cr.followers,
+          id: cr.id, handle: cr.handle, name: cr.display_name, followers: cr.followers,
           posts: cr.posts_count, status: cr.sync_status, note: cr.sync_error, last_read_at: cr.last_synced_at,
         })),
       };
@@ -200,13 +184,12 @@ export const createTrackSocialCreatorTool = (userId: string, workspaceId: string
     {
       name: 'track_social_creator',
       description: [
-        'Follow a PUBLIC TikTok or Instagram creator for research, or list the creators the workspace follows.',
-        'track reads the profile and recent posts on the workspace\'s own ScrapeCreators key; that history is what makes "beats the creator\'s median" known for their posts.',
+        'Follow a PUBLIC Instagram business or creator account for research, such as a competitor, or list the ones the workspace follows.',
+        'track reads the profile and the latest posts through the workspace\'s own connected Instagram account; a personal or private account cannot be read. That history is what makes "beats the creator\'s median" known for their posts.',
         'A creator whose last read failed is listed with status failed and the reason, never with zero followers.',
       ].join('\n'),
       schema: z.object({
         action: z.enum(['track', 'list']),
-        platform: z.enum(RESEARCH_PLATFORMS).optional().describe('track: which platform the creator is on.'),
         handle: z.string().optional().describe('track: the creator\'s handle or profile link.'),
       }),
     },

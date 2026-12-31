@@ -327,7 +327,6 @@
   "src/modules/real-estate/pages/PropertyWorkbench.tsx": 1,
   "src/modules/showroom-scenes/pages/ShowroomSceneDetailPage.tsx": 3,
   "src/modules/social-media/pages/ReviewsPage.tsx": 2,
-  "src/modules/social-research/components/SocialResearchKeyCard.tsx": 1,
   "src/modules/stock/components/GroupOwnLegs.tsx": 1,
   "src/modules/stock/components/InboundSection.tsx": 1,
   "src/modules/stock/components/StockProposalCard.tsx": 1,

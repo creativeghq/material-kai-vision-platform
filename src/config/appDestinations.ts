@@ -32,6 +32,7 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
     // The workspace-wide overview page says it this way, and so do people.
     aliases: ['My Profile → Social Accounts', 'Settings → Social Accounts'],
   },
+  { id: 'social-research', breadcrumb: 'Profile → Social Accounts → Research', route: '/profile?tab=social-accounts&section=research' },
   { id: 'modules', breadcrumb: 'Profile → Modules', route: '/profile?tab=modules', aliases: ['Settings → Modules', 'Profile → Apps'] },
   { id: 'workspace-keys', breadcrumb: 'Profile → Keys', route: '/profile?tab=keys', aliases: ['Settings → Keys'] },
   { id: 'quick-fill', breadcrumb: 'Profile → Keys → Quick Fill', route: '/profile?tab=keys&section=quick-fill' },
