@@ -370,6 +370,10 @@ verify_jwt = false
 [functions.server-maintenance-report]
 verify_jwt = false
 
+# Signed by the website repository (HMAC of timestamp.body), checked before the body is parsed (#722).
+[functions.website-quality-report]
+verify_jwt = false
+
 # Signed by Supabase Auth (Standard Webhooks), checked before the body is parsed.
 [functions.auth-email-hook]
 verify_jwt = false

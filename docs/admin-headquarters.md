@@ -16,6 +16,7 @@ All pages sit behind `AdminGuard`; the RPCs behind them are SECURITY DEFINER and
 | Agents | AI Configurations | `/admin/ai-configs` |
 | Data & Pipeline | Job Queue | `/admin/async-queue-monitor` |
 | Data & Pipeline | Ingestion Quality | `/admin/ingestion-quality` |
+| Data & Pipeline | Website Quality | `/admin/website-quality` (a factory opens at `/admin/website-quality/:id`) |
 | Data & Pipeline | Materials Data | `/admin/materials-data` (source documents open at `/admin/documents/:documentId`) |
 | Data & Pipeline | Knowledge Base | `/admin/knowledge-base` |
 | Data & Pipeline | Data Health | `/admin/data-health` |
@@ -122,6 +123,33 @@ server from outside and emits `server_maintenance_completed`; `ask_veritas` emit
 rules on a server case. A locked system-default flow delivers it to the root workspace's owners and
 admins; a resent report is ignored, so each run rings once. JARVIS has `server_maintenance_status` and
 `request_server_maintenance` (Approve/Decline).
+
+## Website Quality (`/admin/website-quality`)
+
+How well each manufacturer's data on the public website has been checked (#722). Three separate scores,
+**Facts**, **Prices** and **Content**, never averaged into one. A score says how well we checked, not that
+every fact is right. Tabs: **Factories**, **Problems** (the named check cases, with the ones not looked for
+yet shown as Unknown) and **Runs**. A factory opens to its open problems, series, sources and score history.
+
+- **Computed elsewhere, stored here.** A workflow in the website repository scores every manufacturer when
+  its data or a scorer changes, and posts the result to the `website-quality-report` edge function. The
+  platform never recomputes a score.
+- **Signed.** HMAC over `timestamp.body` with `WEBSITE_QUALITY_SECRET`, checked before the body is parsed;
+  an unset secret answers 503. The website repository holds the same value as `QUALITY_REPORT_SECRET`.
+- **Stored once.** `website_quality_ingest` writes the whole report in one transaction, keyed on the run's
+  own id. A report older than the last one adds history and changes nothing else.
+- **A run that never reports** stays open until the stuck-run reaper fails it, and a failed run opens an
+  Agent Ops case.
+- **A problem closes only when a run looked for it and did not find it.** A case the run did not check
+  keeps its findings.
+- **CRM company.** Linked by itself only when exactly one company of the root workspace has the same
+  website, the brand, or the same name. Anything else waits as **To Confirm**. Company details are read
+  from the CRM, never copied.
+- **Operator only.** The four `website_quality_*` tables have no grant for signed-in users; every read and
+  edit goes through functions guarded by `is_platform_operator()`.
+
+Not built yet: starting a run from here, pull requests, the Needs You tab and the agents that read prices
+and facts.
 
 ## Related
 

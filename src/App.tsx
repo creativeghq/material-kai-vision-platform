@@ -115,6 +115,8 @@ const ApprovalsPage = lazy(() => import('./components/Admin/HQ/ApprovalsPage'));
 const SearchAnalyticsPage = lazy(() => import('./components/Admin/HQ/SimpleHqPages').then(m => ({ default: m.SearchAnalyticsPage })));
 const PlatformOverviewPage = lazy(() => import('./components/Admin/HQ/SimpleHqPages').then(m => ({ default: m.PlatformOverviewPage })));
 const IngestionQualityPage = lazy(() => import('./components/Admin/HQ/SimpleHqPages').then(m => ({ default: m.IngestionQualityPage })));
+const WebsiteQualityPage = lazy(() => import('./components/Admin/WebsiteQuality/WebsiteQualityPage'));
+const WebsiteFactoryPage = lazy(() => import('./components/Admin/WebsiteQuality/WebsiteFactoryPage'));
 const PushNotificationsPage = lazy(() => import('./pages/Operator/PushNotificationsPage'));
 const AgentOpsPage = lazy(() => import('./components/Admin/HQ/AgentOpsPage'));
 const AsyncJobQueueMonitor = lazy(() => import('./components/Admin/AsyncJobQueueMonitor').then(m => ({ default: m.AsyncJobQueueMonitor })));
@@ -761,6 +763,30 @@ const App = () => (
                       <AdminGuard>
                         <AdminLayout>
                           <IngestionQualityPage />
+                        </AdminLayout>
+                      </AdminGuard>
+                    </AuthGuard>
+                  }
+                />
+                <Route
+                  path="/admin/website-quality"
+                  element={
+                    <AuthGuard>
+                      <AdminGuard>
+                        <AdminLayout>
+                          <WebsiteQualityPage />
+                        </AdminLayout>
+                      </AdminGuard>
+                    </AuthGuard>
+                  }
+                />
+                <Route
+                  path="/admin/website-quality/:id"
+                  element={
+                    <AuthGuard>
+                      <AdminGuard>
+                        <AdminLayout>
+                          <WebsiteFactoryPage />
                         </AdminLayout>
                       </AdminGuard>
                     </AuthGuard>

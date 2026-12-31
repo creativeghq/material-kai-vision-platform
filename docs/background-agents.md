@@ -55,6 +55,8 @@ chain triggers: child agents with parent_agent_id auto-dispatch on completion
 | `lead-conversation-sync` | Lead Conversation Sync | Keeps each open, auto-tracked lead's conversation summary, status and follow-up date in step with its email / WhatsApp thread; stops on a lead once someone changes its status by hand |
 | `product-3d-models` | Products to 3D | Checks the photos of new products and makes their 3D models, up to `daily_limit` a day, no credits charged (see `docs/3d-rooms-and-models.md` §4c) |
 
+`website-quality` is a row without a runner: the scoring runs in the website repository, which opens and closes its own `agent_runs` through `website-quality-report` (see [admin-headquarters.md](admin-headquarters.md#website-quality-adminwebsite-quality)). It cannot be started from the UI yet.
+
 The registry is `RUNNERS` in `_shared/agents/registry.ts`. The Field Roles review is NOT a background runner: `run_field_registry_review_cron()` starts real JARVIS turns in agent-chat (toolkit `field-registry`) only when the queue has work.
 
 To add a new agent type: implement `AgentRunner` in `_shared/agents/your-agent.ts`, import and add to `_shared/agents/registry.ts`.

@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Database,
   FileSearch,
+  Gauge,
   Globe,
   HeartPulse,
   LayoutDashboard,
@@ -57,6 +58,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { id: 'jobs', label: 'Job Queue', path: '/admin/async-queue-monitor', icon: ListChecks, description: 'Processing jobs, stages and document health.', count: (a) => a.jobs.failed_24h + a.jobs.stale },
       { id: 'ingestion-quality', label: 'Ingestion Quality', path: '/admin/ingestion-quality', icon: FileSearch, description: 'Post-ingestion audits of every catalogue.', count: (a) => a.ingestion.needs_review },
+      { id: 'website-quality', label: 'Website Quality', path: '/admin/website-quality', icon: Gauge, description: 'How well each manufacturer\'s facts, prices and texts on the website have been checked.' },
       { id: 'materials', label: 'Materials Data', path: '/admin/materials-data', icon: Package, description: 'Products, chunks, images, categories and the AI review.' },
       { id: 'kb', label: 'Knowledge Base', path: '/admin/knowledge-base', icon: BookOpen, description: 'Knowledge base articles, categories, search and product links.' },
       { id: 'data-health', label: 'Data Health', path: '/admin/data-health', icon: ShieldCheck, description: 'Integrity findings and the nightly sweep.', count: (a) => a.integrity.critical + a.integrity.warning },

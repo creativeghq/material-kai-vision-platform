@@ -1027,6 +1027,117 @@
         }
       }
     },
+    "/website-quality-report": {
+      "post": {
+        "tags": [
+          "Monitoring Crons"
+        ],
+        "summary": "The website repository's facts, price and content scores per manufacturer",
+        "operationId": "post_website_quality_report",
+        "description": "#722. A workflow in the website repository scores every manufacturer and POSTs the result here. `start` opens the run in agent_runs; `report` closes it. A run that never reports is failed by the stuck-run reaper and becomes an Agent Ops case. SECURITY: x-kai-signature is hex HMAC-SHA256 of `${x-kai-timestamp}.${rawBody}` with WEBSITE_QUALITY_SECRET, checked before the body is parsed; a timestamp more than 300s off or a missing header is refused, and an unset secret answers 503. The report is copied field by field and stored in one transaction by website_quality_ingest; the same id is stored once.\n\n**Response:** `{stored: boolean, duplicate: boolean, factories?: number, open_findings?: number, resolved?: number, unknown_cases?: string[]} or {started: boolean}`",
+        "security": [
+          {
+            "crawlerSignature": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The run's own id; a repeat is stored once (string (uuid))"
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "Required for report (one of: completed | failed)"
+                  },
+                  "product_type": {
+                    "type": "string",
+                    "description": "e.g. tiles"
+                  },
+                  "scored_at": {
+                    "type": "string",
+                    "description": "When the scores were computed; required when completed (string (ISO))"
+                  },
+                  "cases": {
+                    "type": "array",
+                    "description": "The named check cases, and whether this run looked for each"
+                  },
+                  "factories": {
+                    "type": "array",
+                    "description": "One entry per manufacturer: scores, measures, findings, series, sources"
+                  },
+                  "error": {
+                    "type": "string",
+                    "description": "Why the run failed"
+                  }
+                },
+                "required": [
+                  "id",
+                  "product_type"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/ai-pricing-updater": {
       "post": {
         "tags": [
