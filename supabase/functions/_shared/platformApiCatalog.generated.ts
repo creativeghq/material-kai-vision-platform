@@ -2324,6 +2324,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "description": "Run currency (default EUR)"
       },
+      "replace_draft": {
+        "type": "boolean",
+        "description": "Replace this period's draft run with a fresh calculation; an approved, paid or posted run is refused"
+      },
       "run_id": {
         "type": "string",
         "description": "Run"

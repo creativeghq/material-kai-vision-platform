@@ -17,6 +17,7 @@ import {
   REGION_EDIT_CREDITS, addVariants, addZone, deleteScene, deleteZone, getScene, needsRender, publicUrl, removeVariant, renderVariant,
   searchProducts, setSceneStatus, type ProductChip, type SceneDetail, type VariantRow, type ZoneRow,
 } from '../services/showroomScenesService';
+import { finishKey } from '../finishes';
 import { getErrorMessage } from '@/utils/errorText';
 
 const STATUS_TONE: Record<string, 'success' | 'warning' | 'error' | 'neutral' | 'info'> = {
@@ -26,20 +27,20 @@ const STATUS_LABEL: Record<string, string> = { ok: 'Rendered', claimed: 'Renderi
 
 const errText = (e: unknown) => (getErrorMessage(e));
 
-const ProductPicker: React.FC<{ open: boolean; workspaceId: string; onClose: () => void; onAdd: (ids: string[]) => Promise<void> }> = ({ open, workspaceId, onClose, onAdd }) => {
+const ProductPicker: React.FC<{ open: boolean; workspaceId: string; onClose: () => void; onAdd: (finishes: ProductChip[]) => Promise<void> }> = ({ open, workspaceId, onClose, onAdd }) => {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<ProductChip[]>([]);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Map<string, ProductChip>>(new Map());
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (!open) { setQ(''); setHits([]); setPicked(new Set()); } }, [open]);
+  useEffect(() => { if (!open) { setQ(''); setHits([]); setPicked(new Map()); } }, [open]);
   useEffect(() => {
     if (!open || !q.trim()) { setHits([]); return; }
     const t = setTimeout(() => { searchProducts(workspaceId, q).then(setHits).catch(() => setHits([])); }, 300);
     return () => clearTimeout(t);
   }, [q, open, workspaceId]);
 
-  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggle = (chip: ProductChip) => setPicked((p) => { const n = new Map(p); if (!n.delete(chip.key)) n.set(chip.key, chip); return n; });
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
@@ -49,10 +50,11 @@ const ProductPicker: React.FC<{ open: boolean; workspaceId: string; onClose: () 
         <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto">
           {hits.map((p) => (
             <button
-              key={p.id}
+              key={p.key}
               type="button"
-              onClick={() => toggle(p.id)}
-              className={cn('overflow-hidden rounded-sm border text-left', picked.has(p.id) ? 'border-primary bg-primary/10' : 'border-hairline')}
+              aria-pressed={picked.has(p.key)}
+              onClick={() => toggle(p)}
+              className={cn('overflow-hidden rounded-sm border text-left', picked.has(p.key) ? 'border-primary bg-primary/10' : 'border-hairline')}
             >
               {p.imageUrl
                 ? <img src={p.imageUrl} alt="" loading="lazy" className="aspect-square w-full object-cover" />
@@ -66,7 +68,7 @@ const ProductPicker: React.FC<{ open: boolean; workspaceId: string; onClose: () 
           <Button variant="outline" onClick={onClose} disabled={busy}><X />Cancel</Button>
           <Button
             disabled={busy || picked.size === 0}
-            onClick={async () => { setBusy(true); try { await onAdd([...picked]); onClose(); } finally { setBusy(false); } }}
+            onClick={async () => { setBusy(true); try { await onAdd([...picked.values()]); onClose(); } finally { setBusy(false); } }}
           >
             {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Add {picked.size || ''} {picked.size === 1 ? 'Product' : 'Products'}
           </Button>
@@ -115,7 +117,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
 
   const renderAll = async () => {
     setConfirmRender(false);
-    const jobs = toRender.map((v) => ({ v, zone: zones.find((z) => z.id === v.zone_id), product: products[v.product_id] }))
+    const jobs = toRender.map((v) => ({ v, zone: zones.find((z) => z.id === v.zone_id), product: products[finishKey(v.product_id, v.color)] }))
       .filter((j): j is { v: VariantRow; zone: ZoneRow; product: ProductChip } => !!j.zone && !!j.product);
     let done = 0;
     for (const j of jobs) {
@@ -195,7 +197,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
             open={!!pickerZone}
             workspaceId={scene.workspace_id}
             onClose={() => setPickerZone(null)}
-            onAdd={async (ids) => { if (pickerZone) await run(() => addVariants(scene, pickerZone.id, ids), 'Could not add products'); }}
+            onAdd={async (finishes) => { if (pickerZone) await run(() => addVariants(scene, pickerZone.id, finishes), 'Could not add products'); }}
           />
         </>
       )}
@@ -267,7 +269,7 @@ export const ShowroomSceneDetailPage: React.FC = () => {
                   ) : (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
                       {zv.map((v) => {
-                        const p = products[v.product_id];
+                        const p = products[finishKey(v.product_id, v.color)];
                         return (
                           <div key={v.id} className="overflow-hidden rounded-sm border border-hairline">
                             {v.cache_status === 'ok' && v.render_object_path

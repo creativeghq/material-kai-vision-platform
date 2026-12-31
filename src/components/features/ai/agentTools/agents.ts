@@ -82,9 +82,10 @@ const INTERIOR_DESIGNER_TOOLS: AgentToolEntry[] = [
   },
   {
     id: 'save_to_moodboard', name: 'Save to Moodboard', category: 'Generation',
-    desc: 'Save a render, staged room or video from this conversation to a moodboard.',
+    desc: 'Create a moodboard, or save a render, a video or your own photo to one.',
     examples: [
       'Save the last render to my "Kifisia Loft" moodboard',
+      'Create a moodboard called "Beach House" and put this photo in it',
     ],
   },
   {

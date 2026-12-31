@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getOptimizedImageUrl } from '@/utils/imageUrl';
+import { GENERATION_CREDIT_COSTS } from '@/config/imageGenerationCredits';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, ZoomIn, Scan, Package, AlertCircle, RotateCcw, ExternalLink, X, Search, Paintbrush, Download, ShoppingCart, Video, BookmarkPlus, Layers, LayoutTemplate, Camera, ChevronDown, Check, Sparkles, Pencil, Sun, Eraser, Box } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
@@ -1314,7 +1315,7 @@ const ProgressiveImageGridInner: React.FC<ProgressiveImageGridProps> = ({
                         onClick={() => setShowVirtualStagingModal(true)}
                         disabled={virtualStagingGenerating}
                         className="flex items-center gap-1.5 px-3 py-1.5 border border-hairline bg-card hover:bg-accent text-xs font-medium text-foreground disabled:opacity-50 transition-colors shadow-sm"
-                        title="Virtually stage this room with AI-generated furniture (20 credits)"
+                        title={`Virtually stage this room with AI-generated furniture (${GENERATION_CREDIT_COSTS['gemini-nano-banana-3']} credits)`}
                       >
                         {virtualStagingGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                         {virtualStagingGenerating ? 'Staging…' : 'Virtual Staging'}

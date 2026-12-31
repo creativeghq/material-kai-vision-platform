@@ -485,12 +485,10 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
     return END;
   }
 
-  // Build the graph.
   const AGENT_NODE_TIMEOUT_MS = 115_000;
   // Above the longest single-tool limit, or that tool ends the whole turn instead of itself.
   const TOOLS_NODE_TIMEOUT_MS = 118_000;
-  // The wrap-up writes prose over an existing transcript and calls nothing, so it is fast — but
-  // it runs when the turn is ALREADY long.
+  // Short: it writes over an existing transcript, on a turn that is already long.
   const FINALIZE_NODE_TIMEOUT_MS = 45_000;
   const graph = new StateGraph(agentStateSchema())
     .addNode('agent', agentNode, { timeout: AGENT_NODE_TIMEOUT_MS })

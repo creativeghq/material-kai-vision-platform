@@ -1,7 +1,7 @@
 /**
  * European Accessibility Act — Directive (EU) 2019/882, Ν. 4994/2022 (#450).
  *
- * The regulated thing is the SELLING SERVICE, not what is sold, so an online tile shop is in scope.
+ * The regulated thing is the SELLING SERVICE, not what is sold, so an online shop is in scope.
  * There is no presumption of conformity available — no harmonised standard is cited in the OJ under
  * this Directive — so EN 301 549 / WCAG 2.1 AA is the benchmark and never a legal shield.
  */
