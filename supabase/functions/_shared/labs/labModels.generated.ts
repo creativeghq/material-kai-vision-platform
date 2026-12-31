@@ -66,7 +66,7 @@ const COVERS: Record<string, number> = { tile: 0.01, vinyl: 0.025, laminate: 0.0
 /** EN 1264-2, pipes in 45 mm of screed: watts per m² for each degree between water and room. */
 export function floorFactor(spacingM: number, coverR: number): number {
   const spacing: Array<[number, number]> = [[0, 1.23], [0.05, 1.188], [0.1, 1.156], [0.15, 1.134]];
-  const i = Math.min(2, spacing.findIndex(([r], k) => k === 2 || coverR <= spacing[k + 1][0]));
+  const i = Math.min(2, spacing.findIndex((_, k) => k === 2 || coverR <= spacing[k + 1][0]));
   const [[r0, a0], [r1, a1]] = [spacing[i], spacing[i + 1]];
   const aT = a0 + ((a1 - a0) * (Math.min(coverR, 0.15) - r0)) / (r1 - r0);
   const aB = (1 / 10.8 + 0.045) / (1 / 10.8 + 0.045 / 1.2 + coverR);
@@ -407,7 +407,7 @@ export const LAB_MODELS = {
       return {
         label: 'Heater the Cabin Needs', value: `${fix(counted, 1)} kW`,
         text: kw !== null ? (kw >= counted * 0.95 ? `This ${fix(kw, 1)} kW heater is strong enough.` : `This ${fix(kw, 1)} kW heater is too small for the cabin.`)
-          : `Allow 1 kW for each m³. Every m² of glass or stone counts as 1.2 m³ more, because it takes in heat.`,
+          : 'Allow 1 kW for each m³. Every m² of glass or stone counts as 1.2 m³ more, because it takes in heat.',
         readouts: [
           { label: 'Volume to Heat, Glass Included', value: `${fix(counted, 1)} m³`, source: 'model_estimate' },
           { label: 'Current on Three Phases', value: `${fix((counted * 1000) / (Math.sqrt(3) * 400))} A`, source: 'model_estimate' },

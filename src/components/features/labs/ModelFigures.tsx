@@ -18,7 +18,7 @@ const n = (v: number | string) => Number(v);
 const Base: React.FC = () => <Box at={[0, 0, -14]} size={[290, 180, 14]} />;
 const parts = ({ stage, onStage }: FigureProps) => (key: string) => ({ g: { onClick: () => onStage(key), className: 'cursor-pointer' }, lit: stage === key });
 
-const Label: React.FC<{ at: P3; children: string }> = ({ at, children }) => (
+const FloorText: React.FC<{ at: P3; children: string }> = ({ at, children }) => (
   <Plane face="top" at={at}><text className="fill-[hsl(var(--muted-foreground))] text-[13px]" stroke="none">{children}</text></Plane>
 );
 
@@ -83,8 +83,8 @@ const Wall: React.FC<FigureProps> = (p) => {
   return (
     <Frame top={-160} label={p.label}>
       <Base />
-      <Label at={[8, 172, 0]}>Outside</Label>
-      <Label at={[228, 172, 0]}>Inside</Label>
+      <FloorText at={[8, 172, 0]}>Outside</FloorText>
+      <FloorText at={[228, 172, 0]}>Inside</FloorText>
       {t > 0 && (
         <g {...part('insulation').g}>
           <Box at={[outer, 20, 0]} size={[t, 116, 150]} lit={part('insulation').lit} />
@@ -125,8 +125,8 @@ const Window: React.FC<FigureProps> = (p) => {
   return (
     <Frame top={-170} label={p.label}>
       <Base />
-      <Label at={[8, 172, 0]}>Outside</Label>
-      <Label at={[228, 172, 0]}>Inside</Label>
+      <FloorText at={[8, 172, 0]}>Outside</FloorText>
+      <FloorText at={[228, 172, 0]}>Inside</FloorText>
       <Box at={[92, 8, 0]} size={[112, 146, 16]} />
       <Box at={[92, 8, 16]} size={[112, 12, 128]} />
       <g {...part('sun').g}>
@@ -194,8 +194,8 @@ const AirConditioner: React.FC<FigureProps> = (p) => {
   return (
     <Frame top={-190} label={p.label}>
       <Base />
-      <Label at={[8, 172, 0]}>Outside</Label>
-      <Label at={[228, 172, 0]}>Inside</Label>
+      <FloorText at={[8, 172, 0]}>Outside</FloorText>
+      <FloorText at={[228, 172, 0]}>Inside</FloorText>
       <g {...part('room').g}>
         <g transform={`translate(${sx} ${sy})`} opacity={shine} className={`stroke-amber-500 dark:stroke-amber-300 ${EASE}`} fill="none" strokeWidth={2.2} strokeLinecap="round">
           <circle r={14} />{range(8).map((i) => <line key={i} x1={20} x2={28} y1={0} y2={0} transform={`rotate(${i * 45})`} />)}
@@ -234,8 +234,8 @@ const HeatRecovery: React.FC<FigureProps> = (p) => {
   return (
     <Frame top={-90} label={p.label}>
       <Base />
-      <Label at={[8, 172, 0]}>Outside</Label>
-      <Label at={[228, 172, 0]}>Inside</Label>
+      <FloorText at={[8, 172, 0]}>Outside</FloorText>
+      <FloorText at={[228, 172, 0]}>Inside</FloorText>
       <Box at={[84, 26, 0]} size={[124, 118, 22]} />
       <g {...part('stale').g}><Pipe path={[[116, 56, 78], [6, 56, 78]]} heat="cold" {...run} /></g>
       <g {...part('fresh').g}><Pipe path={[[6, 112, 48], [116, 112, 48]]} heat="cold" {...run} /></g>
