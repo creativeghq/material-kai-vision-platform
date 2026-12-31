@@ -681,10 +681,8 @@ const VisualTemplateBuilder: React.FC<{ template: any; backPath: string; workspa
       telemetry: false,
       // Font Awesome is imported above; an empty value stops the default cdnjs <link>.
       cssIcons: '',
-      plugins: [newsletterPlugin],
-      pluginsOpts: {
-        'grapesjs-preset-newsletter': { inlineCss: true },
-      },
+      // Passed here: `pluginsOpts` is looked up by name and never reaches a plugin given as a function.
+      plugins: [(ed) => newsletterPlugin(ed, { inlineCss: true, useCustomTheme: false })],
     });
 
     editorRef.current = editor;

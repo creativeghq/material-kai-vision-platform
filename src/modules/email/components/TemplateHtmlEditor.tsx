@@ -47,7 +47,7 @@ export const TemplateHtmlEditor: React.FC<{
   };
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="min-h-screen">
       <PageHeader
         title={template.name}
         icon={Mail}
@@ -62,25 +62,27 @@ export const TemplateHtmlEditor: React.FC<{
           </>
         }
       />
-      <FormGrid>
-        <FormField label="Subject" htmlFor="subject">
-          <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
-        </FormField>
-        <FormField label="Preview Text" htmlFor="preview-text" optional>
-          <Input id="preview-text" value={previewText} maxLength={150} onChange={(e) => setPreviewText(e.target.value)} />
-        </FormField>
-      </FormGrid>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <FormField
-          label="HTML" htmlFor="template-html"
-          hint='A complete page (<html>…) is sent exactly as it is. Anything less is placed inside your email design, where class="mk-btn" makes a link a button.'
-        >
-          <Textarea
-            id="template-html" value={html} onChange={(e) => setHtml(e.target.value)} spellCheck={false}
-            className="min-h-[640px] font-mono text-xs"
-          />
-        </FormField>
-        <EmailHtmlPreview workspaceId={workspaceId} sampleHtml={html} height={640} />
+      <div className="space-y-4 p-4 sm:p-6">
+        <FormGrid>
+          <FormField label="Subject" htmlFor="subject">
+            <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          </FormField>
+          <FormField label="Preview Text" htmlFor="preview-text" optional>
+            <Input id="preview-text" value={previewText} maxLength={150} onChange={(e) => setPreviewText(e.target.value)} />
+          </FormField>
+        </FormGrid>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <FormField
+            label="HTML" htmlFor="template-html"
+            hint='A complete page (<html>…) is sent exactly as it is. Anything less is placed inside your email design, where class="mk-btn" makes a link a button.'
+          >
+            <Textarea
+              id="template-html" value={html} onChange={(e) => setHtml(e.target.value)} spellCheck={false}
+              className="min-h-[640px] font-mono text-xs"
+            />
+          </FormField>
+          <EmailHtmlPreview workspaceId={workspaceId} sampleHtml={html} height={640} />
+        </div>
       </div>
       {testing && (
         <TemplateTestDialog

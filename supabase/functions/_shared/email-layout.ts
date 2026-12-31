@@ -198,6 +198,7 @@ export function htmlToPlainText(html: string): string {
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<\/(p|div|tr|h[1-6]|li|blockquote)\s*>/gi, '\n\n')
     .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/t[dh]\s*>/gi, ' ')
     .replace(/<li\b[^>]*>/gi, '• ')
     .replace(/<[^>]*>/g, '');
 

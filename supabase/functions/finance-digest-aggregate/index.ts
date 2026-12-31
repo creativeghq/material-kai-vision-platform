@@ -216,10 +216,8 @@ async function buildVariables(supabase: any, workspaceId: string): Promise<Recor
   return {
     month_name: monthName,
     ar_outstanding_fmt: fmtMoney(arOutstanding),
-    ar_outstanding_color: overdueAr > 0 ? '#cc3333' : '#1a1a2e',
     ap_outstanding_fmt: fmtMoney(apOutstanding),
     overdue_ar_fmt: fmtMoney(overdueAr),
-    overdue_ar_color: overdueAr > 0 ? '#cc3333' : '#1a1a2e',
     month_revenue_fmt: fmtMoney(monthRevenue),
     month_margin_fmt: fmtMoney(monthMargin),
     month_margin_pct_fmt: monthMarginPct != null ? `${monthMarginPct.toFixed(1)}%` : '—',

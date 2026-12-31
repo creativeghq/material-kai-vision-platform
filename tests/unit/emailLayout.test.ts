@@ -180,6 +180,10 @@ describe('email layout — the plain-text alternative', () => {
     expect(t).toBe('Tiles & Stone €4,820.00 · © 2026 — €5');
   });
 
+  it('keeps a table label apart from its value', () => {
+    expect(htmlToPlainText('<table><tr><td>Total</td><td>€5</td></tr></table>')).toBe('Total €5');
+  });
+
   it('decodes &amp; last, so an escaped entity is not decoded twice', () => {
     expect(htmlToPlainText('<p>&amp;lt;b&amp;gt;</p>')).toBe('&lt;b&gt;');
   });

@@ -1995,3 +1995,24 @@ main:has(.jarvis-bar) > * { flex-shrink: 0; }
 }
 [role='tablist'].page-tabs:not([data-variant='pill']) > [role='tab'][data-state='active']::after { content: none; }
 @media (max-width: 639px) { [role='tablist'].page-tabs:not([data-variant='pill']) > [role='tab'] { min-height: 2.75rem; } }
+
+/* The visual email builder (GrapesJS) in the platform's colours. */
+:root {
+  --gjs-primary-color: hsl(var(--card));
+  --gjs-main-color: hsl(var(--card));
+  --gjs-secondary-color: hsl(var(--foreground));
+  --gjs-tertiary-color: hsl(var(--nav-active));
+  --gjs-quaternary-color: hsl(var(--accent-text));
+  --gjs-font-color: hsl(var(--foreground));
+  --gjs-font-color-active: hsl(var(--foreground));
+  --gjs-main-dark-color: hsl(var(--surface-sunken));
+  --gjs-main-light-color: hsl(var(--hairline));
+  --gjs-secondary-light-color: hsl(var(--muted-foreground));
+  --gjs-light-border: hsl(var(--hairline));
+  --gjs-arrow-color: hsl(var(--muted-foreground));
+  --gjs-dark-text-shadow: transparent;
+  --gjs-color-blue: hsl(var(--nav-active));
+  --gjs-color-highlight: hsl(var(--nav-active));
+  --gjs-main-font: inherit;
+}
+.gjs-three-bg { color: hsl(var(--nav-active-foreground)); }

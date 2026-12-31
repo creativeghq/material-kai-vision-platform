@@ -116,7 +116,7 @@ export const MarketingSetupCard: React.FC<{
 
       <Card>
         <CardHeader className="border-b border-border/60 px-5 py-3">
-          <CardTitle className="flex items-center gap-2"><Mail className="h-4 w-4" /> Email sender</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Mail className="h-4 w-4" /> Email Sender</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 p-5">
           <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs space-y-1">
