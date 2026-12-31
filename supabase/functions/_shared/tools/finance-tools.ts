@@ -341,7 +341,10 @@ export const createManageFinanceTool = (
         if (error) return JSON.stringify({ success: false, error: error.message });
         const months = (data ?? []) as Array<Record<string, unknown>>;
         onChunk?.({ type: 'finance_monthly_pnl', months, timestamp: Date.now() });
-        return JSON.stringify({ success: true, count: months.length, months });
+        return JSON.stringify({
+          success: true, count: months.length, months,
+          note: 'revenue_net also holds confirmed sales orders not invoiced yet, and invoice_count counts them: for invoiced sales use list_invoices. cogs 0 means no purchase cost was recorded.',
+        });
       }
 
       if (action === 'profit_drawdown') {

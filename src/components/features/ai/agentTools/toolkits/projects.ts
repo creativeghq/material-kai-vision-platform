@@ -76,7 +76,7 @@ export const PROJECTS_TOOLKITS: ToolkitDefinition[] = [
     description: 'Organize work into projects + tasks. Create, browse, add tasks, and spec purchase items (doors/windows) straight from chat.',
     icon: 'FolderKanban',
     tool_ids: [
-      'create_project', 'list_my_projects', 'find_project', 'add_task',
+      'create_project', 'list_my_projects', 'find_project', 'add_task', 'update_task',
       'add_purchase_item', 'generate_purchase_sheet',
     ],
     quick_starts: [

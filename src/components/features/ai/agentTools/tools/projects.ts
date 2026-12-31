@@ -35,6 +35,14 @@ export const PROJECTS_TOOLS: AgentToolEntry[] = [
       'Add a task "order material samples" to the Athens loft project',
     ],
   },
+  {
+    id: 'update_task', name: 'Update Task', category: 'Projects',
+    moduleSlug: 'projects',
+    desc: 'Mark a project task done, move its date or rename it.',
+    examples: [
+      'Mark "order material samples" in the Athens loft project as done',
+    ],
+  },
 
   // ── AI Assessment — three subjects, three paid modules, shared readers ───
   {

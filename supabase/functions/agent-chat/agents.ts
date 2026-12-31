@@ -144,7 +144,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // was sealed inside the B2B company search, which returns company rows or nothing.
       'web_search', 'web_fetch', 'web_research_validate',
       // Project Workspace (all users; 0 cr — DB-only)
-      'create_project', 'list_my_projects', 'find_project', 'add_task',
+      'create_project', 'list_my_projects', 'find_project', 'add_task', 'update_task',
       'project_cvr', 'project_applications', 'list_variations', 'tender_status',
       'tender_bid_analysis', 'drawing_takeoff',
       'add_purchase_item', 'generate_purchase_sheet',
@@ -247,7 +247,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Presentation sheets (all users; per-sheet credit cost gated inside the tool)
       'generate_presentation_sheet', 'manage_client_view', 'save_to_moodboard',
       // Project Workspace — interior designers benefit most from the container
-      'create_project', 'list_my_projects', 'find_project', 'add_task',
+      'create_project', 'list_my_projects', 'find_project', 'add_task', 'update_task',
       'project_cvr', 'project_applications', 'list_variations', 'tender_status',
       'tender_bid_analysis', 'drawing_takeoff',
       'add_purchase_item', 'generate_purchase_sheet',
@@ -436,7 +436,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'create_project', 'list_my_projects', 'find_project',
       'project_cvr', 'project_applications', 'list_variations', 'tender_status',
       'tender_bid_analysis', 'drawing_takeoff',
-      'add_task', 'add_purchase_item', 'generate_purchase_sheet',
+      'add_task', 'update_task', 'add_purchase_item', 'generate_purchase_sheet',
       // AI Assessment — Trinity owns the books, so it gets the finance subject as well as the
       // project one. `assess_*` is paid; the readers are DB-only.
       'assess_project', 'get_project_assessment',

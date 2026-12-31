@@ -64,6 +64,12 @@ function answerPendingCalls(messages: any[]): any[] {
 
 let stateSchema: any;
 /** Built on first use because `Annotation` arrives with the runtime. */
+const opensForm = (m: any): boolean => !!m?.tool_calls?.some((c: any) => c?.name === 'request_input');
+
+/** An answer written in the same step that opened a form is part of the reply, not thinking aloud. */
+const writtenBesideForm = (messages: any[]): string[] =>
+  messages.filter(opensForm).map((m) => extractTextContent(m.content).trim()).filter(Boolean);
+
 function agentStateSchema() {
   return stateSchema ??= Annotation.Root({
   messages: Annotation<BaseMessage[]>({
@@ -212,6 +218,7 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
       type: 'assistant_thinking',
       content: extractTextContent(response.content),
       hasToolCalls: !!(response.tool_calls && response.tool_calls.length > 0),
+      withForm: opensForm(response),
       streamed: true,
       iteration,
       stopReason: response.response_metadata?.stop_reason ?? response.additional_kwargs?.stop_reason ?? null,
@@ -227,7 +234,7 @@ export function createAgentGraph({ model, tools, onChunk, forceToolCall, maxIter
         iteration,
         ...usage,
         turnCount: 1,
-        finalResponse,
+        finalResponse: [...writtenBesideForm(state.messages), finalResponse].join('\n\n'),
       };
     }
 

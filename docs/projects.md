@@ -38,7 +38,7 @@ disagree. Void an invoice to release its share; a credit note does not release i
 **JARVIS agent surface:** four tools on the `kai` + `interior-designer` agents — `create_project`
 (takes `kind` as an enum — the *New project* quick-start offers it via `autoFields` — and `category` by NAME, since the vocabulary is per workspace and cannot be a `z.enum`; an
 unknown name is refused with the real options rather than dropped), `list_my_projects` (reports
-each project's category), `find_project`, `add_task`. See [supabase/functions/_shared/tools/project-tools.ts](../supabase/functions/_shared/tools/project-tools.ts).
+each project's category), `find_project`, `add_task`, `update_task`. See [supabase/functions/_shared/tools/project-tools.ts](../supabase/functions/_shared/tools/project-tools.ts).
 
 **Kind and sections (#549).** `projects.kind` — `general` / `design_supply` / `fit_out` / `construction` ([projectKindVocabulary.ts](../src/modules/projects/projectKindVocabulary.ts), mirrored to Deno, `projects_kind_check`) — decides which sections the page offers and which construction-only features show inside them: drawing takeoff (Estimate), tender packages (Purchases), valuations & retention (Invoicing), CVR columns (Costs). `projects.sections` is an explicit per-project list chosen under *… → Sections*; NULL means the kind's defaults ([projectKinds.ts](../src/modules/projects/projectKinds.ts)). **A section that holds records is always shown**, whatever the kind says: `get_project_setup(project)` (INVOKER) returns `sections_with_data`, so hiding a section can never hide data. The same RPC drives Overview's *Get Started* checklist (client, rooms, design/estimate, quote, tasks, invite), each step ticked by the data itself.
 
@@ -323,6 +323,7 @@ Four tools on the `kai` + `interior-designer` agents. Source: [supabase/function
 | `list_my_projects(include_archived?)` | "what am I working on", "show my projects" | Returns budget + deadline + counts. |
 | `find_project(query)` | Before any project-scoped action when project is referenced by name | Fuzzy name match, max 5 results. |
 | `add_task(project_id ∣ project_name, title, parent_task_id?, room_name?, due_date?, visibility?)` | "remind me to X for [project]" | Resolves project + room by name internally. Pass `parent_task_id` for subtasks. |
+| `update_task(task_id ∣ task + project, status?, due_date?, title?)` | "mark the plumber one as done", "move that task to Friday" | Finds the task by a few words of its title; several matches come back as candidates. |
 
 A JARVIS toolkit guide (`prompts` row `tool / toolkit_guide / kai.projects`, sent only while the Projects toolkit is bound) teaches both agents the natural-language mappings to these tools.
 

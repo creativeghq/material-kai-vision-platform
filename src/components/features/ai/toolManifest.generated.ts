@@ -3585,6 +3585,21 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'update_task',
+    file: 'supabase/functions/_shared/tools/project-tools.ts',
+    factory: 'createUpdateTaskTool',
+    description: 'Change a task of a project: mark it done, start it, block it, reopen it, move its due date or rename it.',
+    params: [
+      { name: 'task_id', type: 'string', optional: true, description: 'UUID of the task, when known' },
+      { name: 'task', type: 'string', optional: true, description: 'A few words of the task title' },
+      { name: 'project_id', type: 'string', optional: true, description: 'UUID of the project' },
+      { name: 'project_name', type: 'string', optional: true, description: 'Project name fragment' },
+      { name: 'status', type: 'string', optional: true, description: 'todo | in_progress | done | blocked' },
+      { name: 'due_date', type: 'string', optional: true, description: 'YYYY-MM-DD' },
+      { name: 'title', type: 'string', optional: true, description: 'New title' },
+    ],
+  },
+  {
     name: 'virtual_staging',
     file: 'supabase/functions/_shared/tools/generation-tools.ts',
     factory: 'createVirtualStagingTool',

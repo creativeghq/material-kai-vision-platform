@@ -6,6 +6,7 @@ export const PROJECTS_TOOLS = [
     list_my_projects: (m, c) => m.createListMyProjectsTool(c.userId, c.workspaceId, c.onChunk),
     find_project: (m, c) => m.createFindProjectTool(c.userId, c.workspaceId, c.onChunk),
     add_task: (m, c) => m.createAddTaskTool(c.userId, c.workspaceId, c.onChunk),
+    update_task: (m, c) => m.createUpdateTaskTool(c.userId, c.workspaceId),
     add_purchase_item: (m, c) => m.createAddPurchaseItemTool(c.userId, c.workspaceId, c.onChunk),
     generate_purchase_sheet: (m, c) => m.createGeneratePurchaseSheetTool(c.userId, c.workspaceId, c.onChunk),
   }),

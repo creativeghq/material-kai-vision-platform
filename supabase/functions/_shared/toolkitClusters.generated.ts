@@ -206,7 +206,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'projects': {
     capability: ['projects.use'],
-    tool_ids: ['create_project', 'list_my_projects', 'find_project', 'add_task', 'add_purchase_item', 'generate_purchase_sheet'],
+    tool_ids: ['create_project', 'list_my_projects', 'find_project', 'add_task', 'update_task', 'add_purchase_item', 'generate_purchase_sheet'],
   },
   'project-assessment': {
     capability: ['projects.use'],

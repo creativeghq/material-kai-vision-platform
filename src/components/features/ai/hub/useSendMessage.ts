@@ -433,7 +433,8 @@ export function useSendMessage(h: HubState & ReturnType<typeof useHubActions> & 
                 setStreamingText((prev) => prev + String(chunk.delta ?? ''));
               } else if (chunk.type === 'assistant_thinking') {
                 // Words written before a tool call are not the answer: clear them for the next pass.
-                if (chunk.streamed && chunk.hasToolCalls) setStreamingText('');
+                if (chunk.withForm) setStreamingText((prev) => (prev ? `${prev}\n\n` : prev));
+                else if (chunk.streamed && chunk.hasToolCalls) setStreamingText('');
               }
 
               // Handle generation_job_created - IMMEDIATE response

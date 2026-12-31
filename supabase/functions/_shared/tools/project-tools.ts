@@ -26,6 +26,7 @@ import { countOf } from '../countOf.generated.ts';
 import { PROJECT_KINDS, type ProjectKind } from '../projectKindVocabulary.generated.ts';
 import { serviceClient as svcClient } from '../supabase-client.ts';
 import { moduleGate } from './module-gate.ts';
+import { escapeLike } from '../searchFold.ts';
 /**
  * The workspace-scoped project resolver is SHARED with `_shared/assessment.ts` (#395,
  * invariant 1). It used to live here; it was moved when a second toolkit needed exactly the same
@@ -433,6 +434,54 @@ export const createAddTaskTool = (
     },
   );
 };
+
+const TASK_STATUSES = ['todo', 'in_progress', 'done', 'blocked'];
+
+export const createUpdateTaskTool = (userId: string, workspaceId: string | null) => tool(
+  async ({ task_id, task, project_id, project_name, status, due_date, title }: {
+    task_id?: string; task?: string; project_id?: string; project_name?: string; status?: string; due_date?: string; title?: string;
+  }) => {
+    const denied = await moduleGate(workspaceId, MODULE_SLUG);
+    if (denied) return denied;
+    if (status && !TASK_STATUSES.includes(status)) return JSON.stringify({ success: false, error: `status is one of ${TASK_STATUSES.join(', ')}.` });
+    const changes = { ...(status ? { status } : {}), ...(due_date ? { due_date } : {}), ...(title?.trim() ? { title: title.trim() } : {}) };
+    if (!Object.keys(changes).length) return JSON.stringify({ success: false, error: 'Nothing to change: give a status, due_date or title.' });
+    const sb = svcClient();
+    let inProject = project_id;
+    if (task_id && !project_id && !project_name) {
+      const { data } = await sb.from('project_tasks').select('project_id').eq('id', task_id).maybeSingle();
+      if (!data) return JSON.stringify({ success: false, error: 'No such task.' });
+      inProject = data.project_id;
+    }
+    const projectId = await resolveProjectId(userId, workspaceId, inProject, project_name);
+    if (!projectId) return JSON.stringify({ success: false, error: 'I could not find that project. Give project_name or project_id.' });
+    let q = sb.from('project_tasks').select('id, title, status, due_date').eq('project_id', projectId);
+    if (task_id) q = q.eq('id', task_id);
+    else if (task?.trim()) q = q.ilike('title', `%${escapeLike(task.trim())}%`);
+    else return JSON.stringify({ success: false, error: 'Which task? Give a few words of its title.' });
+    const { data: found, error } = await q.limit(6);
+    if (error) return JSON.stringify({ success: false, error: error.message });
+    if (!found?.length) return JSON.stringify({ success: false, error: 'No task in that project matches.' });
+    if (found.length > 1) return JSON.stringify({ success: false, error: 'More than one task matches. Call again with the right task_id.', candidates: found });
+    const { data: saved, error: saveError } = await sb.from('project_tasks').update(changes)
+      .eq('id', found[0].id).eq('project_id', projectId).select('id, title, status, due_date').single();
+    if (saveError) return JSON.stringify({ success: false, error: saveError.message });
+    return JSON.stringify({ success: true, before: found[0], task: saved, url: `/projects/${projectId}` });
+  },
+  {
+    name: 'update_task',
+    description: 'Change a task of a project: mark it done, start it, block it, reopen it, move its due date or rename it. Name the task by a few words of its title plus its project, or by task_id. Use for "mark the plumber one as done", "move that task to Friday".',
+    schema: z.object({
+      task_id: z.string().optional().describe('UUID of the task, when known'),
+      task: z.string().optional().describe('A few words of the task title'),
+      project_id: z.string().optional().describe('UUID of the project'),
+      project_name: z.string().optional().describe('Project name fragment'),
+      status: z.string().optional().describe('todo | in_progress | done | blocked'),
+      due_date: z.string().optional().describe('YYYY-MM-DD'),
+      title: z.string().optional().describe('New title'),
+    }),
+  },
+);
 
 // ───────────────────────────────────────────────────────────────────────────
 // 5) add_purchase_item — made-to-order door / window with a measurement spec

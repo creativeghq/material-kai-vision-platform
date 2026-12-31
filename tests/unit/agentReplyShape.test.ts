@@ -170,8 +170,8 @@ describe('every tool result reaches the model in ONE shape, whichever toolkit ma
   });
 
   it('a bare list says how many were left out', () => {
-    const out = JSON.parse(shapeForModel(JSON.stringify(Array.from({ length: 50 }, (_, i) => i + 1).map((n) => ({ n })))));
-    expect(out.items_omitted).toBe(50 - MODEL_RESULT_LIMITS.rows);
+    const out = JSON.parse(shapeForModel(JSON.stringify(Array.from({ length: 130 }, (_, i) => i + 1).map((n) => ({ n })))));
+    expect(out.items_omitted).toBe(130 - MODEL_RESULT_LIMITS.rows);
   });
 
   it('secrets, binaries and vectors never reach the model; verdict fields and nulls survive', () => {
@@ -199,13 +199,20 @@ describe('every tool result reaches the model in ONE shape, whichever toolkit ma
     expect(out.page.endsWith('===== END UNTRUSTED SCRAPED PAGE =====')).toBe(true);
   });
 
+  it('an answer written beside a form reaches the reader', () => {
+    const graph = code('supabase/functions/agent-chat/lib/graph.ts');
+    expect(graph).toMatch(/finalResponse: \[\.\.\.writtenBesideForm\(state\.messages\), finalResponse\]/);
+    expect(graph).toContain('withForm: opensForm(response)');
+    expect(HUB).toContain('if (chunk.withForm)');
+  });
+
   it('rows inside an untrusted fence arrive whole and counted, not cut mid-record', () => {
-    const rows = Array.from({ length: 60 }, (_, i) => ({ order_number: `ORD-${i}`, party_name: 'x'.repeat(60) }));
+    const rows = Array.from({ length: 130 }, (_, i) => ({ order_number: `ORD-${i}`, party_name: 'x'.repeat(60) }));
     const inner = shapeForModel(JSON.stringify(rows));
     const out = JSON.parse(shapeForModel(JSON.stringify({ result: wrapUntrusted('platform data', inner) })));
     const data = JSON.parse(out.result.split('\n').find((l: string) => l.startsWith('{')));
     expect(data.items).toHaveLength(MODEL_RESULT_LIMITS.rows);
-    expect(data.items_omitted).toBe(60 - MODEL_RESULT_LIMITS.rows);
+    expect(data.items_omitted).toBe(130 - MODEL_RESULT_LIMITS.rows);
   });
 
   it('nothing leaves over budget, and an unparseable result is clipped, not dropped', () => {
