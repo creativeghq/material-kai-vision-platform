@@ -204,6 +204,9 @@ export const createManageFinanceTool = (
           .limit(Math.min(limit, 50));
         if (company) q = q.eq('customer_company_id', company.id);
         if (drafts_only) q = q.eq('status', 'draft');
+        const dated = drafts_only ? 'created_at' : 'issued_at';
+        if (from_date) q = q.gte(dated, from_date);
+        if (to_date) q = q.lt(dated, nextDayIso(to_date));
         if (unpaid_only) q = q.in('status', UNPAID_STATUSES);
         const { data, error, count: invoiceTotal } = await q;
         if (error) return JSON.stringify({ success: false, error: error.message });
@@ -225,7 +228,7 @@ export const createManageFinanceTool = (
         const { data, error } = await sb.rpc('search_orders', {
           p_workspace_id: workspaceId, p_order_type: order_type ?? null, p_status: null,
           p_company_id: company?.id ?? null, p_contact_id: null, p_project_id: null, p_search: search ?? null,
-          p_limit: Math.min(limit, 50), p_offset: 0, p_created_from: from_date ?? null, p_created_to: to_date ?? null,
+          p_limit: Math.min(limit, 50), p_offset: 0, p_created_from: from_date ?? null, p_created_to: to_date ? nextDayIso(to_date) : null,
           p_total_min: null, p_total_max: null, p_currency: null, p_payment_status: null,
         });
         if (error) return JSON.stringify({ success: false, error: error.message });
@@ -492,8 +495,8 @@ export const createManageFinanceTool = (
         feed_row_id: z.string().optional().describe('pay_purchase_order: an outgoing bank feed line id.'),
         order_type: z.string().optional().describe('list_orders: "sales" or "purchase". Omit for both.'),
         search: z.string().optional().describe('list_orders / supplier_inbound_orders: order number or party name. list_payments: reference or counterparty name.'),
-        from_date: z.string().optional().describe('YYYY-MM-DD start for list_orders, list_payments, supplier_inbound_orders, monthly_pnl, profit_drawdown (default for the last two: 11 months back, first of the month).'),
-        to_date: z.string().optional().describe('YYYY-MM-DD end (inclusive) for list_orders, list_payments, supplier_inbound_orders, profit_drawdown (default today).'),
+        from_date: z.string().optional().describe('YYYY-MM-DD start for list_invoices (issue date), list_orders, list_payments, supplier_inbound_orders, monthly_pnl, profit_drawdown (default for the last two: 11 months back, first of the month).'),
+        to_date: z.string().optional().describe('YYYY-MM-DD end (inclusive) for list_invoices, list_orders, list_payments, supplier_inbound_orders, profit_drawdown (default today).'),
         confirm: z.boolean().optional().describe('Do NOT set this — the Approve/Decline card sets confirm:true when the user approves.'),
       }),
     },

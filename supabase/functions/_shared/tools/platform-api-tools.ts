@@ -15,6 +15,7 @@
 import { platformApiAccess, PLATFORM_API_CONFIRM_ACTIONS } from '../platformApiAccess.generated.ts';
 import { PLATFORM_API_CATALOG, type PlatformApiEndpoint } from '../platformApiCatalog.generated.ts';
 import { wrapUntrusted } from '../untrusted.ts';
+import { OMITTED_ROWS_NOTE, shapeForModel } from '../tool-result-shape.ts';
 
 const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
   tool: <S extends { _output: unknown }>(
@@ -35,29 +36,11 @@ type AnyRow = Record<string, any>;
 /** A body big enough to be a bulk operation is not the shape this tool is for. */
 const MAX_BODY_BYTES = 32_000;
 /** What comes BACK has to fit the turn too — one list endpoint can otherwise fill the context. */
-const MAX_RESULT_CHARS = 8_000;
 /** An endpoint can legitimately be slow; the agent node's own ceiling is the real bound. */
 const CALL_TIMEOUT_MS = 60_000;
 
 /** Bytes, not UTF-16 units — a Greek body is ~2x its `.length` and would pass a char check. */
 const byteLength = (s: string) => new TextEncoder().encode(s).length;
-
-/**
- * Keep a result inside the turn's budget, and SAY it was cut.
- *
- * Silently truncating hands the model a list it believes is complete, which is how a "you have 3
- * suppliers" answer gets made out of the first 3 of 300.
- */
-function capResult(value: unknown): { result: unknown; truncated?: string } {
-  const text = typeof value === 'string' ? value : JSON.stringify(value ?? null);
-  if (!text || text.length <= MAX_RESULT_CHARS) return { result: value };
-  return {
-    result: `${text.slice(0, MAX_RESULT_CHARS)}…`,
-    truncated: `The response was ${text.length} characters and has been cut to ${MAX_RESULT_CHARS}. `
-      + 'Do not report this as the complete answer — narrow the request (a filter, a smaller page) '
-      + 'and call again if you need all of it.',
-  };
-}
 
 /**
  * The sub-path for an endpoint that routes on the URL rather than on a body action.
@@ -342,11 +325,9 @@ export const createCallPlatformApiTool = (
           data: { endpoint: name, method: verb, status: resp.status, result: data },
           timestamp: Date.now(),
         });
-        const capped = capResult(data);
-        const cappedText = typeof capped.result === 'string' ? capped.result : JSON.stringify(capped.result ?? null);
         return JSON.stringify({
           success: true, endpoint: name, status: resp.status,
-          result: wrapUntrusted('platform api response', cappedText), truncated: capped.truncated,
+          result: wrapUntrusted('platform api response', shapeForModel(typeof data === 'string' ? data : JSON.stringify(data ?? null))), note: OMITTED_ROWS_NOTE,
         });
       } catch (e) {
         const aborted = e instanceof Error && e.name === 'AbortError';

@@ -71,7 +71,7 @@ describe('the two review sets never merge', () => {
     // has to start from what is already in the row or a reconnect during a Google blip wipes
     // the location name and both public links permanently.
     expect(src).toMatch(/metadata:\s*\{\s*\.\.\.priorMeta/);
-    expect(src).toContain('.select(\'metadata\')');
+    expect(src).toMatch(/\.select\('metadata\b/);
   });
 
   it('nothing on the public profile reads external_reviews directly', () => {

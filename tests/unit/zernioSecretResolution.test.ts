@@ -101,8 +101,10 @@ describe('Zernio secrets resolve through _shared/zernio.ts, not Deno.env', () =>
       const dir = rel.split('/')[0];
       return SOURCES.filter((f) => f.rel === rel || (dir !== '_shared' && f.rel === `${dir}/index.ts`)).map((f) => f.code).join('\n');
     };
+    const resolves = (rel: string) => /await ensureZernioSecrets\(/.test(functionCode(rel));
+    const importersOfShared = (rel: string) => SOURCES.filter((f) => rel.startsWith('_shared/') && f.code.includes(`/${rel.split('/').pop()}'`));
     const missing = consumers
-      .filter((f) => !/await ensureZernioSecrets\(/.test(functionCode(f.rel)))
+      .filter((f) => !resolves(f.rel) && !(importersOfShared(f.rel).length > 0 && importersOfShared(f.rel).every((i) => resolves(i.rel))))
       .map((f) => f.rel);
 
     expect(

@@ -10,6 +10,11 @@ const KEEP_RECENT = 6;
 /** What to add to the system prompt, and the messages left to send. */
 interface Prepared { block: string; messages: any[] }
 
+/** What the person wrote before their current message, oldest first. */
+export const askedBefore = (messages: any[]): string[] => (messages ?? [])
+  .filter((m) => m?.role === 'user' && typeof m.content === 'string' && m.content.trim())
+  .slice(0, -1).map((m) => m.content.trim());
+
 /** A long conversation keeps its last messages and a cheap summary of the rest. */
 async function compact(turn: TurnRequest, agentId: string, messages: any[]): Promise<Prepared> {
   const { userId, workspaceId, conversationId } = turn;
@@ -46,7 +51,7 @@ async function compact(turn: TurnRequest, agentId: string, messages: any[]): Pro
         ? summaryResp.content
         : extractTextContent(summaryResp.content);
 
-    return { block: `\n\n[EARLIER CONVERSATION SUMMARY]\n${summary}`, messages: recentMessages };
+    return { block: `\n\n[EARLIER CONVERSATION SUMMARY]\n${summary}\n\n[WHAT THE PERSON ASKED, IN ORDER]\n${askedBefore(messages).map((q, i) => `${i + 1}. ${q.slice(0, 200)}`).join('\n')}`, messages: recentMessages };
   } catch (e) {
     console.warn('[agent-chat] compaction failed, using full history:', e);
     return { block: '', messages };

@@ -10,7 +10,7 @@ import { ORCHESTRATOR_IDS, routeToSpecialist } from '../lib/routing.ts';
 import { clampToolsForCustomer, loadPrompt, MAIN_MODEL, modelOpus, resolveTurnClock, supabase } from '../lib/runtime.ts';
 import type { TurnIdentity } from '../lib/toolLog.ts';
 import type { OnChunk } from '../tools/binding.ts';
-import { prepareConversation } from './conversation.ts';
+import { askedBefore, prepareConversation } from './conversation.ts';
 import { resolveCustomerThread } from './customerThread.ts';
 import { demoReply } from './demo.ts';
 import { muffler, runDirectTool } from './directTool.ts';
@@ -132,7 +132,7 @@ async function chooseAgent(turn: TurnRequest): Promise<{ agentId: string; answer
   if (turn.directTool && ORCHESTRATOR_IDS.has(agentId)) {
     agentId = 'kai';
   } else if (ORCHESTRATOR_IDS.has(agentId)) {
-    const verdict = await routeToSpecialist(supabase, userInput, { userId, workspaceId, turnId });
+    const verdict = await routeToSpecialist(supabase, userInput, { userId, workspaceId, turnId }, askedBefore(turn.messages).slice(-2));
     const routed = verdict.specialist;
     answeredFromRecords = verdict.answeredFromRecords;
     // The handler admitted the ORCHESTRATOR; a specialist this role may not open is not run.

@@ -164,10 +164,7 @@ describe('the call acts as the user, and says so when it cannot', () => {
 
   it('a large result is capped AND says it was capped', () => {
     // Truncating hands the model "you have 3 suppliers" built from the first 3 of 300.
-    expect(src).toContain('MAX_RESULT_CHARS');
-    const cap = src.slice(src.indexOf('function capResult'));
-    expect(cap.slice(0, 600)).toMatch(/truncated:/);
-    expect(cap).toContain('Do not report this as the complete answer');
+    expect(src).toMatch(/shapeForModel\([\s\S]{0,90}note: OMITTED_ROWS_NOTE/);
   });
 
   it('a timeout says the write may have happened', () => {

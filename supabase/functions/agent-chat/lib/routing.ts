@@ -25,7 +25,7 @@ export const ROUTABLE_SPECIALISTS: { slug: string; name: string; blurb: string }
  * below `system_settings.agent_router.min_confidence` the generalist keeps the turn.
  */
 export async function routeToSpecialist(
-  supabase: any, userInput: string, ids: { userId?: string; workspaceId?: string; turnId?: string | null } = {},
+  supabase: any, userInput: string, ids: { userId?: string; workspaceId?: string; turnId?: string | null } = {}, earlier: string[] = [],
 ): Promise<{ specialist: { slug: string; name: string } | null; answeredFromRecords: boolean }> {
   // Every failure below keeps the document search: only a clear verdict may turn it off.
   const unrouted = { specialist: null, answeredFromRecords: false };
@@ -65,7 +65,9 @@ export async function routeToSpecialist(
       confidence: z.number().min(0).max(1),
       answer_source: z.enum(['documents', 'records']),
     });
-    const question = userInput.slice(0, 2000);
+    const question = earlier.length
+      ? `Earlier messages from the same person:\n${earlier.map((m) => `- ${m.slice(0, 200)}`).join('\n')}\n\nRoute this message:\n${userInput.slice(0, 2000)}`
+      : userInput.slice(0, 2000);
     const res = await generateStructuredWithClaude(question, schema, {
       model: CLAUDE_HAIKU, systemPrompt: routerPrompt, maxTokens: 200,
       task: 'agent_router', userId: ids.userId, workspaceId: ids.workspaceId,
@@ -80,7 +82,7 @@ export async function routeToSpecialist(
         subject_ref: `agent_turn:${ids.turnId ?? crypto.randomUUID()}`,
         model_verdict: specialist, model_confidence: confidence, model: CLAUDE_HAIKU,
         verdict_at: new Date().toISOString(),
-        inputs: { question: userInput.slice(0, 600), min_confidence: minConfidence, options: ['none', ...slugs] },
+        inputs: { question: question.slice(0, 600), min_confidence: minConfidence, options: ['none', ...slugs] },
       };
       await recordClassifierVerdict(supabase, verdict);
       judgeVerdict(supabase, verdict, async (model) => {

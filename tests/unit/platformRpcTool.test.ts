@@ -134,8 +134,7 @@ describe('the model cannot invent arguments', () => {
   });
 
   it('a result too big to trust says so instead of reading as complete', () => {
-    expect(src).toContain('MAX_RESULT_CHARS');
-    expect(src).toContain('Do not report this as the complete answer');
+    expect(src).toMatch(/shapeForModel\([\s\S]{0,90}note: OMITTED_ROWS_NOTE/);
   });
 });
 

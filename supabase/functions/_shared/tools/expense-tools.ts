@@ -8,6 +8,7 @@ import { findOrCreateParty } from '../crm-party.ts';
 import { localISODateIn } from '../calendar.ts';
 import { postgrestSafeIlikeTerm } from '../order-intake/match.ts';
 import { stageApproval } from './approval-gate.ts';
+import { PAYMENT_METHODS } from '../paymentVocabulary.generated.ts';
 
 // `tool` is typed non-generically ON PURPOSE. Inferring it pulls @langchain/core's generic
 // graph into every module that defines a tool, and that instantiation — not file size — is what
@@ -123,14 +124,14 @@ async function resolveFilingTarget(
 export interface RecordExpenseArgs {
   amount: number; category: string; payee: string; description?: string;
   vat_amount?: number; currency?: string; expense_date?: string; paid?: boolean;
-  trip?: string; property?: string; bill_number?: string;
+  trip?: string; property?: string; bill_number?: string; payment_method?: string;
 }
 
 /** The one agent-side bill writer: record_expense and the mail toolkit's mail_book_bill both call it. */
 export async function recordExpense(
   userId: string, workspaceId: string, args: RecordExpenseArgs, onChunk?: (c: any) => void,
 ): Promise<string> {
-  const { amount, category, payee, description, vat_amount, currency, expense_date, paid, trip, property, bill_number } = args;
+  const { amount, category, payee, description, vat_amount, currency, expense_date, paid, trip, property, bill_number, payment_method } = args;
   {
     const denied = await moduleGate(workspaceId, 'sales-finance');
     if (denied) return denied;
@@ -196,7 +197,8 @@ export async function recordExpense(
             .order('is_default', { ascending: false }).limit(1).maybeSingle();
           const rp = await sb.rpc('record_payment_fx', {
             p_workspace_id: workspaceId, p_direction: 'out', p_amount: total, p_currency: cur,
-            p_fx_rate_to_base: rateToBase, p_method: 'bank_transfer', p_paid_at: new Date().toISOString(),
+            p_fx_rate_to_base: rateToBase, p_method: payment_method ?? 'bank_transfer',
+            p_paid_at: expense_date ? new Date(expense_date).toISOString() : new Date().toISOString(),
             p_counterparty_contact_id: null, p_counterparty_company_id: pay.id,
             p_reference: description ?? null, p_notes: description ?? null,
             p_allocations: [{ target_id: billId, target_type: 'supplier_bill', amount_doc: total, fx_rate: 1 }],
@@ -239,11 +241,14 @@ export async function recordExpense(
 
 export const createRecordExpenseTool = (userId: string, workspaceId: string, onChunk?: (c: any) => void) =>
   tool(async ({ confirm, ...args }: RecordExpenseArgs & { confirm?: boolean }) => {
+    if (args.payment_method && !(PAYMENT_METHODS as readonly string[]).includes(args.payment_method)) {
+      return JSON.stringify({ success: false, error: `payment_method is one of ${PAYMENT_METHODS.join(', ')}.` });
+    }
     if (args.paid && confirm !== true) {
       return stageApproval(onChunk, {
         tool: 'record_expense', input: { ...args }, toolkit_id: 'expenses',
         title: `Record and pay ${args.amount} ${args.currency ?? 'EUR'} to ${args.payee}?`,
-        summary: `Books a ${args.category} expense to ${args.payee} and records a payment of the full amount out of your default bank account.`,
+        summary: `Books a ${args.category} expense to ${args.payee} and records the full amount as paid by ${(args.payment_method ?? 'bank_transfer').replace('_', ' ')}${args.expense_date ? ` on ${args.expense_date}` : ' today'}, out of your default bank account.`,
       });
     }
     return recordExpense(userId, workspaceId, args, onChunk);
@@ -259,6 +264,7 @@ export const createRecordExpenseTool = (userId: string, workspaceId: string, onC
       currency: z.string().optional().describe('ISO currency (default EUR)'),
       expense_date: z.string().optional().describe('YYYY-MM-DD (defaults to today)'),
       paid: z.boolean().optional().describe('true = also record the payment now (settled); false/omitted = leave as an open payable'),
+      payment_method: z.string().optional().describe('How it was paid, when paid: bank_transfer | cash | card | iris | check | other (default bank_transfer)'),
       trip: z.string().optional().describe('File it against an existing trip / monthly expense card, by name. Must already exist — never created.'),
       property: z.string().optional().describe('The building this cost is for, by name or address. Must already exist — never created.'),
       confirm: z.boolean().optional().describe('Do NOT set — the Approve/Decline card sets confirm:true on approval.'),

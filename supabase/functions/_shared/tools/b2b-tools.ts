@@ -2206,7 +2206,7 @@ export const createSaveToCRMTool = (userId: string, workspaceId: string, onProgr
           return JSON.stringify({
             success: true,
             awaiting_confirmation: true,
-            message: 'Waiting for the user to approve saving this company. Do not retry and do not '
+            message: `Waiting for the user to approve saving this company as a ${roleLabel}: say that, and that they can tell you if it is something else. Do not retry and do not `
               + 'save anything else — they will approve or decline on the card.',
           });
         }

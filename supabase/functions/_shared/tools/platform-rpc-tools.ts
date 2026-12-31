@@ -8,6 +8,7 @@
 import { platformRpcAccess } from '../platformRpcAccess.generated.ts';
 import { callerRestHeaders } from '../caller-client.ts';
 import { wrapUntrusted } from '../untrusted.ts';
+import { OMITTED_ROWS_NOTE, shapeForModel } from '../tool-result-shape.ts';
 import { PLATFORM_RPC_CATALOG, type PlatformRpcEntry } from '../platformRpcCatalog.generated.ts';
 
 const { tool } = await import('npm:@langchain/core@1.2.9/tools') as {
@@ -24,19 +25,7 @@ const supabaseUrl = () => Deno.env.get('SUPABASE_URL') ?? '';
 // deno-lint-ignore no-explicit-any
 type AnyRow = Record<string, any>;
 
-const MAX_RESULT_CHARS = 8_000;
 const CALL_TIMEOUT_MS = 30_000;
-
-/** Cap a result and SAY it was cut — a silent truncation reads as a complete answer. */
-function capResult(value: unknown): { result: unknown; truncated?: string } {
-  const text = typeof value === 'string' ? value : JSON.stringify(value ?? null);
-  if (!text || text.length <= MAX_RESULT_CHARS) return { result: value };
-  return {
-    result: `${text.slice(0, MAX_RESULT_CHARS)}…`,
-    truncated: `The response was ${text.length} characters and has been cut to ${MAX_RESULT_CHARS}. `
-      + 'Do not report this as the complete answer — narrow it (fewer ids, a shorter period) and ask again.',
-  };
-}
 
 function termWeights(terms: string[]): Map<string, number> {
   return new Map(terms.map((t) => {
@@ -213,10 +202,8 @@ export const createCallPlatformRpcTool = (
         });
       }
 
-      const { result, truncated } = capResult(data);
-      onChunk?.({ type: 'platform_data_result', data: { reader: name, result } });
-      const resultText = typeof result === 'string' ? result : JSON.stringify(result ?? null);
-      return JSON.stringify({ success: true, reader: name, result: wrapUntrusted('platform data', resultText), truncated });
+      onChunk?.({ type: 'platform_data_result', data: { reader: name, result: data } });
+      return JSON.stringify({ success: true, reader: name, result: wrapUntrusted('platform data', shapeForModel(JSON.stringify(data ?? null))), note: OMITTED_ROWS_NOTE });
     } catch (e) {
       const aborted = (e as Error)?.name === 'AbortError';
       return JSON.stringify({

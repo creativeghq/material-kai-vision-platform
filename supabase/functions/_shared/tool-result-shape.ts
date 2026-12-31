@@ -167,22 +167,39 @@ function clipForModel(s: string, n: number): string {
 const rowLimit = (arr: readonly unknown[], lim: { rows: number }) =>
   arr.every((x) => typeof x === 'string' && x.length <= 120) ? Math.max(lim.rows, 200) : lim.rows;
 
+/** Fenced JSON is data, not prose: its rows are shaped and counted inside the fence instead of cut mid-record. */
+function shapeFenced(s: string, lim: { rows: number; text: number; depth: number }): string | null {
+  const fenced = FENCE.exec(s);
+  if (!fenced) return null;
+  let data: unknown;
+  try { data = JSON.parse(fenced[2]); } catch { return null; }
+  if (data === null || typeof data !== 'object') return null;
+  return `${fenced[1]}${JSON.stringify(shapeValue(Array.isArray(data) ? { items: data } : data, lim, 0))}${fenced[3]}`;
+}
+
 function shapeValue(v: unknown, lim: { rows: number; text: number; depth: number }, depth: number): unknown {
-  if (typeof v === 'string') return BLOB.test(v) ? `[binary data, ${v.length} characters, omitted]` : clipForModel(v, lim.text);
+  if (typeof v === 'string') {
+    if (BLOB.test(v)) return `[binary data, ${v.length} characters, omitted]`;
+    return v.length > lim.text ? shapeFenced(v, lim) ?? clipForModel(v, lim.text) : v;
+  }
   if (v === null || typeof v !== 'object') return v;
   if (depth >= lim.depth) return Array.isArray(v) ? `[list of ${v.length}, nested too deep]` : '[details nested too deep]';
   if (Array.isArray(v) && v.length > 64 && v.every((x) => typeof x === 'number')) return `[vector of ${v.length} numbers omitted]`;
   if (Array.isArray(v)) return v.slice(0, rowLimit(v, lim)).map((x) => shapeValue(x, lim, depth + 1));
   const out: Record<string, unknown> = {};
   for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
-    if (x === undefined || x === '') continue;
+    if (x === undefined || x === '' || k in out) continue;
     if (SECRET_KEY.test(k)) continue;
     if (NEVER_SHAPED.has(k) && (typeof x !== 'object' || x === null)) { out[k] = x; continue; }
-    if (Array.isArray(x) && x.length > rowLimit(x, lim) && !x.every((y) => typeof y === 'number')) out[`${k}_omitted`] = x.length - rowLimit(x, lim);
+    if (Array.isArray(x) && x.length > rowLimit(x, lim) && !x.every((y) => typeof y === 'number')) out[`${k}_omitted`] = x.length - rowLimit(x, lim) + (Number((v as Record<string, unknown>)[`${k}_omitted`]) || 0);
     out[k] = shapeValue(x, lim, depth + 1);
   }
   return out;
 }
+
+/** Said beside any read whose rows may have been cut. */
+export const OMITTED_ROWS_NOTE = 'Where a list carries `…_omitted`, that many rows are missing. '
+  + 'Do not report this as the complete answer: narrow the request and ask again, or say what is missing.';
 
 /**
  * Shape a raw tool result for the model: lists cut to N with the rest COUNTED, long text clipped,

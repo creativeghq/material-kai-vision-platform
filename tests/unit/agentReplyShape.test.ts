@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
 import { dropRepeats, INTERNAL_RESULT_TYPES, isResultCardRow, layoutTurns, type TurnMessage } from '../../src/components/features/ai/agentTurnShape';
 import { MODEL_RESULT_LIMITS, shapeForModel } from '../../supabase/functions/_shared/tool-result-shape.ts';
+import { wrapUntrusted } from '../../supabase/functions/_shared/untrusted.ts';
 import { hubSource } from '../helpers/hubSource';
 import { agentChatSource } from '../helpers/agentChatSource';
 
@@ -196,6 +197,15 @@ describe('every tool result reaches the model in ONE shape, whichever toolkit ma
     const out = JSON.parse(shapeForModel(JSON.stringify({ page: fenced })));
     expect(out.page.length).toBeLessThan(fenced.length);
     expect(out.page.endsWith('===== END UNTRUSTED SCRAPED PAGE =====')).toBe(true);
+  });
+
+  it('rows inside an untrusted fence arrive whole and counted, not cut mid-record', () => {
+    const rows = Array.from({ length: 60 }, (_, i) => ({ order_number: `ORD-${i}`, party_name: 'x'.repeat(60) }));
+    const inner = shapeForModel(JSON.stringify(rows));
+    const out = JSON.parse(shapeForModel(JSON.stringify({ result: wrapUntrusted('platform data', inner) })));
+    const data = JSON.parse(out.result.split('\n').find((l: string) => l.startsWith('{')));
+    expect(data.items).toHaveLength(MODEL_RESULT_LIMITS.rows);
+    expect(data.items_omitted).toBe(60 - MODEL_RESULT_LIMITS.rows);
   });
 
   it('nothing leaves over budget, and an unparseable result is clipped, not dropped', () => {
