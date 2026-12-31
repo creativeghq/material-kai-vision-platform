@@ -1743,6 +1743,13 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     "summary": "Draft social post captions under the channel's writing rules",
     "description": "Drafts 3 caption variants (each with a different hook type) plus hashtags for one channel. Limits, hashtag caps and structure come from channel_writing_rules at run time; a channel with no rules row is refused. Every variant is run through the shared copy check and returned with its warnings. Uses the brand profile of the website the account writes for.",
     "fields": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "describe_images"
+        ],
+        "description": "With post_id: writes a description for each picture of that post that has none, and nothing else is read. Leave out to d"
+      },
       "topic": {
         "type": "string",
         "description": "What the post is about. Required unless source_text is given."
@@ -5824,6 +5831,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "redirect_url": {
         "type": "string",
         "description": "Post-OAuth redirect URL"
+      },
+      "reconnect_account_id": {
+        "type": "string",
+        "description": "Sign in again to this connected account; a login to another account is refused"
       },
       "zernio_account_id": {
         "type": "string",
