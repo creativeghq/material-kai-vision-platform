@@ -2436,6 +2436,8 @@ export const createSaveToCRMTool = (userId: string, workspaceId: string, onProgr
           company_name: company.name,
           contacts_created: contactIds.length,
           elapsed_ms: elapsed,
+          message: `Added ${company.name} to the CRM as a ${roleLabel}`
+            + `${contactIds.length ? ` with ${contactIds.length} contact${contactIds.length === 1 ? '' : 's'}` : ''}.`,
         });
       } catch (error) {
         console.error('Save to CRM error:', error);

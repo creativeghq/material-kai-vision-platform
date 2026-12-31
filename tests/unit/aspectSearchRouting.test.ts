@@ -24,6 +24,10 @@ function extractExport(src: string, name: string): string {
 describe('visual_search routes an aspect to an endpoint that honors it', () => {
   const visualSearch = extractExport(read(SEARCH_TOOLS), 'createVisualSearchTool');
 
+  it('reads the picture behind the storage URL the composer sends', () => {
+    expect(visualSearch).toContain('inlineImageForModel(images[0])');
+  });
+
   it('sends the aspect case to /api/search/by-<aspect>', () => {
     expect(
       visualSearch,

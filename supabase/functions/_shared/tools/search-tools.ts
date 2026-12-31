@@ -28,6 +28,7 @@ import { rerankResults, type RerankCandidate } from '../rerank.ts';
 import { resolveTokenPrice, tokenCostParts } from '../ai-logger.ts';
 // One wording for every untrusted block (security invariant 9).
 import { wrapUntrusted, UNTRUSTED_FIELDS_NOTE } from '../untrusted.ts';
+import { inlineImageForModel } from '../model-images.ts';
 import { loadPrompt, renderPromptTemplate } from '../prompt-utils.ts';
 import { clipText } from '../tool-result-shape.ts';
 import { supplierLinesNote } from './price-supplier-lines.ts';
@@ -542,17 +543,11 @@ export const createVisualSearchTool = (workspaceId: string, images: string[], us
   return tool(
     async ({ query, aspect }) => {
       try {
-        // Use the first attached image
-        const imageDataUrl = images[0];
-        if (!imageDataUrl) {
-          return JSON.stringify({ error: 'No image provided by user' });
-        }
+        if (!images[0]) return JSON.stringify({ success: false, error: 'No image provided by user' });
 
-        // Strip data URL prefix to get raw base64
-        const base64Data = imageDataUrl.split(',')[1];
-        if (!base64Data) {
-          return JSON.stringify({ error: 'Invalid image data format' });
-        }
+        // The composer uploads first and sends a storage URL; MIVAA wants the bytes.
+        const base64Data = (await inlineImageForModel(images[0])).match(/^data:[^,]*;base64,(.+)$/s)?.[1];
+        if (!base64Data) return JSON.stringify({ success: false, error: 'The attached picture could not be read.' });
 
         // Gate BEFORE the upstream spend (invariant 10). MIVAA runs a Claude vision analysis
         // of this image in exactly two cases: an aspect search, and an image search with no

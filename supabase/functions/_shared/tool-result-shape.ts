@@ -71,6 +71,12 @@ export function shapeToolResult(raw: unknown): ToolResultShape {
   }
   shape.resultCount = total;
 
+  // `{error}` with no rows and no `success:true` is a failure too: photo search logged 3 of 3 as fine.
+  if (shape.ok && parsed?.success !== true && typeof parsed?.error === 'string' && parsed.error && !total) {
+    shape.ok = false;
+    shape.errorMessage = parsed.error;
+  }
+
   shape.zeroResult = shape.resultCount === 0;
   shape.summary = {
     result_count: shape.resultCount,

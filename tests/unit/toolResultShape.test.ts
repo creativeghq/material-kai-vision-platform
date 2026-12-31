@@ -34,6 +34,12 @@ describe('shapeToolResult: knowledge-base hits are counted', () => {
     expect(shapeToolResult(kbSearchPayload(3, 2, 4)).resultCount).toBe(9);
   });
 
+  it('an error with no rows is a failure even when the tool forgot to say success:false', () => {
+    expect(shapeToolResult(JSON.stringify({ error: 'Invalid image data format' })).ok).toBe(false);
+    expect(shapeToolResult(JSON.stringify({ error: 'one source was down', results: [{ id: 1 }] })).ok).toBe(true);
+    expect(shapeToolResult(JSON.stringify({ success: true, error: 'payment not recorded' })).ok).toBe(true);
+  });
+
   it('still reports a genuinely empty KB search as zero', () => {
     const shape = shapeToolResult(kbSearchPayload(0));
     expect(shape.resultCount).toBe(0);
