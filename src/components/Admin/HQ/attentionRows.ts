@@ -66,10 +66,17 @@ function platformRows(a: AdminAttention): AttentionRow[] {
   return rows;
 }
 
+const EVAL = 'Eval failing: ';
+
 function harnessRows(h: HarnessOverview, a: AdminAttention | null): AttentionRow[] {
   // An agent tool or background agent that already has a case is that case, voided or not.
   const cases = new Set(a?.cases.map((c) => c.title));
-  return h.attention
+  const evals = h.attention.filter((x) => x.title.startsWith(EVAL));
+  const alerts = evals.length < 2 ? h.attention : [
+    ...h.attention.filter((x) => !evals.includes(x)),
+    { ...evals[0], title: 'Agent test questions failing', detail: `${evals.length} questions failed when last run: ${evals.map((x) => x.title.slice(EVAL.length)).join('; ')}` },
+  ];
+  return alerts
     .filter((x) => !cases.has(x.title) && !cases.has(x.title.replace(/^Tool failing/, 'Agent tool failing')))
     .map((x) => {
       const v = a?.voids.find((y) => y.item === x.title);

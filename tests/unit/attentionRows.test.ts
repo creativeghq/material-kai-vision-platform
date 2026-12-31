@@ -17,7 +17,7 @@ const attention = {
 } as unknown as AdminAttention;
 
 const harness = {
-  attention: ['Tool failing: send_it', 'Slow turns', 'Lost turns'].map((title) => ({ severity: 'warning', area: 'x', title, detail: '', section: '' })),
+  attention: ['Tool failing: send_it', 'Slow turns', 'Eval failing: One', 'Eval failing: Two'].map((title) => ({ severity: 'warning', area: 'x', title, detail: '', section: '' })),
 } as unknown as HarnessOverview;
 
 describe('attentionRows', () => {
@@ -32,6 +32,9 @@ describe('attentionRows', () => {
     expect(rows.filter((r) => r.voided).map((r) => [r.title, r.voided?.reason])).toEqual([
       ['Agent tool failing: send_it', 'test runs'], ['Slow turns', 'known'],
     ]));
+
+  it('lists failed test questions as one row', () =>
+    expect(rows.filter((r) => /test questions|Eval/.test(r.title)).map((r) => r.detail)).toEqual(['2 questions failed when last run: One; Two']));
 
   it('never offers Void on an approval', () => expect(rows.find((r) => r.area === 'Approvals')?.voids).toBeUndefined());
 });
