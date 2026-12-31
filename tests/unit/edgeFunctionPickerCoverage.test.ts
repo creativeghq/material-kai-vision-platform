@@ -1,5 +1,6 @@
 /** Flow-builder edge-function picker ↔ what flow-engine will actually invoke. */
 import { describe, it, expect } from 'vitest';
+import { flowEngineSource } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -24,7 +25,7 @@ describe('flow edge-function picker ↔ engine allowlist', () => {
   });
 
   it('flow-engine enforces the same list and keeps no copy of its own', () => {
-    const engine = read('supabase/functions/flow-engine/index.ts');
+    const engine = flowEngineSource(read);
     expect(engine).toMatch(/FLOW_RUNNABLE_EDGE_FUNCTION_NAMES\.has\(fnName\)/);
     expect(engine).not.toMatch(/RUN_EDGE_FUNCTION_ALLOWED\s*=\s*new Set/);
   });

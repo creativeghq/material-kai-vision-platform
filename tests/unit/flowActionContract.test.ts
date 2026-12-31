@@ -1,5 +1,6 @@
 /** Every flow ACTION must actually do something. */
 import { describe, it, expect } from 'vitest';
+import { flowAction, flowActionTypes } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
@@ -8,7 +9,6 @@ const ROOT = process.cwd();
 const read = (rel: string) => stripComments(readFileSync(join(ROOT, rel), 'utf8'));
 
 const TYPES = read('src/services/flows/types.ts');
-const ENGINE = read('supabase/functions/flow-engine/index.ts');
 const PALETTE = read('src/components/Admin/FlowsManagement/utils/paletteItems.ts');
 const NODE = read('src/components/Admin/FlowsManagement/nodes/ActionNode.tsx');
 
@@ -53,7 +53,7 @@ describe('every action can actually be executed', () => {
   it('flow-engine has a case for it', () => {
     const missing = ACTIONS
       .filter((a) => !EXEMPT[a]?.engine)
-      .filter((a) => !ENGINE.includes(`case '${a}':`));
+      .filter((a) => !flowActionTypes().includes(a));
     expect(
       missing,
       `These actions have no executor in flow-engine. The dispatch falls through to its default, `
@@ -95,11 +95,8 @@ describe('an action that CREATES a record is held to the prefill rule', () => {
     // payment against an invoice, for instance, is not conjuring one).
     const offenders: string[] = [];
     for (const a of ACTIONS.filter((x) => x.startsWith('create_'))) {
-      const i = ENGINE.indexOf(`case '${a}':`);
-      if (i < 0) continue;
-      const rest = ENGINE.slice(i);
-      const end = rest.indexOf("\n    case '", 1);
-      const body = end > 0 ? rest.slice(0, end) : rest;
+      if (!flowActionTypes().includes(a)) continue;
+      const body = flowAction(a);
       for (const t of FORBIDDEN_CREATES) {
         if (new RegExp(`from\\('${t}'\\)[\\s\\S]{0,40}\\.insert`).test(body)) {
           offenders.push(`${a} inserts into ${t}`);
@@ -114,11 +111,7 @@ describe('an action that CREATES a record is held to the prefill rule', () => {
   });
 
   it('a scheduled payment verifies its settlement target belongs to the workspace', () => {
-    const i = ENGINE.indexOf("case 'create_planned_payment':");
-    expect(i, 'create_planned_payment should exist').toBeGreaterThan(-1);
-    const rest = ENGINE.slice(i);
-    const end = rest.indexOf("\n    case '", 1);
-    const body = end > 0 ? rest.slice(0, end) : rest;
+    const body = flowAction('create_planned_payment');
     // A flow may name an invoice or a bill to settle. flow-engine holds the service role, so
     // nothing else checks that the document is this tenant's.
     expect(body).toMatch(/eq\('workspace_id', scope\.workspaceId\)/);
@@ -128,13 +121,9 @@ describe('an action that CREATES a record is held to the prefill rule', () => {
   });
 
   it('create_task scopes its write to the flow workspace before inserting', () => {
-    const i = ENGINE.indexOf("case 'create_task':");
-    expect(i, 'create_task should exist').toBeGreaterThan(-1);
-    const rest = ENGINE.slice(i);
-    const end = rest.indexOf("\n    case '", 1);
-    const body = end > 0 ? rest.slice(0, end) : rest;
+    const body = flowAction('create_task');
     // flow-engine runs with the service role, so RLS is not the boundary — this check is.
-    expect(body, 'the project must be looked up scoped to the flow workspace').toMatch(/scope\?\.workspaceId/);
+    expect(body, 'the project must be looked up scoped to the flow workspace').toMatch(/within\(supabase\.from\('projects'\)/);
     expect(body).toMatch(/from\('projects'\)/);
     // And the lookup must come BEFORE the insert, or it is decoration.
     expect(body.indexOf("from('projects')")).toBeLessThan(body.indexOf("from('project_tasks')"));

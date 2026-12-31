@@ -1,5 +1,6 @@
 /** Value vocabularies live in `public.reference_vocabularies` — not in a constant (issue #370). */
 import { describe, it, expect } from 'vitest';
+import { flowEngineSource } from '../helpers/flowEngineSource';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { readSource, strippedSource } from '../helpers/sourceIndex';
@@ -130,7 +131,7 @@ describe('country vocabularies are data, not constants', () => {
 
   it('the scope clause has ONE derivation, shared by both callers', () => {
     const b2b = strippedSource(join(ROOT, 'supabase/functions/_shared/tools/b2b-tools.ts'));
-    const flow = strippedSource(join(ROOT, 'supabase/functions/flow-engine/index.ts'));
+    const flow = flowEngineSource(strippedSource);
     const query = strippedSource(join(ROOT, 'supabase/functions/_shared/b2b-company-query.ts'));
     expect(query.includes('buildMarketScope('), 'the company-search renderer must use buildMarketScope').toBe(true);
     expect(b2b.includes('renderCompanySearch('), 'b2b-tools must render through renderCompanySearch').toBe(true);

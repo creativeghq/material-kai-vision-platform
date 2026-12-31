@@ -943,7 +943,6 @@ export interface SendPushConfig {
 export interface SendQuoteConfig {
   quote_id: string;
   send_email: boolean;
-  send_sms: boolean;
 }
 
 export interface BuildQuoteConfig {

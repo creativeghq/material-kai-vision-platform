@@ -675,7 +675,7 @@ export const paletteItems: NodePaletteItem[] = [
   // ── Quotes ──
   { type: 'actionNode', category: 'action', subType: 'send_quote', group: 'Quotes',
     label: 'Send Quote', description: 'Send a quote to customer', icon: 'Send', color: 'blue',
-    defaultData: { label: 'Send Quote', category: 'action', actionType: 'send_quote', config: { quote_id: '', send_email: true, send_sms: false } } as ActionNodeData },
+    defaultData: { label: 'Send Quote', category: 'action', actionType: 'send_quote', config: { quote_id: '', send_email: true } } as ActionNodeData },
   { type: 'actionNode', category: 'action', subType: 'build_quote', group: 'Quotes',
     label: 'Build Quote', description: 'Create a new quote', icon: 'PlusCircle', color: 'blue',
     defaultData: { label: 'Build Quote', category: 'action', actionType: 'build_quote', config: { user_id: '', items: '', name: '' } } as ActionNodeData },

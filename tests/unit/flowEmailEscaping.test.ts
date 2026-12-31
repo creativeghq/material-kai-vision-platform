@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { flowAction, flowEngineSource } from '../helpers/flowEngineSource';
 import { describe, expect, it } from 'vitest';
 
 import { resolveHtmlTemplate } from '../../supabase/functions/_shared/flow-html-template';
@@ -25,8 +26,8 @@ describe('flow email bodies escape event data', () => {
   });
 
   it('send_email builds its html through the escaping resolver, gated on a server-only trigger', () => {
-    const src = stripComments(readFileSync('supabase/functions/flow-engine/index.ts', 'utf8'));
-    const send = src.slice(src.indexOf("case 'send_email':"), src.indexOf("case 'send_campaign':"));
+    const src = stripComments(flowEngineSource());
+    const send = flowAction('send_email');
     expect(send).toMatch(/html:\s*typeof config\.body === 'string'\s*\?\s*resolveHtmlTemplate\(config\.body,[^)]*SERVER_ONLY_EVENTS\.has\(scope\?\.triggerType/);
     expect(send).not.toMatch(/html:\s*resolved\.body/);
     for (const ev of ['moodboard_dormancy_warning', 'moodboard_dormancy_reminder', 'workspace_access_requested']) {

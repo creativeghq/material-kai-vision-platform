@@ -43,7 +43,7 @@ for each matching flow -> execute graph (BFS over nodes)
 - **Frontend emit:** `src/services/flows/flowEventService.ts -> emit(eventType, data)`
   (fire-and-forget; never throws into the calling feature).
 - **Edge emit:** `supabase/functions/_shared/flow-events.ts -> emitFlowEvent(eventType, data)`.
-- **Engine:** `supabase/functions/flow-engine/index.ts`.
+- **Engine:** `supabase/functions/flow-engine/`.
   - `trigger-event` -> runs every **active** flow whose `trigger_type` matches,
     **scoped to workspace** (see the note below).
   - `execute-flow` / `test-flow` -> run a single flow (used by **Run Now** + builder).
@@ -245,7 +245,7 @@ Table policies and `create_simple_flow` / `toggle_simple_flow` / `delete_simple_
 customers.) Automations, Platform defaults and deal-stage emails show controls only to holders and
 say why to everyone else. `increment_flow_run_stats` and `flows.run_count` are gone.
 
-### Action types (engine handlers in `flow-engine/index.ts`)
+### Action types (engine handlers in `flow-engine/actions/`)
 - `create_notification` — insert into `user_notifications` (bell). Guarded. Also mirrors a phone
   push to every active `push_subscriptions` row of the recipient, best effort (a push failure never
   fails the bell) — see [push-notifications-admin.md](push-notifications-admin.md).
@@ -602,7 +602,7 @@ Automated bell paths that previously bypassed Flows are now governable trigger t
 
 | Concern | File |
 |---|---|
-| Engine (actions, conditions, loop, guards) | `supabase/functions/flow-engine/index.ts` |
+| Engine: actions / graph walk and loop / run limits and billing / event matching | `supabase/functions/flow-engine/` `actions/` / `walker.ts` / `runs.ts` / `events.ts` |
 | Webhook trigger receiver | `supabase/functions/flow-webhook/index.ts` |
 | Scheduled trigger driver | `supabase/functions/flow-scheduler-cron/index.ts` |
 | Frontend emit | `src/services/flows/flowEventService.ts` |

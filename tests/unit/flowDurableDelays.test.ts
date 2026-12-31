@@ -1,16 +1,17 @@
 import { describe, it, expect } from 'vitest';
+import { flowEngineFile, flowEngineSource } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { blankComments } from '../helpers/stripComments';
 
-const engine = blankComments(readFileSync(join(process.cwd(), 'supabase/functions/flow-engine/index.ts'), 'utf8'));
+const engine = blankComments(flowEngineSource());
 const between = (from: string, to: string) => engine.slice(engine.indexOf(from), engine.indexOf(to, engine.indexOf(from)));
 
 describe('#552 — a delay longer than one invocation parks and resumes', () => {
   const delay = between("case 'delay': {", "case 'stop': {");
-  const walker = between('async function executeFlowGraph(', '\n// REQUEST HANDLERS');
-  const resume = between('async function handleResumeWaits(', 'async function enqueueTenantWebhooks(');
+  const walker = blankComments(flowEngineFile('walker.ts'));
+  const resume = blankComments(flowEngineFile('runs.ts').split('async function handleResumeWaits(')[1]);
 
   it('waits inline only up to the cap, and never shortens a longer delay', () => {
     expect(delay).toMatch(/ms <= MAX_INLINE_DELAY_MS/);
@@ -56,6 +57,6 @@ describe('#552 — a delay longer than one invocation parks and resumes', () => 
   });
 
   it('a resumed run is not billed again', () => {
-    expect(resume).not.toMatch(/debit_credits/);
+    expect(resume).not.toMatch(/debit_credits|debitCredits/);
   });
 });

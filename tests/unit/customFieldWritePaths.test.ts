@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flowEngineSource } from '../helpers/flowEngineSource';
 import { messagingApiSource } from '../helpers/messagingApiSource';
 import { strippedSource } from '../helpers/sourceIndex';
 import { CUSTOM_FIELD_HOST_TABLES, CUSTOM_FIELD_PUBLIC_SURFACES, CUSTOM_FIELD_SURFACES } from '../../src/config/customFieldVocabulary';
@@ -66,7 +67,7 @@ describe('custom fields · write paths and public projections', () => {
   });
 
   it('captured lead answers reach the lead through create_lead_from_inquiry, which filters them', () => {
-    expect(strippedSource('supabase/functions/flow-engine/index.ts')).toContain('p_custom_fields:');
+    expect(flowEngineSource(strippedSource)).toContain('p_custom_fields:');
     expect(strippedSource('supabase/functions/_shared/crm/captureLead.ts')).toContain('lead_custom_fields:');
   });
 });

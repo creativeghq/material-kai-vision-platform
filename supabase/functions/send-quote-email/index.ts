@@ -35,13 +35,14 @@ Deno.serve(withApiLogging('send-quote-email', async (req) => {
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-  const auth = await authenticate(req, { requireUser: true });
-  if (!auth.success || !auth.userId) return json({ success: false, error: auth.error || 'Invalid session' }, 401);
+  const auth = await authenticate(req);
+  const internal = auth.success && auth.level === 'secret'; // an operator automation, which has no person
+  if (!auth.success || (!internal && !auth.userId)) return json({ success: false, error: auth.error || 'Invalid session' }, 401);
   const userId = auth.userId;
   const keyWs = auth.apiKey?.workspace_id;
 
-  let isAdmin = false;
-  try {
+  let isAdmin = internal;
+  if (userId) try {
     const { data: prof } = await supabase
       .from('user_profiles')
       .select('roles!user_profiles_role_id_fkey(name)')

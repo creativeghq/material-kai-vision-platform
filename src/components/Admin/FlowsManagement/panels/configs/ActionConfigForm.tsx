@@ -355,13 +355,6 @@ export function ActionConfigForm({ data, onChange }: ActionConfigFormProps) {
               onCheckedChange={(val) => onChange({ ...cfg, send_email: val })}
             />
           </div>
-          <div className="flex items-center justify-between">
-            <Label htmlFor={`${uid}-send-sms`} className="text-xs">Send via SMS</Label>
-            <Switch id={`${uid}-send-sms`}
-              checked={cfg.send_sms ?? false}
-              onCheckedChange={(val) => onChange({ ...cfg, send_sms: val })}
-            />
-          </div>
         </div>
       );
     }

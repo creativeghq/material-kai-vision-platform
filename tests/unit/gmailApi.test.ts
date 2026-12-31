@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { flowAction } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripComments } from '../helpers/stripComments';
@@ -102,7 +103,6 @@ describe('mail-scheduler claims before it acts', () => {
 
 describe('Gmail rules run through Flows, and personal mail never reaches a workspace flow', () => {
   const sched = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/mail-scheduler/index.ts'), 'utf8'));
-  const engine = stripComments(readFileSync(join(process.cwd(), 'supabase/functions/flow-engine/index.ts'), 'utf8'));
   it('emits mail.received only for shared mailboxes, stamped with their workspace', () => {
     const sync = sched.slice(sched.indexOf('async function syncHistory'), sched.indexOf('async function stampSync'));
     const gate = sync.indexOf('if (!account.is_shared) continue;');
@@ -113,7 +113,7 @@ describe('Gmail rules run through Flows, and personal mail never reaches a works
   });
 
   it('the gmail_modify action refuses anything but an active shared mailbox of the flow workspace', () => {
-    const handler = engine.slice(engine.indexOf("case 'gmail_modify'"), engine.indexOf("case 'create_task'"));
+    const handler = flowAction('gmail_modify');
     expect(handler).toContain('a.workspace_id !== scope.workspaceId || !a.is_shared');
     expect(handler).toContain('scope.isGlobal');
   });

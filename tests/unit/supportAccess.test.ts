@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { flowEngineSource } from '../helpers/flowEngineSource';
 import { strippedSource } from '../helpers/sourceIndex';
 import { WORKSPACE_ROLE_CAPABILITIES } from '@/auth/roleCapabilities';
 import { formatTimeLeft, SUPPORT_ACCESS_DURATIONS, SUPPORT_PIN_VALIDITIES } from '@/services/supportAccessService';
@@ -27,7 +28,7 @@ describe('support access', () => {
   });
 
   it('a person cannot forge the request event', () => {
-    const src = strippedSource('supabase/functions/flow-engine/index.ts');
+    const src = flowEngineSource(strippedSource);
     const start = src.indexOf('const SERVER_ONLY_EVENTS');
     expect(start).toBeGreaterThan(-1);
     expect(src.slice(start, src.indexOf(']);', start))).toContain("'workspace_access_requested'");

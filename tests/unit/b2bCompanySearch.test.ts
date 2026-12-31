@@ -1,5 +1,6 @@
 /** B2B research: the company type is part of the request, and a match needs proof (#473). */
 import { describe, it, expect } from 'vitest';
+import { flowEngineSource } from '../helpers/flowEngineSource';
 import { join } from 'node:path';
 import { strippedSource } from '../helpers/sourceIndex';
 import { B2B_COMPANY_TYPES, B2B_RECORDED_COMPANY_TYPES } from '../../src/config/b2bCompanyTypes';
@@ -16,7 +17,7 @@ import type { VocabularyTerm } from '../../supabase/functions/_shared/vocabulari
 
 const ROOT = process.cwd();
 const B2B = strippedSource(join(ROOT, 'supabase/functions/_shared/tools/b2b-tools.ts'));
-const FLOW = strippedSource(join(ROOT, 'supabase/functions/flow-engine/index.ts'));
+const FLOW = flowEngineSource(strippedSource);
 
 const typeRow = (value: string, terms: Record<string, string[]> = {}): VocabularyTerm => ({
   value,

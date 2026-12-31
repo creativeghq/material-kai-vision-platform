@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flowEngineFile } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -64,7 +65,7 @@ describe('which emails a rule is for', () => {
     expect(matchMailRule(rule, email({ documents: [{ kind: 'invoice' }] })).match).toBe('unsure');
     expect(matchMailRule(rule, email({ documents: [], documents_read: false })).match).toBe('needs_documents');
     expect(read('supabase/functions/_shared/mail-actions.ts').match(/others\.has\(f\.key\)/g)).toHaveLength(2);
-    expect(read('supabase/functions/flow-engine/index.ts')).toContain('event_data: eventData');
+    expect(flowEngineFile('mailRules.ts')).toContain('event_data: eventData');
   });
 
   it('a rule works only on its own mailbox, and never on what its own recipient sends back', () => {
@@ -179,16 +180,15 @@ describe('the card an email text becomes', () => {
 });
 
 describe('a rule acts once, and only as far as its owner may', () => {
-  const engine = read('supabase/functions/flow-engine/index.ts');
   const actions = read('supabase/functions/_shared/mail-actions.ts');
   it('the decision is a claim on the waiting row, taken before anything runs', () => {
-    const decide = engine.slice(engine.indexOf('async function handleDecideMatch'), engine.indexOf('async function handleTriggerEvent'));
+    const decide = flowEngineFile('mailRules.ts').split('async function handleDecideMatch')[1];
     expect(decide).toContain("userHasWorkspaceCapability(supabase, userId, m.workspace_id, 'workspace.manage')");
     expect(decide).toContain(".eq('status', 'awaiting')");
     expect(decide.indexOf(".eq('status', 'awaiting')")).toBeLessThan(decide.indexOf('runMailMatch('));
   });
   it('a browser cannot raise the arrival of an email, and a copy is marked so it cannot loop', () => {
-    expect(engine).toMatch(/SERVER_ONLY_EVENTS[\s\S]{0,1500}'mail\.arrived'/);
+    expect(flowEngineFile('lib/serverOnlyEvents.ts')).toContain("'mail.arrived'");
     expect(actions).toContain('RULE_COPY_HEADER');
   });
 });

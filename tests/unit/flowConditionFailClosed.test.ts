@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { flowAction, flowEngineSource } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -8,7 +9,7 @@ import { stripComments } from '../helpers/stripComments';
 
 const ROOT = join(__dirname, '..', '..');
 const engine = stripComments(
-  readFileSync(join(ROOT, 'supabase/functions/flow-engine/index.ts'), 'utf8').replace(/\r\n/g, '\n'),
+  flowEngineSource(),
 );
 
 describe('#357 AE-15 — flow conditions fail closed', () => {
@@ -88,7 +89,7 @@ describe('#357 AE-10 — the HTTP Request action cannot reach inside', () => {
     // `fetch(String(resolved.url))` from the edge runtime's network position, with the URL out
     // of a stored flow config and template variables substituted into it. Invariant 7 is
     // unambiguous about this.
-    const node = engine.slice(engine.indexOf("case 'http_request'"), engine.indexOf('const doRequest'));
+    const node = flowAction('http_request').split('const doRequest')[0];
     expect(node).toContain('assertSafeUrl');
     expect(node).toMatch(/allowSchemes: \['https:'\]/);
   });
@@ -104,7 +105,7 @@ describe('#357 AE-10 — the HTTP Request action cannot reach inside', () => {
 
   it('redirects are refused, and the guarded URL is the one fetched', () => {
     // A followed redirect is a second, unguarded request — the guard only ever saw the first URL.
-    const node = engine.slice(engine.indexOf("case 'http_request'"), engine.indexOf("case 'ai_generate'"));
+    const node = flowAction('http_request');
     expect(node).toContain('await fetch(safeUrl,');
     expect(node).toMatch(/redirect: 'error'/);
     expect(node, 'the raw config URL is fetched again somewhere').not.toContain('fetch(String(resolved.url)');

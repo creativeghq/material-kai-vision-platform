@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { flowEngineSource } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EMAIL_PROVIDERS, EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_IDS, OFFERED_EMAIL_PROVIDER_NAMES, DEFAULT_EMAIL_PROVIDER, emailProviderOf } from '@/modules/email/emailProviders';
@@ -24,9 +25,10 @@ describe('email provider choice (Resend | send.io)', () => {
 
   it('never hardcodes the provider list into user-facing copy', () => {
     for (const rel of [
-      'supabase/functions/email-api/index.ts', 'supabase/functions/flow-engine/index.ts',
+      'supabase/functions/email-api/index.ts',
       'supabase/functions/campaign-processor/index.ts', 'src/modules/email/components/WorkspaceEmailConfigCard.tsx',
     ]) expect(read(rel)).not.toMatch(/Resend or send\.io/);
+    expect(flowEngineSource()).not.toMatch(/Resend or send\.io/);
   });
 
   it('gives every provider its own key column', () => {

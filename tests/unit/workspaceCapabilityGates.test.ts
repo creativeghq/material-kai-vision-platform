@@ -31,7 +31,7 @@ const UNGATED_TOOLKITS: Record<string, string> = {
 /** Bare membership is the right gate only where ANY member may act. Shrink-only. */
 const MEMBERSHIP_ONLY: Record<string, { calls: number; reason: string }> = {
   'agent-eval/index.ts': { calls: 1, reason: 'already restricted to platform operators one line above' },
-  'flow-engine/index.ts': { calls: 1, reason: 'binds a client-emitted event: any member\'s action may trigger automations' },
+  'flow-engine/events.ts': { calls: 1, reason: 'binds a client-emitted event: any member\'s action may trigger automations' },
 };
 
 describe('workspace capability gates (#493)', () => {

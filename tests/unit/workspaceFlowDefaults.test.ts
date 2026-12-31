@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { flowEngineFile } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { stripComments } from '../helpers/stripComments';
 
@@ -6,7 +7,6 @@ import { stripComments } from '../helpers/stripComments';
 
 const SECTION = 'src/modules/flows-toolkit/components/PlatformDefaultsSection.tsx';
 const PAGE = 'src/modules/flows-toolkit/pages/FlowsPage.tsx';
-const ENGINE = 'supabase/functions/flow-engine/index.ts';
 
 /**
  * CODE only. Every "must not contain X" assertion below has to read past the prose, because these
@@ -128,10 +128,10 @@ describe('platform defaults — tenant surface', () => {
     const channels = [...block.matchAll(/^\s{2}([a-z_]+):\s*\{/gm)].map((m) => m[1]);
     expect(channels.length, 'could not parse the CHANNELS map').toBeGreaterThan(0);
 
-    const engine = readCode(ENGINE);
+    const engine = flowEngineFile('actions/index.ts', readCode);
     for (const c of channels) {
       expect(
-        new RegExp(`case '${c}':`).test(engine),
+        new RegExp(`'${c}': \\w+,`).test(engine),
         `channel '${c}' is offered in the UI but flow-engine has no action case for it`,
       ).toBe(true);
     }
@@ -189,10 +189,10 @@ describe('platform defaults — engine', () => {
     // walk and the loop-node body, which fans an action out per item — so a check placed at either
     // call site alone lets the other through. A looped send_email that ignores the mute is worse
     // than no mute at all: the owner switched it off and got MORE mail than a normal run.
-    const engine = readCode(ENGINE);
+    const engine = flowEngineFile('actions/index.ts', readCode);
     const start = engine.indexOf('async function executeAction(');
     expect(start, 'could not find executeAction in flow-engine').toBeGreaterThan(-1);
-    const dispatch = engine.indexOf('switch (actionType)', start);
+    const dispatch = engine.indexOf('FLOW_ACTIONS[actionType](', start);
     expect(dispatch, 'executeAction no longer dispatches on actionType').toBeGreaterThan(start);
     const preamble = engine.slice(start, dispatch);
 
@@ -208,14 +208,16 @@ describe('platform defaults — engine', () => {
     // A global flow's own `workspace_id` is NULL — the tenant context lives on the EVENT. Resolving
     // the overlay against the flow's scope instead would match nothing and the mute would silently
     // never apply, which looks exactly like a working feature until someone checks their inbox.
-    const body = functionBody(readCode(ENGINE), 'handleTriggerEvent');
+    const events = flowEngineFile('events.ts', readCode);
+    const body = functionBody(events, 'workspaceOverrides');
     expect(body).toContain("from('workspace_flow_preferences')");
+    expect(functionBody(events, 'handleTriggerEvent')).toContain('workspaceOverrides(supabase, workspaceId, matched)');
     expect(
       /\.eq\('workspace_id', workspaceId\)/.test(body),
       'the overlay must be read for the workspace the EVENT belongs to',
     ).toBe(true);
     expect(
-      body.includes('mutedByFlow.get('),
+      functionBody(events, 'handleTriggerEvent').includes('muted.get('),
       'resolved mutes must be threaded into handleExecuteFlow, not just computed',
     ).toBe(true);
   });
@@ -224,7 +226,7 @@ describe('platform defaults — engine', () => {
     // The overlay exists because a tenant cannot pause an operator flow. A tenant's OWN flow is
     // already theirs to pause via toggle_simple_flow, so applying preferences to it would give one
     // automation two independent off switches that disagree.
-    const body = functionBody(readCode(ENGINE), 'handleTriggerEvent');
+    const body = functionBody(flowEngineFile('events.ts', readCode), 'workspaceOverrides');
     expect(
       /is_global\??:?\s*boolean\s*\}\)\.is_global === true/.test(body)
       || body.includes('.is_global === true'),

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { flowEngineSource } from '../helpers/flowEngineSource';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,7 +12,6 @@ const code = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').re
 
 const SENDER = 'supabase/functions/_shared/email-sender.ts';
 const EMAIL_API = 'supabase/functions/email-api/index.ts';
-const FLOW = 'supabase/functions/flow-engine/index.ts';
 
 describe('#357 AE-1 — the resolver refuses rather than falling back', () => {
   const src = code(SENDER);
@@ -90,7 +90,7 @@ describe('#357 AE-1 — every caller reads the one answer', () => {
   });
 
   it('flow-engine asks the resolver', () => {
-    const src = code(FLOW);
+    const src = flowEngineSource(code);
     expect(src).toContain('resolveWorkspaceEmailSender');
     expect(src).toMatch(/sender\.source === 'workspace'/);
   });

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { flowAction, flowEngineFile, flowEngineSource } from '../helpers/flowEngineSource';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -8,8 +9,9 @@ import { stripComments } from '../helpers/stripComments';
 
 const ROOT = join(__dirname, '..', '..');
 const src = stripComments(
-  readFileSync(join(ROOT, 'supabase/functions/flow-engine/index.ts'), 'utf8').replace(/\r\n/g, '\n'),
+  flowEngineSource(),
 );
+const runs = stripComments(flowEngineFile('runs.ts'));
 const edgeList = readFileSync(join(ROOT, 'src/config/flowEdgeFunctions.ts'), 'utf8').replace(/\r\n/g, '\n');
 
 describe('#357 AE-3 — the chain has a bound, not just each flow', () => {
@@ -19,15 +21,11 @@ describe('#357 AE-3 — the chain has a bound, not just each flow', () => {
   });
 
   it('the workspace cap counts ALL flows, not one', () => {
-    // Filtering by flow_id here would just re-implement the per-flow cap under a new name.
-    // Sliced from the workspace guard specifically — starting at the constant would sweep in
-    // the per-flow cap above it, and the negative assertion would then be reading the wrong
-    // block entirely.
-    const start = src.indexOf('if (effectiveWorkspaceId) {');
-    expect(start, 'the workspace guard is gone').toBeGreaterThan(-1);
-    const block = src.slice(start, src.indexOf('const runStartTime'));
-    expect(block).toContain("eq('workspace_id', effectiveWorkspaceId)");
-    expect(block).not.toContain("eq('flow_id', flow_id)");
+    expect(runs).toContain("overRunRate(supabase, 'flow_id', flow_id, MAX_FLOW_RUNS_PER_MINUTE)");
+    expect(runs).toContain("overRunRate(supabase, 'workspace_id', effectiveWorkspaceId, MAX_WORKSPACE_FLOW_RUNS_PER_MINUTE)");
+    const count = runs.slice(runs.indexOf('async function overRunRate('), runs.indexOf('export async function handleExecuteFlow('));
+    expect(count).toContain('.eq(column, id)');
+    expect(count.indexOf("return 'run_rate_unverifiable'"), 'a count that failed must refuse').toBeLessThan(count.indexOf('return null'));
   });
 
   it('the cap sits above the observed peak by a wide margin', () => {
@@ -46,28 +44,24 @@ describe('#357 AE-3 — the workspace is the EVENT\'s, not the flow\'s', () => {
     // A GLOBAL flow has `workspace_id IS NULL` and executes inside every tenant, so grouping by
     // the flow's own workspace would put every operator-flow run in one null bucket and never
     // match a tenant at all. Same trap CLAUDE.md records for the flow mute logic.
-    expect(src).toMatch(/const effectiveWorkspaceId =/);
-    const decl = src.slice(src.indexOf('const effectiveWorkspaceId ='), src.indexOf('const effectiveWorkspaceId =') + 300);
+    const decl = runs.slice(runs.indexOf('const effectiveWorkspaceId')).slice(0, 300);
     expect(decl).toContain('flow.workspace_id');
     expect(decl).toContain('trigger_data');
   });
 
   it('the run records it, or there is nothing to count', () => {
-    const insert = src.slice(src.indexOf("from('flow_runs')\n    .insert({"), src.indexOf('if (runError)'));
+    const insert = runs.slice(runs.indexOf('.insert({'), runs.indexOf('if (runError)'));
     expect(insert).toContain('workspace_id: effectiveWorkspaceId');
   });
 
   it('a run with no workspace is not blocked', () => {
     // A manual admin run and a test run carry no tenant context — and they are the two things an
     // operator reaches for while diagnosing a loop. Refusing them would remove the tool.
-    const block = src.slice(src.lastIndexOf('MAX_WORKSPACE_FLOW_RUNS_PER_MINUTE'), src.indexOf('const runStartTime'));
-    expect(src).toMatch(/if \(effectiveWorkspaceId\) \{/);
-    expect(block.length).toBeGreaterThan(0);
+    expect(runs).toMatch(/if \(!refusal && effectiveWorkspaceId\)/);
   });
 
   it('the whole backstop is skipped on a test run', () => {
-    const block = src.slice(src.indexOf('const effectiveWorkspaceId ='), src.indexOf('const runStartTime'));
-    expect(block).toMatch(/if \(!isTestRun\)/);
+    expect(runs).toMatch(/if \(!isTestRun\) \{\s*let refusal = await overRunRate\(/);
   });
 });
 
@@ -82,7 +76,7 @@ describe('#357 AE-2 — the service-role primitives are allowlisted', () => {
    */
   it('log_event checks its table against a list in CODE', () => {
     expect(src).toContain('LOG_EVENT_ALLOWED_TABLES');
-    const action = src.slice(src.indexOf("case 'log_event'"), src.indexOf("case 'run_edge_function'"));
+    const action = flowAction('log_event');
     // The check must come BEFORE the insert, or it is decoration.
     const check = action.indexOf('LOG_EVENT_ALLOWED_TABLES.has(table)');
     const insert = action.indexOf('.from(table).insert(row)');
@@ -92,9 +86,9 @@ describe('#357 AE-2 — the service-role primitives are allowlisted', () => {
 
   it('run_edge_function checks its target before invoking', () => {
     expect(src).toContain('FLOW_RUNNABLE_EDGE_FUNCTION_NAMES');
-    const action = src.slice(src.indexOf("case 'run_edge_function'"));
+    const action = flowAction('run_edge_function');
     const check = action.indexOf('FLOW_RUNNABLE_EDGE_FUNCTION_NAMES.has(fnName)');
-    const invoke = action.indexOf('functions.invoke(fnName');
+    const invoke = action.indexOf('invokeFunction(supabase, fnName');
     expect(check).toBeGreaterThan(-1);
     expect(check < invoke, 'run_edge_function invokes before it checks the name').toBe(true);
   });
@@ -104,7 +98,7 @@ describe('#357 AE-2 — the service-role primitives are allowlisted', () => {
     // same person the allowlist exists to constrain.
     expect(src).toMatch(/const LOG_EVENT_ALLOWED_TABLES = new Set<string>\(\[/);
     // The edge-function list is a literal in a mirrored source file the builder reads too.
-    expect(src).toMatch(/import \{ FLOW_RUNNABLE_EDGE_FUNCTION_NAMES \} from '\.\.\/_shared\/flowEdgeFunctions\.generated\.ts'/);
+    expect(src).toMatch(/import \{ FLOW_RUNNABLE_EDGE_FUNCTION_NAMES \} from '\.\.\/\.\.\/_shared\/flowEdgeFunctions\.generated\.ts'/);
     expect(edgeList).toMatch(/export const FLOW_RUNNABLE_EDGE_FUNCTIONS = \[\n\s*\{ name: '/);
   });
 

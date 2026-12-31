@@ -127,7 +127,7 @@ discard a tenant's event.
 | Concern | File |
 |---|---|
 | Subscription + delivery tables | `workspace_webhooks`, `workspace_webhook_deliveries` |
-| Event fan-out | `supabase/functions/flow-engine/index.ts` → `enqueueTenantWebhooks` |
+| Event fan-out | `supabase/functions/flow-engine/events.ts` → `enqueueTenantWebhooks` |
 | Delivery | `supabase/functions/workspace-webhook-dispatcher/index.ts` |
 | Management API | `supabase/functions/workspace-webhooks-api/index.ts` |
 | Subscribable vocabulary | `supabase/functions/_shared/webhook-events.ts` |
