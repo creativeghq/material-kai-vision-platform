@@ -48,7 +48,9 @@ function factory(f: Obj) {
     })),
     findings: list(f.findings, 5000).map((n) => ({
       case: key(n.case, 'finding case'), series: n.series ? key(n.series, 'finding series') : '',
-      series_name: str(n.series_name, 200), detail: str(n.detail, 2000) ?? '', url: link(n.url),
+      // A question to the maker names every series it is about.
+      series_name: str(n.series_name, 4000), detail: str(n.detail, 2000) ?? '', url: link(n.url),
+      reviewed_on: day(n.reviewed_on), review_note: day(n.reviewed_on) && str(n.review_note, 500),
     })),
     scores: list(f.scores, 3).map((s) => ({
       kind: kind(s.kind), score: score(s.score), grade: GRADES.has(String(s.grade)) ? String(s.grade) : null,
@@ -78,7 +80,7 @@ export function parseWebsiteReport(body: unknown) {
       if (!WEIGHTS.has(String(c.weight))) throw new ReportError('case weight is not high, medium or low');
       return {
         key: key(c.key, 'case key'), kind: kind(c.kind), weight: String(c.weight), title: str(c.title, 120) ?? String(c.key),
-        description: str(c.description, 500) ?? '', is_gap: c.is_gap === true, checked: c.checked === true,
+        description: str(c.description, 500) ?? '', is_gap: c.is_gap === true, is_question: c.is_question === true, checked: c.checked === true,
       };
     }),
     factories,

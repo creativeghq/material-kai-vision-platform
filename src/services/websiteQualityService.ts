@@ -7,7 +7,7 @@ export type FactoryPriority = 'high' | 'normal' | 'low';
 
 export interface QualityCase {
   key: string; kind: QualityKind; weight: CaseWeight; title: string; description: string;
-  is_gap: boolean; checked_at: string | null; open: number;
+  is_gap: boolean; is_question: boolean; checked_at: string | null; open: number; reviewed: number;
 }
 
 export interface LatestScore {
@@ -33,6 +33,7 @@ export interface StoredScore {
 export interface QualityFinding {
   id: string; case: string; title: string; weight: CaseWeight; kind: QualityKind;
   series_name: string | null; detail: string; url: string | null; first_seen_at: string;
+  is_gap: boolean; is_question: boolean; reviewed_on: string | null; review_note: string | null;
 }
 
 export interface SeriesRow { slug: string; name: string; facts: number | null; prices: number | null; own_chars: number | null }

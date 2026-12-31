@@ -63,6 +63,12 @@ describe('website quality report · what is stored', () => {
     expect(() => parseWebsiteReport(null)).toThrow(ReportError);
   });
 
+  it('takes a review only with the day it was made', () => {
+    const finding = (over: Record<string, unknown>) => completed(report({ factories: [{ ...factory, findings: [{ case: 'x', detail: 'd', ...over }] }] })).factories[0].findings[0];
+    expect(finding({ reviewed_on: '2026-12-31', review_note: 'Seen' })).toMatchObject({ reviewed_on: '2026-12-31', review_note: 'Seen' });
+    expect(finding({ reviewed_on: 'yes', review_note: 'Seen' })).toMatchObject({ reviewed_on: null, review_note: null });
+  });
+
   it('keeps web links only', () => {
     const r = completed(report({ factories: [{ ...factory, site: 'javascript:alert(1)', sources: ['https://a.example/x', 'file:///etc', 4] }] }));
     expect(r.factories[0].site).toBeNull();
@@ -71,8 +77,8 @@ describe('website quality report · what is stored', () => {
 });
 
 describe('website quality page', () => {
-  it('counts gaps apart from wrong facts', () => {
-    const cases = new Map([['wrong', { is_gap: false }], ['empty', { is_gap: true }]] as Array<[string, QualityCase]>);
-    expect(splitOpen({ wrong: 3, empty: 5 }, cases)).toEqual({ problems: 3, gaps: 5 });
+  it('counts gaps and questions to the maker apart from problems', () => {
+    const cases = new Map([['wrong', { is_gap: false }], ['empty', { is_gap: true }], ['ask', { is_question: true }]] as Array<[string, QualityCase]>);
+    expect(splitOpen({ wrong: 3, empty: 5, ask: 9 }, cases)).toEqual({ problem: 3, question: 9, gap: 5 });
   });
 });

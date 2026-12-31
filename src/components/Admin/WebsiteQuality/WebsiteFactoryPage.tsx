@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AlertTriangle, CircleCheck, Factory, FileText, History, Layers, Link2, Loader2, Pencil, Unlink, X } from 'lucide-react';
+import { AlertTriangle, CircleCheck, CircleDashed, CircleHelp, Factory, FileText, History, Layers, Link2, Loader2, Pencil, Unlink, X } from 'lucide-react';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PartySearchDropdown } from '@/components/business/crm/PartySearchDropdown';
@@ -22,10 +22,10 @@ import { getErrorMessage } from '@/utils/errorText';
 import { safeHref } from '@/utils/safeUrl';
 import { FactorySettingsDialog } from './FactorySettingsDialog';
 import {
-  checkText, KIND_LABEL, MATCH_LABEL, measureText, NotMeasured, PRIORITY_LABEL, productTypeLabel, Score, WEIGHT_BADGE, WEIGHT_LABEL,
+  checkText, groupOf, KIND_LABEL, MATCH_LABEL, measureText, NotMeasured, PRIORITY_LABEL, productTypeLabel, Score, WEIGHT_BADGE, WEIGHT_LABEL,
 } from './qualityFormat';
 
-const TABS = ['problems', 'series', 'sources', 'history'] as const;
+const TABS = ['problems', 'questions', 'missing', 'reviewed', 'series', 'sources', 'history'] as const;
 const KINDS: QualityKind[] = ['facts', 'prices', 'content'];
 
 const Outside: React.FC<{ href: string }> = ({ href }) => (
@@ -36,10 +36,16 @@ const FINDING_FIELDS: HubTableField<QualityFinding>[] = [
   { id: 'title', filterValue: (f) => f.title, sortValue: (f) => f.title, searchText: (f) => `${f.title} ${f.series_name ?? ''} ${f.detail}` },
   { id: 'series', sortValue: (f) => f.series_name },
 ];
+const SeriesNames: React.FC<{ names: string | null }> = ({ names }) => {
+  if (!names) return <>Whole Factory</>;
+  const all = names.split(', ');
+  if (all.length < 4) return <>{names}</>;
+  return <details><summary className="cursor-pointer">{all.slice(0, 2).join(', ')} and {all.length - 2} more</summary><p className="mt-1 max-w-prose text-sm text-muted-foreground">{all.slice(2).join(', ')}</p></details>;
+};
 const FINDING_COLUMNS: HubColumn<QualityFinding>[] = [
   { id: 'title', header: 'Problem', sortable: true, cell: (f) => <div><span className="font-medium">{f.title}</span><div><Badge variant={WEIGHT_BADGE[f.weight]}>{WEIGHT_LABEL[f.weight]}</Badge></div></div> },
-  { id: 'series', header: 'Series', sortable: true, cell: (f) => f.series_name ?? 'Whole Factory' },
-  { id: 'detail', header: 'What Was Found', cell: (f) => <div className="min-w-[14rem] max-w-prose break-words">{f.detail}{f.url && <div className="text-sm"><Outside href={f.url} /></div>}</div> },
+  { id: 'series', header: 'Series', sortable: true, cell: (f) => <SeriesNames names={f.series_name} /> },
+  { id: 'detail', header: 'What Was Found', cell: (f) => <div className="min-w-[14rem] max-w-prose break-words">{f.detail}{f.url && <div className="text-sm"><Outside href={f.url} /></div>}{f.review_note && <div className="text-sm text-muted-foreground">Reviewed {formatDate(f.reviewed_on!)}. {f.review_note}</div>}</div> },
   { id: 'since', header: 'Since', hideBelow: 'lg', cell: (f) => <span className="whitespace-nowrap">{formatDate(f.first_seen_at)}</span> },
 ];
 
@@ -158,6 +164,11 @@ export const WebsiteFactoryPage: React.FC = () => {
   }, [id]);
   useEffect(() => { setFactory(undefined); load(); }, [load]);
 
+  const found = useMemo(() => {
+    const of = { problem: [] as QualityFinding[], question: [] as QualityFinding[], gap: [] as QualityFinding[], reviewed: [] as QualityFinding[] };
+    for (const f of factory?.findings ?? []) of[f.reviewed_on ? 'reviewed' : groupOf(f)].push(f);
+    return of;
+  }, [factory]);
   const history = useMemo(() => historyRows(factory?.scores ?? []), [factory]);
   const latest = history[0]?.byKind ?? {};
   const crumbs = [{ label: 'Admin', to: '/admin' }, { label: 'Website Quality', to: '/admin/website-quality' }];
@@ -220,16 +231,34 @@ export const WebsiteFactoryPage: React.FC = () => {
           activeId={tab}
           onSelect={setTab}
           items={[
-            { id: 'problems', label: 'Problems', icon: AlertTriangle, count: factory.findings.length },
+            { id: 'problems', label: 'Problems', icon: AlertTriangle, count: found.problem.length },
+            { id: 'questions', label: 'Maker Questions', icon: CircleHelp, count: found.question.length },
+            ...(found.gap.length > 0 || tab === 'missing' ? [{ id: 'missing' as const, label: 'Missing', icon: CircleDashed, count: found.gap.length }] : []),
+            ...(found.reviewed.length > 0 || tab === 'reviewed' ? [{ id: 'reviewed' as const, label: 'Reviewed', icon: CircleCheck, count: found.reviewed.length }] : []),
             { id: 'series', label: 'Series', icon: Layers, count: factory.series_count },
             { id: 'sources', label: 'Sources', icon: FileText, count: factory.sources.length },
             { id: 'history', label: 'Score History', icon: History },
           ]}
         />
         {tab === 'problems' && (
-          <PagedTable rows={factory.findings} fields={FINDING_FIELDS} columns={FINDING_COLUMNS} rowId={(f) => f.id} noun="problems"
+          <PagedTable rows={found.problem} fields={FINDING_FIELDS} columns={FINDING_COLUMNS} rowId={(f) => f.id} noun="problems"
             filter={{ id: 'title', label: 'Problem' }}
             empty={<HubEmptyState icon={CircleCheck} title="No open problems" description="Only the problems that have been looked for are known. The Problems section lists the ones not checked yet." />} />
+        )}
+        {tab === 'questions' && (
+          <PagedTable rows={found.question} fields={FINDING_FIELDS} columns={FINDING_COLUMNS} rowId={(f) => f.id} noun="questions"
+            filter={{ id: 'title', label: 'Question' }}
+            empty={<HubEmptyState icon={CircleHelp} title="Nothing to ask this maker" description="Its documents agree with each other on everything that was read." />} />
+        )}
+        {tab === 'missing' && (
+          <PagedTable rows={found.gap} fields={FINDING_FIELDS} columns={FINDING_COLUMNS} rowId={(f) => f.id} noun="missing information"
+            filter={{ id: 'title', label: 'Missing' }}
+            empty={<HubEmptyState icon={CircleCheck} title="Nothing is missing" />} />
+        )}
+        {tab === 'reviewed' && (
+          <PagedTable rows={found.reviewed} fields={FINDING_FIELDS} columns={FINDING_COLUMNS} rowId={(f) => f.id} noun="reviewed findings"
+            filter={{ id: 'title', label: 'Finding' }}
+            empty={<HubEmptyState icon={CircleCheck} title="Nothing reviewed yet" />} />
         )}
         {tab === 'series' && (
           <PagedTable rows={factory.series} fields={SERIES_FIELDS} columns={SERIES_COLUMNS} rowId={(s) => s.slug} noun="series"

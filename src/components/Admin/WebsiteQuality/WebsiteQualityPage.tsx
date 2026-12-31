@@ -18,7 +18,7 @@ import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { fmtMs, fmtUsd } from '../AgentHarness/harnessFormat';
 import {
-  checkText, KIND_LABEL, MATCH_LABEL, PRIORITY_LABEL, productTypeLabel, Score, splitOpen, WEIGHT_BADGE, WEIGHT_LABEL,
+  checkText, GROUP_LABEL, groupOf, KIND_LABEL, MATCH_LABEL, PRIORITY_LABEL, productTypeLabel, Score, splitOpen, WEIGHT_BADGE, WEIGHT_LABEL, type QualityGroup,
 } from './qualityFormat';
 
 const TABS = ['factories', 'cases', 'runs'] as const;
@@ -37,12 +37,12 @@ const FACTORY_FIELDS: HubTableField<FactoryRow>[] = [
   { id: 'priority', filterValue: (f) => f.priority, filterOptionLabel: (v) => PRIORITY_LABEL[v as FactoryRow['priority']] },
   ...KINDS.map((k) => ({ id: k, sortValue: (f: FactoryRow) => f.scores[k]?.score })),
   { id: 'checked', sortValue: (f) => f.scores.facts?.checked_on },
-  { id: 'open', sortValue: (f) => Object.values(f.open).reduce((a, b) => a + b, 0) },
 ];
 
 const CASE_FIELDS: HubTableField<QualityCase>[] = [
   { id: 'title', sortValue: (c) => c.title, searchText: (c) => `${c.title} ${c.description}` },
   { id: 'kind', filterValue: (c) => c.kind, filterOptionLabel: (v) => KIND_LABEL[v as QualityKind] },
+  { id: 'group', filterValue: groupOf, filterOptionLabel: (v) => GROUP_LABEL[v as QualityGroup] },
   { id: 'open', sortValue: (c) => (c.checked_at ? c.open : null) },
 ];
 
@@ -59,7 +59,12 @@ const FactoriesTab: React.FC<{ factories: FactoryRow[]; cases: QualityCase[]; lo
   }, { replace: true });
 
   const inCase = useMemo(() => (activeCase ? factories.filter((f) => f.open[activeCase]) : factories), [factories, activeCase]);
-  const table = useHubTable(inCase, FACTORY_FIELDS, { columnId: 'name', direction: 'asc' });
+  const fields = useMemo((): HubTableField<FactoryRow>[] => [
+    ...FACTORY_FIELDS,
+    { id: 'problems', sortValue: (f) => (activeCase ? f.open[activeCase] : splitOpen(f.open, byKey).problem) },
+    { id: 'questions', sortValue: (f) => splitOpen(f.open, byKey).question },
+  ], [activeCase, byKey]);
+  const table = useHubTable(inCase, fields, { columnId: 'name', direction: 'asc' });
   const clear = () => { table.reset(); setCase(HUB_FILTER_ALL); };
 
   const columns: HubColumn<FactoryRow>[] = [
@@ -87,13 +92,13 @@ const FactoriesTab: React.FC<{ factories: FactoryRow[]; cases: QualityCase[]; lo
       },
     },
     {
-      id: 'open', header: 'Open Problems', align: 'right', sortable: true,
-      cell: (f) => {
-        if (activeCase) return formatNumber(f.open[activeCase]);
-        const { problems, gaps } = splitOpen(f.open, byKey);
-        return <div>{formatNumber(problems)}{gaps > 0 && <div className="text-sm text-muted-foreground">{countOf(gaps, 'gap')}</div>}</div>;
-      },
+      id: 'problems', header: activeCase ? GROUP_LABEL[groupOf(byKey.get(activeCase))] : 'Problems', align: 'right', sortable: true,
+      cell: (f) => formatNumber(activeCase ? f.open[activeCase] : splitOpen(f.open, byKey).problem),
     },
+    ...(activeCase ? [] : [{
+      id: 'questions', header: 'Maker Questions', align: 'right', sortable: true, hideBelow: 'md',
+      cell: (f) => formatNumber(splitOpen(f.open, byKey).question),
+    } satisfies HubColumn<FactoryRow>]),
     { id: 'next', header: 'Next Step', hideBelow: 'xl', cell: (f) => f.next_step ?? <HubCellEmpty /> },
   ];
 
@@ -141,13 +146,19 @@ const CasesTab: React.FC<{ cases: QualityCase[]; loading: boolean }> = ({ cases,
       cell: (c) => <div className="min-w-0"><span className="font-medium">{c.title}</span><div className="text-sm text-muted-foreground">{c.description}</div></div>,
     },
     { id: 'kind', header: 'Score', hideBelow: 'sm', cell: (c) => KIND_LABEL[c.kind] },
-    { id: 'weight', header: 'Weight', hideBelow: 'sm', cell: (c) => <Badge variant={WEIGHT_BADGE[c.weight]}>{WEIGHT_LABEL[c.weight]}{c.is_gap ? ', Gap' : ''}</Badge> },
+    { id: 'weight', header: 'Weight', hideBelow: 'sm', cell: (c) => <Badge variant={WEIGHT_BADGE[c.weight]}>{WEIGHT_LABEL[c.weight]}</Badge> },
+    { id: 'group', header: 'Type', hideBelow: 'md', cell: (c) => GROUP_LABEL[groupOf(c)] },
     { id: 'checked', header: 'Last Looked For', hideBelow: 'md', cell: (c) => (c.checked_at ? formatDate(c.checked_at) : <span className="text-muted-foreground">Not Checked Yet</span>) },
     {
       id: 'open', header: 'Open', align: 'right', sortable: true,
-      cell: (c) => (c.open > 0
-        ? <HubCellLink to={`/admin/website-quality?case=${c.key}`} aria-label={`${c.open} open, show the factories`}>{formatNumber(c.open)}</HubCellLink>
-        : c.checked_at ? 0 : <span className="text-muted-foreground">Unknown</span>),
+      cell: (c) => (
+        <>
+          {c.open > 0
+            ? <HubCellLink to={`/admin/website-quality?case=${c.key}`} aria-label={`${c.open} open, show the factories`}>{formatNumber(c.open)}</HubCellLink>
+            : c.checked_at ? 0 : <span className="text-muted-foreground">Unknown</span>}
+          {c.reviewed > 0 && <div className="whitespace-nowrap text-sm text-muted-foreground">{formatNumber(c.reviewed)} reviewed</div>}
+        </>
+      ),
     },
   ];
   return (
@@ -156,7 +167,7 @@ const CasesTab: React.FC<{ cases: QualityCase[]; loading: boolean }> = ({ cases,
         search={table.search}
         onSearchChange={table.setSearch}
         searchPlaceholder="Search problems"
-        filters={<><HubFilterSelect label="Score" value={table.filters.kind ?? HUB_FILTER_ALL} options={table.filterOptions.kind} onChange={(v) => table.setFilter('kind', v)} /><HubResetFilters count={table.activeFilterCount} onReset={table.reset} /></>}
+        filters={<><HubFilterSelect label="Type" value={table.filters.group ?? HUB_FILTER_ALL} options={table.filterOptions.group} onChange={(v) => table.setFilter('group', v)} /><HubFilterSelect label="Score" value={table.filters.kind ?? HUB_FILTER_ALL} options={table.filterOptions.kind} onChange={(v) => table.setFilter('kind', v)} /><HubResetFilters count={table.activeFilterCount} onReset={table.reset} /></>}
       />
       <HubDataTable
         rows={table.rows} columns={columns} rowId={(c) => c.key} sort={table.sort} onSortChange={table.setSort} loading={loading}
@@ -185,7 +196,7 @@ const RunsTab: React.FC = () => {
       id: 'did', header: 'What It Did',
       cell: (r) => r.error_message ?? (r.output_data?.factories === undefined ? <HubCellEmpty /> : (
         <>
-          Scored {countOf(r.output_data.factories, 'factory', 'factories')}, {countOf(r.output_data.open_findings ?? 0, 'open problem')}, {r.output_data.resolved ?? 0} solved
+          Scored {countOf(r.output_data.factories, 'factory', 'factories')}, {countOf(r.output_data.open_findings ?? 0, 'open problem')}, {r.output_data.resolved ?? 0} no longer found
           {!!r.output_data.unknown_cases?.length && `. Not stored, unknown problem: ${r.output_data.unknown_cases.join(', ')}`}
         </>
       )),
@@ -212,6 +223,8 @@ export const WebsiteQualityPage: React.FC = () => {
   const factories = data?.factories ?? [];
   const lastScored = factories.reduce<string | null>((m, f) => (f.last_scored_at && (!m || f.last_scored_at > m) ? f.last_scored_at : m), null);
   const toConfirm = factories.filter((f) => f.crm_match === 'review' || f.crm_match === 'none').length;
+  const byKey = new Map((data?.cases ?? []).map((c) => [c.key, c]));
+  const totals = splitOpen(Object.fromEntries((data?.cases ?? []).map((c) => [c.key, c.open])), byKey);
   const gradeA = (k: QualityKind) => factories.filter((f) => f.scores[k]?.grade === 'A').length;
 
   return (
@@ -222,6 +235,7 @@ export const WebsiteQualityPage: React.FC = () => {
         subtitle="How well each manufacturer's facts, prices and texts on the website have been checked."
         figures={factories.length === 0 ? undefined : [
           { label: 'Factories', value: formatNumber(factories.length), note: lastScored ? `Scored ${formatDate(lastScored)}` : undefined },
+          { label: 'Problems', value: formatNumber(totals.problem), note: `${formatNumber(totals.question)} maker questions` },
           ...KINDS.map((k) => ({ label: `${KIND_LABEL[k]} at A`, value: formatNumber(gradeA(k)) })),
           { label: 'No CRM Company', value: formatNumber(toConfirm), tone: toConfirm > 0 ? 'attention' as const : 'default' as const },
         ]}

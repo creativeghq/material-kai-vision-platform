@@ -15,14 +15,15 @@ export const MATCH_LABEL: Record<CrmMatch, string> = {
 
 export const productTypeLabel = (slug: string) => slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 
+export type QualityGroup = 'problem' | 'question' | 'gap';
+export const GROUP_LABEL: Record<QualityGroup, string> = { problem: 'Problem', question: 'Maker Question', gap: 'Missing Information' };
+
+export const groupOf = (c: Pick<QualityCase, 'is_gap' | 'is_question'> | undefined): QualityGroup => (c?.is_gap ? 'gap' : c?.is_question ? 'question' : 'problem');
+
 export function splitOpen(open: Record<string, number>, cases: ReadonlyMap<string, QualityCase>) {
-  let problems = 0;
-  let gaps = 0;
-  for (const [key, n] of Object.entries(open)) {
-    if (cases.get(key)?.is_gap) gaps += n;
-    else problems += n;
-  }
-  return { problems, gaps };
+  const out: Record<QualityGroup, number> = { problem: 0, question: 0, gap: 0 };
+  for (const [key, n] of Object.entries(open)) out[groupOf(cases.get(key))] += n;
+  return out;
 }
 
 export const NotMeasured: React.FC = () => <span className="text-sm text-muted-foreground">Not Measured</span>;

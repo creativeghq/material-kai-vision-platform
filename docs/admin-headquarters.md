@@ -131,6 +131,15 @@ How well each manufacturer's data on the public website has been checked (#722).
 every fact is right. Tabs: **Factories**, **Problems** (the named check cases, with the ones not looked for
 yet shown as Unknown) and **Runs**. A factory opens to its open problems, series, sources and score history.
 
+What a run finds is one of four things, counted apart:
+
+| Group | Meaning |
+|---|---|
+| **Problem** | May be wrong on the website. The only group in the Problems figure |
+| **Maker Question** | The maker's own documents disagree. One line per question, naming every series it concerns; slip ratings are a case of their own, at high weight |
+| **Missing Information** | Nobody has the fact: no price, no material, little text |
+| **Reviewed** | Looked at and right as it is. Listed in the website repository against the exact words of the finding, so a changed price or photo opens it again |
+
 - **Computed elsewhere, stored here.** A workflow in the website repository scores every manufacturer when
   its data or a scorer changes, and posts the result to the `website-quality-report` edge function. The
   platform never recomputes a score.
