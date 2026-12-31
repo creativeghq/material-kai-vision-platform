@@ -35,7 +35,7 @@ const Figure: React.FC<{ figure: HubFigure; compact?: boolean }> = ({ figure: f,
     </span>
   );
   return (
-    <div className={cn('min-w-0', compact ? 'shrink-0 border-l border-hairline pl-4 first:border-l-0 first:pl-0 sm:shrink sm:first:border-l sm:first:pl-4' : 'border-t border-hairline pt-2 sm:pt-3')}>
+    <div className={cn('min-w-0', compact ? 'flex-[1_0_auto] border-l border-hairline pl-4 sm:flex-initial first:border-l-0 first:pl-0 sm:shrink sm:first:border-l sm:first:pl-4' : 'border-t border-hairline pt-2 sm:pt-3')}>
       <dt className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
         {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
         <span className="min-w-0">{f.label}</span>
@@ -115,7 +115,7 @@ export const HubHeaderFigures: React.FC<{ figures: HubFigure[]; 'aria-label'?: s
       aria-label={ariaLabel}
       tabIndex={overflow === 'none' ? undefined : 0}
       data-overflow={overflow}
-      className={cn('flex items-start gap-x-4 overflow-x-auto py-0.5 [scrollbar-width:none] empty:hidden sm:flex-wrap sm:gap-x-6 sm:gap-y-3 sm:overflow-visible [&::-webkit-scrollbar]:hidden', className)}
+      className={cn('flex items-start gap-x-4 overflow-x-auto border-y border-hairline py-2.5 sm:border-0 sm:py-0.5 [scrollbar-width:none] empty:hidden sm:flex-wrap sm:gap-x-6 sm:gap-y-3 sm:overflow-visible [&::-webkit-scrollbar]:hidden', className)}
     >
       {figures.map((f) => <Figure key={f.label} figure={f} compact />)}
     </dl>

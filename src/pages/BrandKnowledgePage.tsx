@@ -8,11 +8,12 @@ import { Button } from '@/components/core/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { SeoHead } from '@/components/seo/SeoHead';
-import { HubMaterialImage, HubOpeningFigures } from '@/components/core/hub';
+import { HubFigures, HubMaterialImage, HubPhoneOpening } from '@/components/core/hub';
 import { KbArticleRow, KbPublicBar } from '@/components/features/knowledge/KbPublicParts';
 import { ProductTeaser } from '@/components/features/knowledge/ProductTeaser';
 import { mdComponents } from '@/components/features/knowledge/markdownComponents';
 import { NoneYet } from '@/components/core/hub/NoneYet';
+import { formatNumber } from '@/utils/decimal';
 
 interface BrandDoc {
   id: string;
@@ -107,6 +108,10 @@ export const BrandKnowledgePage: React.FC = () => {
   const signupHref = '/auth?mode=signup&redirect=/discover';
   const openProduct = (id: string) => navigate(user ? `/discover?product=${id}` : signupHref);
 
+  const productCount = data.product_count ?? data.products?.length ?? 0;
+  const articleCount = data.doc_count != null && data.doc_count > (data.docs?.length ?? 0) ? data.doc_count : docs.length;
+  const counted = (n: number, one: string, many: string) => n > 0 && `${formatNumber(n)} ${n === 1 ? one : many}`;
+
   return (
     <div className="min-h-screen bg-background">
       <SeoHead
@@ -118,26 +123,31 @@ export const BrandKnowledgePage: React.FC = () => {
 
       <KbPublicBar crumbs={[{ label: 'Knowledge Base', to: '/knowledge-base' }, { label: 'Brands', to: '/brands' }, { label: data.brand }]} />
 
-      <section className="mx-auto grid max-w-[1380px] gap-4 px-4 pt-4 sm:gap-6 sm:pt-7 sm:px-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
-        <HubMaterialImage src={data.hero_image} className="h-32 w-full rounded-xs sm:h-72" iconClassName="h-12 w-12" />
+      <section className="mx-auto grid max-w-[1380px] gap-4 px-4 sm:gap-6 sm:pt-7 sm:px-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
+        <HubPhoneOpening
+          title={data.brand}
+          image={data.hero_image || data.products?.find((p) => p.image_url)?.image_url}
+          meta={[counted(productCount, 'product', 'products'), counted(collectionCount, 'collection', 'collections'), counted(articleCount, 'article', 'articles')]}
+        />
+        <HubMaterialImage src={data.hero_image} className="hidden h-72 w-full rounded-xs sm:block" iconClassName="h-12 w-12" />
         <div className="flex min-w-0 flex-col">
-          <h1 className="text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{data.brand}</h1>
-          {data.overview?.summary && <p className="mt-2 max-w-[38em] text-sm leading-snug sm:mt-3 sm:text-lg">{data.overview.summary}</p>}
-          <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
-            <Button size="sm" onClick={() => navigate(user ? '/discover' : signupHref)}>
+          <h1 className="text-[length:var(--text-page-title)] max-sm:hidden font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{data.brand}</h1>
+          {data.overview?.summary && <p className="mb-4 max-w-[38em] text-base leading-snug sm:mb-0 sm:mt-3 sm:text-lg">{data.overview.summary}</p>}
+          <div className={user ? 'flex sm:mt-6' : 'flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-md border border-hairline bg-card py-2.5 pl-3.5 pr-2.5 sm:mt-6 sm:gap-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0'}>
+            {!user && <p className="min-w-[7.5rem] flex-1 text-sm leading-snug sm:order-last sm:text-muted-foreground">See specs, pricing and availability.</p>}
+            <Button size="sm" className="shrink-0 max-sm:px-3" onClick={() => navigate(user ? '/discover' : signupHref)}>
               {user ? <Package /> : <UserPlus />}{user ? 'Open catalog' : 'Create a free account'}
             </Button>
-            {!user && <p className="text-sm text-muted-foreground">See specs, pricing and availability.</p>}
           </div>
-          <HubOpeningFigures aria-label={`${data.brand} in numbers`} className="mt-auto pt-4 sm:pt-6" figures={[
-            { label: 'Products', icon: Package, value: data.product_count ?? data.products?.length ?? 0 },
+          <HubFigures aria-label={`${data.brand} in numbers`} className="mt-auto hidden pt-6 sm:grid" figures={[
+            { label: 'Products', icon: Package, value: productCount },
             ...(collectionCount > 0 ? [{ label: 'Collections', icon: Layers, value: collectionCount }] : []),
-            { label: 'Articles', icon: BookOpen, value: data.doc_count != null && data.doc_count > (data.docs?.length ?? 0) ? data.doc_count : docs.length },
+            ...(articleCount > 0 ? [{ label: 'Articles', icon: BookOpen, value: articleCount }] : []),
           ]} />
         </div>
       </section>
 
-      <main className="mx-auto max-w-[1380px] space-y-11 px-4 py-9 sm:px-6">
+      <main className="mx-auto max-w-[1380px] space-y-9 px-4 py-6 sm:space-y-11 sm:px-6 sm:py-9">
         {/* About — real brand copy from the backend */}
         {aboutBody && (
           <section className="max-w-[52rem]">
@@ -174,7 +184,7 @@ export const BrandKnowledgePage: React.FC = () => {
                 )}
               </h2>
               {!user && (
-                <Button size="sm" variant="outline" onClick={() => navigate(signupHref)}>
+                <Button size="sm" variant="outline" className="max-sm:hidden" onClick={() => navigate(signupHref)}>
                   <UserPlus />Sign up to view catalog
                 </Button>
               )}

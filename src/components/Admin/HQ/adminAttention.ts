@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 
 import { supabase } from '@/integrations/supabase/client';
+import type { OpsCase } from './agentOpsTypes';
+
+export interface AttentionCase {
+  id: string; kind: OpsCase['source_kind']; key: string; title: string; summary: string | null; severity: OpsCase['severity'];
+  status: OpsCase['status']; count: number | null; reason: string | null; voided_at: string | null;
+}
 
 export interface AdminAttention {
   approvals: {
@@ -16,6 +22,8 @@ export interface AdminAttention {
   jobs: { failed_24h: number; stale: number };
   providers: { failing: number; unprobed: number; enabled: number };
   ops: { escalated: number; open: number; in_review: number };
+  cases: AttentionCase[];
+  voids: Array<{ item: string; reason: string; voided_at: string }>;
   generated_at: string;
 }
 

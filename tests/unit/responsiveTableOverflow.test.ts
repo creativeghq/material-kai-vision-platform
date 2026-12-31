@@ -411,6 +411,13 @@ describe('a phone page starts high', () => {
     expect(src.slice(src.indexOf('export const HubLead'))).toContain('<HubOpeningFigures');
   });
 
+  it('opens a brand, board, profile or CRM record with the shared phone opening', () => {
+    for (const f of [
+      'src/pages/BrandKnowledgePage.tsx', 'src/pages/PublicProfilePage.tsx', 'src/components/core/Profile/ProfileHero.tsx',
+      'src/components/business/moodboard/MoodBoardDetailPage.tsx', 'src/modules/crm/components/CrmRecordPage.tsx',
+    ]) expect(read(f), f).toContain('<HubPhoneOpening');
+  });
+
   it('gives shared small controls a 44px touch area', () => {
     for (const f of ['button', 'switch', 'checkbox']) expect(read(`src/components/core/ui/${f}.tsx`), f).toContain('tap-area');
     expect(read('src/index.css')).toMatch(/:where\(\.tap-area\)::after \{[^}]*44px/);

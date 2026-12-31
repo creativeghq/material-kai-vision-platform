@@ -7,7 +7,7 @@ import { HubMoreMenu } from '@/components/core/hub/HubMoreMenu';
 import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
-import { HubFigures, HubIconTile } from '@/components/core/hub';
+import { HubFigures, HubIconTile, HubPhoneOpening, HubPortrait } from '@/components/core/hub';
 import { formatNumber } from '@/utils/decimal';
 import { websiteHref } from '@/utils/emailSignature';
 import { ProfileCover } from './ProfileCover';
@@ -57,6 +57,23 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
   const web = p.website ? websiteHref(p.website) : null;
   return (
     <section className="page-head grid gap-4 px-4 pt-3 sm:gap-6 sm:px-6 sm:pt-7 lg:grid-cols-[minmax(300px,1fr)_minmax(0,2.4fr)]">
+      <HubPhoneOpening
+        title={p.name || 'Add your name'}
+        image={p.coverUrl}
+        meta={[p.roleLabel, p.location]}
+        portrait={(
+          <HubPortrait name={p.name} initials={p.initials} photoUrl={p.avatarUrl}>
+            <button
+              type="button" onClick={p.onPickAvatar} disabled={p.uploading} aria-label="Change profile photo"
+              className="absolute inset-0 flex items-end justify-end p-1 text-white"
+            >
+              <span className="grid h-6 w-6 place-items-center rounded-xs bg-black/70">
+                {p.uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+              </span>
+            </button>
+          </HubPortrait>
+        )}
+      />
       <ProfileCover coverUrl={p.coverUrl} avatarUrl={p.avatarUrl || null} initials={p.initials} name={p.name}>
         <button
           type="button" onClick={p.onPickAvatar} disabled={p.uploading} aria-label="Change profile photo"
@@ -67,15 +84,15 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
       </ProfileCover>
 
       <div className="flex min-w-0 flex-col">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 max-sm:hidden">
           <h1 className="min-w-0 break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">
             {p.name || 'Add your name'}
           </h1>
           {p.roleLabel && <Badge variant="neutral">{p.roleLabel}</Badge>}
         </div>
-        {p.bio && <p className="mt-2 line-clamp-3 max-w-[36em] text-base leading-snug sm:mt-3 sm:text-[21px]">{p.bio}</p>}
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground sm:mt-3 sm:gap-x-5 sm:gap-y-1.5 sm:text-base">
-          {p.location && <Fact icon={MapPin}>{p.location}</Fact>}
+        {p.bio && <p className="mb-2 line-clamp-3 max-w-[36em] text-base leading-snug sm:mb-0 sm:mt-3 sm:text-[21px]">{p.bio}</p>}
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground sm:mt-3 sm:gap-x-5 sm:gap-y-1.5 sm:text-base">
+          {p.location && <span className="max-sm:hidden"><Fact icon={MapPin}>{p.location}</Fact></span>}
           {p.company && <Fact icon={Building2}>{p.company}</Fact>}
           {p.rating && <Fact icon={Star}>{p.rating.average.toFixed(1)} from {formatNumber(p.rating.count)} {p.rating.count === 1 ? 'review' : 'reviews'}</Fact>}
           <Fact icon={Mail}>{p.email}</Fact>
@@ -110,9 +127,9 @@ export const ProfileHero: React.FC<ProfileHeroProps> = (p) => {
         </div>
 
         {p.services.length > 0 && (
-          <ul className="mt-auto grid gap-2 pt-4 sm:gap-3 sm:pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
+          <ul className="-mx-4 mt-auto flex gap-2.5 overflow-x-auto px-4 pt-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:gap-3 sm:overflow-visible sm:px-0 sm:pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
             {p.services.slice(0, 3).map((s) => (
-              <li key={s.id} className="flex min-w-0 items-center gap-3 rounded-[18px] border border-hairline bg-card px-3 py-2 sm:px-[18px] sm:py-4">
+              <li key={s.id} className="flex w-[70%] shrink-0 sm:w-auto min-w-0 items-center gap-3 rounded-[18px] border border-hairline bg-card px-3 py-2 sm:px-[18px] sm:py-4">
                 <HubIconTile icon={Briefcase} />
                 <span className="min-w-0">
                   <span className="block truncate text-base font-medium">{s.name}</span>

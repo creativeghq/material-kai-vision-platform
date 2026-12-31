@@ -30,7 +30,7 @@ import { Button } from '@/components/core/ui/button';
 import { SaveAsTemplateDialog } from '@/components/features/templates/SaveAsTemplateDialog';
 import { Badge } from '@/components/core/ui/badge';
 import { PageBreadcrumbs, PageHeader } from '@/components/shared/PageHeader';
-import { HubEmptyState, HubMaterialImage, HubOpeningFigures } from '@/components/core/hub';
+import { HubEmptyState, HubMaterialImage, HubOpeningFigures, HubPhoneOpening } from '@/components/core/hub';
 
 import { useToast } from '@/hooks/use-toast';
 import { moodboardAPI } from '@/services/moodboardAPI';
@@ -377,7 +377,7 @@ export const MoodBoardDetailPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
       <section className="page-head px-4 pt-3 sm:px-6 sm:pt-7">
-        <div className="mb-4 text-base text-muted-foreground">
+        <div className="mb-3 text-sm text-muted-foreground sm:mb-4 sm:text-base">
           <PageBreadcrumbs crumbs={[{ label: 'Moodboards', to: '/moodboard' }, { label: moodboard.title }]} />
         </div>
         {/* An idle board is hard-deleted on a date, so the way to keep it sits above everything. */}
@@ -388,16 +388,21 @@ export const MoodBoardDetailPage: React.FC = () => {
           </div>
         )}
         <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.6fr)]">
+          <HubPhoneOpening
+            title={moodboard.title}
+            image={heroImage ? getOptimizedImageUrl(heroImage, 'display') : null}
+            meta={[moodboard.isPublic ? 'Public' : 'Private', moodboard.status === 'completed' && 'Done']}
+          />
           <HubMaterialImage src={heroImage ? getOptimizedImageUrl(heroImage, 'display') : null}
-            className="h-32 w-full rounded-xs sm:h-80" iconClassName="h-12 w-12" />
+            className="hidden h-80 w-full rounded-xs sm:grid" iconClassName="h-12 w-12" />
           <div className="flex min-w-0 flex-col">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:hidden">
               <h1 className="min-w-0 break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{moodboard.title}</h1>
               <Badge variant={moodboard.isPublic ? 'success' : 'neutral'}>{moodboard.isPublic ? 'Public' : 'Private'}</Badge>
               {moodboard.status === 'completed' && <Badge variant="success">Done</Badge>}
             </div>
-            {moodboard.description && <p className="mt-2 max-w-[38em] text-sm leading-snug sm:mt-3 sm:text-lg">{moodboard.description}</p>}
-            <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
+            {moodboard.description && <p className="mb-4 max-w-[38em] text-base leading-snug sm:mb-0 sm:mt-3 sm:text-lg">{moodboard.description}</p>}
+            <div className="flex flex-wrap items-center gap-2 sm:mt-6">
               <Button size="sm" onClick={() => setShowProductSearch(true)}><Search />Add products</Button>
               {relatedQuotes.length === 0 && (
                 <Button size="sm" variant="outline" onClick={handleCreateProposal} disabled={creatingProposal || items.length === 0}>

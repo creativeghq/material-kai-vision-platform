@@ -19,7 +19,7 @@ interface RequestBody {
   action?:
     | 'run'              // run the battery (optional autoheal + domain filter)
     | 'heal_check'       // run one check's heal fn on demand
-    | 'ignore_finding'   // mark a finding as ignored (accepted / won't-fix)
+    | 'ignore_finding'   // void a finding: needs a note saying why
     | 'reopen_finding'   // un-ignore a finding
     | 'set_autoheal'     // toggle a check's autoheal_enabled
     | 'toggle_check'     // enable/disable a check
@@ -28,6 +28,7 @@ interface RequestBody {
   domains?: string[] | null;
   key?: string;
   findingId?: string;
+  note?: string;
   enabled?: boolean;
 }
 
@@ -182,9 +183,14 @@ Deno.serve(withApiLogging('data-integrity-runner', async (req) => {
       case 'ignore_finding':
       case 'reopen_finding': {
         if (!body.findingId) return json({ error: 'findingId is required' }, 400);
-        const status = action === 'ignore_finding' ? 'ignored' : 'open';
+        const voided = action === 'ignore_finding';
+        const note = typeof body.note === 'string' ? body.note.trim().slice(0, 1000) : '';
+        if (voided && note.length < 3) return json({ error: 'Say why it is void' }, 400);
         const { error } = await supabase.from('data_integrity_findings')
-          .update({ status, resolved_by: action === 'ignore_finding' ? auth.userId ?? null : null })
+          .update({
+            status: voided ? 'ignored' : 'open', resolved_by: voided ? auth.userId ?? null : null,
+            void_reason: voided ? note : null, voided_at: voided ? new Date().toISOString() : null,
+          })
           .eq('id', body.findingId);
         if (error) return json({ error: error.message }, 500);
         return json({ ok: true });

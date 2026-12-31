@@ -44,6 +44,7 @@ export { HubStageBar } from './HubStageBar';
 export { HubSplitBar } from './HubSplitBar';
 export type { HubSplitPart } from './HubSplitBar';
 export { HubMosaicNumber } from './HubMosaicNumber';
+export { HubPhoneOpening, HubPortrait } from './HubPhoneOpening';
 export { HubMaterialImage, HubMaterialWall } from './HubMaterial';
 export type { HubWallTile } from './HubMaterial';
 export { HubLowerBand } from './HubPageBands';

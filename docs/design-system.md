@@ -622,6 +622,9 @@ the attention-first Overview, fed by `admin_hq_attention()` (one SQL read, share
 - Check at 320 and 390 wide. Nothing is cut off and the page itself never scrolls sideways.
 - The main area starts high: the page's own name is not repeated in the breadcrumb, buttons sit beside the title while
   they fit, and opening figures are one row you swipe, never stacked blocks.
+- A page about one brand, board, person or company opens with `HubPhoneOpening`: the picture edge to edge with the name and
+  its counts on it, or, without a picture, the portrait beside the name. A count of zero is left out. Never a picture, a
+  name, a button and numbers stacked as four separate things.
 - Anything pressed with a thumb answers a 44px touch (`tap-area` on `Button`, `Switch` and `Checkbox`).
 - A table hides its secondary columns before it scrolls, and the money column is never the one hidden. `HubDataTable`
   shows each row as a block when more than three columns remain or one is `longText`.

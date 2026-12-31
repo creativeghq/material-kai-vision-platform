@@ -18,7 +18,7 @@ import {
  Loader2,
   RefreshCw,
 } from 'lucide-react';
-import { HubIconTile, HubMaterialImage } from '@/components/core/hub';
+import { HubIconTile, HubMaterialImage, HubPhoneOpening, HubPortrait } from '@/components/core/hub';
 import { ProfileCover } from '@/components/core/Profile/ProfileCover';
 import { profileCoverUrl } from '@/components/core/Profile/profileCoverUrl';
 import { Button } from '@/components/core/ui/button';
@@ -149,22 +149,28 @@ export const PublicProfilePage: React.FC = () => {
         </div>
       </nav>
 
-      <div className="mx-auto max-w-6xl px-4 pb-8 pt-7 sm:px-6">
-          <div className="grid gap-6 lg:grid-cols-[minmax(300px,1fr)_minmax(0,2.4fr)]">
+      <div className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pt-7">
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(300px,1fr)_minmax(0,2.4fr)]">
+            <HubPhoneOpening
+              title={displayName}
+              image={profileCoverUrl(moodboards, profile.featured_moodboard_id)}
+              meta={[profile.professional_type && (PROFESSIONAL_TYPE_LABELS[profile.professional_type] ?? profile.professional_type), profile.location]}
+              portrait={<HubPortrait name={displayName} initials={initials} photoUrl={profile.avatar_url} />}
+            />
             <ProfileCover
               coverUrl={profileCoverUrl(moodboards, profile.featured_moodboard_id)}
               avatarUrl={profile.avatar_url ?? null} initials={initials} name={displayName}
             />
             <div className="flex min-w-0 flex-col">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 max-sm:hidden">
                 <h1 className="min-w-0 break-words text-[length:var(--text-page-title)] font-[number:var(--title-weight)] leading-[1.05] tracking-[-0.03em]">{displayName}</h1>
                 {profile.professional_type && (
                   <Badge variant="neutral">{PROFESSIONAL_TYPE_LABELS[profile.professional_type] ?? profile.professional_type}</Badge>
                 )}
               </div>
-              {profile.bio && <p className="mt-3 line-clamp-3 max-w-[36em] text-lg leading-snug sm:text-[21px]">{profile.bio}</p>}
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-base text-muted-foreground">
-                {profile.location && <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{profile.location}</span>}
+              {profile.bio && <p className="mb-2 line-clamp-3 max-w-[36em] text-base leading-snug sm:mb-0 sm:mt-3 sm:text-[21px]">{profile.bio}</p>}
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground sm:mt-3 sm:gap-x-5 sm:gap-y-1.5 sm:text-base">
+                {profile.location && <span className="inline-flex max-sm:hidden items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{profile.location}</span>}
                 {profile.company && <span className="inline-flex items-center gap-2"><Building2 className="h-4 w-4 shrink-0" />{profile.company}</span>}
                 {reviewStats && (
                   <span className="inline-flex items-center gap-2 tabular-nums">
@@ -172,7 +178,7 @@ export const PublicProfilePage: React.FC = () => {
                   </span>
                 )}
               </div>
-              <div className="mt-6 flex flex-wrap items-center gap-2">
+              <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
                 <Button onClick={() => openHireModal()}><Mail />Hire me</Button>
                 <FollowButton
                   targetUserId={profile.user_id}
@@ -180,7 +186,7 @@ export const PublicProfilePage: React.FC = () => {
                   onToggle={followChanged}
                 />
               </div>
-              <dl className="mt-6 flex flex-wrap gap-x-9 gap-y-3">
+              <dl className="mt-4 flex flex-wrap gap-x-9 gap-y-3 border-y border-hairline py-2.5 sm:mt-6 sm:border-0 sm:py-0">
                 {[
                   { label: 'Followers', value: followers },
                   { label: 'Following', value: following },
@@ -193,9 +199,9 @@ export const PublicProfilePage: React.FC = () => {
                 ))}
               </dl>
               {services.length > 0 && (
-                <ul className="mt-auto grid gap-3 pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
+                <ul className="-mx-4 mt-auto flex gap-2.5 overflow-x-auto px-4 pt-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:gap-3 sm:overflow-visible sm:px-0 sm:pt-6 [grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))]">
                   {services.slice(0, 3).map((svc) => (
-                    <li key={svc.id}>
+                    <li key={svc.id} className="w-[70%] shrink-0 sm:w-auto">
                       <button type="button" onClick={() => openHireModal(svc.id)} className="panel-interactive flex w-full min-w-0 items-center gap-3 rounded-[18px] border border-hairline bg-card p-4 text-left">
                         <HubIconTile icon={Briefcase} />
                         <span className="min-w-0">

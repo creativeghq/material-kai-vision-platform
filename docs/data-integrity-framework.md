@@ -88,7 +88,7 @@ Validates the framework itself (§1).
 |---|---|
 | `run` | Run the battery now; optional `autoheal` and `domains[]` filter. |
 | `heal_check` | Run one check's heal function on demand. |
-| `ignore_finding` / `reopen_finding` | Accept a finding as won't-fix, or bring it back. |
+| `ignore_finding` / `reopen_finding` | **Void** a finding (needs `note`, stored in `void_reason`), or restore it. A voided finding whose problem goes away is `cleared`, so it is reported again if it returns. |
 | `set_autoheal` | Toggle whether the nightly run may fix this check unattended. |
 | `toggle_check` | Enable / disable a check. |
 

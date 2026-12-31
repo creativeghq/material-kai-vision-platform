@@ -28,7 +28,7 @@ export const HubMoreMenu: React.FC<HubMoreMenuProps> = ({
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button type="button" size={size} variant={compact ? 'ghost' : solid ? 'default' : 'outline'} aria-label={compact ? label : undefined}>
-          <Mark className={busy ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />{!compact && label}
+          <Mark className={busy ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />{!compact && <span className={Icon === MoreHorizontal && !solid && label === 'More' ? 'max-sm:sr-only' : undefined}>{label}</span>}
           {(solid || Icon !== MoreHorizontal) && !compact && <ChevronDown className="h-4 w-4" />}
         </Button>
       </DropdownMenuTrigger>

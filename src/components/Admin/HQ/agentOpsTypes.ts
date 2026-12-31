@@ -91,7 +91,7 @@ export const STATUS_META: Record<CaseStatus, { label: string; badge: 'error' | '
   investigating: { label: 'With Stark', badge: 'info' },
   awaiting_review: { label: 'With Veritas', badge: 'info' },
   resolved: { label: 'Resolved', badge: 'success' },
-  dismissed: { label: 'Dismissed', badge: 'neutral' },
+  dismissed: { label: 'Voided', badge: 'neutral' },
 };
 
 export const OUTCOME_LABEL: Record<NonNullable<OpsCase['outcome']>, string> = {

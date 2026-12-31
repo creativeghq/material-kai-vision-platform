@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Activity, Bot, Cog, ExternalLink, Loader2, Play, RefreshCw, Server, ShieldAlert,
+  Activity, Ban, Bot, Cog, ExternalLink, Loader2, Play, RefreshCw, Server, ShieldAlert,
 } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
@@ -29,6 +29,7 @@ import {
 } from './agentOpsTypes';
 import { HqTabbedPage } from './HqTabbedPage';
 import { ServerMaintenanceCard } from './ServerMaintenanceCard';
+import { VoidDialog } from './VoidDialog';
 import { HubFigures } from '@/components/core/hub';
 
 const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
@@ -177,8 +178,8 @@ const AgentOpsPage: React.FC = () => {
         onClose={() => setParam('case', null)}
         onTrace={(id) => setParam('trace', id)}
         busy={busy}
-        onAction={(id, action) => void act(action, 'admin_ops_case_action', { p_case_id: id, p_action: action },
-          () => ({ resolve: 'Case resolved.', dismiss: 'Case dismissed.', reopen: 'Case reopened.' } as Record<string, string>)[action])}
+        onAction={(id, action, note) => act(action, 'admin_ops_case_action', { p_case_id: id, p_action: action, p_note: note ?? null },
+          () => ({ resolve: 'Case resolved.', void: 'Case voided.', reopen: 'Case reopened.' } as Record<string, string>)[action])}
         onReview={(id) => void startReview([id])}
         version={data}
       />
@@ -207,7 +208,7 @@ const CasesTab: React.FC<{
           { label: 'Needs You', value: fmtInt(counts.escalated), note: 'Verified, and only a person can finish it', help: 'Ops cases in escalated status: the sub-agents confirmed the problem but cannot fix it themselves. Counted at any age.', onClick: () => onFilter('escalated') },
           { label: 'Open', value: fmtInt(counts.open), note: 'Waiting for a review', help: 'Ops cases in open status that no review has picked up yet. Counted at any age.', onClick: () => onFilter('active') },
           { label: 'With Stark or Veritas', value: fmtInt(counts.inReview), note: 'Being worked now', help: 'Ops cases currently investigating or awaiting review, held by Stark or Veritas.', onClick: () => onFilter('active') },
-          { label: 'Resolved in Window', value: fmtInt(counts.resolved), note: 'Fixed and verified, or the problem cleared', help: 'Ops cases in resolved status that were last updated within the selected window. Dismissed cases are not counted.', onClick: () => onFilter('all') },
+          { label: 'Resolved in Window', value: fmtInt(counts.resolved), note: 'Fixed and verified, or the problem cleared', help: 'Ops cases in resolved status that were last updated within the selected window. Voided cases are not counted.', onClick: () => onFilter('all') },
         ]}
       />
 
@@ -396,13 +397,14 @@ const CaseSheet: React.FC<{
   caseId: string | null;
   onClose: () => void;
   onTrace: (id: string) => void;
-  onAction: (id: string, action: 'resolve' | 'dismiss' | 'reopen') => void;
+  onAction: (id: string, action: 'resolve' | 'void' | 'reopen', note?: string) => Promise<unknown>;
   onReview: (id: string) => void;
   busy: string | null;
   version: unknown;
 }> = ({ caseId, onClose, onTrace, onAction, onReview, busy, version }) => {
   const [detail, setDetail] = useState<OpsCaseDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [voiding, setVoiding] = useState(false);
 
   useEffect(() => {
     if (!caseId) { setDetail(null); return; }
@@ -433,6 +435,12 @@ const CaseSheet: React.FC<{
               <span className="text-xs text-muted-foreground">Opened {formatDate(c.opened_at, { withTime: true })}</span>
             </div>
             {c.summary && <p className="text-sm text-muted-foreground">{c.summary}</p>}
+            {c.status === 'dismissed' && c.resolution && <p className="text-sm"><span className="font-medium">Voided: </span>{c.resolution}</p>}
+            <VoidDialog
+              target={voiding ? { title: c.title, returns: 'It returns if something new is found, or if it stops and starts again.' } : null}
+              onClose={() => setVoiding(false)}
+              onVoid={async (reason) => (await onAction(c.id, 'void', reason)) !== null}
+            />
 
             <div className="flex flex-wrap gap-2">
               {c.status === 'open' && (
@@ -442,12 +450,12 @@ const CaseSheet: React.FC<{
               )}
               {!['resolved', 'dismissed'].includes(c.status) && (
                 <>
-                  <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => onAction(c.id, 'resolve')}>Mark resolved</Button>
-                  <Button size="sm" variant="outline" disabled={!!busy} onClick={() => onAction(c.id, 'dismiss')}>Dismiss</Button>
+                  <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void onAction(c.id, 'resolve')}>Mark resolved</Button>
+                  <Button size="sm" variant="outline" disabled={!!busy} className="gap-1.5" onClick={() => setVoiding(true)}><Ban className="h-3.5 w-3.5" aria-hidden="true" /> Void</Button>
                 </>
               )}
               {['resolved', 'dismissed', 'escalated'].includes(c.status) && (
-                <Button size="sm" variant="outline" disabled={!!busy} onClick={() => onAction(c.id, 'reopen')}>Reopen</Button>
+                <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void onAction(c.id, 'reopen')}>Reopen</Button>
               )}
             </div>
 

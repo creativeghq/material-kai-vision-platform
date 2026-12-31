@@ -1,7 +1,7 @@
 import { countOf } from '@/utils/countOf';
 import { useCallback, useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { RefreshCw, ShieldCheck, AlertTriangle, Wrench, EyeOff, Loader2, ListChecks, History, Globe } from 'lucide-react';
+import { RefreshCw, ShieldCheck, AlertTriangle, Wrench, Ban, RotateCcw, Loader2, ListChecks, History, Globe } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Button } from '@/components/core/ui/button';
@@ -13,6 +13,7 @@ import { HubTabNav } from '@/components/core/hub/HubTabNav';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/core/ui/badge';
+import { VoidDialog } from './HQ/VoidDialog';
 import { TaricReferencePanel } from './TaricReferencePanel';
 import { TaricRulesPanel } from './TaricRulesPanel';
 import { formatDate } from '@/utils/datetime';
@@ -21,6 +22,7 @@ import {
   HubEmptyState,
   HubFilterSelect,
   HubResetFilters,
+  HubSegmented,
   HubSortButton,
   HubToolbar,
   HUB_FILTER_ALL,
@@ -103,7 +105,11 @@ export default function DataHealthPage() {
     }, { replace: true });
   };
   const [checks, setChecks] = useState<IntegrityCheck[]>([]);
-  const [findings, setFindings] = useState<IntegrityFinding[]>([]);
+  const [openFindings, setOpenFindings] = useState<IntegrityFinding[]>([]);
+  const [voidedFindings, setVoidedFindings] = useState<IntegrityFinding[]>([]);
+  const [findingView, setFindingView] = useState<'open' | 'voided'>('open');
+  const [voiding, setVoiding] = useState<IntegrityFinding | null>(null);
+  const findings = findingView === 'open' ? openFindings : voidedFindings;
   const [runs, setRuns] = useState<IntegrityRun[]>([]);
   const [findingsPage, setFindingsPage] = useState(1);
   const [runsPage, setRunsPage] = useState(1);
@@ -117,10 +123,10 @@ export default function DataHealthPage() {
     setLoading(true);
     try {
       // Runs are paged, so pull a real window rather than the 8 that used to fit the card.
-      const [c, f, r] = await Promise.all([svc.listChecks(), svc.listFindings({ status: 'open' }), svc.listRuns(200)]);
-      setChecks(c); setFindings(f); setRuns(r);
+      const [c, f, v, r] = await Promise.all([svc.listChecks(), svc.listFindings({ status: 'open' }), svc.listFindings({ status: 'ignored' }), svc.listRuns(200)]);
+      setChecks(c); setOpenFindings(f); setVoidedFindings(v); setRuns(r);
       setFindingsLoaded(true); setLoadError(null);
-      // Healing / ignoring shrinks the finding set — clamp so the reader isn't left on a blank page.
+      // Healing / voiding shrinks the finding set — clamp so the reader isn't left on a blank page.
       setFindingsPage((p) => clampPage(p, f.length));
       setRunsPage((p) => clampPage(p, r.length));
     } catch (err: any) {
@@ -153,9 +159,9 @@ export default function DataHealthPage() {
   const runTable = useHubTable(runs, RUN_FIELDS);
   const { search: findingSearch, filters: findingFilters } = findingTable;
   const { filters: runFilters } = runTable;
-  useEffect(() => { setFindingsPage(1); }, [findingSearch, findingFilters]);
+  useEffect(() => { setFindingsPage(1); }, [findingSearch, findingFilters, findingView]);
   useEffect(() => { setRunsPage(1); }, [runFilters]);
-  const openCritical = findings.filter((f) => f.severity === 'critical').length;
+  const openCritical = openFindings.filter((f) => f.severity === 'critical').length;
   const lastRun = runs[0] ?? null;
 
   const runNow = async (autoheal: boolean) => {
@@ -194,9 +200,15 @@ export default function DataHealthPage() {
     } finally { setBusyKey(null); }
   };
 
-  const ignoreFinding = async (id: string) => {
-    try { await svc.ignoreFinding(id); await load(); }
-    catch (err: any) { toast({ title: 'Failed', description: err?.message, variant: 'destructive' }); }
+  const setVoided = async (id: string, reason: string | null): Promise<boolean> => {
+    try {
+      await (reason === null ? svc.restoreFinding(id) : svc.voidFinding(id, reason));
+      await load();
+      return true;
+    } catch (err: any) {
+      toast({ title: 'Failed', description: err?.message, variant: 'destructive' });
+      return false;
+    }
   };
 
   const setAutoheal = async (key: string, enabled: boolean) => {
@@ -215,7 +227,7 @@ export default function DataHealthPage() {
       <PageHeader icon={ShieldCheck} title="Data Health" subtitle="Continuous checks across the platform for problems the database can't prevent on its own." actions={loadError ? <Badge variant="warning">Status Unknown</Badge> : openCritical > 0 ? <Badge variant="error">{openCritical} critical</Badge> : undefined}>
         <HubTabNav
           items={[
-            { id: 'findings', label: 'Findings', icon: AlertTriangle, count: findingsLoaded && !loadError ? findings.length : undefined },
+            { id: 'findings', label: 'Findings', icon: AlertTriangle, count: findingsLoaded && !loadError ? openFindings.length : undefined },
             { id: 'checks', label: 'Checks', icon: ListChecks, count: checks.length },
             { id: 'runs', label: 'Runs', icon: History },
             { id: 'taric', label: 'TARIC Reference', icon: Globe },
@@ -226,7 +238,6 @@ export default function DataHealthPage() {
         />
       </PageHeader>
       <div className="p-4 sm:p-6 space-y-4">
-        {/* Summary + run controls */}
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
@@ -235,9 +246,9 @@ export default function DataHealthPage() {
                   ? <><AlertTriangle className="h-4 w-4 text-destructive" /> Findings could not be loaded</>
                   : !findingsLoaded
                   ? <><Loader2 className="h-4 w-4 animate-spin" /> Loading findings</>
-                  : findings.length === 0
+                  : openFindings.length === 0
                   ? <><ShieldCheck className="h-4 w-4 text-foreground" /> All clear</>
-                  : <><AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))]" /> {findings.length} open finding{findings.length === 1 ? '' : 's'}</>}
+                  : <><AlertTriangle className="h-4 w-4 text-[hsl(var(--accent-text))]" /> {openFindings.length} open finding{openFindings.length === 1 ? '' : 's'}</>}
               </CardTitle>
               <CardDescription>
                 {loadError ? `Status unknown: ${loadError}` : lastRun
@@ -266,8 +277,14 @@ export default function DataHealthPage() {
             <TaricRulesPanel />
           </TabsContent>
 
-          {/* ── Findings ── */}
           <TabsContent value="findings">
+            <HubSegmented
+              aria-label="Which findings"
+              className="mb-3"
+              options={[{ value: 'open', label: `Open ${openFindings.length}` }, { value: 'voided', label: `Voided ${voidedFindings.length}` }]}
+              value={findingView}
+              onChange={setFindingView}
+            />
             <Card>
               <CardContent className="p-0">
                 {loading ? (
@@ -275,7 +292,9 @@ export default function DataHealthPage() {
                 ) : loadError ? (
                   <div className="p-8 text-center text-sm text-destructive">Findings could not be loaded — open findings are unknown. {loadError}</div>
                 ) : findings.length === 0 ? (
-                  <HubEmptyState title="No open findings" description="Every enabled check passed on its last run." />
+                  findingView === 'voided'
+                    ? <HubEmptyState title="Nothing voided" description="A finding voided with a reason stays here until its problem goes away." />
+                    : <HubEmptyState title="No open findings" description="Every enabled check passed on its last run." />
                 ) : (
                   <>
                   <HubToolbar
@@ -336,15 +355,17 @@ export default function DataHealthPage() {
                             <TableCell><span className={`text-xs capitalize ${sevTone[f.severity]}`}>{f.severity}</span></TableCell>
                             <TableCell className="hidden text-xs sm:table-cell"><div>{f.entity_table ?? '—'}</div><div className="font-mono text-muted-foreground">{f.entity_id?.slice(0, 8) ?? '—'}</div></TableCell>
                             <TableCell className="hidden text-xs text-muted-foreground font-mono lg:table-cell">
-                              <span className="block max-w-[18rem] truncate" title={JSON.stringify(f.detail)}>{JSON.stringify(f.detail)}</span>
+                              <span className="block max-w-[18rem] truncate" title={JSON.stringify(f.detail)}>{f.void_reason ?? JSON.stringify(f.detail)}</span>
                             </TableCell>
                             <TableCell className="text-right whitespace-nowrap">
-                              {c?.can_autoheal && (
+                              {findingView === 'open' && c?.can_autoheal && (
                                 <Button variant="ghost" size="sm" disabled={busyKey === f.check_key} onClick={() => healCheck(f.check_key)} title="Run this check's heal">
                                   {busyKey === f.check_key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Wrench className="h-3.5 w-3.5 mr-1" /> Heal</>}
                                 </Button>
                               )}
-                              <Button variant="ghost" size="sm" onClick={() => ignoreFinding(f.id)} title="Accept / Won't-fix"><EyeOff className="h-3.5 w-3.5 mr-1" /> Ignore</Button>
+                              {findingView === 'open'
+                                ? <Button variant="ghost" size="sm" onClick={() => setVoiding(f)}><Ban className="h-3.5 w-3.5 mr-1" /> Void</Button>
+                                : <Button variant="ghost" size="sm" onClick={() => void setVoided(f.id, null)}><RotateCcw className="h-3.5 w-3.5 mr-1" /> Restore</Button>}
                             </TableCell>
                           </TableRow>
                         );
@@ -363,7 +384,6 @@ export default function DataHealthPage() {
             </Card>
           </TabsContent>
 
-          {/* ── Checks registry ── */}
           <TabsContent value="checks">
             <Card>
               <CardContent className="p-0">
@@ -433,7 +453,6 @@ export default function DataHealthPage() {
             </Card>
           </TabsContent>
 
-          {/* ── Runs ── */}
           <TabsContent value="runs">
             <Card>
               <CardContent className="p-0">
@@ -483,6 +502,11 @@ export default function DataHealthPage() {
           </TabsContent>
         </Tabs>
       </div>
+      <VoidDialog
+        target={voiding && { title: checkByKey.get(voiding.check_key)?.title ?? voiding.check_key, returns: 'It returns if the problem goes away and comes back.' }}
+        onClose={() => setVoiding(null)}
+        onVoid={(reason) => setVoided(voiding!.id, reason)}
+      />
     </>
   );
 }

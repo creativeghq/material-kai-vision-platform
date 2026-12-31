@@ -93,7 +93,6 @@ const ServicesBillingPage: React.FC = () => {
     fetchExtServiceUsage(extServicePeriod);
   }, [extServicePeriod, fetchExtServiceUsage]);
 
-  // Fetch Resend email stats from email_logs
   const fetchResendEmailStats = useCallback(async (period: string) => {
     try {
       setResendEmailLoading(true);
@@ -335,7 +334,6 @@ const ServicesBillingPage: React.FC = () => {
         <HubEmptyState title="No usage in this period" description="It appears once a B2B, messaging or scraping tool runs." />
       ) : (
         <>
-          {/* Summary Cards */}
           <HubFigures
             figures={[
               { label: 'Total Cost', icon: DollarSign, value: `$${extServiceData.summary.total_cost_usd.toFixed(4)}`, note: 'Billed to platform' },
@@ -364,7 +362,6 @@ const ServicesBillingPage: React.FC = () => {
             ]}
           />
 
-          {/* Charts Row */}
           <div className="grid gap-6 md:grid-cols-2">
             <Card>
               <CardHeader>
@@ -423,7 +420,6 @@ const ServicesBillingPage: React.FC = () => {
             </Card>
           </div>
 
-          {/* Per-Service Table */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

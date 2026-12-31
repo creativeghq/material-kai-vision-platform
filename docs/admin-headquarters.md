@@ -39,10 +39,20 @@ to the operator-only **Operator Hub** in the Apps menu, beside Emails and WhatsA
 
 ## Overview (`/admin`)
 
-An attention-first list: verified Agent Ops cases waiting on the operator, open cases waiting for a
-review, failing generation providers, jobs that stopped reporting or failed in 24h, critical integrity
-findings, catalogues waiting on a quality review, pending approvals, integrity warnings and enabled
-providers with no health probe. Then headline numbers (from `admin_agent_harness_overview`) and an
+An attention-first list, each problem once (`attentionRows.ts`): every open Agent Ops case, the agent
+alerts that have no case, catalogues waiting on a quality review, pending approvals and enabled
+providers with no health probe.
+
+**Void** closes an item with nothing left to do; a reason is required, and the **Voided** filter shows
+it with **Restore**. An approval cannot be voided: somebody is waiting for the answer.
+
+- A case: `admin_ops_case_action(…, 'void', reason)` sets it `dismissed` and, for an integrity check,
+  sets its open findings to `ignored` with the same reason. It returns when the check finds something
+  that was not voided, or when the problem clears and comes back.
+- An agent alert has no case, so `admin_attention_voids` hides it for 7 days, the window it is
+  measured over.
+
+Then headline numbers (from `admin_agent_harness_overview`) and an
 Explore card per rail destination, plus links to Sentry and the MIVAA / edge API docs.
 
 ## Agent Harness (`/admin/agents`)
@@ -91,7 +101,7 @@ Where JARVIS hands platform problems to two sub-agents, Stark and Veritas. Tabs:
 job, a failing background agent, an agent tool failing 20%+ of its calls, and a server (a non-ok
 maintenance run, no run for 7 days 8 hours, an open nginx.org advisory, disk over 80%). A case
 resolves itself when its source clears. Statuses: `open`, `investigating`, `awaiting_review`,
-`escalated` (shown as **Needs You**), `resolved`, `dismissed`. `ops_record()` is the one place a case
+`escalated` (shown as **Needs You**), `resolved`, `dismissed` (shown as **Voided**). `ops_record()` is the one place a case
 changes hands; every step is an `ops_case_events` row linked to the turn's trace.
 
 **A review is one JARVIS turn** in toolkit `ops-desk` (platform operator only), started by **Run
@@ -107,7 +117,7 @@ on. Each review is an `ops_reviews` row; one that never became a turn counts as 
   of the public health URL that must report `healthy`), never by the server's own report.
 - Both see cron jobs and recent migrations. Every sub-agent step is logged to `agent_tool_call_logs`
   under its own agent id and its cost to `ai_usage_logs`.
-- The operator can **Mark resolved** or **Dismiss** a case from its sheet (Timeline, Evidence).
+- The operator can **Mark resolved** or **Void** a case from its sheet (Timeline, Evidence).
 
 **Agents** lists JARVIS, Stark, Veritas, the four analysis sub-agents and every background agent:
 runs, failure rate, latency, cost; Veritas's confirm/reject split is how often Stark is right.
