@@ -274,7 +274,7 @@ function buildHtml(p: {
     ${p.message ? `<blockquote>${esc(p.message).replace(/\r?\n/g, '<br>')}</blockquote>` : ''}
     <p>${p.accepted ? 'Thank you for saying yes! Here is your quote again, to keep and look back at.' : 'Thank you for giving us the chance to work with you. We have put this quote together for you with care. Take your time, and ask us anything.'}</p>
     ${emailCards([
-      { label: 'Quote', value: p.quoteNumber || p.title, lines: [p.expiresAt ? `Valid until ${emailDate(p.expiresAt)}` : ''] },
+      { label: 'Quote', value: p.quoteNumber || p.title, lines: [p.expiresAt && !p.accepted ? `Valid until ${emailDate(p.expiresAt)}` : ''] },
       !!p.total && { label: 'Total', value: p.total },
     ])}
     ${emailButton('View Your Quote', p.viewUrl, true)}
