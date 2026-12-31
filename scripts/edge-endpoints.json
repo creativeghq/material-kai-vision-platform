@@ -12881,6 +12881,12 @@
             "type": "string",
             "required": false,
             "desc": "Run currency (default EUR)"
+          },
+          {
+            "name": "replace_draft",
+            "type": "boolean",
+            "required": false,
+            "desc": "Replace this period's draft run with a fresh calculation; an approved, paid or posted run is refused"
           }
         ],
         "response": "{ run, items }"

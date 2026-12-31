@@ -100,7 +100,7 @@ export const AccessibilityCard: React.FC<{ workspaceId: string }> = ({ workspace
           <Accessibility className="h-4 w-4 text-primary" /> Accessibility (EAA)
         </CardTitle>
         <CardDescription>
-          The regulated thing is the selling service, not what is sold — an online tile shop is in
+          The regulated thing is the selling service, not what is sold — an online shop is in
           scope. There is no presumption of conformity available, so EN 301 549 / WCAG 2.1 AA is the
           benchmark and not a legal shield.
         </CardDescription>

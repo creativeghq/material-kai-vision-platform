@@ -344,7 +344,7 @@ export default function MaterialComparePage() {
                         variant="outline"
                         size="sm"
                         className="w-full text-xs"
-                        onClick={() => navigate(`/compare?ids=${p.id}`)}
+                        onClick={() => navigate(`/discover?tab=products&product=${p.id}`)}
                       >
                         View Details
                       </Button>

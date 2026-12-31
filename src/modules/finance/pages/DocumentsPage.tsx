@@ -229,7 +229,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
       toast({
         title: 'myDATA sync ran',
         description: res?.skipped
-          ? 'No inbound credentials configured yet (Settings → Documents).'
+          ? 'No inbound credentials configured yet (Profile → Keys → Finance & Tax).'
           : `${range.dateFrom} → ${range.dateTo}: ${added} new document${added === 1 ? '' : 's'}` +
             ` (${seen} in the window at AADE${seen > 0 && added === 0 ? ', all already filed here' : ''}).` +
             (blocked.length > 0

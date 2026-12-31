@@ -25,7 +25,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g,
 const ID_SOURCES: { file: string; extract: (src: string) => string[] }[] = [
   {
     // The one place an image-generation credit figure is written.
-    file: 'supabase/functions/_shared/generation-routing.ts',
+    file: 'src/config/imageGenerationCredits.ts',
     extract: (src) => {
       const block = src.match(/GENERATION_CREDIT_COSTS[^=]*=\s*\{([\s\S]*?)\}/)?.[1] ?? '';
       return [...block.matchAll(/'([^']+)'\s*:/g)].map((m) => m[1]);
