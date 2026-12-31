@@ -1,6 +1,7 @@
 import type { WalkthroughPayload } from '@/components/features/scenestudio/ScrollWalkthrough';
 import { supabase } from '@/integrations/supabase/client';
 import { edgeError } from '@/utils/edgeError';
+import { todayLocalISO } from '@/utils/datetime';
 
 // Client for the `real-estate-api` (authed) + `real-estate-public` (token page) edge functions.
 // Every management call passes the active workspace_id; the edge fn re-derives access from the caller
@@ -150,6 +151,10 @@ export interface RentCharge {
   settled: number; outstanding: number;
   settlement_source: 'invoice' | 'manual' | 'waived' | 'stale';
 }
+/** What to print for a rent charge: a month that has not fallen due is not owed yet. */
+export const rentStatusLabel = (c: { payment_status: string; due_date: string }): string =>
+  (c.payment_status === 'due' && c.due_date > todayLocalISO() ? 'upcoming' : c.payment_status);
+
 /** Derived by `get_property_performance` — the single source, including days_on_market.
  *  Never re-compute a DOM or a view total from columns in a consumer. */
 export interface ListingPerformance {

@@ -168,6 +168,9 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
       byCurrency.set(ccy, (byCurrency.get(ccy) ?? 0) + Number(c.outstanding ?? 0));
     }
     const tenancyCcy = String(t.currency ?? 'EUR');
+    // The history plus the NEXT charge; the rest of the schedule is not owed and buries both.
+    const today = new Date().toISOString().slice(0, 10);
+    const nextDue = settled.map((c: any) => String(c.due_date)).filter((d) => d > today).sort()[0] ?? today;
     return json({
       tenancy: {
         rent_amount: t.rent_amount, rent_frequency: t.rent_frequency, currency: t.currency,
@@ -175,7 +178,7 @@ Deno.serve(withApiLogging('real-estate-public', async (req) => {
       },
       // The tenant lives there — the address is not a disclosure. Internal fields never are.
       property: property ? { title: property.title, address: property.address, town: property.town, region: property.region } : null,
-      charges: settled.slice(0, 24).map((c: any) => ({
+      charges: settled.filter((c: any) => String(c.due_date) <= nextDue).slice(0, 24).map((c: any) => ({
         id: c.id, due_date: c.due_date, amount: c.amount, currency: c.currency,
         payment_status: c.payment_status, settled: c.settled, outstanding: c.outstanding,
       })),

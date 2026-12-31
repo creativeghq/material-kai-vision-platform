@@ -12,7 +12,7 @@ import { Input } from '@/components/core/ui/input';
 import { Textarea } from '@/components/core/ui/textarea';
 import { NoneYet } from '@/components/core/hub/NoneYet';
 import { useToast } from '@/hooks/use-toast';
-import { realEstatePublic, type TenantPortal } from '@/modules/real-estate/services/realEstateService';
+import { realEstatePublic, rentStatusLabel, type TenantPortal } from '@/modules/real-estate/services/realEstateService';
 import { statusTone } from '@/utils/statusTone';
 import { formatDate } from '@/utils/datetime';
 
@@ -80,12 +80,12 @@ export default function TenantPortalPage() {
         <div className="mt-2 divide-y divide-hairline rounded-[var(--radius-panel)] border">
           {data.charges.length === 0 && <div className="p-6 text-center text-sm text-muted-foreground"><NoneYet>No rent charges yet.</NoneYet></div>}
           {data.charges.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 py-3 text-base">
+            <div key={c.id} className="flex items-center gap-3 px-4 py-3 text-base">
               <span className="w-24 shrink-0 text-muted-foreground">{formatDate(c.due_date)}</span>
               <span className="font-medium tabular-nums">{money(c.amount, c.currency)}</span>
               {/* The DERIVED status — the same number the agent sees. A tenant told they still owe
                   rent they have already paid is the worst thing this page could do. */}
-              <span className={`ml-auto text-xs capitalize ${statusTone(c.payment_status)}`}>{c.payment_status}</span>
+              <span className={`ml-auto text-xs capitalize ${statusTone(c.payment_status)}`}>{rentStatusLabel(c)}</span>
             </div>
           ))}
         </div>
@@ -94,7 +94,7 @@ export default function TenantPortalPage() {
         <div className="mt-2 divide-y divide-hairline rounded-[var(--radius-panel)] border">
           {data.maintenance.length === 0 && <div className="p-6 text-center text-sm text-muted-foreground">Nothing reported.</div>}
           {data.maintenance.map((m) => (
-            <div key={m.id} className="flex items-center gap-3 py-3 text-base">
+            <div key={m.id} className="flex items-center gap-3 px-4 py-3 text-base">
               <Wrench className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span>{m.title}</span>
               <span className="ml-auto text-xs text-muted-foreground">{formatDate(m.reported_at)}</span>

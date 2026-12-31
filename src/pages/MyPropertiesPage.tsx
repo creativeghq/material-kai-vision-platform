@@ -10,6 +10,7 @@ import { getErrorMessage } from '@/core/errors/utils';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney } from '@/utils/decimal';
 import { displayValue } from '@/utils/labelCase';
+import { rentStatusLabel } from '@/modules/real-estate/services/realEstateService';
 import {
   ownerPropertiesService, type OwnerProperty, type OwnerPropertyDetail,
 } from '@/services/ownerPropertiesService';
@@ -31,7 +32,7 @@ const Management: React.FC<{ m: NonNullable<OwnerPropertyDetail['management']> }
       <HubSection icon={Banknote} title="Let & Rent">
         <HubFigures figures={[
           { label: 'Rent Received', value: money(m.rent.received), help: "Rent paid against the current tenancy's last 24 rent charges." },
-          { label: 'Outstanding', value: money(m.rent.outstanding), tone: m.rent.outstanding > 0 ? 'attention' : 'default', help: "Rent charged but not yet paid on the current tenancy's last 24 rent charges." },
+          { label: 'Outstanding', value: money(m.rent.outstanding), tone: m.rent.outstanding > 0 ? 'attention' : 'default', help: "Rent that has fallen due and is not paid, on the current tenancy's last 24 rent charges." },
           { label: 'Rent', value: money(m.tenancy.rent_amount), note: m.tenancy.rent_frequency ? displayValue(m.tenancy.rent_frequency) : undefined, help: 'The rent agreed in the current tenancy and how often it is due.' },
           { label: 'Tenancy Ends', value: m.tenancy.end_date ? formatDate(m.tenancy.end_date) : '—', help: 'The end date written in the current tenancy agreement. A dash means no end date is set.' },
         ]} />
@@ -46,7 +47,7 @@ const Management: React.FC<{ m: NonNullable<OwnerPropertyDetail['management']> }
                 {m.charges.map((c) => (
                   <tr key={c.id} className="border-t border-hairline">
                     <td className="whitespace-nowrap px-4 py-3">{formatDate(c.due_date)}</td>
-                    <td className="px-4 py-3">{displayValue(c.payment_status)}</td>
+                    <td className="px-4 py-3">{displayValue(rentStatusLabel(c))}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{formatMoney(c.amount, c.currency, { decimals: 0 })}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{formatMoney(c.outstanding, c.currency, { decimals: 0 })}</td>
                   </tr>

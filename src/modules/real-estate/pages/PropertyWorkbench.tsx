@@ -35,7 +35,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/core/ui/dropdown-menu';
 import {
-  realEstateService, isPublishBlocked,
+  realEstateService, isPublishBlocked, rentStatusLabel,
   type Property, type PropertyPhoto, type PropertyInquiry, type PropertyViewing, type PropertyOffer,
   type Tenancy, type RentCharge, type MaintenanceWorkOrder, type LandlordStatement, type PropertySale,
   type InvestmentMetrics, type PropertyDocument, type OpenHouse, type TenancyInspection, DOC_TYPE_LABELS,
@@ -903,7 +903,7 @@ export default function PropertyWorkbench() {
           </TabsContent>
 
           {/* ── Transaction (Contracts module: Memorandum of Sale / agency agreement + e-sign) ── */}
-          {canManage && isRental && pmEnabled && <TabsContent value="lettings"><LettingsTab ws={ws} propertyId={id} canManage={editable} /></TabsContent>}
+          {canManage && isRental && pmEnabled && <TabsContent value="lettings"><LettingsTab ws={ws} propertyId={id} canManage={editable} askingRent={property.price ?? null} /></TabsContent>}
 
           {canManage && investEnabled && <TabsContent value="investment"><InvestmentTab ws={ws} propertyId={id} canManage={editable} /></TabsContent>}
 
@@ -1021,7 +1021,7 @@ const offerMoney = (n: number, ccy: string) => formatMoney(n, ccy || 'EUR', { de
 // ── Lettings / property management ──
 const Stat: React.FC<{ label: string; value: string; help: string }> = ({ label, value, help }) => <HubStatTile label={label} value={value} help={help} />;
 
-const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: boolean }> = ({ ws, propertyId, canManage }) => {
+const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: boolean; askingRent: number | null }> = ({ ws, propertyId, canManage, askingRent }) => {
   const uid = useId();
   const { toast } = useToast();
   const [tenancy, setTenancy] = useState<Tenancy | null | undefined>(undefined); // undefined = loading
@@ -1060,11 +1060,12 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
       ]);
       setCharges(c); setStmt(s); setInspections(insp);
     } else {
+      setF((p) => ({ ...p, rent_amount: p.rent_amount ?? askingRent }));
       setInspections([]);
     }
     setWos(await realEstateService.listMaintenance(ws, { property_id: propertyId }).catch(() => []));
     setLoadFailed(failed);
-  }, [ws, propertyId]);
+  }, [ws, propertyId, askingRent]);
   useEffect(() => { void load(); }, [load]);
 
   const saveTenancy = async () => {
@@ -1315,7 +1316,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
           <>
           <HubStatGrid>
             <Stat label="Rent Received" value={offerMoney(s.rent_received, sc)} help={`Rent paid against this tenancy's rent charges in ${sc}, including rent the tenant paid through an invoice in Finance. Charges in another currency are listed separately below.`} />
-            <Stat label="Outstanding" value={offerMoney(s.rent_outstanding, sc)} help={`Rent charged on this tenancy in ${sc} and not yet paid. Waived charges are not counted.`} />
+            <Stat label="Outstanding" value={offerMoney(s.rent_outstanding, sc)} help={`Rent in ${sc} that has fallen due and is not paid. Later months and waived charges are not counted.`} />
             <Stat label="Maintenance" value={offerMoney(s.maintenance_spend, sc)} help={`Cost of this tenancy's COMPLETED maintenance jobs. Open and in-progress jobs (${offerMoney(s.maintenance_committed ?? 0, sc)}) are committed but not yet spent; cancelled jobs are not counted.`} />
             <Stat label="Net to Landlord" value={offerMoney(s.net_to_landlord, sc)} help={`Rent received in ${sc} minus completed maintenance cost on this tenancy. No management fee is deducted.`} />
           </HubStatGrid>
@@ -1350,7 +1351,7 @@ const LettingsTab: React.FC<{ ws: string | null; propertyId: string; canManage: 
                   <span className="font-medium">{offerMoney(c.amount, c.currency)}</span>
                   {/* The DERIVED status, not the stored flag: an invoiced charge settles in Finance and
                       `status` on this row never moves when the tenant pays. */}
-                  <StateBadge value={c.payment_status} />
+                  <StateBadge value={rentStatusLabel(c)} />
                   {c.payment_status === 'partial' && <span className="text-sm text-muted-foreground">{offerMoney(c.settled, c.currency)} of {offerMoney(c.amount, c.currency)}</span>}
                   <div className="ml-auto flex items-center gap-1.5">
                     {c.invoice_id
