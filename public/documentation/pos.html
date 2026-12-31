@@ -10,8 +10,9 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Point of Sale</div>
   <h1>Point of Sale</h1>
-  <div class="routes"><span class="badge route">/pos</span> <span class="badge gated">invoice.issue</span></div>
+  <div class="routes"><span class="badge route">/pos</span> <span class="badge gated">Can issue invoices</span></div>
   <p class="lead">Point of Sale is the counter checkout for issuing receipts and invoices on the spot — search for an item, build the sale on a numeric keypad, and finalise the document in one tap. It is part of the <a href="finance.html">Finance</a> suite and reuses the same invoicing, payment and e-invoicing machinery, so everything you ring up here becomes a real financial document. This guide walks every part of the screen — opening a shift, the two views, each keypad key, choosing a document type, issuing to myDATA, and where prices come from — explaining what it is, why it matters, exactly how to use it, and what it changes elsewhere.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/point-of-sale.jpg" aria-label="Πώληση στο ταμείο"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/point-of-sale.mp4" type="video/mp4"></video><figcaption>Sell at the till, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
   <div class="callout"><p><strong>How to open it:</strong> open <strong>Point of Sale</strong> at <span class="badge route">/pos</span> (part of the Finance suite; requires the invoice-issuing capability). Everything you issue here appears in your <a href="finance-documents.html">Finance documents</a> and feeds the rest of the back office automatically.</p></div>
 
@@ -28,21 +29,21 @@
   <h2>Layout &amp; controls</h2>
   <p><strong>What it is —</strong> the screen is split into two panels. On larger screens you see both at once; on a phone you switch between <strong>Register</strong> and <strong>Products</strong> using the tabs at the top. <strong>Why it matters —</strong> knowing where each control lives is what makes a sale a few taps instead of a hunt.</p>
   <ul class="feat">
-    <li><strong>Shift bar</strong> (top) — shows whether a shift is open. When none is open, an <strong>Open shift</strong> button appears and issuing is blocked. While a shift is open you can record <em>cash in</em> / <em>cash out</em>, view an <em>X report</em> (a live read of the shift so far), and <em>Close (Z)</em> to end the shift.</li>
+    <li><strong>Shift bar</strong> (top) — shows whether a shift is open. When none is open, an <strong>Open Shift</strong> button appears and issuing is blocked. While a shift is open you can record <strong>Cash In</strong> and <strong>Cash Out</strong>, and press <strong>Close (Z)</strong> to end the shift. The menu beside them has <strong>X Report</strong>, a live read of the shift so far.</li>
     <li><strong>Product &amp; service search</strong> (right panel) — the <em>“Search products &amp; services…”</em> box filters your priced catalogue. Tap any tile to add it to the sale; each tile shows whether it's a good or a service and its price.</li>
     <li><strong>Transaction list</strong> (left panel) — the lines currently in the sale, with per-line quantity (− / +), price, VAT% and total. Each line can be removed.</li>
-    <li><strong>Numeric keypad</strong> (left panel) — for entering amounts and quantities. Includes a <strong>VAT-rate button</strong> that cycles through the available rates, a <strong>×</strong> key to set a quantity, a customer button to attach a buyer, backspace and clear.</li>
+    <li><strong>Numeric keypad</strong> (left panel) — for entering amounts and quantities. Includes a <strong>VAT-rate button</strong> that cycles through the available rates, a <strong>*</strong> key to set a quantity, a customer button to attach a buyer, a delete key and <strong>x</strong> to clear.</li>
     <li><strong>Document type</strong> — a button at the top of the register lets you choose what kind of document to issue (for example a retail receipt or a service receipt).</li>
     <li><strong>ISSUE</strong> — the large action key. It opens a short confirmation (payment method and a few options), then finalises the sale and produces the document.</li>
   </ul>
 
   <h2>Opening a shift</h2>
-  <p><strong>What it is —</strong> the act of starting the register for the day. The shift bar at the top shows an <strong>Open shift</strong> button whenever no shift is running; clicking it asks for the opening cash float (how much money is already in the drawer).</p>
+  <p><strong>What it is —</strong> the act of starting the register for the day. The shift bar at the top shows an <strong>Open Shift</strong> button whenever no shift is running; clicking it asks for the opening cash float (how much money is already in the drawer).</p>
   <p><strong>Why it matters —</strong> until a shift is open, <strong>issuing is blocked</strong> — you'll see <em>“No open shift — receipts are blocked until a shift is opened”</em>. A shift is what every sale, every cash movement and every payment is recorded against, so the platform can later tell you exactly what happened during that session and reconcile the cash drawer. Without an open shift there is nothing to attach a receipt to, which is why it has to come first.</p>
   <h3>How to open a shift</h3>
   <ol>
     <li>Open <span class="badge route">/pos</span> from the <a href="finance.html">Finance</a> suite.</li>
-    <li>Click <strong>Open shift</strong> in the shift bar.</li>
+    <li>Click <strong>Open Shift</strong> in the shift bar.</li>
     <li>Enter the <strong>opening cash float</strong> (the cash already in the drawer) and confirm.</li>
   </ol>
   <p><strong>What it affects:</strong> it unblocks the <strong>ISSUE</strong> key, and it seeds the figure that the X report and the closing Z report reconcile against (expected cash = opening float + cash sales + cash in − cash out).</p>
@@ -77,8 +78,9 @@
     <tbody>
       <tr><td><strong>0–9 (digits)</strong></td><td>Type a number — an amount, a quantity, or a free-price line.</td></tr>
       <tr><td><strong>. (decimal)</strong></td><td>Adds a decimal point so you can enter cents (for example <em>12.50</em>).</td></tr>
-      <tr><td><strong>× (multiply)</strong></td><td>Sets the quantity — type a number then <strong>×</strong> to apply it to the item you add next.</td></tr>
-      <tr><td><strong>x (backspace)</strong></td><td>Deletes the last digit you typed.</td></tr>
+      <tr><td><strong>* (times)</strong></td><td>Sets the quantity — type a number then <strong>*</strong> to apply it to the item you add next.</td></tr>
+      <tr><td><strong>Delete</strong></td><td>Removes the last digit you typed.</td></tr>
+      <tr><td><strong>x (clear)</strong></td><td>Clears the amount and the quantity.</td></tr>
       <tr><td><strong>VAT-rate key (e.g. 24.00&nbsp;%)</strong></td><td>Cycles through the available VAT rates and applies the selected rate to the lines you add.</td></tr>
       <tr><td><strong>ISSUE</strong></td><td>The large action key — finalises the receipt and produces the document.</td></tr>
     </tbody>
@@ -90,19 +92,19 @@
   <p><strong>What it is —</strong> the Products view only shows items that have a price set for the register. <strong>Why it matters —</strong> a tile with no price has no amount to ring up, so POS deliberately hides it; if something is missing, it simply hasn't been priced yet. Pricing each item is therefore the prerequisite for it being sellable at the till. <strong>How:</strong> set the price in the right place for each kind of item:</p>
   <ul class="feat">
     <li><strong>Products (goods)</strong> — managed in the <a href="discover-products.html">Products catalogue</a>; their sell price comes from the <a href="finance-settings-pricing.html">pricing engine</a> (cost + category markup).</li>
-    <li><strong>Services</strong> — set their price in <a href="finance-settings.html">Finance &rarr; Settings &rarr; Services</a>.</li>
+    <li><strong>Services</strong> — set their price in <a href="finance-settings.html">Finance &rarr; Settings &rarr; Catalogue &rarr; Services</a>.</li>
     <li><strong>Free amount</strong> — even with nothing priced, you can punch a free amount straight on the keypad and issue it as a one-off line.</li>
   </ul>
-  <p><strong>What it affects:</strong> which tiles appear in the Products view and what price they propose on the receipt. The same priced catalogue also feeds the public <a href="finance-settings.html">Online Store</a>.</p>
+  <p><strong>What it affects:</strong> which tiles appear in the Products view and what price they propose on the receipt. The same priced catalogue also feeds your public <a href="finance-settings-online-store.html">Store</a>.</p>
   <div class="callout"><p>Once a receipt is issued it transmits to <a href="finance-einvoicing.html">myDATA</a>, just like any other financial document.</p></div>
 
   <h2>Step by step: issue a receipt</h2>
   <p>A receipt is produced in a few taps. The register requires an open shift first — until one is open you'll see <em>“No open shift — receipts are blocked until a shift is opened”</em>.</p>
   <ol>
     <li>Open <span class="badge route">/pos</span> from the <a href="finance.html">Finance</a> suite.</li>
-    <li>Click <strong>Open shift</strong> — receipts are blocked until a shift is open (you'll be asked for the opening cash float).</li>
+    <li>Click <strong>Open Shift</strong> — receipts are blocked until a shift is open (you'll be asked for the opening cash float).</li>
     <li>Search for a product or service and add it to the sale, or punch a free amount on the numeric keypad for a quick one-off line.</li>
-    <li>Set the <strong>quantity</strong> (− / + or the keypad's <strong>×</strong> key) and the <strong>VAT rate</strong> using the keypad's VAT-rate button.</li>
+    <li>Set the <strong>quantity</strong> (− / + or the keypad's <strong>*</strong> key) and the <strong>VAT rate</strong> using the keypad's VAT-rate button.</li>
     <li>Choose the <strong>document type</strong> (for example, <em>Receipt</em>) from the button at the top of the register.</li>
     <li>Press <strong>ISSUE</strong> — the document is produced and, where applicable, transmitted to <a href="finance-einvoicing.html">ΑΑΔΕ / myDATA</a>. It then appears in your <a href="finance-documents.html">Finance documents</a>.</li>
   </ol>
@@ -112,7 +114,7 @@
   <p><strong>What it is —</strong> the keypad does more than enter quantities; it can override prices and create lines on its own. <strong>Why it matters —</strong> these shortcuts cover the awkward cases — a one-off discount, a quick free-price sale — without leaving the register.</p>
   <ul class="feat">
     <li><strong>Type an amount, then tap a product</strong> — the typed amount overrides that product's price for this sale.</li>
-    <li><strong>Type a number, then ×</strong> — sets the quantity for the next item you add.</li>
+    <li><strong>Type a number, then *</strong> — sets the quantity for the next item you add.</li>
     <li><strong>Punch a free amount with no product</strong> — pressing ISSUE on a typed amount creates a single free-price line, handy for a quick one-off sale.</li>
     <li><strong>VAT-rate button</strong> — tap to cycle the VAT rate applied to the lines you add.</li>
   </ul>
@@ -144,19 +146,19 @@
   <p><strong>What it affects:</strong> the payment-method breakdown on the X and Z reports, and the expected-cash figure the drawer is reconciled against at close.</p>
   <div class="callout tip"><p>When card or IRIS is settled on a registered terminal, the register may hold the receipt while you charge the device, then confirm to complete it. Cash sales finalise straight away.</p></div>
 
-  <h3>The card terminal is now a fiscal device</h3>
+  <h3>Card terminals and the law</h3>
   <p>Under Greece's Law 5155 the card terminal (EFT-POS) must be <strong>interconnected</strong> with the till, so a card payment and its receipt are one signed transaction. In practice, at the register:</p>
   <ul class="feat">
-    <li>A card/IRIS sale is <strong>signed → the terminal is charged → the receipt is finalized</strong>, and the platform captures the <strong>acquirer id, RRN and authorisation code</strong> from the slip onto the document.</li>
+    <li>For a card or IRIS sale, charge the amount on the terminal, then press <strong>SETTLE POS</strong>. The receipt is finalised and sent to myDATA, and the platform captures the <strong>acquirer id, RRN and authorisation code</strong> from the slip onto the document.</li>
     <li><strong>Completion is blocked if the document didn't reach myDATA</strong> — a receipt can't quietly finalise unfiled.</li>
     <li>A <strong>signature queue</strong> at the bottom of the register lists provider signatures still waiting for a matching payment (they auto-reject after the window), so a mismatch is visible rather than lost.</li>
     <li>A <strong>wholesale</strong> sale settled on a terminal is flagged as needing the correct wholesale document, not the retail workaround.</li>
   </ul>
   <p>Which terminals you have, their interconnection route (Α.1098 / Α.1155) and your Α.1054 compatibility declaration are configured under <a href="finance-compliance.html">Finance → Settings → Compliance</a>.</p>
-  <div class="callout"><p><strong>Capture a lost sale.</strong> When a customer asks for something you don't stock, the register's <em>“asked for something we had not got”</em> action records it — so a walkout becomes a demand signal instead of nothing.</p></div>
+  <div class="callout"><p><strong>Capture a lost sale.</strong> When a customer asks for something you don't stock, choose <strong>Asked for Something We Had Not Got</strong> in the register's menu. It is kept as a record of demand.</p></div>
 
   <h2>Closing the shift (X &amp; Z reports)</h2>
-  <p><strong>What it is —</strong> the two shift reports. The <strong>X report</strong> is a snapshot of the shift while it's still open (receipt count, total sales, a breakdown by payment method and by VAT rate, opening float, cash movements and expected cash). <strong>Close (Z)</strong> ends the shift: it asks for the counted cash in the drawer and produces the final, numbered Z report, including any cash variance. <strong>Why it matters —</strong> the X report lets you check yourself mid-day without ending the session, and the Z report is the formal close-out that proves the day's takings and surfaces any discrepancy between counted and expected cash. <strong>How:</strong> tap <strong>X report</strong> to read the live snapshot, or <strong>Close (Z)</strong> at end of day and enter the counted cash. Both reports can be printed.</p>
+  <p><strong>What it is —</strong> the two shift reports. The <strong>X report</strong> is a snapshot of the shift while it's still open (receipt count, total sales, a breakdown by payment method and by VAT rate, opening float, cash movements and expected cash). <strong>Close (Z)</strong> ends the shift: it asks for the counted cash in the drawer and produces the final, numbered Z report, including any cash variance. If the drawer is out, you are asked what happened, and the reason is kept with your name. <strong>Why it matters —</strong> the X report lets you check yourself mid-day without ending the session, and the Z report is the formal close-out that proves the day's takings and surfaces any discrepancy between counted and expected cash. <strong>How:</strong> tap <strong>X Report</strong> to read the live snapshot, or <strong>Close (Z)</strong> at end of day and enter the counted cash. Both reports can be printed.</p>
   <p><strong>What it affects:</strong> closing a shift returns the register to the “no open shift” state — issuing is blocked again until you open the next shift.</p>
 
   <h2>Where issued documents go</h2>
@@ -167,6 +169,18 @@
     <li>See the tax-authority side of issuing in <a href="finance-einvoicing.html">Greek e-invoicing</a>.</li>
     <li>Return to the overview in <a href="finance.html">Finance &amp; Invoicing</a>.</li>
   </ul>
+
+  <h2>If something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>You cannot issue</td><td>No shift is open. Press <strong>Open Shift</strong>.</td></tr>
+      <tr><td><em>myDATA pending</em> on a receipt</td><td>It is saved but not filed yet. Check it in <strong>Finance → Tools → myDATA Transmissions</strong>.</td></tr>
+      <tr><td>Two items will not go on one receipt</td><td>They are priced in different currencies. Make one sale for each.</td></tr>
+      <tr><td><em>No EFT-POS terminal registered</em></td><td>Add the terminal in <strong>Finance → Settings → Documents</strong>.</td></tr>
+      <tr><td>The drawer is out at closing</td><td>Compare with <strong>X Report</strong>: was a cash-in, cash-out or refund not recorded?</td></tr>
+    </tbody>
+  </table></div>
 
   <div class="callout warn"><p>If the catalogue shows no items, it means no products or services currently have a price set for the register. Add prices to your products or services first — you can still punch a free amount on the keypad in the meantime.</p></div>
 </main>

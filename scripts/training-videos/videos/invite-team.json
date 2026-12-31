@@ -1,0 +1,40 @@
+{
+  "title": "Πρόσκληση συνεργάτη",
+  "sample": "pro",
+  "scenes": [
+    {
+      "goto": "/profile?tab=team",
+      "say": "Για να δουλέψει κάποιος μαζί σας, τον προσκαλείτε από το προφίλ σας, στην ενότητα Team."
+    },
+    {
+      "click": "button:has-text(\"Invitations\")",
+      "say": "Πατήστε Invitations."
+    },
+    {
+      "click": "role=combobox >> nth=0",
+      "say": "Εδώ επιλέγετε τον ρόλο του."
+    },
+    {
+      "say": "Ο ρόλος καθορίζει τι βλέπει και τι μπορεί να κάνει. Δώστε μόνο όσα χρειάζεται για τη δουλειά του."
+    },
+    {
+      "goto": "/profile?tab=team",
+      "quietly": [
+        "button:has-text(\"Invitations\")"
+      ],
+      "type": [
+        "input[placeholder=\"colleague@company.com\"]",
+        "maria@example.com"
+      ],
+      "say": "Γράψτε το email του συνεργάτη."
+    },
+    {
+      "focus": "button:has-text(\"Send Invitation\")",
+      "say": "Πατήστε Send Invitation, για να φύγει η πρόσκληση."
+    },
+    {
+      "focus": "button:has-text(\"Generate Link Instead\")",
+      "say": "Αν προτιμάτε να στείλετε εσείς τον σύνδεσμο, πατήστε Generate Link Instead."
+    }
+  ]
+}

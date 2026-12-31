@@ -8,57 +8,54 @@
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / Sales Portal</div>
-  <h1>Sales Portal</h1>
-  <div class="routes"><span class="badge route">/sales</span> <span class="badge gated">sales.portal</span></div>
-  <p class="lead">The Sales Team portal is a focused workspace where sales reps build <strong>orders and quotes for their customers</strong>, track each one through to acceptance, and log their trip expenses — without seeing the full finance back-office. This guide covers what's on the screen, how to raise an order step-by-step, the status lifecycle, and the rep's other tools.</p>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / Sales</div>
+  <h1>Sales</h1>
+  <div class="routes"><span class="badge route">/sales</span> <span class="badge gated">Sales role</span></div>
+  <p class="lead">Sales is the page for salespeople. They create orders and quotes for their own customers, follow each one until it is accepted, and write down their travel costs. They do not see the rest of Finance.</p>
 
-  <h2>What it is &amp; who it's for</h2>
-  <p>It's the rep-facing slice of the platform. A rep lands here (instead of Finance/CRM admin) and works a simple list of their own orders. Each "order" is effectively a quote raised on behalf of a customer: name it, attach the customer, add products, and submit it. It pairs with the <a href="agent-hub.html">Agent Hub</a> for logging sales-trip expenses, and with <a href="crm.html">CRM</a> for the customer records.</p>
-
-  <h2>How to open it</h2>
-  <p>Top navigation → <strong>Sales</strong> (shown only to accounts with the <code>sales.portal</code> capability), or open <span class="badge route">/sales</span> directly.</p>
-  <div class="callout warn"><p><strong>Access note:</strong> the portal is gated. Accounts <em>without</em> the sales capability (including operators who haven't been granted it) see an <strong>"Access Restricted"</strong> screen showing their current access level — so the screenshot below is the gate, not the portal. To get in, ask a workspace administrator to grant the sales role (via <a href="finance-settings-team.html">Finance → Settings → Team</a> or CRM user management).</p></div>
+  <h2>Who gets it</h2>
+  <p>The owner or an admin gives a role in <a href="finance-settings-team.html">Team</a>:</p>
+  <ul class="feat">
+    <li><strong>Sales Rep:</strong> sees only their own customers and orders.</li>
+    <li><strong>Sales Manager:</strong> sees the orders of the whole team.</li>
+  </ul>
+  <p>Someone without one of these sees a message that access is restricted.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/sales/sales.png" alt="Sales Portal access-restricted gate">
-    <figcaption>For accounts without the sales capability, the portal shows an Access Restricted notice with the current access level.</figcaption>
+    <figcaption>What a person without a sales role sees.</figcaption>
   </figure>
 
-  <h2>What's on the screen (for a sales rep)</h2>
-  <p>The portal header reads <em>"Create orders and quotes for your customers."</em> Below it:</p>
-  <ul class="feat">
-    <li><strong>Four summary cards</strong> — <strong>Total Orders</strong>, <strong>Submitted</strong>, <strong>Accepted</strong>, <strong>Drafts</strong> — your pipeline at a glance.</li>
-    <li><strong>Your orders list</strong> — a table of the orders you've created, with columns <strong>Order</strong> (its name), <strong>Customer</strong>, <strong>Status</strong>, <strong>Created</strong> and <strong>Actions</strong>. Each customer links through to their <a href="crm.html">CRM</a> detail. Empty state: <em>"No orders yet. Create one for a customer to get started."</em></li>
-    <li><strong>New order</strong> — the button that opens the create dialog.</li>
-  </ul>
+  <h2>The page</h2>
+  <p>At the top are <strong>Total Orders</strong>, <strong>Submitted</strong>, <strong>Accepted</strong> and <strong>Drafts</strong>. Under them is <strong>My Orders</strong>, or <strong>Team Orders</strong> for a manager, with the customer, the rep, the status, the number of items and the date. Click a row to open it.</p>
 
-  <h2>Step by step: raise an order/quote for a customer</h2>
+  <h2>Create an order for a customer</h2>
   <ol>
-    <li>Click <strong>New order</strong> — the <em>New order</em> dialog opens.</li>
-    <li>Under <strong>Customer</strong>, search your contacts/companies and pick one. If the customer isn't in CRM yet, add them inline (a quick contact create) — then they're selected. (If you skip this, the portal warns <em>"Pick a customer first."</em>)</li>
-    <li>Give the order a <strong>name</strong> (e.g. "Kavouri villa — bathroom package"). Leaving it blank prompts <em>"Name the order."</em></li>
-    <li>Click <strong>Create</strong>. The order is created as a <strong>draft</strong> and appears in your list.</li>
-    <li>Open the order and <strong>add products</strong> to it (catalogue or custom lines) — it builds exactly like a <a href="quotes-build.html">quote</a>.</li>
-    <li>When it's ready, <strong>submit</strong> it. As the customer responds, the status moves to <strong>accepted</strong>.</li>
+    <li>Press <strong>New Order</strong>.</li>
+    <li>Pick the customer. If they are new, add them there.</li>
+    <li>Give the order a name you will recognise and create it. It opens as a quote in draft.</li>
+    <li>Add the products. The price is right for that customer already, because it comes from their <a href="finance-settings-pricing.html">pricing level</a>.</li>
+    <li>Send it. The rest is as in <a href="quotes-build.html">Building a quote</a>.</li>
   </ol>
 
-  <h2>The status lifecycle</h2>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Draft</strong></td><td>Created but not yet sent — still editable.</td></tr>
-      <tr><td><strong>Submitted</strong></td><td>Sent to the customer / handed off.</td></tr>
-      <tr><td><strong>Accepted</strong></td><td>The customer accepted it.</td></tr>
-    </tbody>
-  </table></div>
-  <p>The summary cards count each status so a rep (or their manager) can see how many orders are in flight versus closed.</p>
+  <h2>What happens next</h2>
+  <ul class="feat">
+    <li><strong>Draft:</strong> only your team sees it.</li>
+    <li><strong>Submitted:</strong> the customer has it.</li>
+    <li><strong>Accepted:</strong> a sales order and a draft invoice are created in Finance. See <a href="finance-document-lifecycle.html">How it works</a>.</li>
+  </ul>
 
-  <h2>Expense cards (record &amp; claim your spend)</h2>
-  <p>Reps record out-of-pocket spend on <strong>expense cards</strong> — a <em>Trip</em> (default), a <em>Monthly</em> card, or <em>Other</em>. Open the <strong>Expense cards</strong> page at <span class="badge route">/trip-expenses</span> → <strong>New card</strong> → pick the type, title it (a trip also has Destination + start/end dates) → add expense lines (transport, hotel, meals…) with receipts → <strong>Submit</strong> to finance. Finance reviews each line and approved totals are reimbursed. Finance can also <strong>request a card from you</strong> (you'll get a notification with a note about what to include).</p>
-  <p>You can also do it hands-free from the <a href="agent-hub.html">Agent Hub</a> (JARVIS): <em>"create a trip card for the Athens hotel visit"</em> → <em>"add a €40 taxi expense"</em> → <em>"submit the card"</em>. Full detail (types, statuses, review, request-from-teammate, notifications) is on <a href="finance-op-expense-cards.html">Finance → Expense cards</a>.</p>
+  <h2>Discounts and cost</h2>
+  <p>The owner decides if salespeople see what a product costs, and if they can sell below it. If you change a customer's standing discount, it waits for approval.</p>
 
-  <h2>How to get access</h2>
-  <p>If you should have the portal but see the restriction, ask a workspace administrator to grant you the <strong>sales</strong> capability. Once enabled, <strong>Sales</strong> appears in the top navigation and opens the portal. Reps also get read access to <a href="crm.html">CRM customer details</a> for the customers they work with.</p>
+  <h2>Travel costs</h2>
+  <p>Open <strong>Expense Cards</strong> (<span class="badge route">/trip-expenses</span>), start a card for the trip or the month, add each cost with its receipt, and submit it. Finance approves it and pays you back. See <a href="finance-op-expense-cards.html">Expense cards</a>. You can also ask <a href="agent-hub.html">JARVIS</a> to do it: "add a €40 taxi to my Athens trip".</p>
+
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>You do not see a colleague's order.</strong> A rep sees only their own.</li>
+    <li><strong>You do not see the cost or the margin.</strong> Your company keeps them hidden from sales.</li>
+    <li><strong>The price is not what you promised.</strong> Check the customer's level, or type the price on the line.</li>
+  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

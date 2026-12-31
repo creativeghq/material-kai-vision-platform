@@ -10,174 +10,144 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-documents.html">Documents</a> / Orders</div>
   <h1>Documents · Orders</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">An <strong>Order</strong> is the spine of a deal. Instead of tracking a quote, an invoice, payments and a delivery as separate, disconnected documents, an order ties them together: <em>invoices, payments, dispatch and profit all hang off the one order</em>. Open an order and you see, in one place, what was sold, what's been invoiced, what's been paid, what's left to deliver, and what you actually made on it. This page explains what orders are, the two kinds, their statuses, and how to create and work one.</p>
+  <div class="routes"><span class="badge route">/finance?tab=doc_orders</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">An <strong>order</strong> is the file of one deal. It says what was agreed, and everything else hangs off it: the invoice, the payments, the deliveries, the supplier's bill and the profit. Use a sales order for what a customer buys from you, and a purchase order for what you buy from a supplier. Open an order and you see what is still to invoice, to collect and to deliver.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/create-order.jpg" aria-label="Νέα παραγγελία"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/create-order.mp4" type="video/mp4"></video><figcaption>Create an order, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
-  <div class="callout"><p><strong>Where:</strong> top navigation → <strong>Finance</strong> → the <strong>Orders</strong> tab (the first tab in the Documents area). A company's own orders also appear on its <a href="crm-companies.html">CRM record</a> under the <strong>Account</strong> tab.</p></div>
+  <div class="callout"><p><strong>Where:</strong> <strong>Finance → Documents → Orders</strong>. A customer's or supplier's own orders are also on their <a href="crm-companies.html">CRM record</a>.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/orders.png" alt="The Orders list under Finance → Documents, with Type/Status/Search filters and create buttons">
-    <figcaption>Finance → Documents → Orders — filter by Type and Status, search by party or number, and create with <strong>New order</strong>, <strong>Pre-order</strong> or <strong>Purchase order</strong>.</figcaption>
+    <figcaption>Finance → Documents → Orders: the list of sales and purchase orders, with filters, search and the button for a new order.</figcaption>
   </figure>
 
-  <h2>Sales orders vs purchase orders</h2>
-  <p>Every order is one of two <strong>types</strong>, chosen when you create it:</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Type</th><th>What it is</th><th>Party</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Sales</strong></td><td>Something you're selling to a customer.</td><td>A customer (company / contact).</td></tr>
-      <tr><td><strong>Purchase</strong></td><td>Something you're buying from a supplier.</td><td>A supplier (company / contact).</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2>The two statuses on every order</h2>
-  <p>An order carries a <strong>fulfilment status</strong> (how far along delivery is) and a <strong>payment status</strong> (how much has been paid) — kept separate because a deal can be paid but not yet delivered, or delivered but not yet paid.</p>
-  <h3>Fulfilment status</h3>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Pre-order</strong></td><td>Drafted, not yet confirmed — still editable.</td></tr>
-      <tr><td><strong>Confirmed</strong></td><td>Agreed and committed.</td></tr>
-      <tr><td><strong>Partially delivered</strong></td><td>Some lines (or quantities) have shipped, not all.</td></tr>
-      <tr><td><strong>Completed</strong></td><td>Fully delivered.</td></tr>
-      <tr><td><strong>Cancelled</strong></td><td>Called off.</td></tr>
-    </tbody>
-  </table></div>
-  <h3>Payment status</h3>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Unpaid</strong></td><td>Nothing paid yet.</td></tr>
-      <tr><td><strong>Partially paid</strong></td><td>Some payment received/made.</td></tr>
-      <tr><td><strong>Paid</strong></td><td>Settled in full.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2>What's on the screen</h2>
+  <h2>Where orders come from</h2>
   <ul class="feat">
-    <li><strong>Type filter</strong> — All / Sales / Purchase.</li>
-    <li><strong>Status filter</strong> — All statuses, or one of the fulfilment statuses above.</li>
-    <li><strong>Search</strong> — by party (customer/supplier) or order number (<em>“Party or number”</em>).</li>
-    <li><strong>The list</strong> — columns for <strong>Order</strong> (number), <strong>Type</strong>, <strong>Party</strong>, <strong>Status</strong>, <strong>Payment</strong>, <strong>Total</strong> and <strong>Created</strong>.</li>
-    <li><strong>New order menu</strong> — a dropdown with <strong>New sales order</strong>, <strong>New purchase order</strong>, and <strong>New pre-order</strong> (a sales order that starts in the Pre-order state). Each opens the create modal pre-set to that kind.</li>
+    <li><strong>An accepted quote</strong> creates the sales order and a draft invoice with it.</li>
+    <li><strong>You</strong>, with <strong>New Order</strong>.</li>
+    <li><strong>The POS.</strong> Every sale at the till becomes a completed, paid order.</li>
+    <li><strong>Your online store</strong> and your <a href="sales-channels.html">sales channels</a>.</li>
   </ul>
 
-  <h2>How to create an order — step by step</h2>
+  <h2>The list</h2>
+  <ul class="feat">
+    <li><strong>New Order</strong> opens a menu: <strong>Sales Order</strong>, <strong>Purchase Order</strong>, <strong>Pre-Order (Draft)</strong>.</li>
+    <li><strong>Needs Action</strong> counts the orders waiting for something from you. Click it to see what each one needs. <strong>Hide</strong> takes one off the list, and <strong>Restore</strong> brings it back.</li>
+    <li><strong>Columns:</strong> Order, Party, Type, Status, Delivery, Billed, Payment, Total, Outstanding and Created. You can filter by type and status, and search by party or number.</li>
+  </ul>
+
+  <h2>The two statuses</h2>
+  <p>Delivery and payment move separately, because an order can be paid and not delivered, or delivered and not paid.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Status</th><th>Meaning</th><th>Who sets it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Pre-Order</strong></td><td>Not agreed yet</td><td>You</td></tr>
+      <tr><td><strong>Confirmed</strong></td><td>Agreed. The order is emailed to the other party</td><td>You</td></tr>
+      <tr><td><strong>Partially Delivered</strong></td><td>Some quantities have gone out or come in</td><td>The platform, from the delivered quantities</td></tr>
+      <tr><td><strong>Completed</strong></td><td>Everything is delivered</td><td>The platform, or <strong>Mark Completed</strong></td></tr>
+      <tr><td><strong>Cancelled</strong></td><td>Called off</td><td>You</td></tr>
+    </tbody>
+  </table></div>
+  <p>Payment reads <strong>Unpaid</strong>, <strong>Partially Paid</strong> or <strong>Paid</strong>. It is worked out from the payments, so you never set it. On a sales order only money that came <em>in</em> counts. On a purchase order only money that went <em>out</em> counts. Paying a supplier therefore never makes a customer's order look paid.</p>
+
+  <h2>Create an order</h2>
   <ol>
-    <li>Open the <strong>New order</strong> menu and pick <strong>New sales order</strong>, <strong>New purchase order</strong> or <strong>New pre-order</strong>.</li>
-    <li>Pick the <strong>party</strong> (the <strong>Customer</strong> for a sales order, or the supplier for a purchase order — searchable; a contact who belongs to a business is attributed to that business, like quotes/invoices). Choose the <strong>Currency</strong> (defaults to EUR) and optionally link a <strong>Project</strong>.</li>
-    <li>Add <strong>Items</strong>. Type to <strong>search the catalogue</strong> and pick a product, or type a <strong>new product name</strong> for an off-warehouse line. Per line set <strong>Qty</strong>, a <strong>Unit</strong> of measure (item / m² / kg …), the price, and <strong>VAT</strong>.</li>
-    <li>Click <strong>Create</strong>. The order appears in the list with its number and a starting state.</li>
+    <li>Click <strong>New Order</strong> and pick the kind.</li>
+    <li>Pick the <strong>customer</strong> or <strong>supplier</strong>. A person who belongs to a company is filed under the company.</li>
+    <li>If the order is for a project, a trip or a property, open <strong>What is this for? (optional)</strong> and choose it. The order then also shows there.</li>
+    <li>Add the lines. Type to find a product, or write your own text. Set the quantity, unit, price and VAT. A product that does not exist yet can be made with <strong>New Product</strong>.</li>
+    <li>Add an <strong>Expected Payment Date</strong> and an <strong>Order Note</strong> if you need them.</li>
+    <li>Press <strong>Create Order</strong>, or <strong>Save as Draft</strong> if it is not agreed yet.</li>
   </ol>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/new-order-modal.png" alt="The New sales order modal — Customer, Project, Currency and the Items grid">
-    <figcaption>The <strong>New sales order</strong> modal — Customer, optional Project, Currency, and the Items grid (Product · Qty · Unit · Unit price · Cost/unit · VAT · Line total) with live Net / VAT / Total / Margin.</figcaption>
+    <figcaption>The form for a new sales order: the customer, the lines and the running totals.</figcaption>
   </figure>
-  <div class="callout tip"><p><strong>Customer-aware pricing (sales).</strong> Picking a catalogue product auto-fills <em>this customer's</em> price — their <a href="finance-settings-pricing.html">pricing level / discount</a> already applied — plus the line's <strong>cost</strong> and <strong>unit</strong>. Everything stays editable. A sales line shows a separate <strong>Cost/unit</strong> column so the order can show its <strong>Margin</strong>; on a <strong>purchase</strong> order the unit price <em>is</em> the cost (what you pay the supplier).</p></div>
-  <div class="callout"><p><strong>Catalogue line vs off-warehouse line.</strong> A catalogue line links to the warehouse, so delivery moves stock; a typed-in line stays off-warehouse. If you sell more of a stocked line than you hold, the line warns <em>“Only N in stock — ordering X”</em> and lets you proceed anyway (a <strong>back-order</strong> — a purchase order restocks it).</p></div>
-  <p><strong>Editing line items.</strong> While an order is still a <strong>draft / un-invoiced</strong>, you can edit it freely — change a line's <strong>quantity, price, cost, unit or VAT</strong>, and <strong>add or remove</strong> lines; totals and margin recompute as you go. Once an invoice has been raised against the order, the lines are locked so the order and its invoice can't drift apart.</p>
 
-  <h2>Inside an order — the detail view</h2>
-  <p>Click any order in the list to open its <strong>detail view</strong>. It opens as a <strong>document</strong>: a masthead header that's true of the whole order, then a <strong>tab strip</strong> for its contents.</p>
-
-  <h3>1. The document header (masthead)</h3>
-  <p>An icon (cart for a sale, box for a purchase) and <strong>“Order {number}”</strong>, then <strong>one identity-and-money line</strong> read left to right: the <strong>direction</strong> (Sales / Purchase order) · the <strong>customer or supplier</strong> (a link to their CRM record) · the <strong>date</strong> · the order <strong>total</strong> · the <strong>payment status</strong> · and the outstanding clause — <em>“{amount} still to collect”</em> on a sale, <em>“still to pay”</em> on a purchase, or <em>“Overpaid {amount}”</em> when it's been over-settled. The money here is <strong>derived</strong> — the settled/outstanding figures come from the one settlement source, never a re-computation. Below the line sit the verbs that act on the whole order: the <strong>Project</strong> picker, the <strong>Status</strong> dropdown, and the <strong>Actions</strong> menu.</p>
-
-  <h3>2. The tabs</h3>
-  <p>The order's contents are split across tabs — only the ones that apply show: <strong>Details</strong> (the lines, totals, cash and margin — below), <strong>Suppliers</strong> (on a sale, once lines have suppliers), <strong>Invoices</strong>, <strong>Expenses</strong>, <strong>Payments</strong>, <strong>3-Way Match</strong> (purchase), <strong>Customs</strong>, <strong>Shipping</strong> and <strong>Contracts</strong>.</p>
-
-  <h3>3. Line items — on the Details tab (with cost, profit, units, supplier &amp; delivery)</h3>
-  <p>A table of the order's lines — <strong>Item</strong>, <strong>Qty</strong>, <strong>Unit</strong>, <strong>Delivered</strong>, <strong>Price</strong>, <strong>Cost</strong>, <strong>VAT</strong> and line totals (Net / Total), plus each line's <strong>cost total and profit</strong> so you can see the margin line by line, not just for the whole order. Each line carries its unit of measure and a snapshot <strong>cost</strong>, and is marked <em>“(off-warehouse)”</em> when it isn't linked to stock. A line linked to a catalogue product shows that link inline as <strong>“→ {product} · unlink”</strong> — so editing the description no longer silently breaks the product link (breaking it is now a deliberate click), which keeps the warehouse/stock connection intact. Per line you can:</p>
+  <h3>How the price is filled in</h3>
   <ul class="feat">
-    <li>Set <strong>delivery</strong> directly — a small menu offers <strong>Mark fully delivered</strong>, <strong>Mark half delivered</strong> or <strong>Mark not delivered</strong>.</li>
-    <li>Set the line's <strong>supplier</strong> inline — who supplies it / who you'll owe when you restock (auto-filled from the product's supplier, editable on any line).</li>
-    <li><strong>Register a warranty</strong> (sales orders) — the line's <strong>⋮</strong> menu adds or edits warranty cover for what you sold, which registers it on the customer's <a href="crm-installed-base.html">installed base</a>. The line then reads <em>“Under warranty until …”</em>.</li>
-  </ul>
-  <p>While the order is still a draft / un-invoiced, <strong>Edit items</strong> turns this into an editable grid.</p>
-
-  <h3>4. The Actions menu (in the header)</h3>
-  <p>The header's <strong>Status</strong> dropdown (plus one-click <strong>Mark completed</strong>) and <strong>Actions</strong> menu gather the operations — <strong>Record money in / out</strong>, <strong>Create invoice / receipt</strong>, <strong>Record supplier bill</strong>, <strong>Receive into warehouse</strong> and <strong>Dispatch board</strong> — covered in the next section.</p>
-
-  <h3>5. Cost, margin &amp; real cash — on the Details tab</h3>
-  <p>An order shows its economics two ways, which answer two different questions:</p>
-  <ul class="feat">
-    <li><strong>Margin (on paper)</strong> — sell price − cost across the lines. This is the profit the deal <em>should</em> make, visible the moment you've priced it (before any cash moves).</li>
-    <li><strong>Real cash</strong> — the order deals only in actual money: <strong>Received</strong> (money in), <strong>Paid to suppliers</strong> (money out), and <strong>Profit</strong> (<em>Received − Paid</em>) — what's <em>actually</em> happened so far. There are no “virtual” receivables/payables; a figure here means real money changed hands.</li>
+    <li><strong>Each customer gets their own price.</strong> The product's sell price less the discount of their pricing level. See <a href="finance-settings-pricing.html">Settings → Pricing</a>.</li>
+    <li><strong>Automatic discounts</strong> can apply on top: a first order, the customer's payment terms, or products bought together. Only the largest one is used. A discount you type yourself always wins.</li>
+    <li><strong>The cost</strong> fills in too, so the order can show its margin. It is never printed for the customer.</li>
+    <li><strong>Not enough stock?</strong> The line warns you and lets you continue.</li>
   </ul>
 
-  <h3>6. The document tabs — invoices, expenses, payments &amp; more</h3>
-  <p>Everything financial that hangs off the order lives on its own tab (each shows only when it applies):</p>
+  <h2>Inside an order</h2>
+  <p>The header shows the customer or supplier, the <strong>Order Total</strong>, what is <strong>Still to Collect</strong> (or <strong>Still to Pay</strong>, or <strong>Overpaid</strong>), the quote it came from, the status, and <strong>Order For</strong>. The main button is the next step: <strong>Create Invoice</strong> or <strong>Create Receipt</strong>, or <strong>Review and Issue Invoice</strong> when a draft is waiting. Everything else is under <strong>Actions</strong>.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Tab</th><th>What it lists</th></tr></thead>
+    <thead><tr><th>Tab</th><th>What it holds</th></tr></thead>
     <tbody>
-      <tr><td><strong>Invoices</strong></td><td>Every <a href="finance-doc-invoices.html">invoice</a> (or receipt) raised against the order — number, status, total and amount still <em>due</em>.</td></tr>
-      <tr><td><strong>Expenses</strong></td><td>(Purchase orders) the <a href="finance-doc-expenses.html">supplier bills</a> recorded against the order — number, status, total and amount due.</td></tr>
-      <tr><td><strong>Payments</strong></td><td>Each payment linked to the order — date, direction (<em>In</em> / <em>Out</em>), method and amount (green/red by direction).</td></tr>
-      <tr><td><strong>Suppliers</strong></td><td>(Sales orders, once lines have suppliers) who supplies each line and your exposure to them.</td></tr>
-      <tr><td><strong>3-Way Match</strong></td><td>(Purchase orders) the ordered × received × billed check — see below.</td></tr>
-      <tr><td><strong>Customs</strong></td><td>Commodity codes, estimated duty, CBAM and timber (EUDR) for the order.</td></tr>
-      <tr><td><strong>Shipping</strong></td><td>Shipments and tracking, proof of delivery or goods-receipt inspection, the dates of each item and, on a purchase, who gets the pallet.</td></tr>
+      <tr><td><strong>Details</strong></td><td>The lines, with cost, profit, supplier and what was delivered, and the money: Received, Paid to Suppliers and Net cash.</td></tr>
+      <tr><td><strong>Suppliers</strong></td><td>On a sale: who supplies each line and what you owe them.</td></tr>
+      <tr><td><strong>Invoices</strong></td><td>Every invoice and receipt raised from the order.</td></tr>
+      <tr><td><strong>Expenses</strong></td><td>Costs of this deal. <strong>Add Supplier Proforma</strong> records a supplier's offer that you will be invoiced for later.</td></tr>
+      <tr><td><strong>Payments</strong></td><td>Each payment, in or out.</td></tr>
+      <tr><td><strong>3-Way Match</strong></td><td>On a purchase: ordered, received and billed, side by side.</td></tr>
+      <tr><td><strong>Customs</strong></td><td>Goods codes, duty and the carbon border check for imports.</td></tr>
+      <tr><td><strong>Shipping</strong></td><td>Carrier and tracking number, proof of delivery or goods-receipt inspection, dates per line.</td></tr>
+      <tr><td><strong>Contracts</strong></td><td>Agreements signed for this order.</td></tr>
     </tbody>
   </table></div>
+  <p>A tab appears only when it applies to that order.</p>
 
-  <h2>Actions on an order</h2>
-  <p>From the order's <strong>Actions</strong> menu (the available items depend on sales vs purchase and what's already been done):</p>
+  <h2>The Actions menu</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Action</th><th>On</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td><strong>Record money in</strong></td><td>Sales</td><td>Logs cash <em>received from the customer</em>. For a cash sale you can tick to <strong>issue the receipt/invoice in the same step</strong>. Updates payment status + the cash figures.</td></tr>
-      <tr><td><strong>Record money out</strong></td><td>Purchase</td><td>Logs cash <em>paid to the supplier</em> (or a refund). Money out is <strong>attached to the supplier</strong> you're paying, so it registers against what you owe them. The order also tracks your <strong>supplier exposure</strong> — what's still owed to each supplier (their line costs minus what you've already paid out).</td></tr>
-      <tr><td><strong>Create invoice / receipt</strong></td><td>Sales</td><td>Raises the sales document for the order's lines and links it back. Instead of guessing, you <strong>pick which document</strong> from a menu of three: a <strong>Τιμολόγιο (1.1)</strong> invoice, an <strong>ΑΛΠ (11.1)</strong> retail receipt, or a <strong>Payment receipt</strong> (εισπράξεως) — proof of cash that is <em>not</em> sent to myDATA (the two fiscal documents are). You review the chosen document, then issue &amp; transmit to myDATA. An order that came in from a sales channel with its own numbering range (e.g. Skroutz, or your webshop) is numbered from that range — see <a href="finance-einvoicing.html">Greek e-invoicing → Step 2</a>.</td></tr>
-      <tr><td><strong>Record supplier bill</strong></td><td>Purchase</td><td>Records the supplier's bill against the order (the purchase-side equivalent of an invoice) → it appears in <a href="finance-rp-payables.html">Payables</a>.</td></tr>
-      <tr><td><strong>Receive into warehouse</strong></td><td>Purchase</td><td>Receives the ordered goods into <a href="finance-op-warehouse.html">Warehouse</a> stock (catalogue lines), so on-hand quantities go up.</td></tr>
+      <tr><td><strong>Record Payment</strong></td><td>Both</td><td>Money in from the customer, or money out to the supplier.</td></tr>
+      <tr><td><strong>Add Expense</strong>, <strong>Attach an Existing Expense</strong></td><td>Both</td><td>Puts a cost on the order so it counts in its profit.</td></tr>
+      <tr><td>Create a sales document</td><td>Sales</td><td>An invoice (1.1), a retail receipt (ΑΛΠ 11.1), or a payment receipt. The payment receipt only proves the payment and is not sent to myDATA.</td></tr>
+      <tr><td><strong>Create Delivery Note</strong></td><td>Sales</td><td>Makes the transport document for goods that leave before the invoice.</td></tr>
+      <tr><td><strong>Cover Shortfall from Suppliers</strong></td><td>Sales</td><td>Orders from suppliers what you do not have in stock.</td></tr>
+      <tr><td><strong>Send In-App</strong>, <strong>Send to Supplier</strong>, <strong>Email to Supplier (PDF)</strong></td><td>Purchase</td><td>Sends the order to the supplier. Large purchases may need approval first.</td></tr>
+      <tr><td><strong>Receive Goods (Part or All)…</strong>, <strong>Receive Everything Outstanding</strong></td><td>Purchase</td><td>Adds what arrived to the warehouse.</td></tr>
+      <tr><td><strong>Credit Note / Return</strong></td><td>Sales</td><td>Takes back goods or money after an invoice.</td></tr>
+      <tr><td><strong>Edit Items</strong></td><td>Both</td><td>Changes the lines. See the rule below.</td></tr>
+      <tr><td><strong>Order Again</strong>, <strong>Save as Template</strong></td><td>Both</td><td>Uses this order as the start of the next one.</td></tr>
     </tbody>
   </table></div>
 
-  <h2>Procurement 3-way match (purchase orders)</h2>
-  <p><strong>What it is —</strong> the classic control that stops you overpaying a supplier: a purchase order lines up three numbers and checks they agree — <strong>PO cost × goods received × supplier bill</strong>. <strong>Why it matters —</strong> a supplier bill should only be paid for what you actually <em>ordered</em> and actually <em>received</em>; the 3-way match catches short-shipments and over-billing before you pay. On a purchase order you'll see:</p>
+  <h2>When can I still change the lines?</h2>
+  <ul class="feat">
+    <li><strong>While nothing is issued and nothing has moved,</strong> use <strong>Edit Items</strong>. A draft invoice does not lock the order. If the two then differ, the order says so and offers <strong>Update the Draft from This Order</strong>.</li>
+    <li><strong>After an invoice is issued,</strong> only the cost of a line can change. Correct the rest with a <a href="finance-doc-credit-notes.html">credit note</a>. An order that was fully credited can be invoiced again.</li>
+    <li><strong>After goods have moved,</strong> <strong>Edit Items</strong> is closed.</li>
+  </ul>
+
+  <h2>Delivering a sales order</h2>
+  <p>There are three ways, and all of them take the goods out of stock once:</p>
+  <ul class="feat">
+    <li><strong>With the invoice.</strong> Turn on <strong>Invoice with shipping</strong> on the invoice.</li>
+    <li><strong>Before the invoice.</strong> <strong>Create Delivery Note</strong> from the order.</li>
+    <li><strong>From the warehouse.</strong> The <a href="finance-op-dispatch.html">Dispatch</a> board lists the orders to ship, by date.</li>
+  </ul>
+  <p>On a line, <strong>Enter Delivered Quantity</strong> and <strong>Mark Fully Picked</strong> only record the picking. They do not move stock.</p>
+
+  <h2>Checking a supplier before you pay</h2>
+  <p>The <strong>3-Way Match</strong> tab compares three figures: what you <strong>ordered</strong>, what you <strong>received</strong>, and what you were <strong>billed</strong>. If they do not agree it says so. Look there before you pay a purchase order, so that you do not pay for goods that never came.</p>
+
+  <h2>Following each line</h2>
+  <p>On the <strong>Shipping</strong> tab every line has its own state, from <em>Specified</em> and <em>Ordered</em> to <em>Delivered</em> and <em>Installed</em>, plus <em>Damaged</em>. It also has its own dates and its own way of being fulfilled, such as collect now, deliver, or direct from the supplier. Lines that are due or late are gathered in <a href="finance-op-planning.html">Planning</a>. When a purchase arrives, the same tab shows which customers are waiting for it, so you can assign the goods to them.</p>
+
+  <h2>What happens elsewhere</h2>
+  <ul class="feat">
+    <li>An issued invoice appears in <a href="finance-rp-receivables.html">Receivables</a>. A supplier's bill appears in <a href="finance-rp-payables.html">Payables</a>.</li>
+    <li>The customer sees the order, its status and its documents in the <a href="client-portal.html">Client Portal</a>.</li>
+    <li>An order linked to a project counts in that <a href="projects.html">project's</a> money.</li>
+    <li>A product with a warranty can be registered from the line's ⋮ menu. It then appears in the customer's <a href="crm-installed-base.html">installed base</a>.</li>
+  </ul>
+
+  <h2>If something looks wrong</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Column</th><th>What it is</th></tr></thead>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
     <tbody>
-      <tr><td><strong>Ordered (PO net)</strong></td><td>What you ordered — the purchase order's net value.</td></tr>
-      <tr><td><strong>Received</strong></td><td>What actually arrived — the goods received into <a href="stock.html">stock</a>.</td></tr>
-      <tr><td><strong>Billed</strong></td><td>What the supplier billed you — the recorded supplier bill(s).</td></tr>
+      <tr><td>The customer paid but the order says <em>Unpaid</em></td><td>Open <strong>Payments</strong>. The payment may be on the customer's account and not on this order.</td></tr>
+      <tr><td>The order is delivered but not <em>Completed</em></td><td>Compare the delivered quantity of each line with the quantity ordered.</td></tr>
+      <tr><td><strong>Edit Items</strong> is missing</td><td>An invoice was issued, or goods have moved.</td></tr>
+      <tr><td>The profit looks too high</td><td>A line has no cost, or an expense is not attached to the order.</td></tr>
+      <tr><td>Stock did not change</td><td>The line may not be linked to a product. Use <strong>Link a Catalog Product</strong> in its ⋮ menu.</td></tr>
     </tbody>
   </table></div>
-  <p>The order shows whether the three <strong>match</strong> or flags a <strong>variance</strong>, so a bill that doesn't line up with the order and the delivery is caught rather than paid blind.</p>
-
-  <h2>Orders on a project</h2>
-  <p>Orders can be scoped to a <a href="projects.html">project</a>: pick a project when you create the order, and that order then shows in the project's <strong>Finance</strong> tab — so on a project you see exactly the orders (and their money) that belong to it, not the whole workspace.</p>
-
-  <h2>Customers see their own orders</h2>
-  <p>Each customer can see the orders you've raised for them — with line-item detail, status and any invoices/receipts to download — in their <a href="client-portal.html">Client Portal</a>. You don't send anything extra; issuing the order is enough.</p>
-
-  <h2>Dispatch is invoice-driven</h2>
-  <p>An order's <strong>Dispatch board</strong> button takes you to the dispatch queue. The flow is deliberate: <strong>once the order's invoice is paid and flagged for shipping, the order appears on the <a href="finance-op-dispatch.html">Dispatch board</a></strong>, which cuts the delivery note and moves warehouse stock — for <em>catalogue lines only</em> (ad-hoc lines stay off-warehouse). So you don't ship straight from the order; you raise and settle the invoice, and dispatch picks it up from there.</p>
-
-  <h2>POS sales become orders automatically</h2>
-  <p>You don't have to create an order by hand for counter sales. <strong>Every <a href="pos.html">POS</a> checkout automatically creates a sales order</strong> in a <strong>Completed, Paid, Delivered</strong> state — so even till sales show up in the orders list and roll into the customer's account and your profit figures, with no extra step.</p>
-
-  <h2>Orders on a customer's account</h2>
-  <p>A company in <a href="crm-companies.html">CRM</a> is treated as an <strong>Account</strong>, and its orders <em>drive</em> that account. The company's single <strong>Account</strong> tab consolidates the running <strong>Account balance</strong> + ledger, the payment rules, expected payments, and the company's orders together — so the orders are the source and the balance is the summary, in one place. (A contact who belongs to a business is attributed to the business, so the money lives on the business account.)</p>
-
-  <h2>Tracking a line — status, dates &amp; fulfilment</h2>
-  <p><strong>What it is —</strong> an order isn't one status; each <em>line</em> can be at a different point. On an order's <strong>Shipping</strong> tab, the <strong>line timeline</strong> gives every line its own <strong>status</strong>, a <strong>fulfilment mode</strong> and a set of dated milestones. <strong>Why it matters —</strong> a real order is “two of these arrived, one's on back-order, one ships direct from the supplier” — one order status can't say that.</p>
-  <ul class="feat">
-    <li><strong>Status</strong> — a ladder from <em>Specified → Approved → Ordered → Acknowledged → Shipped → Received → Delivered → Installed</em>, plus the outcomes <strong>Damaged</strong> and <strong>Cancelled</strong>. <em>Damaged</em> is a claim against the supplier, not a quantity fiddle, and is flagged as such.</li>
-    <li><strong>Fulfilment mode</strong> — per line: <em>Collect now</em>, <em>Deliver</em>, <em>Direct from supplier</em>, <em>Quote only</em>, or <em>Return / credit</em>.</li>
-    <li><strong>Eight dates</strong>, each a “this happened on” (blank means <em>not yet</em>, never a guess): Ordered, Shipped, Delivery, Install — and the four money dates (client deposit, supplier deposit, client balance, supplier balance).</li>
-  </ul>
-  <p><strong>The work queue.</strong> <a href="finance-op-planning.html">Finance → Planning</a> gathers the lines that are due or late into buckets — <em>Overdue / Today / This week / Next week / Later</em> — and, deliberately, a <strong>No date promised</strong> bucket, because a line with no promised date is not “on time”, it's unplanned.</p>
-  <p><strong>Who gets the pallet.</strong> When a purchase line is received, its <strong>Shipping</strong> tab shows the sales orders waiting on it (oldest-confirmed-first), each with an <strong>Assign</strong> / <strong>Release</strong> control — so one delivery is allocated to the customers who've been waiting, not first-come-first-served by accident.</p>
-  <p><strong>Delivery evidence &amp; disputes.</strong> The same tab carries proof-of-delivery on a sales order (a short/damaged outcome asks for the photograph, not just a note) and a goods-receipt inspection on a purchase order — where <strong>rejecting the goods opens a supplier claim in the same action</strong>. (<a href="finance-compliance.html">CBAM</a> is recorded on the Customs tab.)</p>
-
-  <h2>What it affects</h2>
-  <ul class="feat">
-    <li>Invoices/receipts (<a href="finance-doc-invoices.html">Invoices</a>), supplier bills and <a href="finance-rp-payments.html">payments</a> link to an order — that's how Margin and the real-cash Received / Paid / Profit are computed.</li>
-    <li>Issued invoices feed <a href="finance-rp-receivables.html">Receivables</a>; recorded supplier bills feed <a href="finance-rp-payables.html">Payables</a> (there are no virtual entries — every row traces to a real document).</li>
-    <li>Paid, ship-flagged invoices flow to the <a href="finance-op-dispatch.html">Dispatch board</a> → delivery note + <a href="finance-op-warehouse.html">warehouse</a> movement; receiving a purchase order also moves stock.</li>
-    <li><a href="pos.html">POS</a> sales auto-create completed orders; each order rolls up to the customer's <strong>Account</strong> in <a href="crm-companies.html">CRM</a> and is visible to the customer in their <a href="client-portal.html">Client Portal</a>.</li>
-  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

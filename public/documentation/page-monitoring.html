@@ -13,7 +13,7 @@
   <div class="routes"><span class="badge route">/monitoring/pages</span></div>
   <p class="lead">Some of the facts your business runs on live on somebody else's website: a supplier's payment terms or price list, a regulator's notice, a partner's API changelog, a competitor's spec sheet. Nobody tells you when they change. <strong>Page Monitoring</strong> watches those pages on a schedule you choose and shows you <strong>the exact lines that moved</strong>. You hear about changes only, never "still the same".</p>
 
-  <div class="callout"><p><strong>Where:</strong> the <strong>Page Monitoring</strong> tile in the <a href="apps.html">App Launcher</a> opens <span class="badge route">/monitoring/pages</span>. It needs the <code>page-monitoring</code> module on the workspace; without it, the page shows the unlock screen instead (see <a href="account-modules.html">Modules</a>).</p></div>
+  <div class="callout"><p><strong>Where:</strong> the <strong>Page Monitoring</strong> tile in the <a href="apps.html">App Launcher</a> → <strong>Finance Hub</strong> opens <span class="badge route">/monitoring/pages</span>. The workspace needs the Page Monitoring module. Without it, the page shows how to add it (see <a href="account-modules.html">Modules</a>).</p></div>
 
   <h2>Which tool do you want?</h2>
   <p>Three features read web pages on a schedule. What separates them is whose page it is:</p>
@@ -22,12 +22,12 @@
     <tbody>
       <tr><td><strong>Page Monitoring</strong></td><td>One page someone else owns.</td><td>A text diff of what changed.</td></tr>
       <tr><td><a href="seo-websites.html"><strong>Websites</strong></a></td><td>Domains you own, crawled whole for SEO.</td><td>Articles, keywords, audits, Search Console.</td></tr>
-      <tr><td><strong>Price Monitoring</strong></td><td>Retailers selling your products.</td><td>A resolved product and a price to compare.</td></tr>
+      <tr><td><a href="price-monitoring.html"><strong>Price Monitoring</strong></a></td><td>Retailers selling your products.</td><td>A resolved product and a price to compare.</td></tr>
     </tbody>
   </table></div>
 
   <h2>Watching a page</h2>
-  <p>Click <strong>Watch a page</strong> and fill in:</p>
+  <p>Click <strong>Watch a Page</strong>, fill in the form and press <strong>Start Watching</strong>:</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Field</th><th>What to enter</th></tr></thead>
     <tbody>
@@ -41,14 +41,22 @@
   <p>A baseline snapshot is taken within a minute or two; every later check is compared against the last one.</p>
 
   <h2>The list</h2>
-  <p>Each watch shows its name and URL, <strong>Kind</strong>, how often it <strong>Runs</strong>, its <strong>Last Check</strong> and its <strong>State</strong>: <em>Awaiting First Check</em>, <em>No change</em>, <em>Changed</em> (with how many to review), <em>Check failed</em>, <em>Page Gone</em>, <em>Not scheduled</em> or <em>Paused</em>. Search by name or URL and filter by <strong>Kind</strong> and <strong>State</strong> (<em>Needs Review</em>, <em>Not running</em>, <em>Running, quiet</em>, <em>Paused</em>). A watch pointed at a page that has disappeared reads <em>Page Gone</em> rather than looking healthy.</p>
-  <p>The row menu offers <strong>View changes</strong>, <strong>Check now (1 credit)</strong>, <strong>Pause</strong> / <strong>Resume</strong> and <strong>Stop watching</strong>. <strong>Resume</strong> also relinks a watch that was saved but never started upstream.</p>
+  <p>Each watch shows its name and URL, <strong>Kind</strong>, how often it <strong>Runs</strong>, its <strong>Last Check</strong> and its <strong>State</strong>: <em>Awaiting First Check</em>, <em>No changes</em>, <em>Changed</em> (with how many to review), <em>Check failed</em>, <em>Page Gone</em>, <em>Not scheduled</em> or <em>Paused</em>. Search by name or URL and filter by <strong>Kind</strong> and <strong>State</strong> (<em>Needs Review</em>, <em>Not running</em>, <em>Running, quiet</em>, <em>Paused</em>). A watch pointed at a page that has disappeared reads <em>Page Gone</em> rather than looking healthy.</p>
+  <p>The row menu offers <strong>View Changes</strong>, <strong>Check Now (1 Credit)</strong>, <strong>Pause</strong> / <strong>Resume</strong> and <strong>Stop Watching</strong>. Use <strong>Resume</strong> also when a new watch reads <em>Not scheduled</em>.</p>
 
   <h2>Reading a change</h2>
-  <p><strong>View changes</strong> lists the changes, kept for 90 days, each as a coloured diff: added lines in green, removed lines in red. <strong>Mark reviewed</strong> clears one from the watch's review count.</p>
+  <p><strong>View Changes</strong> lists the changes, kept for 90 days, each as a coloured diff: added lines in green, removed lines in red. <strong>Mark Reviewed</strong> clears one, and <strong>Mark All Reviewed</strong> clears them all.</p>
 
   <h2>Who hears about it</h2>
   <p>A detected change raises the <strong>Watched Page Changed</strong> automation, which notifies the workspace owner. Change who it reaches, or add an email, a task or a message, in <a href="flows.html">Automations</a>.</p>
+
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>Check failed:</strong> the page did not answer, or it blocks readers. Open it yourself, then use <strong>Check Now (1 Credit)</strong>.</li>
+    <li><strong>Page Gone:</strong> the address no longer exists. Stop this watch and add the new address.</li>
+    <li><strong>Paused without you pausing it:</strong> the workspace ran out of credits. Add credits and press <strong>Resume</strong>.</li>
+    <li><strong>Too many small changes:</strong> say in the watch what matters and what to ignore.</li>
+  </ul>
 
   <h2>What it costs</h2>
   <ul class="feat">

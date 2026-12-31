@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mention Monitoring | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Mention Monitoring</div>
+  <h1>Mention Monitoring</h1>
+  <div class="routes"><span class="badge route">/mention-monitoring</span> <span class="badge gated">Mention Monitoring module</span> <span class="badge gated">Workspace admins</span></div>
+<p class="lead">Mention Monitoring tells you where your brand, a product or a topic is talked about: in news, blogs and feeds, and in the answers of AI assistants. It also says whether the tone is good or bad, and which sites are named instead of you.</p>
+
+  <div class="callout"><p><strong>Where:</strong> <a href="apps.html">App Launcher</a> → <strong>Marketing Hub</strong> → <strong>Mention Monitoring</strong>. For one product, open the product → <strong>Monitoring</strong> → <strong>Mentions &amp; LLM Visibility</strong>.</p></div>
+
+  <h2>When to use it</h2>
+  <ul class="feat">
+    <li><strong>Your own brand:</strong> to thank, answer or correct in time.</li>
+    <li><strong>A competitor or a topic:</strong> to see who gets written about, and where.</li>
+    <li><strong>After a press release or a launch:</strong> to see who picked it up.</li>
+  </ul>
+  <p>To study how AI assistants answer about your <em>website</em>, question by question, use <a href="seo-ai-citations.html">AI Citations</a>. For a single quick look, the free <a href="tools.html">Mention Scan</a> tool at <span class="badge route">/tools/mention-scan</span> works twice a day.</p>
+
+  <h2>Track a subject</h2>
+  <ol>
+    <li>Press <strong>Track a Subject</strong> and choose <strong>Brand</strong> or <strong>Keyword / Topic</strong>. Products are added from the product page.</li>
+    <li>Type the name.</li>
+    <li>Fill in <strong>Homepage Domain</strong>. Without it, we cannot tell when an AI answer used your page without naming you.</li>
+    <li>Under <strong>Also Known As</strong> add other spellings, with commas between them. Add both Greek and Latin letters.</li>
+    <li>Leave <strong>Expand aliases with AI</strong> off for an exact brand name. Switch it on for a topic of several words.</li>
+    <li>Press <strong>Start Tracking</strong>. The first search starts at once.</li>
+  </ol>
+  <p>No key is needed.</p>
+  <div class="callout warn"><p><strong>It does not repeat by itself.</strong> Open the subject and switch on <strong>Automatic checks</strong> if you want them. Mentions are then checked daily, and less often when little changes. AI answers are asked weekly. While it is off, nothing runs until you press <strong>Refresh</strong>.</p></div>
+
+  <h2>The list</h2>
+  <p>At the top: <strong>Active Subjects</strong>, <strong>Mentions Published (7d)</strong> and <strong>Subjects With Negative Sentiment Trend</strong>. Each subject shows its mentions in 7 and 30 days, its tone, how often it is checked and the credits it has used. Click the name to open it.</p>
+  <p>Tone runs from -1 (negative) to 1 (positive). Below -0.3 counts as a negative trend.</p>
+
+  <h2>Inside a subject</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tab</th><th>What to do there</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Feed</strong></td><td>Read each mention and open the page. Mark a wrong match, confirm a right one, or exclude a site you do not want to see.</td></tr>
+      <tr><td><strong>Outlets</strong></td><td>See which sites write about you most.</td></tr>
+      <tr><td><strong>LLM Visibility</strong></td><td>See how AI assistants answer: <strong>Share of Voice</strong>, <strong>Average Rank</strong>, <strong>Sentiment</strong> and <strong>Ghost Citations</strong>. Press <strong>Run Probe</strong> to ask them now.</td></tr>
+      <tr><td><strong>Opportunities</strong></td><td>A live search that lists places where you could appear, each with a suggested action. It runs only when you ask.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><p><strong>What is a ghost citation?</strong> An AI answer used your page as its source but did not name you. You did the work, and the reader never saw your name. Put the brand name close to the fact on that page.</p></div>
+  <p>Excluded sites are listed under <strong>Excluded Sources</strong> on the Outlets tab. <strong>Restore</strong> brings one back. An exclusion counts only for this subject.</p>
+
+  <h2>Alerts</h2>
+  <p>Each subject has its own switches: <strong>Spike</strong> (at least twice the usual number in a day), <strong>Negative</strong> (a negative mention on a known site), <strong>New outlet</strong> (a site writes about you for the first time) and <strong>LLM shift</strong> (your average place in AI answers moves by two or more). The same alert is not repeated within 24 hours.</p>
+
+  <h2>What it costs</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Action</th><th>Credits</th></tr></thead>
+    <tbody>
+      <tr><td>Start tracking, with the first search</td><td>5</td></tr>
+      <tr><td><strong>Refresh</strong></td><td>5</td></tr>
+      <tr><td>Each automatic check of mentions</td><td>3</td></tr>
+      <tr><td>Each automatic check of AI answers</td><td>3</td></tr>
+      <tr><td><strong>Run Probe</strong></td><td>15, or 60 with the strongest AI models. The button shows the price.</td></tr>
+      <tr><td>Opportunities scan</td><td>2 to 5</td></tr>
+      <tr><td>Alert by email</td><td>1</td></tr>
+    </tbody>
+  </table></div>
+  <p>A refresh that fails is given back. A refresh that finds nothing new is still charged, because the search did run.</p>
+
+  <h2>From the assistant</h2>
+  <p>The Mention Monitoring toolkit has <strong>Track a Brand</strong>, <strong>Check LLM Visibility</strong> and <strong>Find Negatives</strong>.</p>
+
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>Mentions are about somebody else:</strong> mark them as a wrong match. A very common name needs a more exact one.</li>
+    <li><strong>Known articles are missing:</strong> add the spelling they use under <strong>Also Known As</strong>. Posts on social networks are not covered.</li>
+    <li><strong>The figure is a dash:</strong> it could not be read. It is not zero.</li>
+    <li><strong>The row says “no homepage domain set”:</strong> ghost citations cannot be judged for this subject.</li>
+    <li><strong>The AI line jumps:</strong> the set of AI models changed. The page says so, and the two parts should not be compared.</li>
+  </ul>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

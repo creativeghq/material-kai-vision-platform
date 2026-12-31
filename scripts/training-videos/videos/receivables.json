@@ -1,0 +1,33 @@
+{
+  "title": "Ποιος μας χρωστάει",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=ar",
+      "say": "Στην καρτέλα Receivables βλέπετε τι σας χρωστούν οι πελάτες σας."
+    },
+    {
+      "focus": "main >> xpath=.//*[contains(text(),\"90+\")]/ancestor::*[count(.//button)>=5][1]",
+      "say": "Επάνω είναι το σύνολο. Δίπλα φαίνεται πόσα έχουν λήξει, και πόσο καιρό."
+    },
+    {
+      "click": "main button:has-text(\"€8,600\")",
+      "say": "Πατήστε ένα διάστημα, για να δείτε μόνο αυτές τις οφειλές."
+    },
+    {
+      "goto": "/finance?tab=ar",
+      "scroll": "main button:has-text(\"Open Order\")",
+      "focus": "tr:has(button:has-text(\"Open Order\"))",
+      "say": "Εδώ εμφανίζονται και οι παραγγελίες που δεν έχουν τιμολογηθεί ακόμη."
+    },
+    {
+      "scroll": "button[aria-label=\"More actions\"]",
+      "click": "button[aria-label=\"More actions\"]",
+      "say": "Όταν πληρώσει ο πελάτης, ανοίξτε το μενού της γραμμής."
+    },
+    {
+      "focus": "role=menuitem[name=\"Record Payment\"]",
+      "say": "Πατήστε Record Payment και καταχωρίστε το ποσό."
+    }
+  ]
+}

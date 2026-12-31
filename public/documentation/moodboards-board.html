@@ -3,126 +3,125 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MoodBoards: Building a board | MaterialsHub Documentation</title>
+<title>MoodBoards · Building a board | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="moodboards.html">MoodBoards</a> / Building a board</div>
   <h1>MoodBoards · Building a board</h1>
-  <div class="routes"><span class="badge route">/moodboard</span> <span class="badge route">/moodboard/:id</span> <span class="badge route">/board/:id</span></div>
-  <p class="lead">A MoodBoard is where a project starts to take shape: you gather materials, finishes and inspiration images into one board, let the platform suggest matching products, and then turn that board into something a client can hold — a priced quote or a shareable public page. This guide covers the everyday work of building a board: creating it, the Items and Tools tabs, adding products, importing from Pinterest, finding complementary materials, generating a quote, and sharing. For each part it explains <strong>what it is, why it matters, how to do it, and what it changes elsewhere</strong>.</p>
+  <div class="routes"><span class="badge route">/moodboard</span> <span class="badge route">/moodboard/:id</span> <span class="badge public">public</span> <span class="badge route">/board/:id</span></div>
+  <p class="lead">Put the materials and pictures of one idea on a board, look at them together in a room, then turn the board into a quote or send the client a link.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/moodboard.jpg" aria-label="Moodboard για τον πελάτη"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/moodboard.mp4" type="video/mp4"></video><figcaption>Make a moodboard for a customer, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
-  <h2>Where it is</h2>
-  <p>Top navigation → <strong>MoodBoards</strong>. Click a board to open it at <span class="badge route">/moodboard/:id</span>, or click <strong>New MoodBoard</strong> to create one. A board you publish is reachable by anyone with its link at <span class="badge route">/board/:id</span>.</p>
-
-  <div class="callout tip"><p><strong>The natural workflow</strong> (each step builds on the last): <strong>create a board</strong> → <strong>Add Products</strong> and/or <strong>Import from Pinterest</strong> → run <strong>Find Products</strong> to round it out → ask the <a href="agent-hub.html">Agent Hub</a> to build <a href="moodboards-sheets.html">presentation sheets</a> → either <strong>Generate Quote</strong> for pricing or assemble the sheets into a project-level <a href="projects.html">Client View</a> for the final hand-off.</p></div>
-
-  <h2>What's on the screen</h2>
-
-  <h3>The list page</h3>
-  <p><strong>What it is —</strong> the home for every board you own. <strong>Why it matters —</strong> it is your overview of in-flight concepts at a glance, and the launch point for creating, opening, renaming and managing boards. Each board appears as a card showing its <strong>name</strong>, its <strong>visibility</strong> (a <span class="badge public">Public</span> or <span class="badge gated">Private</span> badge) and its <strong>item count</strong> (how many materials and images are on the board).</p>
+  <h2>Create a board</h2>
+  <ol>
+    <li>Open <strong>Apps</strong> → <strong>Studio Hub</strong> → <strong>MoodBoards</strong> and click <strong>New MoodBoard</strong>.</li>
+    <li>Give it a <strong>Title</strong>. The <strong>Description</strong> is optional. Tick <strong>Make this moodboard public</strong> only if you want a link that works for anyone from the start.</li>
+    <li>Click <strong>Create MoodBoard</strong> and open it.</li>
+  </ol>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/moodboards/new-moodboard.png" alt="Create New MoodBoard dialog">
-    <figcaption>Creating a new moodboard (title + optional description).</figcaption>
+    <figcaption>Creating a new moodboard.</figcaption>
   </figure>
-  <p><strong>What it affects:</strong> deleting a board removes it <em>and its generated sheets</em> — but it does <strong>not</strong> delete the underlying catalogue products, so the materials remain available for other boards and quotes.</p>
 
-  <h3>The board detail page</h3>
-  <p><strong>What it is —</strong> the screen you reach when you open a board: three tabs (<strong>Items</strong>, <a href="#room-views">Room Views</a> and <strong>Tools</strong>) plus an action toolbar. <strong>Why it matters —</strong> this is your workspace for the board — everything you do to build, enrich, price and publish a board happens here.</p>
+  <h2>What is on the board page</h2>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/moodboards/moodboard-detail.png" alt="MoodBoard detail">
-    <figcaption>A board's detail view with the Items / Tools tabs and the action toolbar.</figcaption>
+    <figcaption>A board with its totals, tabs and actions.</figcaption>
   </figure>
   <ul class="feat">
-    <li><strong>Items tab</strong> — the board itself: the materials and images you've collected, arranged as a visual grid. Review what's on the board, open an individual item to inspect it, arrange items, or remove ones you no longer want. The products visible here are what feed <strong>Generate Quote</strong> and the product-based presentation sheets, so curating this tab directly shapes those deliverables.</li>
-    <li><strong>Room Views tab</strong> — the board's products laid on a room at their real format (see <a href="#room-views">Room Views</a>).</li>
-    <li><strong>Tools tab</strong> — board-level helpers. The key one is <strong>Find Products</strong>, which looks across the catalogue for materials that match what's already on the board. It is also where you reach <strong>New Tool</strong> to start a <a href="moodboards-sheets.html">presentation sheet</a>.</li>
+    <li><strong>Totals</strong>: Materials, Media, Categories, Factories and Quotes.</li>
+    <li><strong>Items</strong>: the materials and pictures. The menu on an item has <strong>View Details</strong>, <strong>See It in a Room</strong> and <strong>Remove from Moodboard</strong>.</li>
+    <li><strong>Room Views</strong>: the board's products laid in a room. See <a href="#room-views">below</a>.</li>
+    <li><strong>Tools</strong>: the <a href="moodboards-sheets.html">presentation sheets</a>. Start one with <strong>New Tool</strong>.</li>
   </ul>
-
-  <h3>The action toolbar</h3>
-  <div class="table-wrap">
-  <table>
+  <div class="table-wrap"><table>
     <thead><tr><th>Action</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td><strong>Add Products</strong></td><td>Add catalogue materials directly to the board.</td></tr>
-      <tr><td><strong>Import from Pinterest</strong></td><td>Paste a single pin URL, or connect your Pinterest account to browse boards and import images in bulk. Imported images are automatically matched against the catalogue so the platform can suggest the products that look closest.</td></tr>
-      <tr><td><strong>Generate Quote</strong></td><td>Turn the board's products into a <a href="quotes.html">quote</a>. Enabled once the board contains at least one product.</td></tr>
-      <tr><td><strong>Public / Private</strong></td><td>Toggle the board's visibility. Public boards can be opened by anyone with the share link.</td></tr>
-      <tr><td><strong>Delete</strong></td><td>Remove the board and its generated sheets.</td></tr>
+      <tr><td><strong>Add Products</strong></td><td>Search your catalogue and add materials.</td></tr>
+      <tr><td><strong>Generate Quote</strong></td><td>Makes a <a href="quotes.html">quote</a> from the products. It needs at least one product. Once a quote exists, open it from the <strong>Quotes</strong> total.</td></tr>
+      <tr><td><strong>Share</strong> / <strong>Copy Link</strong></td><td><strong>Share</strong> makes the board public and copies its link. On a public board the button is <strong>Copy Link</strong>.</td></tr>
     </tbody>
-  </table>
-  </div>
+  </table></div>
+  <p>The rest is under <strong>More actions</strong>:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Action</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Import from Pinterest</strong></td><td>Brings in pins as pictures.</td></tr>
+      <tr><td><strong>Make Private</strong></td><td>The public page stops opening.</td></tr>
+      <tr><td><strong>Revoke Links</strong></td><td>Gives the board a new address. Every link you sent before stops working.</td></tr>
+      <tr><td><strong>Mark Done</strong> / <strong>Reopen</strong></td><td>A done board is kept. Its sheet PDFs are cleared and made again when you open them.</td></tr>
+      <tr><td><strong>Save as Template</strong></td><td>Starts later boards from this one, through <strong>From Template</strong>.</td></tr>
+      <tr><td><strong>Delete Moodboard</strong></td><td>Removes the board and its sheets. The products stay in your catalogue.</td></tr>
+    </tbody>
+  </table></div>
+  <p>On the list page, a board's menu also has <strong>Create Proposal</strong>.</p>
 
-  <h3>Add Products</h3>
-  <p><strong>What it is —</strong> the direct route to put catalogue materials on the board. <strong>Why it matters —</strong> the products you add are the raw material for everything downstream — a quote, a material board, an FF&amp;E schedule all draw on them. <strong>How —</strong> open <strong>Add Products</strong>, search the catalogue, and add the materials you want. <strong>What it affects:</strong> every added product increases the board's item count, enables <strong>Generate Quote</strong> (which needs at least one product), and becomes available to the product-based sheet types.</p>
+  <h2>Add materials and pictures</h2>
+  <ol>
+    <li>Click <strong>Add Products</strong>, search by name and click <strong>Add</strong>. <strong>Advanced Search</strong> opens the agent, for when you can only describe what you want.</li>
+    <li>For inspiration, choose <strong>Import from Pinterest</strong>. <strong>Single Pin</strong> takes one address; <strong>Bulk Import</strong> takes one address on each line, then <strong>Import All Pins</strong>. After a pin is imported you see similar materials from your catalogue.</li>
+    <li>From the <a href="agent-hub.html">Agent Hub</a> or <a href="image-studio.html">Image Studio</a>, use <strong>Save to Moodboard</strong> on a picture or product. The board keeps its own copy, so it stays even if you delete the conversation.</li>
+  </ol>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/moodboards/add-products.png" alt="Add Products dialog">
-    <figcaption>Add Products — search the catalogue to add materials to the board.</figcaption>
+    <figcaption>Add Products searches your catalogue.</figcaption>
   </figure>
-
-  <h3>Import from Pinterest</h3>
-  <p><strong>What it is —</strong> a way to pull inspiration images into the board from Pinterest. <strong>Why it matters —</strong> clients and designers often gather references on Pinterest first; this brings those references in and connects them back to real, purchasable products. <strong>How —</strong> paste a single <strong>pin URL</strong>, or connect your Pinterest account to browse your boards and import images in <strong>bulk</strong>. <strong>What it affects:</strong> imported images are automatically matched against the catalogue, so the platform suggests the products that look closest — turning loose inspiration into candidate materials you can add to the board.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/moodboards/pinterest-import.png" alt="Import from Pinterest dialog">
-    <figcaption>Import from Pinterest — paste a pin URL (or connect Pinterest); images are auto-matched to catalogue products.</figcaption>
+    <figcaption>Import from Pinterest: paste the address of a pin.</figcaption>
   </figure>
 
-  <h3>Find Products</h3>
-  <p><strong>What it is —</strong> the board-level catalogue matcher in the <strong>Tools</strong> tab. <strong>Why it matters —</strong> it rounds out a concept with complementary items so you don't have to guess what else pairs well. <strong>How —</strong> open the <strong>Tools</strong> tab and run <strong>Find Products</strong>; it reads what's already on the board and suggests matching catalogue materials. <strong>What it affects:</strong> suggestions you accept become board products — feeding the same downstream quote and sheets as anything you add manually.</p>
-
-  <h3>Generate Quote</h3>
-  <p><strong>What it is —</strong> the action that converts the board's products into a <a href="quotes.html">quote</a>. <strong>Why it matters —</strong> it is the moment a visual concept becomes a priced proposal — no re-entering products. <strong>How —</strong> once the board contains at least one product the button is enabled; click it to generate the quote from those products. <strong>What it affects:</strong> it creates a quote you then refine in the Quotes area; that quote can in turn supply the items for an <strong>FF&amp;E schedule</strong> sheet, closing the loop between board, pricing and presentation.</p>
-
-  <h3>Public / Private</h3>
-  <p><strong>What it is —</strong> the visibility toggle for the board. <strong>Why it matters —</strong> it decides whether the board is a private working space or a shareable reference. <strong>How —</strong> flip <strong>Public / Private</strong>. <strong>What it affects:</strong> a public board can be opened by anyone with its link at <span class="badge route">/board/:id</span>; a private board is visible only to you and your workspace.</p>
-
-  <div class="callout tip"><p><strong>Saving from the AI chat:</strong> when the <a href="agent-hub.html">Agent Hub</a> returns a product or generated image you like, you can save it straight into a moodboard. A <em>copy</em> of the image is kept on the board, so it survives even if you later delete the conversation it came from.</p></div>
-
-  <h2>Step by step: create a board</h2>
+  <h2 id="room-views">Room Views: the materials in a room</h2>
+  <p>A room view shows several of the board's products on the surfaces of one room, at their real size and pattern. It is drawn from the product itself, not imagined by AI, so it is what you will quote. Saving one costs 1 credit.</p>
   <ol>
-    <li>From the top navigation open <strong>MoodBoards</strong>, then click <strong>New MoodBoard</strong>.</li>
-    <li>Enter a <strong>title</strong> for the board (and an optional <strong>description</strong>), then confirm.</li>
-    <li>Open the new board to reach its detail page with the <strong>Items</strong>, <strong>Room Views</strong> and <strong>Tools</strong> tabs.</li>
-  </ol>
-
-  <h2>Step by step: add materials</h2>
-  <ol>
-    <li>On the board's detail page, use <strong>Add Products</strong> to search the catalogue and add materials to the board.</li>
-    <li>Optionally use <strong>Import from Pinterest</strong> to bring in images — they are auto-matched to catalogue products — or open the <strong>Tools</strong> tab and run <strong>Find Products</strong> to surface complementary materials.</li>
-    <li>Arrange the items on the <strong>Items</strong> tab until the board reflects your concept.</li>
-    <li>When the board has at least one product, click <strong>Generate Quote</strong> if you want to turn it into a priced <a href="quotes.html">quote</a>.</li>
-  </ol>
-
-  <h2>Step by step: share a board</h2>
-  <ol>
-    <li>Set the board to <span class="badge public">Public</span> using the <strong>Public / Private</strong> toggle.</li>
-    <li>Copy its share link at <span class="badge route">/board/:id</span> and send it to your client or colleague — no account needed to open it.</li>
-    <li><strong>The client can request a quote from the shared board.</strong> The public board page now has a <strong>“Request a quote”</strong> action: the viewer fills in their details and it sends the request straight to you (a notification, via the platform's Flows engine) with the board referenced — so a shared moodboard becomes a lead, not just a view. You pick it up and turn the board into a priced <a href="quotes.html">quote</a> with <strong>Generate Quote</strong>.</li>
-    <li>For a richer, project-level deliverable that bundles sheets across boards — with a <a href="3d-rooms.html">3D room</a> walkthrough, lighting moods, a live FF&amp;E table and inline client approval — bundle them into a <a href="projects.html">Projects → Client View</a> instead.</li>
-  </ol>
-
-  <h2>Worked example — turning a Pinterest reference into a priced board</h2>
-  <div class="callout tip"><p>Open <strong>MoodBoards → New MoodBoard</strong> and give it a title and short description → on the detail page click <strong>Import from Pinterest</strong> and paste a pin URL; the platform auto-matches that image against the catalogue and suggests the closest products, which you add to the board → run <strong>Find Products</strong> from the <strong>Tools</strong> tab to round out the concept with complementary materials → arrange everything on the <strong>Items</strong> tab → click <strong>Generate Quote</strong> to convert the board's products into a priced proposal, then set the board <span class="badge public">Public</span> and send the <span class="badge route">/board/:id</span> link so the client can see the visual reference while you finish the quote.</p></div>
-
-  <h2 id="room-views">Room Views — the board's materials laid on a room</h2>
-  <p><strong>What it is —</strong> a picture of a room with several of the board's products laid on it at their real format: one tile on the floor, another on a wall, the stone on a backsplash. <strong>Why it matters —</strong> a client judges a combination far better on a room than as swatches, and the render is exact rather than an AI impression — the same product, size, pattern and joint you will quote. The render is drawn in your browser; saving it as a sheet costs 1 credit.</p>
-  <ol>
-    <li>On a board, open the <strong>Room Views</strong> tab (between <strong>Items</strong> and <strong>Tools</strong>) and press <strong>New room view</strong> — or hover an item and choose <strong>See it in a room</strong>.</li>
-    <li>Give it a <strong>Title</strong> and <strong>Pick a room</strong> — a library scene (kitchen, bathroom, living, bedroom, dining, hallway) or a room photo your workspace has marked up in the Surface Visualizer.</li>
-    <li>For each surface (Floor, Wall…), choose a product — from <strong>On This Moodboard</strong> or <strong>Other Products</strong> — and its <strong>Pattern</strong>, <strong>Rotation</strong> and joint width.</li>
-    <li>Press <strong>Save to moodboard</strong>. The view is saved as a sheet with numbered, clickable pins naming each product; <strong>Open the PDF</strong> gives numbered callouts and a legend with format, pattern and joint.</li>
+    <li>Open <strong>Room Views</strong> and click <strong>New Room View</strong>, or choose <strong>See It in a Room</strong> on an item.</li>
+    <li>Give it a <strong>Title</strong> and pick a room: a ready one, or a photo your workspace has marked in the Surface Visualizer.</li>
+    <li>For each surface choose a product, from <strong>On This Moodboard</strong> or <strong>Other Products</strong>, then the <strong>Pattern</strong>, <strong>Rotation</strong> and <strong>Joint</strong>.</li>
+    <li>Click <strong>Save to Moodboard</strong>. <strong>Open the PDF</strong> gives the page with numbered products and a legend.</li>
   </ol>
   <ul class="feat">
-    <li><strong>Add to a quote.</strong> A saved view shows the coverage per surface and offers <em>Add N m² / boxes / pieces to a quote</em> in the product's own selling unit. A product with no unit set is refused rather than guessed. The quote line keeps a link to the render it was measured from.</li>
-    <li><strong>Kept current.</strong> If a product changed after the render, the view warns that it should be saved again.</li>
-    <li><strong>Everywhere a sheet goes.</strong> A room view is a <a href="moodboards-sheets.html">presentation sheet</a>, so it follows the board's sharing, goes into full decks, and appears with its pins in a project's <a href="projects-client-view.html">client view</a>, where the client can press <em>Ask about this</em>. No cost or supplier is shown to the client.</li>
-    <li><strong>From a project room.</strong> In a project's <a href="projects-rooms.html">Rooms</a>, <strong>New room view</strong> on a room opens its newest moodboard (or creates <em>&lt;Room&gt; Moodboard</em>) straight into the editor, and each room lists its views.</li>
+    <li><strong>To a quote.</strong> A saved view shows the quantity for each surface and can add it to a quote in the product's own selling unit. Save the view first. A product sold in another unit, or with no unit, is refused rather than guessed.</li>
+    <li><strong>Changed products.</strong> If a product changed after the view was made, the view says so. Save it again.</li>
+    <li><strong>Where it goes.</strong> A room view is a <a href="moodboards-sheets.html">presentation sheet</a>, so it can go into a deck and into a project's <a href="projects-client-view.html">Client View</a>. Clients never see cost or supplier.</li>
+    <li><strong>From a project.</strong> In a project's <a href="projects-rooms.html">Rooms</a> you can start a room view from the room.</li>
   </ul>
-  <div class="callout"><p><strong>One product on one surface.</strong> The <strong>Surface Visualizer</strong> (<span class="badge route">/visualizer</span>) lays a single product on a room photo — reached from <strong>See it on a surface</strong> on a product card, the product page and Discover. Upload your own room photo and <strong>Mark a surface</strong> there; <strong>Render photoreal</strong> is an optional AI pass that changes nothing but realism. Its result can be added to a quote or saved to a moodboard.</p></div>
 
-  <h2>What it affects</h2>
-  <p>Everything you collect on a board can be re-used downstream: the products become a <a href="quotes.html">quote</a>, the board becomes <a href="moodboards-sheets.html">presentation sheets</a>, and the sheets feed a Client View. Deleting a board removes it and its generated sheets but leaves the underlying catalogue products intact. For larger deliverables that combine sheets from <em>several</em> boards, MoodBoards feed into <a href="projects.html">Projects → Client Views</a>.</p>
+  <h2 id="surface-visualizer">Surface Visualizer: one product on one surface</h2>
+  <p><span class="badge route">/visualizer</span> <strong>Apps</strong> → <strong>Studio Hub</strong> → <strong>Surface Visualizer</strong>, or <strong>See it on a surface</strong> on a product.</p>
+  <ol>
+    <li>Choose a ready room, or <strong>Upload your room photo</strong> and click <strong>Mark a Surface</strong>. Mark the surface, then <strong>Done Marking</strong>.</li>
+    <li>Choose the product, pattern, joint and rotation. The picture follows at once and costs nothing.</li>
+    <li>Read <strong>How much you need</strong>.</li>
+    <li>Then <strong>Download</strong>, <strong>Copy Link</strong>, <strong>Save to Moodboard</strong> or <strong>Add to a Quote</strong>. <strong>Render Photoreal (AI)</strong> makes it more realistic; its price in credits is on the button.</li>
+  </ol>
+  <div class="callout"><p><strong>No order quantity?</strong> It needs a <strong>Cutting Allowance</strong> for the pattern, the extra you order for cuts. A workspace admin sets it once for each pattern. Until then you see the area only.</p></div>
+
+  <h2>Share it with the client</h2>
+  <ol>
+    <li>Click <strong>Share</strong>. The board becomes public and the link is copied. No account is needed to look at it.</li>
+    <li>On the page the client can click <strong>Request a Quote</strong>. For that they must sign in, so you know who is asking.</li>
+    <li>You get a notification and a new <a href="crm-leads.html">lead</a> titled "Moodboard quote request", with the list of items.</li>
+    <li>Open the board, click <strong>Generate Quote</strong>, check the prices and send it.</li>
+  </ol>
+  <p>The same person asking twice within 24 hours makes one lead. You cannot request a quote on your own board, or on an empty one.</p>
+
+  <h2>How long a board is kept</h2>
+  <p>A board nobody touches for 30 days is planned for deletion. You are told first, and it is deleted 15 days later, with a reminder 5 days before. To keep it, click <strong>Keep This Moodboard</strong> in the message or <strong>Keep Active</strong> on the board. Any edit also keeps it. Boards you <strong>Mark Done</strong> are never deleted this way.</p>
+
+  <div class="callout tip"><p><strong>Example.</strong> A client sends three Pinterest pins. Create a board → <strong>Import from Pinterest</strong> → add the similar products you sell → make a room view of the kitchen → <strong>Share</strong>. The client asks for a quote from the page. You get the lead and click <strong>Generate Quote</strong>.</p></div>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>The client sees "Board not available"</td><td>The board is private, or its links were revoked. Click <strong>Share</strong> and send the new link.</td></tr>
+      <tr><td><strong>Generate Quote</strong> is grey</td><td>The board has pictures but no product.</td></tr>
+      <tr><td>"Scheduled for deletion" on the board</td><td>It was idle for 30 days. Click <strong>Keep Active</strong>.</td></tr>
+      <tr><td>A room view cannot go on a quote</td><td>Save it first, then check the product's selling unit.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

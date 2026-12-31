@@ -10,10 +10,10 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Company Assets</div>
   <h1>Company Assets</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge route">/my-hr</span> <span class="badge gated">Workspace member</span></div>
+  <div class="routes"><span class="badge route">/finance?tab=assets</span> <span class="badge route">/hr</span> <span class="badge gated">Workspace member</span></div>
   <p class="lead">The register of everything the company owns, leases or finances and hands to somebody — vehicles, phones, laptops, payment cards and equipment. It records what each asset is, how it was acquired, what it costs each month, and who is holding it right now.</p>
 
-  <div class="callout"><p><strong>How to open it.</strong> The same panel appears in <strong>two</strong> places, because it answers two different questions. In <strong>Finance</strong> it sits with the rest of your cost and lease picture. In <strong>HR</strong> it sits with the people the assets are assigned to. There is deliberately no separate “Assets” page — whichever of the two you already had open is the right one.</p></div>
+  <div class="callout"><p><strong>How to open it.</strong> The same panel appears in <strong>two</strong> places, because it answers two different questions. In <strong>Finance → Tools → Assets</strong> it sits with the rest of your cost and lease picture. In <strong>HR → Assets</strong> it sits with the people the assets are assigned to. Use whichever you already have open. There are two tabs: <strong>Register</strong> and <strong>Tax Depreciation</strong>.</p></div>
 
   <h2>What you can track</h2>
   <div class="table-wrap"><table>
@@ -22,22 +22,31 @@
       <tr><td><strong>Vehicle</strong></td><td>Company cars and vans — usually leased or financed, so the monthly cost matters as much as the asset.</td></tr>
       <tr><td><strong>Phone</strong></td><td>Handsets and their contracts.</td></tr>
       <tr><td><strong>Laptop</strong></td><td>Computers issued to staff.</td></tr>
-      <tr><td><strong>Payment card</strong></td><td>Company cards handed to a named holder — pairs with <a href="finance-op-expense-cards.html">Expense cards</a>.</td></tr>
+      <tr><td><strong>Payment Card</strong></td><td>Company cards handed to a named holder — pairs with <a href="finance-op-expense-cards.html">Expense cards</a>.</td></tr>
       <tr><td><strong>Equipment</strong> / <strong>Other</strong></td><td>Tools, machinery, anything else worth knowing the location of.</td></tr>
     </tbody>
   </table></div>
 
+  <h2>Add an asset and hand it over</h2>
+  <ol>
+    <li>In <strong>Register</strong>, press <strong>Add Asset</strong>.</li>
+    <li>Enter the category, the name, and an <strong>Identifier</strong> such as the plate, IMEI, serial or last four digits of a card.</li>
+    <li>Choose how it was acquired, and enter the cost, the date and the supplier or lessor.</li>
+    <li>Save, then assign it to the person who will hold it. When it comes back, mark it returned.</li>
+  </ol>
+  <p><strong>What happens next:</strong> the register shows who holds it, its book value and its tax value. Adding an asset does <em>not</em> record the purchase: the supplier's invoice still goes through <a href="finance-doc-expenses.html">Expenses</a>.</p>
+
   <h2>Acquisition and cost</h2>
   <p>Each asset is <strong>owned</strong>, <strong>leased</strong> or <strong>financed</strong>.</p>
   <ul>
-    <li><strong>Leased and financed</strong> assets can be linked to a <strong>recurring expense</strong>. The monthly cost then flows through the normal expense machinery — a supplier bill is raised on schedule, it lands in Payables, and it settles like any other bill. Nothing about car leases is accounted for separately.</li>
-    <li><strong>Owned</strong> assets can carry straight-line <strong>depreciation</strong>: give the acquisition cost, useful life and (optionally) a residual value, and the panel shows the monthly charge and the current book value. Leased assets need none — the lease payment already <em>is</em> the expense — so depreciation is off by default.</li>
+    <li><strong>Leased and financed</strong> assets can be linked to a <strong>recurring expense</strong>. A supplier bill is then raised on schedule, appears in <a href="finance-rp-payables.html">Payables</a>, and is paid like any other bill.</li>
+    <li><strong>Owned</strong> assets can carry <strong>depreciation</strong>, straight-line or declining balance: give the cost, the useful life in months and, if you want, a salvage value, and the register shows the current book value. Leased assets need none — the lease payment already <em>is</em> the expense — so depreciation is off by default.</li>
   </ul>
 
   <h3>Tax depreciation</h3>
-  <p>The <strong>Tax Depreciation</strong> card holds the tax rate you depreciate each statutory category at, beside what the law says (article 24 §4 of the income tax code), and the adjustment between your book depreciation and the tax figure. A <strong>How this works</strong> guide opens by default while nothing is on file.</p>
+  <p>The <strong>Tax Depreciation</strong> card holds the tax rate you depreciate each statutory category at, beside what the law says (article 24 §4 of the income tax code), and the adjustment between your book depreciation and the tax figure. <strong>How This Works</strong> explains it on the page.</p>
   <ol>
-    <li><strong>Set the rate per category.</strong> <strong>Prefill statutory rates</strong> copies the reference rate into every category that has none — nothing you have already entered is overwritten. Or click a row and use <strong>Set rate</strong> / <strong>Change</strong>, with the <strong>Rate %</strong> and the date it <strong>Applies From</strong>.</li>
+    <li><strong>Set the rate per category.</strong> <strong>Prefill Statutory Rates</strong> copies the reference rate into every category that has none — nothing you have already entered is overwritten. Or click a row and use <strong>Set rate</strong> / <strong>Change</strong>, with the <strong>Rate %</strong> and the date it <strong>Applies From</strong>.</li>
     <li><strong>Confirm with your accountant.</strong> Prefilled rates are marked <em>Recorded, not confirmed</em> until you <strong>Confirm</strong> each one.</li>
   </ol>
   <p>Changing a rate later applies from the date you give; earlier years keep the rate they were filed under. On the asset form, the tax category is pre-selected from the asset's category and the rate on file is shown.</p>
@@ -51,14 +60,22 @@
     <thead><tr><th>Status</th><th>Means</th></tr></thead>
     <tbody>
       <tr><td><strong>Active</strong></td><td>In service, normally with a holder.</td></tr>
-      <tr><td><strong>In repair</strong></td><td>Temporarily out of service; the assignment stands.</td></tr>
+      <tr><td><strong>In Repair</strong></td><td>Temporarily out of service; the assignment stands.</td></tr>
       <tr><td><strong>Returned</strong></td><td>Back with the company, waiting to be reassigned.</td></tr>
       <tr><td><strong>Retired</strong></td><td>Disposed of, sold, or the lease ended. Kept for history.</td></tr>
     </tbody>
   </table></div>
 
+  <h2>If something looks wrong or is missing</h2>
+  <ul class="feat">
+    <li><strong>You cannot assign an asset</strong>: someone else still holds it. Mark it returned first.</li>
+    <li><strong>The book value does not change</strong>: the depreciation method is <strong>None</strong>, or there is no useful life.</li>
+    <li><strong>The tax value is missing</strong>: choose the asset's <strong>Tax Category</strong> and set a rate for it. Tax depreciation starts the month after <strong>Put into Use On</strong>.</li>
+    <li><strong>The lease is not in Payables</strong>: link the asset to its recurring expense.</li>
+  </ul>
+
   <h2>From the Agent Hub</h2>
-  <p>Everything above can be done in conversation instead of on the panel — “register the new van as a leased vehicle”, “who has the Dell laptop?”, “assign the company card to Maria”, “retire the old phone”. See <a href="agent-hub.html">Agent Hub</a>.</p>
+  <p>Everything above can be done in conversation instead of on the panel — “register the new van as a leased vehicle”, “who has the Dell laptop?”, “assign the company card to a colleague”, “retire the old phone”. See <a href="agent-hub.html">Agent Hub</a>.</p>
 
   <h2>Related</h2>
   <ul>

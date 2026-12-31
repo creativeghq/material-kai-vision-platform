@@ -10,93 +10,86 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Apps &amp; Modules</div>
   <h1>Apps &amp; Modules</h1>
-  <div class="routes"><span class="badge route">/apps</span></div>
-  <p class="lead">MaterialsHub is assembled from <strong>modules</strong> — self-contained capabilities you switch on per workspace. Rather than crowd the top navigation with everything, the optional ones live behind the <strong>App Launcher</strong>: each workspace turns on exactly the apps it needs (HR, Email Marketing, Docs, Flows, and more), and only those appear. This page explains the framework: where apps live, how you enable one, how paid add-ons and BYOK apps work, and how a member can request an app the owner controls.</p>
+  <div class="routes"><span class="badge gated">Apps, in the menu</span> <span class="badge route">/profile?tab=modules</span></div>
+  <p class="lead">Each part of the platform is a module that a workspace turns on when it needs it. <strong>Apps</strong> is the launcher where you open the ones you have and find the ones you do not.</p>
 
-  <div class="callout"><p><strong>Where:</strong> the <strong>App Launcher</strong> is in the top navigation (after Discover); the full <strong>/apps</strong> hub lists everything. You manage activation from either the launcher or <a href="account-modules.html">Profile → Modules</a>. Apps are enabled <strong>per workspace</strong>.</p></div>
-
+  <h2>Open the launcher</h2>
+  <p><strong>On a computer</strong>, press <strong>Apps</strong> in the top menu. <strong>On a phone</strong>, tap <strong>Apps</strong> at the end of the bottom bar.</p>
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/apps/apps.png" alt="The App Launcher / Apps hub — active and available apps per workspace">
-    <figcaption>The App Launcher / Apps hub — active and available apps per workspace</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/apps/apps.png" alt="The Apps launcher">
+    <figcaption>The Apps launcher.</figcaption>
   </figure>
 
-  <h2>Active vs available apps</h2>
-  <p>The launcher and the <span class="badge route">/apps</span> hub split apps into two groups:</p>
-  <ul class="feat">
-    <li><strong>Everything active in this workspace</strong> — the apps already switched on; click one to open it. (If none: <em>“No apps active in this workspace yet.”</em>)</li>
-    <li><strong>Available to add</strong> — apps you can enable. Each shows its name, an icon and a short description, plus an <strong>enable</strong> action.</li>
-  </ul>
-  <p>An app only appears for a workspace when it's <strong>globally enabled</strong> on the platform <em>and</em> <strong>entitled to that workspace</strong> — that's what keeps each tenant's launcher to just its own apps.</p>
-
-  <h2>Hubs — how the launcher is organised</h2>
-  <p><strong>What it is —</strong> the App Launcher doesn't show one flat list: it groups your apps into <strong>Hubs</strong>, one per area of the business. Pick a hub on the left and the middle fills with every app in it, each with its own inner links (its sections and create actions, such as <em>New Project</em>); the right-hand <strong>Jump to</strong> column shows shortcuts for that hub, plus your recent places. <a href="account-modules.html">Profile → Modules</a> uses the same grouping. <strong>Why it matters —</strong> you look for work where it belongs, rather than scanning every app the workspace has.</p>
+  <h3>On a computer</h3>
   <div class="table-wrap"><table>
-    <thead><tr><th>Hub</th><th>What it holds</th></tr></thead>
+    <thead><tr><th>Part</th><th>What it holds</th></tr></thead>
     <tbody>
-      <tr><td><strong>Marketing Hub</strong></td><td>Campaigns, automations, social &amp; SEO — powered by the Agent.</td></tr>
-      <tr><td><strong>Sales Hub</strong></td><td>CRM, quotes, appointments, properties &amp; market demand.</td></tr>
-      <tr><td><strong>Projects Hub</strong></td><td>Jobs, tasks, schedules, site work, costs and blueprints — <a href="projects.html">Projects</a> and <a href="projects-blueprints.html">Blueprints</a>, plus the project AI Assessment. Jump to: <strong>My tasks</strong> and <strong>Project templates</strong>.</td></tr>
-      <tr><td><strong>Finance Hub</strong></td><td>Invoices, payments, reporting &amp; warehouse.</td></tr>
-      <tr><td><strong>Service Hub</strong></td><td>Customer conversations, reviews &amp; knowledge base.</td></tr>
-      <tr><td><strong>Studio Hub</strong></td><td>Moodboards, renders, room planning &amp; client presentations.</td></tr>
-      <tr><td><strong>People Hub</strong></td><td>Employees, absences &amp; HR documents.</td></tr>
-    </tbody>
-  </table></div>
-  <p>Each app's inner links open its real pages and tabs: <strong>CRM</strong> has chips for Pipeline, Leads, Users, Contacts, Companies and Categories; <strong>Automations</strong> opens the page, its platform-notification defaults, or a new automation in the builder; in the Service Hub, <strong>Inbox</strong> has a chip per source, <strong>WhatsApp</strong> opens Profile → Social Accounts → WhatsApp and <strong>Reviews</strong> opens Profile → Reviews. <strong>Sales Channels</strong> sits in the Sales Hub and <strong>Docs</strong> in the Service Hub. Platform operators also get an <strong>Operator Hub</strong> (Headquarters, platform flows, and push, email and WhatsApp to users and customers).</p>
-  <p>An app that belongs to no hub appears under <strong>More</strong>. Projects used to sit in Studio Hub and Blueprints under More; a project now holds tasks, schedule, site, costs, visits and a team — delivery work — so both moved to their own <strong>Projects Hub</strong>, placed after Sales.</p>
-
-  <h2>Price tiers</h2>
-  <p>Every app declares a tier, which governs how you get it:</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Tier</th><th>What it means</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Free</strong></td><td>Included — switch it on directly.</td></tr>
-      <tr><td><strong>Pro</strong> / <strong>Enterprise</strong></td><td>A <strong>paid add-on</strong>. Each is bound to a <strong>Stripe product</strong>, so enabling it goes through checkout/billing before it unlocks for the workspace. (Examples: <a href="hr.html">HR</a>, <a href="email-marketing.html">Email Marketing</a>.)</td></tr>
+      <tr><td>Left</td><td>The <strong>Hubs</strong> with the number of apps in each, then <strong>Support</strong>, <strong>Settings</strong> and <strong>Browse All Modules</strong>.</td></tr>
+      <tr><td>Middle</td><td>The apps of the hub you picked. Under each app are its sections, its create actions (with a +) and starters for the assistant.</td></tr>
+      <tr><td>Right</td><td><strong>Jump to</strong>, with shortcuts for that hub, and <strong>Recent</strong>, with the places you opened last.</td></tr>
+      <tr><td>Bottom</td><td><strong>Tools</strong>, <strong>Help &amp; Support</strong>, <strong>Preferences</strong> and <strong>Manage modules</strong>.</td></tr>
     </tbody>
   </table></div>
 
-  <h2>How to enable an app</h2>
+  <h3>On a phone</h3>
+  <p>The panel slides in from the right and starts with <strong>Recent</strong> and <strong>Hubs</strong>.</p>
   <ol>
-    <li>Open the <strong>App Launcher</strong> (or <span class="badge route">/apps</span>) and find the app under <strong>Available to add</strong>.</li>
-    <li>Click <strong>enable</strong>. A free app switches on immediately; a paid one takes you through <strong>checkout</strong> (it's tied to a Stripe product) and switches on once billing is set up.</li>
-    <li>The app moves to <strong>active</strong> and its screens, tabs and tools appear for that workspace. You can also manage activation from <a href="account-modules.html">Profile → Modules</a>.</li>
+    <li>Tap a hub to see its apps.</li>
+    <li>Tap an app to open it, or the arrow beside it to see its sections, <strong>Create</strong> actions and <strong>Quick starts</strong>.</li>
+    <li>If you are already in an app, the panel opens on that app, so its sections are one tap away.</li>
   </ol>
 
-  <h2>Sub-modules &amp; providers</h2>
-  <p>Some apps have <strong>sub-modules</strong> that extend a parent — and in the modules grid they're <strong>grouped under that parent</strong> so the list stays tidy. Each sub-module is enabled (and priced) on its own, but only makes sense with its parent on. Examples:</p>
+  <h2>What is in each hub</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Hub</th><th>Apps</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Marketing Hub</strong></td><td><a href="email-marketing.html">Email Marketing</a>, <a href="flows.html">Automations</a>, <a href="account-social.html">Social Media</a>, <a href="seo.html">SEO &amp; Content</a>, <a href="signals.html">Signals</a>, Mention Monitoring</td></tr>
+      <tr><td><strong>Sales Hub</strong></td><td><a href="crm.html">CRM</a>, <a href="quotes.html">Quotes</a>, <a href="sales.html">Sales</a>, <a href="crm-deals.html">Deals</a>, Appointments, Travel, <a href="real-estate.html">Real Estate</a>, <a href="sales-channels.html">Sales Channels</a>, <a href="market-trends.html">Market Trends</a></td></tr>
+      <tr><td><strong>Projects Hub</strong></td><td><a href="projects.html">Projects</a>, <a href="projects-blueprints.html">Blueprints</a>, <a href="installation-guides.html">Installation Guides</a></td></tr>
+      <tr><td><strong>Finance Hub</strong></td><td><a href="finance.html">Finance</a>, <a href="stock.html">Warehouse</a>, <a href="pos.html">POS</a>, <a href="contracts.html">Contracts</a>, <a href="page-monitoring.html">Page Monitoring</a>, and Supplier Portal for supplier workspaces</td></tr>
+      <tr><td><strong>Service Hub</strong></td><td><a href="inbox.html">Inbox</a>, WhatsApp, <a href="account-appointments-reviews.html">Reviews</a>, <a href="team-docs.html">Docs</a></td></tr>
+      <tr><td><strong>Studio Hub</strong></td><td>Creative Studio, <a href="moodboards.html">MoodBoards</a>, Interior Design, Surface Visualizer, <a href="presentation-catalogs.html">Catalogs</a>, <a href="image-studio.html">Image Studio</a></td></tr>
+      <tr><td><strong>People Hub</strong></td><td><a href="hr.html">HR</a>, <a href="hr-self-service.html">My HR</a></td></tr>
+      <tr><td><strong>More</strong></td><td><a href="templates.html">Templates</a> and anything that belongs to no hub</td></tr>
+    </tbody>
+  </table></div>
+  <p>You only see apps your role can use. A warehouse login, for instance, does not see CRM.</p>
+
+  <h2>Turn an app on</h2>
+  <p>An app with a padlock is not on in your workspace yet. What you can do depends on your role.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>You are</th><th>Button</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>The owner, and your plan includes the app</td><td><strong>Enable</strong></td><td>It turns on at once, for the whole workspace.</td></tr>
+      <tr><td>The owner, and the app is a paid add-on</td><td>The button with the price</td><td>You pay at the checkout. The app turns on after the payment and renews every month until you cancel.</td></tr>
+      <tr><td>Anyone else</td><td><strong>Request</strong></td><td>The owner gets a notification and decides. The app appears for you once it is on, if your role covers it.</td></tr>
+    </tbody>
+  </table></div>
+  <p>To see every module with its price, or to cancel one, use <strong>Manage modules</strong>. See <a href="account-modules.html">Modules</a>.</p>
+
+  <h2>Apps that need your own account</h2>
+  <p>Some apps work through a service where you hold the account. Turning the app on is the first step. Connecting your account is the second.</p>
   <ul class="feat">
-    <li><strong><a href="real-estate.html">Real Estate</a></strong> → <strong>Property Management</strong> (lettings) and <strong>Investments</strong> — extra tabs inside Real Estate.</li>
-    <li><strong>Payments</strong> → provider sub-modules <strong>Stripe</strong> and <strong>Viva</strong> — priced add-ons that appear <strong>under Finance</strong>. A provider handles online checkout for subscriptions, credits and invoice/quote pay-links, plus webhook reconciliation and the customer billing portal. Turn on the provider(s) you use; more processors slot in alongside.</li>
+    <li><strong>Email Marketing</strong> sends from your own verified email account. We never send in your name from ours.</li>
+    <li><strong>HR</strong> files to ΕΡΓΑΝΗ with your own ΕΡΓΑΝΗ login.</li>
+    <li><strong>Online payments</strong> go to your own Stripe, Viva or Revolut account.</li>
+    <li><strong>Social Media</strong> and <strong>WhatsApp</strong> use the accounts and number you connect.</li>
   </ul>
+  <p>Connect them in <a href="account-keys.html">My Profile → Keys</a> and <a href="account-social.html">Social Accounts</a>.</p>
 
-  <h2>Requesting an app (members)</h2>
-  <p>Enabling a paid app is an <strong>owner</strong> action (it commits spend). If you're a member, you can <strong>request</strong> an app instead: the owner is notified (a <em>module-access-requested</em> event flows through <a href="flows.html">Flows</a>) and can approve it, after which you get access. This routes the “I need this capability” to the person who authorises it, cleanly.</p>
+  <h2>Add-ons inside an app</h2>
+  <p>Some modules extend another one, for example Property Management inside Real Estate. They are listed under their parent, have their own price and need the parent to be on first.</p>
 
-  <h2>BYOK apps — bring your own key</h2>
-  <p><strong>Some apps run on <em>your</em> credentials, not the platform's</strong> — “bring your own key” (BYOK). Enabling the app is only step one; the app won't actually <em>do</em> its outbound work until you add your own key/account. Two examples in this guide:</p>
-  <ul class="feat">
-    <li><strong><a href="email-marketing.html">Email Marketing</a></strong> — <strong>BYOK-only</strong>: campaigns send exclusively from <em>your own</em> verified <strong>send.io</strong> account. No shared platform sender.</li>
-    <li><strong><a href="hr-ergani.html">HR → Ergani</a></strong> — files to the Greek labour authority (ΠΣ Εργάνη) using <em>your</em> Ergani Web API credentials.</li>
-  </ul>
-  <p>BYOK credentials are added per workspace under <a href="account-keys.html">Profile → Keys &amp; Connections</a> (or in the app's own setup card). Each BYOK app's page below documents <strong>exactly what to add and where</strong>.</p>
-
-  <h2>The apps</h2>
-  <div class="cards">
-    <a class="card" href="hr.html"><div class="ico">👥</div><h3>HR</h3><p>Employees, attendance, time-off, payroll, recruitment, documents, Ergani filing — a full HR suite.</p></a>
-    <a class="card" href="real-estate.html"><div class="ico">🏢</div><h3>Real Estate</h3><p>List/manage/publish properties, leads &amp; matching, viewings, offers &amp; sales, syndication — plus Property Management &amp; Investments add-ons.</p></a>
-    <a class="card" href="stock.html"><div class="ico">📦</div><h3>Stock Management</h3><p>Multi-warehouse inventory, movements, counts, AI resupply, ShipsGo tracking (BYOK) &amp; freight quotes.</p></a>
-    <a class="card" href="contracts.html"><div class="ico">✍️</div><h3>Contracts &amp; e-Signature</h3><p>Signable agreements across HR, Finance &amp; Projects, with a public e-sign page + audit trail.</p></a>
-    <a class="card" href="account-appointments-reviews.html"><div class="ico">⭐</div><h3>Reviews &amp; Ratings</h3><p>Product &amp; profile reviews — star ratings, verified-purchase badges, owner replies, AI summaries (free).</p></a>
-    <a class="card" href="email-marketing.html"><div class="ico">📣</div><h3>Email Marketing</h3><p>Visual email builder + bulk campaigns to CRM audiences — <strong>BYOK send.io</strong>.</p></a>
-    <a class="card" href="flows.html"><div class="ico">🔀</div><h3>Flows (Automations)</h3><p>Workspace automations — notifications, emails and actions, metered from your credit pool.</p></a>
-    <a class="card" href="team-docs.html"><div class="ico">📓</div><h3>Team Docs</h3><p>An internal Markdown wiki the assistant can search — with propose-and-review editing.</p></a>
-    <a class="card" href="crm-deals.html"><div class="ico">📊</div><h3>Deals &amp; Pipeline</h3><p>A sales pipeline in CRM — deals through per-type stages, a weighted forecast and stage automations.</p></a>
-    <a class="card" href="payments.html"><div class="ico">💳</div><h3>Payment Providers &amp; Banking</h3><p>Stripe, Viva &amp; Revolut checkout — plus Revolut Business banking (feed, reconciliation, payouts, cards).</p></a>
-    <a class="card" href="seo.html"><div class="ico">📈</div><h3>SEO &amp; Content</h3><p>Connect your website + Search Console, research keywords, and write SEO articles with the Edith assistant.</p></a>
-    <a class="card" href="account-modules.html"><div class="ico">🧩</div><h3>Manage modules</h3><p>The Profile → Modules tab: activate, purchase and request modules per workspace.</p></a>
-  </div>
-
-  <div class="callout tip"><p><strong>In short:</strong> the App Launcher is your workspace's control panel of capabilities. Free apps switch on instantly; paid ones go through Stripe; BYOK ones also need your own key. Members request, owners approve.</p></div>
+  <h2>If an app is missing or does not work</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>The app is not in the launcher at all</td><td>Your role does not cover it. See <a href="roles-and-access.html">Roles &amp; Access</a>.</td></tr>
+      <tr><td>The app has a padlock</td><td>The module is off. The owner turns it on.</td></tr>
+      <tr><td>It was on and is now locked</td><td>The add-on was cancelled or a payment failed. The owner sees which in <a href="account-modules.html">Modules</a>.</td></tr>
+      <tr><td>It is on but sends nothing</td><td>Your own account is not connected. See <a href="account-keys.html">Keys</a>.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

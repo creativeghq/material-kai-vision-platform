@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work That Runs by Itself | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="agent-hub.html">Agent Hub</a> / Background Agents</div>
+  <h1>Background agents: work that runs by itself</h1>
+  <div class="routes"><span class="badge gated">No page of its own</span></div>
+  <p class="lead">Some work happens without a chat. Background agents keep your leads, product records and social figures up to date while you do something else. This page says what they do, where you see the result and what you control.</p>
+
+  <h2>What they are for</h2>
+  <p>They do the small, steady jobs nobody has time for. You do not start them, and the platform team looks after them. You see the result on the record itself. Not every agent works in every workspace.</p>
+
+  <h2>What each one does</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Agent</th><th>What it does</th><th>Where you see it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Lead Conversation Sync</strong></td><td>Reads the emails and WhatsApp messages of an open lead and updates its summary, status and follow-up date.</td><td>The lead's page in <a href="crm-leads.html">CRM → Leads</a>.</td></tr>
+      <tr><td><strong>Product Enrichment</strong></td><td>Fills in missing details of the products in your catalogue.</td><td>The product's page.</td></tr>
+      <tr><td><strong>Material Tagger</strong></td><td>Sorts a product's properties, such as material and finish, into tidy fields.</td><td>The product's page and the filters in <a href="discover-products.html">Discover</a>.</td></tr>
+      <tr><td><strong>Products to 3D</strong></td><td>Checks the photos of new products and makes a 3D model where the photos allow it. No credits are charged.</td><td>The product, in 3D. See <a href="product-3d.html">Products in 3D</a>.</td></tr>
+      <tr><td><strong>Social Analytics Sync</strong></td><td>Brings the results of your published posts.</td><td><a href="account-social.html">Social Accounts → Post Analytics</a>.</td></tr>
+      <tr><td><strong>Social Insights Sync</strong></td><td>Brings followers and reach for each connected account.</td><td>The same place.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>The rules they follow</h2>
+  <ul class="feat">
+    <li><strong>Your decision wins.</strong> If you change a lead's status by hand, the sync stops for that lead.</li>
+    <li><strong>A lead never moves backwards</strong>, and it is never converted to a customer for you.</li>
+    <li><strong>A run that gets stuck is started again</strong>, up to three times. After that it counts as failed.</li>
+  </ul>
+
+  <h2>What you control</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>You want to</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>Stop the sync on one lead</td><td>Open the lead and press <strong>Stop Syncing</strong>. <strong>Resume Syncing</strong> starts it again.</td></tr>
+      <tr><td>Stop social figures for an account</td><td>Disconnect it in <a href="account-social.html">Social Accounts</a>.</td></tr>
+      <tr><td>Get fewer notifications</td><td>Turn them off in <a href="flows.html#defaults">Automations → Platform defaults</a>.</td></tr>
+      <tr><td>Have your own work run by itself</td><td>Build an <a href="flows.html">automation</a>, or an <a href="inbox.html#rules">email rule</a>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Automation or background agent?</h2>
+  <p>An <strong>automation</strong> is yours: you decide when it runs and what it does, and each run costs credits. A <strong>background agent</strong> is ours: we set it up and look after it, and you only see what it brings.</p>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>A lead does not follow its conversation</td><td>Somebody changed its status, or pressed <strong>Stop Syncing</strong>. Press <strong>Resume Syncing</strong>.</td></tr>
+      <tr><td>A post has no figures</td><td>The post may be new, or the account needs <strong>Connect Again</strong>.</td></tr>
+      <tr><td>A product has no 3D model</td><td>Its photos may not be suitable, or it is still waiting its turn. A limited number is made each day.</td></tr>
+      <tr><td>A product detail is wrong</td><td>Correct it on the product.</td></tr>
+    </tbody>
+  </table></div>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

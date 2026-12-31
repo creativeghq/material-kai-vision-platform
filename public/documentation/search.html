@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / Search</div>
+  <h1>Search</h1>
+  <div class="routes"><span class="badge gated">Every page</span> <span class="badge gated">Results follow your role</span></div>
+  <p class="lead">Search finds people, companies, documents, products and pages from one box, wherever you are. It is the fastest way to reach a record when you know a name, a number or part of a title.</p>
+
+  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/search/search.png" alt="Search window"><figcaption>The search window, open over the Dashboard.</figcaption></figure>
+
+  <h2>How to open it</h2>
+  <ul class="feat">
+    <li><strong>On a computer:</strong> press <strong>Search</strong>, the last item in the top menu, or <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac).</li>
+    <li><strong>On a phone:</strong> tap the magnifier in the top bar.</li>
+  </ul>
+  <div class="callout"><p>Inside the <a href="agent-hub.html">Agent Hub</a> the same shortcut is also used for your conversations. Use the <strong>Search</strong> button there if you want this box.</p></div>
+
+  <h2>How to use it</h2>
+  <ol>
+    <li>Type at least two characters: a name, a VAT number, a phone number, a document number or a page.</li>
+    <li>Read the results. They are grouped by kind, with up to five in each group. An exact match comes first, then names that start with your words, then names that contain them.</li>
+    <li>Press <kbd>Enter</kbd> to open the first result, or click any other.</li>
+  </ol>
+  <p>Before you type, the box lists every page you can open, grouped by hub. Use it when you know what you want to do but not where it lives.</p>
+
+  <h2>What it finds, and who sees it</h2>
+  <p>Search never shows you a record you could not open yourself. Two colleagues can type the same word and get different results.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Group</th><th>Who sees it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>People</strong></td><td>Everyone. These are your teammates, and a result opens their public profile.</td></tr>
+      <tr><td><strong>Companies</strong>, <strong>Contacts</strong>, <strong>Leads</strong></td><td>People with CRM access, when the CRM module is on.</td></tr>
+      <tr><td><strong>Deals</strong></td><td>People with CRM access, when the Deals module is on.</td></tr>
+      <tr><td><strong>Products</strong></td><td>People who can browse the catalogue.</td></tr>
+      <tr><td><strong>Quotes</strong></td><td>People with Quotes access. Owners and admins open the quote to manage it. Others open the customer view.</td></tr>
+      <tr><td><strong>Orders</strong>, <strong>Invoices</strong></td><td>People with Finance access, when the Finance module is on.</td></tr>
+      <tr><td><strong>Projects</strong></td><td>When the Projects module is on, the projects you can open.</td></tr>
+      <tr><td><strong>Moodboards</strong></td><td>Your own, and those on projects you work on.</td></tr>
+      <tr><td><strong>Properties</strong></td><td>People with Real Estate access.</td></tr>
+      <tr><td><strong>Catalogs</strong></td><td>Owners and admins, when the Catalogs module is on.</td></tr>
+      <tr><td><strong>Blueprints</strong>, <strong>Templates</strong></td><td>Everyone.</td></tr>
+      <tr><td><strong>Email Templates</strong></td><td>Owners and admins, when the email module is on.</td></tr>
+      <tr><td><strong>Agent Chats</strong></td><td>Only you. Nobody else finds your conversations with the assistant.</td></tr>
+      <tr><td><strong>Inbox</strong></td><td>People with Inbox access, when the Inbox module is on.</td></tr>
+      <tr><td><strong>Go to</strong></td><td>Pages whose name or description matches, out of the pages you can open.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Add somebody who is not in your CRM</h2>
+  <p>If you type a VAT number, a phone number, an email or a name that is not in your CRM yet, search offers to add it. You need CRM access.</p>
+  <ul class="feat">
+    <li><strong>A VAT number</strong> offers to add the business <strong>as a customer</strong> or <strong>as a supplier</strong>, with its details filled in from the business registry. A mistyped Greek number is caught: “Not a valid Greek VAT number (ΑΦΜ): check for a typo”.</li>
+    <li><strong>A phone number or an email</strong> offers to add it to the CRM.</li>
+    <li><strong>A name</strong> offers to add it as a person or a company.</li>
+  </ul>
+  <p>The offer appears only after the search has finished and found no match. That way you do not create the same customer twice.</p>
+  <div class="callout tip"><p><strong>When a new customer calls:</strong> type their VAT number first. Either their record opens, or you add them in one step.</p></div>
+
+  <h2>Pass the question on</h2>
+  <ul class="feat">
+    <li><strong>Ask the agent about “…”</strong> sends your words to the <a href="agent-hub.html">Agent Hub</a>. Use it for a question rather than a name.</li>
+    <li><strong>Deep material search for “…” in Discover</strong> runs a full search of the catalogue by look and description. See <a href="discover-products.html">Discover → Products</a>. You need catalogue access.</li>
+  </ul>
+
+  <h2>If something is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>No results.</strong></td><td>Try fewer words or part of the name. Check that you are in the right workspace: search only looks inside the one you are in.</td></tr>
+      <tr><td><strong>The search failed, so records may be missing. Try again.</strong></td><td>This is not the same as “nothing found”. Search again before you add a new record.</td></tr>
+      <tr><td>A colleague finds a record and you do not</td><td>Your role does not cover it. See <a href="roles-and-access.html">Roles &amp; Access</a>.</td></tr>
+      <tr><td>The record is not among the five shown</td><td>Type more of the name, or open the module and use its own filters.</td></tr>
+    </tbody>
+  </table></div>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

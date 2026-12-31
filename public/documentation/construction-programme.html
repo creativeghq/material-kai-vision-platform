@@ -10,35 +10,54 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="construction.html">Construction</a> / Programme &amp; baseline</div>
   <h1>Construction · Programme &amp; Baseline</h1>
-  <div class="routes"><span class="badge route">/projects/:id?tab=tasks</span> (Schedule view) <span class="badge gated">owner (edit)</span></div>
-  <p class="lead">The <strong>Programme</strong> is a Gantt view of the project's tasks with a <strong>real critical path</strong> — it works out which tasks have slack (float) and which don't, draws the dependencies between them, and lets you freeze a <strong>baseline</strong> so you can measure slippage against the plan rather than letting drifted dates quietly become the new plan.</p>
+  <div class="routes"><span class="badge route">/projects/:id?tab=tasks</span> (Schedule view) <span class="badge gated">Project team</span></div>
+  <p class="lead">The programme is the <strong>Schedule</strong> view of a project's tasks. It shows them as bars on a calendar, which task waits for which, which ones decide the finish date, and how late you are against the plan you froze at the start.</p>
 
-  <div class="callout"><p><strong>Where:</strong> a <a href="projects.html">project</a> → the <strong>Delivery</strong> stage → the <strong>Tasks</strong> section (<span class="badge route">?tab=tasks</span>), then switch the <strong>List / Schedule</strong> toggle to <strong>Schedule</strong>. You create tasks in <em>List</em>; you set dates, dependencies and the baseline in <em>Schedule</em>. Editing is owner-only; collaborators view it read-only.</p></div>
+  <div class="callout"><p><strong>Where:</strong> a <a href="projects.html">project</a> → the <strong>Delivery</strong> stage → the <strong>Tasks</strong> section (<span class="badge route">?tab=tasks</span>), then choose <strong>Schedule</strong>. You create tasks in <em>List</em>; you set dates, dependencies and the baseline in <em>Schedule</em>. The project team edits it.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/construction/programme.png" alt="The project programme Gantt">
     <figcaption>The Programme — a Gantt with dependency arrows, milestone diamonds, a Today line, the critical path highlighted, and each non-critical task's float shown as “+Nd”.</figcaption>
   </figure>
 
-  <h2>The Gantt</h2>
+  <h2>Set up the programme</h2>
+  <ol>
+    <li>In the <a href="projects-tasks.html">task list</a>, add the tasks.</li>
+    <li>Switch to <strong>Schedule</strong> and click a task. Give it a start and an end. Tick <strong>Milestone</strong> for a single date with no duration.</li>
+    <li>Under <strong>Runs after</strong>, add the tasks that must finish first.</li>
+    <li>When the plan is agreed, press <strong>Set Baseline</strong>.</li>
+    <li>As the job runs, drag a bar when a date moves and update <strong>Progress %</strong>.</li>
+  </ol>
+
+  <h2>Reading it</h2>
   <p>Tasks (and their subtasks) appear as bars against a month timeline, with a <strong>Today</strong> line, elbow <strong>dependency arrows</strong>, progress-fill on each bar, and <strong>milestone diamonds</strong>. The header states <em>“N of M tasks scheduled · K on the critical path”</em> and the overall <strong>completion %</strong>.</p>
   <ul class="feat">
     <li><strong>Critical path</strong> — the tasks with no slack are highlighted; if any of them slips, the finish slips. Non-critical tasks print their <strong>float</strong> beside the name (e.g. <em>“+3d”</em>); critical tasks show none, because zero float <em>is</em> what makes them critical.</li>
-    <li><strong>Reschedule</strong> — an owner drags a bar to move it, or clicks it to edit: mark it a milestone, set start/end and progress, and manage <strong>“Runs after”</strong> predecessors. A dependency that would create a loop is refused.</li>
+    <li><strong>Reschedule</strong> — drag a bar to move it, or clicks it to edit: mark it a milestone, set start/end and progress, and manage <strong>“Runs after”</strong> predecessors. A dependency that would create a loop is refused.</li>
   </ul>
-  <div class="callout"><p><strong>Float and the critical path always agree</strong> — they come from the same calculation, so a highlighted bar and its printed float can never contradict each other.</p></div>
 
   <h2>The baseline — measuring slippage</h2>
-  <p><strong>What it is —</strong> a frozen snapshot of the planned dates. <strong>Why it matters —</strong> without one, when tasks slip their new dates silently <em>become</em> the plan and the slippage is invisible.</p>
+  <p>The baseline is a frozen copy of the planned dates. Without it, a date that slips becomes the new plan and nobody sees the delay.</p>
   <ul class="feat">
-    <li><strong>Set baseline</strong> freezes every task's start/end as “the plan” (it tells you how many tasks it froze).</li>
+    <li><strong>Set Baseline</strong> freezes every task's start/end as “the plan” (it tells you how many tasks it froze).</li>
     <li>After that, the strip reads either <em>“Against the baseline: nothing late”</em> or <em>“N tasks late, worst X days”</em> — plus <em>“· Y not measured”</em> for any task added since (a task with no baseline is reported as <strong>not measured</strong>, never as on-time).</li>
-    <li><strong>Re-baseline</strong> or <strong>Clear</strong> when the plan is formally reset.</li>
+    <li><strong>Re-Baseline</strong> or <strong>Clear</strong> when the plan is formally reset.</li>
   </ul>
 
-  <div class="callout tip"><p><strong>Worked example.</strong> Build the task list, open <strong>Schedule</strong>, set each task's dates and its <em>Runs after</em> links, then <strong>Set baseline</strong>. Two weeks in, a delayed delivery pushes a critical task; the Gantt re-flows, the strip reports <em>“3 tasks late, worst 5 days”</em>, and the highlighted critical path shows exactly what's driving the finish date.</p></div>
+  <div class="callout tip"><p><strong>Worked example.</strong> Build the task list, open <strong>Schedule</strong>, set each task's dates and its <em>Runs after</em> links, then <strong>Set Baseline</strong>. Two weeks in, a delayed delivery pushes a critical task; the Gantt re-flows, the strip reports <em>“3 tasks late, worst 5 days”</em>, and the highlighted critical path shows exactly what's driving the finish date.</p></div>
 
-  <div class="callout"><p><strong>From chat:</strong> the assistant can <strong>add a task</strong> (which then appears as a schedulable row here), but it doesn't set dates, dependencies or the baseline — those are done in the Schedule view.</p></div>
+  <h2>When something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>A task has no bar</td><td>It has no dates yet. Click it and set a start and an end.</td></tr>
+      <tr><td>“No baseline set”</td><td>Nothing is measured until you press <strong>Set Baseline</strong>.</td></tr>
+      <tr><td>A task reads as not measured</td><td>It was added after the baseline. Press <strong>Re-Baseline</strong> only if the plan was formally changed.</td></tr>
+      <tr><td>“That would create a loop”</td><td>The task you picked already waits for this one, directly or through others.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout"><p><strong>From chat:</strong> the assistant can add a task or mark one done. Dates, dependencies and the baseline are set here.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

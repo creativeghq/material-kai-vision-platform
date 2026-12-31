@@ -12,9 +12,19 @@
   <h1>Projects</h1>
   <div class="routes"><span class="badge route">/projects</span> <span class="badge route">/projects/:id</span> <span class="badge route">/projects/my-tasks</span></div>
   <p class="lead">Projects are the top-level container for a piece of work — from an interior-design job to a full construction contract. A project ties together the moodboards, sheets, quotes, tasks, costs, visits and the people involved — a <strong>team</strong> you choose from your workspace and a client you invite — delivers a polished online <strong>Client View</strong>, and — for contracting — carries a whole <a href="construction.html">construction toolset</a> (drawings, RFIs, a programme, tenders, valuations). The detailed areas are on their own pages below.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/new-project.jpg" aria-label="Νέο έργο"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/new-project.mp4" type="video/mp4"></video><figcaption>Start a project, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
   <div class="callout"><p><strong>A kind, then six stages.</strong> When you create a project you choose its kind — <strong>General</strong>, <strong>Design &amp; Supply</strong>, <strong>Renovation &amp; Fit-Out</strong> or <strong>Construction Contract</strong> — and the project offers only the sections that kind of job needs. They sit in six stages on one row: <strong>Overview · Design · Specification · Commercial · Delivery · Client</strong> (see <a href="projects-tabs.html">kinds, stages &amp; sections</a>). You can also tag a project with a <strong>category</strong> (Renovation, Trip, Warehouse, Real Estate, or your own) for filtering; the category is a label and does not change the sections.</p></div>
 
-  <div class="callout"><p><strong>How to open it:</strong> Apps menu → <strong>Projects Hub</strong> → <strong>Projects</strong> (module-gated — if it isn't shown, the Projects module isn't enabled for your workspace). The same hub holds <a href="projects-blueprints.html">Blueprints</a>, with shortcuts to <a href="projects-tasks.html#my-tasks">My tasks</a> and <strong>Project templates</strong>. Use <strong>New project</strong> to create one, or <strong>Start from drawings</strong> to create a construction project and go straight to reading its drawing PDFs; <strong>Show archived</strong> reveals archived projects; <strong>My tasks</strong> in the header lists every task on your plate across all projects.</p></div>
+  <div class="callout"><p><strong>How to open it:</strong> Apps menu → <strong>Projects Hub</strong> → <strong>Projects</strong>. <strong>New Project</strong> creates one. <strong>Start from Drawings</strong> creates a construction project and goes straight to reading its drawings. <strong>My Tasks</strong> lists your tasks across all projects. The menu beside them holds <strong>Blueprints</strong>, <strong>Categories</strong> and <strong>Custom Fields</strong> (see <a href="crm-custom-fields.html">Custom Fields</a>).</p></div>
+
+  <h2>Create a project</h2>
+  <ol>
+    <li>Press <strong>New Project</strong> and pick the <strong>Kind of Project</strong>. You can change it later.</li>
+    <li>Type the <strong>Project Name</strong> and pick the <strong>Client</strong>. The client is who the quotes and invoices of this project are made for.</li>
+    <li>If you want, open <strong>More Details</strong> for the description, category, rooms, deadline and budget. <strong>Start from a Template</strong> brings the rooms and tasks of a saved project.</li>
+    <li>Press <strong>Create Project</strong>. The <a href="projects-overview.html#get-started">Get Started</a> card then shows the next step.</li>
+  </ol>
+  <p>A <a href="crm-deals.html">deal</a> you have won can create its project too, with the same client.</p>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/projects/projects.png" alt="Projects list">
@@ -22,12 +32,11 @@
   </figure>
 
   <h2>The projects grid — covers, sorting &amp; a list view</h2>
-  <p>The list is a <strong>grid of cover cards</strong> with a toolbar (search and filters on the left, sort and a view toggle on the right) and a count band at the foot (<em>“N projects”</em>, and a <em>“show them”</em> toggle for archived ones).</p>
+  <p>Choose between a <strong>List</strong> and a <strong>Grid</strong> of cover pictures. You can show open, completed or all projects. Archived ones are hidden; a line at the foot of the page shows them.</p>
   <ul class="feat">
-    <li><strong>Every project wears a cover.</strong> The picture is chosen down a ladder: the project's <strong>own cover image</strong> if you set one, else its newest <a href="moodboards.html">moodboard</a> image, else a <strong>library scene picked from the project's name</strong> (a kitchen job gets a kitchen, a bathroom a bathroom). You set or change it with <strong>Change cover</strong> on the picture at the top of a project's Overview — pick a moodboard image, a library scene, an upload, or an AI render; <em>“Use automatic”</em> hands it back to the ladder.</li>
-    <li><strong>Card anatomy.</strong> A 16:9 cover with the <strong>status</strong> top-left (and a <em>Shared</em> badge when a project isn't yours — one you were added to as a teammate, or invited to as a client), then the category, the <strong>name</strong>, and the client. Below, a <strong>budget bar</strong> — spent against budget, turning red when over (or <em>“No budget set”</em>) — and a footer with the moodboard count, accepted-quote count and the <strong>deadline</strong> (a warning when overdue, or last activity when there's no deadline). The whole card is a link into the project.</li>
-    <li><strong>Sort</strong> — <em>Recently active</em> (default), <em>Deadline, soonest first</em>, <em>Name A–Z</em>, <em>Most budget used</em>, or <em>Newest first</em>; projects missing that value sort last. Your choice is remembered.</li>
-    <li><strong>Grid or list.</strong> A toggle switches the covers for a dense <strong>table</strong> (sortable by any column — name, client, status, budget, deadline, boards, quotes, activity), and back. That choice is remembered too.</li>
+    <li><strong>The cover</strong> is the picture you chose. If you chose none, it is the newest moodboard picture, or a library scene that fits the project's name. <strong>Change Cover</strong> on the Overview offers moodboards, the library, an upload or an AI picture (uses credits). <strong>Use Automatic</strong> goes back to the default.</li>
+    <li><strong>Each project shows</strong> its status, client, how much of the budget is used (red when over), the deadline, and its boards and quotes. <em>Shared</em> means it belongs to someone else who added you.</li>
+    <li><strong>Sort</strong> — <strong>Recently Active</strong>, by deadline, by name, <strong>Most Budget Used</strong> or <strong>Newest First</strong>. Your choice is remembered.</li>
   </ul>
 
   <h2>Inside a project</h2>
@@ -38,10 +47,10 @@
     <a class="card" href="construction.html"><div class="ico">🏗️</div><h3>Construction &amp; Contracting</h3><p>Drawings &amp; RFIs, programme, tenders → subcontracts, valuations, retention, CVR, site diary &amp; snags.</p></a>
     <a class="card" href="projects-plan.html"><div class="ico">📐</div><h3>Estimate</h3><p>From Dimensions with a blueprint (measurements → priced plan, options, versions, quote, change orders) or From Drawings with takeoff.</p></a>
     <a class="card" href="projects-blueprints.html"><div class="ico">🧩</div><h3>Blueprint Library</h3><p>Reusable parametric estimate templates — build once, reuse on every similar job.</p></a>
-    <a class="card" href="projects-rooms.html"><div class="ico">🚪</div><h3>Rooms</h3><p>Break a project into rooms with budgets, types and real geometry.</p></a>
+    <a class="card" href="projects-rooms.html"><div class="ico">🚪</div><h3>Rooms</h3><p>One entry per space, with its budget, date and real size.</p></a>
     <a class="card" href="projects-technical-plans.html"><div class="ico">🔌</div><h3>Technical Plans</h3><p>Electrical, plumbing &amp; lighting drawing sheets that yield a schedule and checks.</p></a>
     <a class="card" href="kitchen-design.html"><div class="ico">🍳</div><h3>Kitchen Design</h3><p>Cabinets built from boards, the placement engine, pricing from boards or a ready-made cabinet line, and the drawing set for the workshop and the trades.</p></a>
-    <a class="card" href="installation-guides.html"><div class="ico">🧰</div><h3>Installation Guides</h3><p>Step-by-step 3D assembly guides from a supplier PDF, and the tile installation guide with its setting-out drawing.</p></a>
+    <a class="card" href="installation-guides.html"><div class="ico">🧰</div><h3>Installation Guides</h3><p>Step-by-step 3D assembly guides from a supplier PDF, and a setting-out drawing for the floor and walls.</p></a>
     <a class="card" href="projects-client-view.html"><div class="ico">🖥️</div><h3>Client View</h3><p>The headline deliverable — bundle sheets into a PDF + revocable online page (3D, lighting, FF&amp;E, approvals).</p></a>
     <a class="card" href="ai-assessment.html"><div class="ico">📈</div><h3>AI Assessment</h3><p>An AI health verdict of the project and a ranked plan of what to do next.</p></a>
   </div>

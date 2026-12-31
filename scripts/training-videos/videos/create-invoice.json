@@ -1,0 +1,42 @@
+{
+  "title": "Έκδοση τιμολογίου",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=doc_invoices",
+      "say": "Τα τιμολόγια είναι στα Finance, στα Documents, στην καρτέλα Invoices."
+    },
+    {
+      "click": "main button:text-is(\"New\")",
+      "say": "Πατήστε New για νέο τιμολόγιο."
+    },
+    {
+      "focus": "input[placeholder^=\"Search businesses\"]",
+      "say": "Στην πρώτη καρτέλα επιλέγετε τον πελάτη."
+    },
+    {
+      "focus": "role=dialog >> text=\"Date Issued\" >> xpath=..",
+      "say": "Πιο κάτω είναι ο τύπος του παραστατικού και η ημερομηνία έκδοσης."
+    },
+    {
+      "click": "role=tab[name=\"Items\"]",
+      "say": "Στην καρτέλα Items προσθέτετε τα είδη και τις ποσότητες."
+    },
+    {
+      "click": "role=tab[name=\"Taxes\"]",
+      "say": "Στην καρτέλα Taxes βάζετε φόρους και κρατήσεις, αν χρειάζονται."
+    },
+    {
+      "focus": "role=dialog >> role=button[name=\"Preview\"]",
+      "say": "Με το Preview βλέπετε το τιμολόγιο πριν το εκδώσετε."
+    },
+    {
+      "focus": "role=dialog >> role=button[name=\"Save Draft\"]",
+      "say": "Το Save Draft το κρατάει πρόχειρο. Μπορείτε να το αλλάξετε αργότερα."
+    },
+    {
+      "focus": "role=dialog >> role=button[name=\"Create Invoice\"]",
+      "say": "Το Create Invoice εκδίδει το τιμολόγιο, με κανονικό αριθμό. Αν γίνει λάθος μετά την έκδοση, διορθώνεται με πιστωτικό."
+    }
+  ]
+}

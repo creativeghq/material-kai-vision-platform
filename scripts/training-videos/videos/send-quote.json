@@ -1,0 +1,41 @@
+{
+  "title": "Αποστολή και αποδοχή προσφοράς",
+  "sample": "quo",
+  "scenes": [
+    {
+      "goto": "/quotes/q1",
+      "say": "Όταν η προσφορά είναι έτοιμη, ανοίξτε την για να τη στείλετε στον πελάτη."
+    },
+    {
+      "click": "button:has-text(\"Email Quote\")",
+      "say": "Πατήστε Email Quote."
+    },
+    {
+      "type": [
+        "textarea[placeholder=\"Add a short note…\"]",
+        "Thank you for your visit."
+      ],
+      "say": "Γράψτε, αν θέλετε, ένα σύντομο μήνυμα."
+    },
+    {
+      "focus": "role=dialog >> role=button[name=\"Send\"]",
+      "say": "Με το Send, ο πελάτης λαμβάνει την προσφορά στο email του."
+    },
+    {
+      "goto": "/quotes",
+      "focus": "button[aria-label*=\"Opened\"], button[title*=\"Opened\"], button:has-text(\"Opened\")",
+      "say": "Στη λίστα των προσφορών βλέπετε αν ο πελάτης την άνοιξε."
+    },
+    {
+      "goto": "/quotes/q1",
+      "click": "button:has-text(\"Change Status\")",
+      "say": "Αν ο πελάτης συμφωνήσει από κοντά ή στο τηλέφωνο, πατήστε Change Status και μετά Accepted."
+    },
+    {
+      "goto": "/quotes/q1",
+      "scroll": "text=\"Created From This Quote\"",
+      "focus": "text=\"Created From This Quote\" >> xpath=ancestor::*[.//a[contains(.,\"Order\")]][1]",
+      "say": "Με την αποδοχή δημιουργούνται η παραγγελία και ένα πρόχειρο τιμολόγιο. Τα βρίσκετε στο Created From This Quote."
+    }
+  ]
+}

@@ -11,66 +11,70 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="quotes.html">Quotes &amp; Requests</a> / Build &amp; send</div>
   <h1>Quotes · Build &amp; send</h1>
   <div class="routes"><span class="badge route">/quotes/:id</span> <span class="badge route">/quotes/:id/preview</span> <span class="badge route">/q/:token</span> <span class="badge public">Public</span></div>
-  <p class="lead">The quote detail page is where a quote actually gets built. A quote in MaterialsHub is more than a price list: each line item can carry the full FF&amp;E specification — room, dimensions, installation requirements and delivery date — so the same document is both your sales document and your spec sheet. Everything you enter flows into two customer-facing outputs generated from the one quote: a branded PDF and a public, token-protected web page your customer can open and accept without logging in. This guide walks the whole build-and-send flow end to end, then drills into line items, the Custom Product FF&amp;E fields, Extras, Timeline, the send actions, and what the customer sees.</p>
+  <p class="lead">The quote page is where you put the items, the prices, the terms and the documents together, send the result, and turn it into an order. The customer gets the same quote in two forms: a PDF with your branding, and a web page they can sign without an account.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/create-quote.jpg" aria-label="Δημιουργία προσφοράς"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/create-quote.mp4" type="video/mp4"></video><figcaption>Create a quote, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
-  <div class="callout"><p><strong>Where it is:</strong> top navigation → <strong>Quotes</strong> → open any quote (or click <strong>New Quote</strong>). You land on the quote's detail page <span class="badge route">/quotes/:id</span>, the hub for line items, Extras, Timeline, preview and sending.</p></div>
-
-  <h2>Where it is</h2>
-  <p>From the top navigation → <strong>Quotes</strong>, click <strong>New Quote</strong> to create a quote from scratch, or click any row in your <strong>My Quotes</strong> list to open its detail page. The detail page lives at <span class="badge route">/quotes/:id</span> and is where the rest of this guide takes place.</p>
+  <div class="callout"><p><strong>Where it is:</strong> top navigation → <strong>Quotes</strong> → open a row, or press <strong>New Quote</strong>.</p></div>
 
   <h2>Two views of one quote</h2>
-  <p><span class="badge route">/quotes/:id</span> opens the view that fits who you are. An <strong>admin of the quote's workspace</strong> gets the operator record page described below, with the controls for pricing, status, the pipeline and invoicing. Anyone else the quote was sent to (a customer with an account, an invited project client) gets the customer view, where they review the lines, share the public link and accept. The older <span class="badge route">/quotes/manage/:id</span> address redirects here.</p>
-
+  <p>An <strong>admin of the quote's workspace</strong> gets the full page described here. Anyone else the quote belongs to, such as a customer with an account, gets the customer view: the items, the extras to accept or reject, the timeline and documents, and <strong>Accept Quote</strong>.</p>
   <h2>What's on the screen</h2>
   <p>The operator page is a record page: a header with the quote's name and actions, a <strong>Details</strong> panel on the side, and tabs for the work.</p>
   <ul class="feat">
-    <li><strong>Header actions</strong> — the <strong>Status</strong> menu (see <a href="#status">Moving a quote through its statuses</a>), <strong>Email</strong>, <strong>Create draft invoice</strong>, and a <strong>More</strong> menu with <strong>Preview</strong>, <strong>Download PDF</strong> and <strong>Issue revision</strong>. A workspace inside a supplier network also gets <strong>Generate for end user</strong> and <strong>Submit to parent</strong> there.</li>
-    <li><strong>Details</strong> — <strong>Status</strong>, <strong>Customer</strong>, <strong>Bill-To Address</strong>, <strong>Project</strong>, <strong>Pipeline</strong> (the linked deal), <strong>Created By</strong>, <strong>Created</strong>, <strong>Expires</strong> and the quote's <strong>P&amp;L</strong>.</li>
-    <li><strong>Totals</strong> — <strong>Lines</strong>, <strong>Extras</strong> and the <strong>Grand Total</strong>.</li>
-    <li><strong>Created From This Quote</strong> — links to the sales order and draft invoice once they exist. <strong>Customer Link</strong> sends the public link on WhatsApp once one has been made, and <strong>Notes</strong> / <strong>Customer Request</strong> show what was written with the quote.</li>
-    <li><strong>Tabs</strong> — <strong>Items</strong>, <strong>Pricing</strong>, <strong>Extras</strong>, <strong>Timeline</strong>, <strong>Activity</strong>, <strong>Analytics</strong>, <strong>Terms</strong> and <strong>Contracts</strong>.</li>
+    <li><strong>Header buttons</strong>: <strong>Change Status</strong>, <strong>Email</strong>, <strong>Create Order</strong> (or <strong>Open Order</strong> once there is one), and a <strong>…</strong> menu with <strong>Download PDF</strong>, <strong>Copy Share Link</strong>, <strong>Status tag</strong>, <strong>Add Amendment</strong> and <strong>Issue Revision</strong>. A business inside a supplier network also has <strong>Generate for End User</strong> and <strong>Submit to Parent</strong> there.</li>
+    <li><strong>On the title row</strong>: the <strong>Grand Total</strong>, and <strong>Extras</strong> when there are any.</li>
+    <li><strong>Details</strong>: <strong>Customer</strong>, <strong>Bill-To Address</strong>, <strong>Project</strong>, <strong>Pipeline</strong> (the linked deal), <strong>Created By</strong> and <strong>P&amp;L</strong>, which leaves the quote out of your profit figures. A declined quote also shows the reason.</li>
+    <li><strong>Created From This Quote</strong>: links to the order and its draft invoice, with delivery and payment progress read from the order. <strong>Customer Link</strong> has <strong>Copy</strong> and a WhatsApp button.</li>
+    <li><strong>Tabs</strong>: <strong>Items</strong>, <strong>Pricing</strong>, <strong>Extras</strong>, <strong>Timeline</strong>, <strong>Activity</strong>, <strong>Analytics</strong>, <strong>Terms &amp; Payment</strong>, <strong>Contracts</strong> and <strong>Docs</strong>. Your own <a href="crm-custom-fields.html">custom fields</a> add a tab when you have defined some.</li>
   </ul>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/quotes/quote-detail.png" alt="Quote detail page with line items and action buttons">
     <figcaption>A quote's record page — line items, the Details panel and the header actions.</figcaption>
   </figure>
 
-  <h2>How to build and send a quote — step by step</h2>
+  <h2>How to build and send a quote</h2>
   <ol>
-    <li><strong>Open Quotes and click New quote.</strong> Name it, and optionally pick the customer and link a project.</li>
-    <li><strong>Add line items.</strong> On the <strong>Items</strong> tab, click <strong>Add Products</strong> and add each item from <em>Catalog Search</em> or as a <em>Custom Product</em>. Set quantities; the unit of each line comes from the product (see <a href="#units">Units on a line</a>).</li>
-    <li><strong>Price it.</strong> On the <strong>Pricing</strong> tab set each line's unit price and any discount, fill in or find the buy prices to see your margin, set the VAT rate, then <strong>Save Prices</strong>.</li>
-    <li><strong>Add Extras, a Timeline and Terms</strong> if the quote needs them.</li>
-    <li><strong>Preview the PDF</strong> from <strong>More → Preview</strong>.</li>
-    <li><strong>Send it</strong> with <strong>Email</strong>, and move it to <strong>Sent to customer</strong>.</li>
-    <li><strong>The customer accepts</strong> on the public page <span class="badge route">/q/:token</span> <span class="badge public">Public</span>, or you record it with <strong>Accepted…</strong>. Accepting creates the sales order and a draft invoice.</li>
+    <li><strong>Create it.</strong> Press <strong>New Quote</strong>, name it, choose how you type prices, and pick the customer and the project.</li>
+    <li><strong>Add the items.</strong> On <strong>Items</strong> press <strong>Add Products</strong>. Do this while the quote is a draft: the lines lock as soon as it leaves draft.</li>
+    <li><strong>Price them.</strong> On <strong>Pricing</strong> set the unit prices, discounts and VAT, then press <strong>Save Prices</strong>.</li>
+    <li><strong>Complete it.</strong> Add extras, check <strong>Terms &amp; Payment</strong>, and add agreements or files in <strong>Docs</strong>.</li>
+    <li><strong>Check the PDF</strong> with <strong>… → Download PDF</strong>.</li>
+    <li><strong>Open it for acceptance.</strong> Choose <strong>Change Status → Sent to Customer</strong>. This does not send an email by itself.</li>
+    <li><strong>Send it.</strong> Press <strong>Email</strong>, or <strong>Copy Share Link</strong> and send the link yourself.</li>
+    <li><strong>The customer signs online</strong>, or you record a yes you got by phone with <strong>Create Order</strong>.</li>
   </ol>
-
+  <div class="callout warn"><p><strong>Two separate steps.</strong> Emailing does not change the status. A quote that was emailed while still a <strong>Draft</strong> opens for the customer with the words “This quote is still being prepared” and no way to sign.</p></div>
   <h2>Creating and naming a quote</h2>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/quotes/quote-new.png" alt="Create New Quote dialog">
     <figcaption>Create New Quote — name it and optionally link it to a project.</figcaption>
   </figure>
-  <p><strong>What it is —</strong> the New Quote dialog is the starting point for a quote from scratch. <strong>Why it matters —</strong> the name is how you'll recognise the quote in your list (and it appears on the document), and linking it to a project keeps related quotes, moodboards and work together. <strong>How:</strong> give it a <strong>Quote Name</strong>, optionally add <strong>Notes</strong>, pick a project and the customer, or start from a saved template, then create it — you land on the quote's record page to build it out. A quote with no name shows as <strong>"Untitled Quote"</strong>.</p>
+  <ul class="feat">
+    <li><strong>Start from a Template</strong>: opens a saved quote as the starting point.</li>
+    <li><strong>Quote Name</strong>: required. The customer sees it as the title.</li>
+    <li><strong>Prices</strong>: <strong>Final Prices, VAT Included</strong> or <strong>Net Prices, VAT Added On Top</strong>. The first choice follows your default in <a href="finance-settings.html">Finance → Settings</a>.</li>
+    <li><strong>Customer</strong>: sets the customer's price level, who the email goes to, and who is billed. A quote may also go out with no customer: the buyer is then asked for billing details after signing.</li>
+    <li><strong>Notes (Optional)</strong>: shown to the customer on the quote page.</li>
+  </ul>
 
   <h2>Line items — the heart of the quote</h2>
-  <p><strong>What it is —</strong> line items are the priced rows that make up the quote, built on the <strong>Items</strong> tab. <strong>Why it matters —</strong> they are what the customer pays for and what the total is calculated from; each row also carries the spec detail that makes the quote useful as a schedule.</p>
-  <p>The items table lists each line with its picture, product, room, quantity, price, unit and total. While the quote is a draft or submitted you can edit the quantity, the unit and the FF&amp;E fields inline, and remove rows; a line locked by an accepted change offers no removal. You add items with <strong>Add Products</strong>, which offers two modes — <strong>Catalog Search</strong> and <strong>Custom Product</strong>. The two modes exist for two genuinely different situations, so it's worth knowing when to reach for each.</p>
+  <p>The <strong>Items</strong> tab lists each line with its picture, room, unit, price, quantity and total. Open a line to see its notes, installation requirements and delivery date. When the same product is used in several rooms, <strong>By Room</strong> / <strong>By Item</strong> switches between one row per room and one total row per product. The order always gets the total per product.</p>
+  <p><strong>When can I edit lines?</strong> Only while the quote is a <strong>Draft</strong>. From <strong>Submitted</strong> on, items and extras are locked and the tab says so. Two things stay open: a line that has no price yet can still receive one, and delivery dates and installation notes can still be edited.</p>
 
-  <h3>Catalog Search — for materials already in your knowledge base</h3>
-  <p><strong>What it is —</strong> a search across your existing catalogue. <strong>When to use it —</strong> whenever the item is a real product you've already added to MaterialsHub. <strong>Why —</strong> it reuses the data you've already captured (name, brand, material, colour and any imagery), so the line is consistent with the rest of your catalogue and you don't retype anything. <strong>How:</strong> search by name, brand, material or colour, tick the items you want, and confirm — the button shows <strong>"Add N Products"</strong> for the number you've selected.</p>
+  <h3>Catalog Search: products you already have</h3>
+  <p>Search by name, brand, material or colour, then set the room, size and quantity and press <strong>Add</strong>. The name, picture, unit and price come from the catalogue. Use it whenever the product exists, because prices and warehouse stock only follow catalogue lines.</p>
 
-  <h3>Custom Product — for one-off items that aren't in the catalogue</h3>
-  <p><strong>What it is —</strong> a form where you type an item in by hand. <strong>When to use it —</strong> for anything that isn't (and won't be) a catalogue product: a bespoke piece, a one-off supply, a subcontracted item. <strong>Why —</strong> it lets you put a fully-specified line on the quote — including FF&amp;E detail — without having to first create a permanent catalogue entry. <strong>How:</strong> fill the fields below and click <strong>"Add Custom Product"</strong>. Every field maps to something the customer sees on the quote or the PDF, so they're worth understanding rather than skipping:</p>
+  <h3>Custom Product: one-off items</h3>
+  <p>For something that is not in the catalogue: a made-to-order piece, a special order or a service. Fill in the form and press <strong>Add Custom Product</strong>. You can upload a picture (up to 10 MB), and it prints on the PDF.</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>Field</th><th>Notes</th></tr></thead>
     <tbody>
-      <tr><td><strong>Product Name *</strong></td><td>Required.</td></tr>
+      <tr><td><strong>Product Name</strong></td><td>Required.</td></tr>
       <tr><td><strong>SKU / Code</strong></td><td>Your internal code.</td></tr>
       <tr><td><strong>Unit</strong></td><td>Unit of sale (e.g. piece, m², box).</td></tr>
       <tr><td><strong>Description</strong></td><td>Free text.</td></tr>
-      <tr><td><strong>Unit Price (€)</strong></td><td>Price per unit. <em>"Get price"</em> looks it up in your Knowledge Base price lists.</td></tr>
+      <tr><td><strong>Unit price</strong></td><td>Price per unit. <strong>Get Price</strong> looks it up in your Knowledge Base price lists.</td></tr>
       <tr><td><strong>Quantity</strong></td><td>How many units.</td></tr>
       <tr><td><strong>Size / Variant</strong></td><td>E.g. dimensions/variant label.</td></tr>
       <tr><td><strong>Color / Finish</strong></td><td>—</td></tr>
@@ -84,125 +88,117 @@
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/quotes/custom-product.png" alt="Custom product form in a quote">
     <figcaption>The Custom Product form — full FF&amp;E-aware fields, with a “Get price” helper.</figcaption>
   </figure>
-  <p><strong>What it affects:</strong> the line on the quote and its appearance on the branded PDF. The price feeds the line total and the quote total; <em>"Get price"</em> looks the item up in your Knowledge Base price lists so you don't have to research a figure yourself.</p>
 
   <h3 id="units">Units on a line</h3>
-  <p>Each line carries its own <strong>unit of sale</strong>. In a tile series the field tiles may sell per m² while the skirting, steps and mosaics of the same series sell per piece or per metre, so the unit comes from the piece on the line, not from the series. A special piece whose unit nobody has stated is left <strong>blank</strong> rather than assumed to be m²; pick the right unit from the line's unit picker. One quote can hold a series' tiles and its skirting as two separate lines.</p>
+  <p>Each line has its own unit. It comes from the product on the line, not from its series, because parts of one series can sell in different units. When nobody has stated the unit of a special piece it is left <strong>blank</strong>. Choose the right one on the line before you send the quote.</p>
 
   <h3>Line names and pictures</h3>
   <p>A line is named from the series and the chosen variant (for example colour and size). A name you typed for the line yourself prints <strong>exactly as you wrote it</strong>. The line's picture is the swatch of the line's own colour, never a room scene or another colourway of the same series.</p>
 
-  <h3>FF&amp;E specifications per item — and where they end up</h3>
-  <p><strong>What it is —</strong> the fit-out detail you can add to any item so the quote doubles as an FF&amp;E schedule. <strong>Why it matters —</strong> these fields are exactly what a contractor, installer or client needs to act on the quote, and they're surfaced specifically on the PDF so nothing gets lost. You can add them to catalogue and custom items alike. Each field has a clear job:</p>
-  <ul class="feat">
-    <li><strong>Room</strong> — where the item belongs (the space it's specified for). It becomes a dedicated <strong>Room column</strong> on the PDF items table, so the schedule reads room by room.</li>
-    <li><strong>Dimensions</strong> — the size detail for the item. On the PDF, dimensions are <strong>appended to the product name</strong> so the size travels with the item wherever it appears.</li>
-    <li><strong>Installation requirements</strong> — what's needed to fit or install it. This is pulled into the PDF's <strong>"Specifications &amp; Delivery"</strong> section.</li>
-    <li><strong>Delivery date</strong> — when it's expected on site. Also collected into the <strong>"Specifications &amp; Delivery"</strong> section so the customer can see timing per item.</li>
-  </ul>
-  <p><strong>How:</strong> add the detail on the item, then expand the line to review its <strong>detail row</strong> — <em>notes</em>, <em>installation requirements</em> and <em>delivery</em> — so you can check everything before sending without cluttering the main table.</p>
-  <p><strong>What it affects:</strong> the branded PDF. The Room column, the dimensions-in-name treatment, and the "Specifications &amp; Delivery" section are all driven directly by these fields — fill them in and the schedule writes itself.</p>
+  <h3>Room, dimensions, installation and delivery</h3>
+  <p>These fields make the quote work as a schedule for the installer. On the PDF the room gets its own column, the dimensions follow the product name, and installation notes and delivery dates are collected in a section of their own.</p>
 
   <h2>The Pricing tab — prices, buy prices and margin</h2>
-  <p><strong>Set Item Prices</strong> lists every line with <strong>Product</strong>, <strong>Qty</strong>, <strong>Unit Price</strong>, <strong>Buy Price</strong>, <strong>Discount</strong>, <strong>Final Price</strong> and <strong>Line Total</strong>. Line totals and the grand total recalculate as you type; <strong>Save Prices</strong> stores them.</p>
+  <p><strong>Set Item Prices</strong> lists every line with <strong>Product</strong>, <strong>Qty</strong>, <strong>Unit Price</strong>, <strong>Buy Price</strong>, <strong>Discount</strong>, <strong>Final Price</strong> and <strong>Line Total</strong>. Totals update as you type. Nothing is stored until you press <strong>Save Prices</strong>.</p>
   <ul class="feat">
-    <li><strong>Buy Price</strong> — what the line costs you, typed in or taken from your supplier price lists, with the margin shown under it. The column appears only for people allowed to see costs.</li>
-    <li><strong>Find buy prices</strong> — searches your supplier price lists for every line. The AI only <em>chooses</em> among the price-list rows actually found for a line, or says there is no match; it never invents a figure, and nothing is saved until you take a row. A row is not offered across a unit clash (a per-piece price for a per-m² line), and it is marked low confidence when its unit is unconfirmed or it is not first quality. A row in another currency than EUR must be converted by hand.</li>
-    <li><strong>Paid upfront (cash)</strong> — applies your cash-payment discount rule (set in <a href="finance-settings-pricing.html">Finance → Settings → Pricing</a>) to the net subtotal.</li>
-    <li><strong>VAT</strong> — the VAT rate for this quote. A 0% quote prints 0% on its PDF.</li>
-    <li><strong>PDF shows prices incl. VAT (final total only)</strong> — the PDF then prints VAT-inclusive unit prices and line totals and a single total including VAT, with no separate net subtotal or VAT line. The stored prices stay net, so the order and invoice are unaffected. The switch is frozen once the quote is accepted or declined, and is copied onto revisions.</li>
+    <li><strong>Buy Price</strong>: what the line costs you, with the margin under it. Only people allowed to see costs have this column.</li>
+    <li><strong>Find Buy Prices</strong>: looks for each line in your supplier price lists. A match is only a suggestion until you press <strong>Use This Price</strong>. A row that is not in EUR must be converted by hand.</li>
+    <li><strong>Paid upfront (cash)</strong>: takes your cash discount off the subtotal. The percentage is set in <a href="finance-settings-pricing.html">Finance → Settings → Pricing</a>. With no rule there, nothing is deducted and the screen says so.</li>
+    <li><strong>VAT</strong>: one rate for the whole quote.</li>
+    <li><strong>Prices include VAT</strong>: on, you type final prices and the customer sees VAT-inclusive prices; the VAT is worked out from inside them and the invoice carries the same total. Off, prices are net and VAT is added on top. The discount column is off while this is on: type the final price instead. The switch locks once the quote is accepted or declined.</li>
   </ul>
-  <p>The quote's <strong>P&amp;L</strong> tiles — <strong>Revenue (Net)</strong>, <strong>Cost</strong> and <strong>Gross Profit</strong> — say whether they use buy prices frozen at acceptance or current ones, and name any revenue that has no buy price instead of counting it at zero cost.</p>
+  <p>The quote's <strong>P&amp;L</strong> figures — <strong>Revenue (Net)</strong>, <strong>Cost</strong> and <strong>Gross Profit</strong> — say whether they use buy prices frozen at acceptance or current ones, and name any revenue that has no buy price instead of counting it at zero cost.</p>
 
-  <h2>Pricing &amp; discounts — how each line is priced</h2>
-  <p><strong>What it is —</strong> when you add a <em>catalogue</em> product, its price isn't typed in by hand — it's calculated for the customer on the quote using the <a href="finance-settings-pricing.html">resale pricing engine</a>. <strong>Why it matters —</strong> the right customer gets the right price automatically, and you're stopped from quoting below cost by accident.</p>
-  <ul class="feat">
-    <li><strong>Level-based price.</strong> The line starts from the catalogue cost + the category <strong>markup</strong>, then the customer's <strong>pricing level</strong> discount is applied (with any per-category override). A customer's level is set on their <a href="crm.html">CRM</a> record; with no level they get list price. (You can still edit any line manually.)</li>
-    <li><strong>Paid-upfront (cash) discount.</strong> If a <em>Paid upfront (cash)</em> custom rule applies, a dedicated <strong>cash-discount line</strong> is shown on the quote (and on the customer's public quote). When the quote becomes an <a href="finance-doc-invoices.html">invoice</a>, that cash discount carries over.</li>
-    <li><strong>Cost &amp; margin visibility.</strong> Whether a salesperson can see the underlying cost/margin on a line is gated by role — sales reps building <a href="sales.html">orders</a> may see the sell price without the cost. Finance managers see both.</li>
-    <li><strong>Negative-margin guardrail.</strong> If a line's price would fall <strong>below its cost</strong>, the quote flags it — you can't silently sell at a loss.</li>
-    <li><strong>Discount approval.</strong> If you push a discount beyond what your role is allowed (or past the guardrail), it isn't applied silently — it <strong>fans out to finance for approval</strong> (it appears under <a href="finance-settings-pricing.html">Pricing → Pending Discount Approvals</a>). You're told it's pending; once an approver releases it, the price updates.</li>
-  </ul>
+  <h2>Where a line's price comes from</h2>
+  <p>A catalogue product is priced for the customer on the quote, by the rules in <a href="finance-settings-pricing.html">Finance → Settings → Pricing</a>: your price or markup, then the customer's price level and discounts. Pick the customer before you add products. You can still change any price on the <strong>Pricing</strong> tab.</p>
+  <p><strong>Selling below cost.</strong> If your workspace blocks it, a line added below cost arrives without a price, as <strong>Call for price</strong>. Changing a price to below cost is refused with a message that names the line.</p>
 
-  <h2>“Call for price” lines &amp; upstream RFQ</h2>
-  <p><strong>What it is —</strong> a line you can't price yet because you need a supplier quote first. <strong>Why it matters —</strong> you can still put the item on the quote and get everything else moving, instead of blocking the whole quote on one unknown price. <strong>How it works:</strong> mark the line <strong>“call for price”</strong> (a first-class line state — it shows as awaiting a price rather than €0). You can then send an <strong>upstream RFQ</strong> (request-for-quote) to your supplier for those lines; while it's out, the line reads <em>awaiting supplier</em>, and when the supplier's price comes back the line is priced. On acceptance, the resale tree can materialise the corresponding upstream order/invoice.</p>
+  <h2>Lines without a price</h2>
+  <p>A line with no price reads <strong>Call for price</strong>. You can keep building the quote, but it cannot be sent, accepted or ordered until every line has a price. <strong>Request Supplier Prices</strong> on the Items tab asks your supplier for all of them; until they answer, the lines read <strong>Awaiting supplier</strong>.</p>
 
-  <h2>Line images &amp; thumbnails</h2>
-  <p>You can <strong>upload an image for a custom line item</strong>, and item <strong>thumbnails render in the generated quote PDF</strong> — so the customer sees a picture of each product, not just a description. Catalogue lines use their existing product imagery automatically.</p>
-
-  <h2>The quote's look — PDF Design Template <span class="badge gated">Quotes → Settings</span></h2>
-  <p><strong>What it is —</strong> the Quotes hub now has a <strong>Settings</strong> tab with a per-workspace <strong>PDF Design Template</strong> you control yourself. <strong>Why it matters —</strong> your quotes go out looking like <em>your</em> brand without asking an operator to change a template — you self-serve the design and see a <strong>rendered preview</strong> before you use it. The same per-workspace template idea also covers your <a href="finance-settings.html">finance documents</a> and published <a href="knowledge-base.html">catalogues</a>. Set it once in <strong>Quotes → Settings</strong> and every quote PDF uses it.</p>
 
   <h2>Extras &amp; Timeline</h2>
-  <p>Beyond the Items tab, a quote has two further tabs that round out what the customer sees.</p>
+
   <h3>Extras (Extras &amp; Add-ons)</h3>
-  <p><strong>What it is —</strong> add-on lines beyond the main items, from your workspace's own list of extras. <strong>How:</strong> pick an <strong>Extra</strong>, set its <strong>Unit Price</strong> and <strong>Quantity</strong>, or create a <strong>New extra</strong> inline with its own <strong>Extra Name</strong>. Each extra on the quote is <strong>Included (Charged)</strong>, <strong>Optional</strong> or <strong>Declined</strong>; only included extras count in the total.</p>
-  <h4>Shipping quote (freight)</h4>
-  <p><strong>What it is —</strong> a freight price added to the quote as a shipping line. <strong>How —</strong> in Extras, use <strong>“Get shipping quote”</strong>: it fetches freight offers (via <strong>SeaRates</strong>, which is <em>operator-provided</em> — your request routes to the platform operator, who returns the offers). Pick an offer and it's added to the quote as a <strong>shipping line item</strong>, so the customer sees delivery priced alongside the goods. Offers stay linked to the quote and appear here whenever the operator answers. See <a href="stock.html">Stock Management</a> for the shipping integrations.</p>
-  <h3>Timeline (Project Timeline)</h3>
-  <p><strong>What it is —</strong> a visual delivery/milestone timeline. <strong>Why it matters —</strong> it sets expectations on <em>when</em> things happen, which is often as decisive as price for a customer choosing to accept. <strong>What it affects:</strong> a timeline shown to the customer on the quote.</p>
+  <p>Charges on top of the items, such as installation or delivery. Press <strong>Add Extra</strong>, pick one from your list or choose <strong>New extra…</strong>, and set the <strong>Unit Price</strong> and <strong>Quantity</strong>. Each extra is <strong>Included (Charged)</strong>, <strong>Optional (Customer Decides)</strong> or <strong>Declined</strong>. Only included and accepted extras count in the total. Every optional extra must be decided before the quote can be accepted.</p>
+  <h4>Transport</h4>
+  <p><strong>Road Freight</strong> weighs the lines and prices the transport from the carrier price lists in your Knowledge Base. Choose where the goods ship from, then press <strong>Add Transport to Quote</strong>. It is added at cost as one extra. Lines with no weight on file are named, not counted as zero. If you change the lines later the card says it is out of date; press <strong>Update Transport</strong>.</p>
+  <p><strong>Shipping</strong> asks for sea or air freight offers with <strong>Get Shipping Quote</strong>. The request goes to the platform operator, and the offers appear here when they answer. <strong>Add to Quote</strong> puts one on the quote.</p>
+  <h3>Timeline</h3>
+  <p>The steps from acceptance to completion, shown to the customer. When a quote is accepted without a timeline, your standard steps are added. <strong>Quote Accepted</strong>, <strong>Shipped</strong>, <strong>Delivered</strong> and <strong>Project Completed</strong> are set by the order and cannot be ticked here: record the delivery or payment on the order. The production steps are yours to move.</p>
 
   <h2 id="status">Moving a quote through its statuses</h2>
-  <p>The <strong>Status</strong> menu in the header (and <strong>Move to</strong> in each list row's menu) offers only the moves that make sense from where the quote is:</p>
-  <ul class="feat">
-    <li><strong>Draft</strong> / <strong>Submitted</strong> — back and forth while you work on it.</li>
-    <li><strong>Sent to customer</strong> — the quote is priced and out for the customer's decision.</li>
-    <li><strong>Accepted…</strong> — opens a confirmation naming what it creates: a confirmed sales order and a draft invoice from the quote's lines. After that the quote can only be changed by issuing a revision.</li>
-    <li><strong>Declined…</strong> — closes the quote, with an optional reason. <strong>Reopen as draft</strong> brings back a declined or expired quote, with a fresh expiry if it had lapsed.</li>
-  </ul>
-  <p>Sending and accepting stay visible but disabled, with the reason shown, while any line has no price.</p>
+  <p><strong>Change Status</strong> offers only the moves that are possible now. <strong>Sent to Customer</strong> and <strong>Accepted…</strong> are greyed out until every line has a price.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>From</th><th>You can move it to</th></tr></thead>
+    <tbody>
+      <tr><td>Draft</td><td>Submitted, Sent to Customer, Accepted, Declined</td></tr>
+      <tr><td>Submitted</td><td>Sent to Customer, Accepted, Declined. Not back to draft.</td></tr>
+      <tr><td>Sent to Customer</td><td>Submitted, Accepted, Declined. Not back to draft.</td></tr>
+      <tr><td>Expired</td><td>Reopen as Draft (with a new expiry date), Declined</td></tr>
+      <tr><td>Declined</td><td>Reopen as Draft</td></tr>
+      <tr><td>Accepted</td><td>Nothing. Change it with a revision, or add to it with an amendment.</td></tr>
+    </tbody>
+  </table></div>
+  <p>What each status means for the customer is in <a href="quotes-how-it-works.html#statuses">How it works</a>.</p>
 
-  <h2>Revisions</h2>
-  <p><strong>More → Issue revision</strong> copies the quote into a new numbered draft. When the customer accepts a revision, the quote it replaced is marked superseded, so a changed job is counted once in the pipeline figures, not twice.</p>
+  <h2 id="changes">Changing a quote that already went out</h2>
+  <ul class="feat">
+    <li><strong>Add Amendment</strong>: for <em>extra</em> items. It opens a new draft with its own number that holds only the new items. The original stays as quoted, and each part is accepted on its own and makes its own order. The Items tab shows <strong>Original And Amendments</strong> with <strong>Accepted So Far</strong> and <strong>Including Open Amendments</strong>.</li>
+    <li><strong>Issue Revision</strong>: to <em>change</em> what was quoted. It copies everything into a new draft. When the customer accepts it, the old quote is replaced.</li>
+  </ul>
 
   <h2>Adding a quote to the pipeline</h2>
   <p>The <strong>Pipeline</strong> row in Details (or <strong>Add to pipeline</strong> in the list row menu) links the quote to a <a href="crm-deals.html">deal</a>. Choose <strong>New</strong> to create a deal — <strong>Deal Title</strong>, <strong>Pipeline</strong>, <strong>Stage</strong> and a <strong>Deal Value</strong> prefilled from the quote's total — or <strong>Existing</strong> to attach it to a deal you search for. The linked deal then shows on the quote; <strong>Change</strong> moves it and the detach button removes the link.</p>
 
-  <h2>Create draft invoice</h2>
-  <p><strong>Create draft invoice</strong> turns a fully priced quote into its sales order and a draft invoice in one click, then opens the draft in <a href="finance-doc-invoices.html">Finance</a>. Nothing is numbered or sent to AADE until you issue the invoice there. Once the draft exists, the button gives way to the links under <strong>Created From This Quote</strong>.</p>
+  <h2>Create Order: when the customer says yes to you</h2>
+  <p><strong>Create Order</strong> marks the quote accepted and opens its new sales order. A draft invoice is prepared with it, because the customer's online payment link lives on that draft. Nothing is numbered or sent to AADE yet. You issue the invoice from the order, with <strong>Review and Issue Invoice</strong>. See <a href="finance-doc-orders.html">Orders</a>.</p>
 
-  <h2 id="terms">Terms &amp; validity</h2>
-  <p>Every new quote starts with your workspace's <strong>Default Terms</strong> and offer validity from Quote Settings. The <strong>Terms</strong> tab holds this quote's own terms and conditions — payment, delivery, transport, what is and is not included — and you can change them per quote. Regenerate the PDF to print new terms. The terms also show on the customer's public page.</p>
-
-  <h2>Sending it — Email, Preview, Download</h2>
+  <h2 id="terms">Terms &amp; Payment tab</h2>
   <ul class="feat">
-    <li><strong>Email</strong> — opens <strong>Email This Quote</strong> with a <strong>Recipient</strong>. The email carries the quote's online link.</li>
-    <li><strong>More → Preview</strong> — the PDF preview at <span class="badge route">/quotes/:id/preview</span>.</li>
-    <li><strong>More → Download PDF</strong> — downloads the PDF the server generates. Preview and download show the same document the customer receives; neither is a screenshot of your screen.</li>
+    <li><strong>Terms</strong>: this quote's own terms. They start from your default, print after the totals, show on the customer's page, and lock once the quote is accepted or declined.</li>
+    <li><strong>Payment After Acceptance</strong>: whether bank details are shown, and which online payments are offered. This can still be changed after acceptance. A provider appears only while it is connected.</li>
+    <li><strong>Part Payment</strong>: <strong>Full Amount Only</strong> or <strong>Allow Part Payment</strong> with a <strong>Smallest First Payment</strong> in percent or money. The customer can then pay that much, half, the full amount, or any amount above the smallest. Set it before acceptance; afterwards it is locked.</li>
   </ul>
 
-  <h2>Previewing the branded PDF</h2>
-  <p><strong>What it is —</strong> a <strong>branded PDF preview</strong> at <span class="badge route">/quotes/:id/preview</span>. <strong>Why it matters —</strong> it shows you exactly what your customer will receive, so you can catch anything missing before you send. The PDF is laid out for your customer and reflects everything you entered:</p>
+  <h2 id="docs">Docs tab: agreements and files</h2>
+  <p>Files here show on the customer's page before they sign and are attached to the quote email.</p>
   <ul class="feat">
-    <li>An <strong>items table</strong> with a product photo on every line that has one, a <strong>Room</strong> column, each item's <strong>dimensions appended to the product name</strong>, and each line's own unit. Long names and codes wrap rather than being cut off.</li>
-    <li>A dedicated <strong>“Specifications &amp; Delivery”</strong> section that pulls together the per-item notes, installation requirements and delivery dates.</li>
-    <li>Your company branding, totals and the quote's VAT rate and your terms and conditions.</li>
+    <li><strong>Link from Knowledge Base</strong> links the document itself, so later edits reach every quote that carries it. It prints in your PDF design.</li>
+    <li><strong>Upload File</strong> adds a file to this quote only.</li>
+    <li><strong>Upload for Every Quote</strong> and <strong>Add to Every Quote</strong> make it travel with all your quotes.</li>
+    <li>A product with a brand warranty program brings its warranty terms by itself.</li>
   </ul>
-  <p><strong>How:</strong> open Preview as often as you like while drafting — it always shows the current state of the quote. <strong>What it affects:</strong> nothing changes by previewing; it's a read-only view of the live quote.</p>
+  <p>If one of these documents cannot be prepared, the quote email is not sent and you are told which one, so a quote never goes out without its terms.</p>
 
-  <h2>What the customer sees at /q/:token</h2>
-  <p><strong>What it is —</strong> when you send a quote, your customer receives a link to a <strong>public, token-protected page</strong> at <span class="badge route">/q/:token</span> <span class="badge public">Public</span>. <strong>Why it matters —</strong> there's no friction for the customer: they don't need an account, and the link is unique to that quote so only people you share it with can see it. <strong>How it works for them:</strong> they open the page with <strong>no login required</strong>, review the items (each with its photo and unit), specifications, totals, your <strong>Notes</strong> and <strong>Terms &amp; Conditions</strong>, and <strong>accept</strong> (and <a href="projects-plan.html">e-sign</a>) it directly from that page. The signer's name and email are pre-filled from the quote's customer. For more on these shareable surfaces, see <a href="public-pages.html">Public &amp; Shared Pages</a>.</p>
+  <h2>Sending it</h2>
+  <ul class="feat">
+    <li><strong>Email</strong> opens <strong>Email This Quote</strong>. Leave <strong>Recipient</strong> empty to send to the customer on file, and add a <strong>Message</strong> if you like. The email carries the link to the quote and a link to the customer's <a href="customer-account.html">account</a>.</li>
+    <li><strong>… → Copy Share Link</strong> turns the public link on and copies it.</li>
+    <li><strong>Customer Link</strong> in the side panel sends it on WhatsApp.</li>
+    <li>The <strong>Analytics</strong> tab turns the public link on or off and shows who opened the quote: customer views, public views and downloads.</li>
+  </ul>
+  <p>The PDF you download is the same file the customer gets.</p>
 
-  <h2>Taking payment on a quote — deposit or in full</h2>
-  <p><strong>What it is —</strong> a customer can <strong>pay against the quote before any invoice exists</strong>. <strong>Why it matters —</strong> it's how you take a <strong>deposit</strong> to start the work (or get paid up front) without first raising an invoice and chasing it separately. <strong>How it works for them:</strong> on the public quote they're asked <em>“How much would you like to pay?”</em> — they can <strong>Pay in full</strong> or enter a part-payment (a deposit) and settle online. The payment is recorded against the deal, so when the invoice is raised the balance already reflects what they've paid (a fully-settled document simply reports <em>“This document has no outstanding balance.”</em>).</p>
-  <div class="callout"><p>Online payments land through your connected <a href="account-keys.html">Stripe</a>, and the workspace's own <strong>payment receipt</strong> is emailed to the customer automatically. The same pay-a-balance experience is used on <a href="finance-doc-invoices.html">invoices</a> and <a href="finance-op-customers-suppliers.html">account statements</a>.</p></div>
+  <h2>What the customer sees</h2>
+  <p>At <span class="badge route">/q/:token</span> <span class="badge public">Public</span>, with no account: your logo and contact details, the total and <strong>Valid Until</strong> date, the items with pictures, the terms, the documents and <strong>Sign &amp; Accept</strong>. After signing, the same page shows how to pay, then the order's delivery and payment, and the invoice or receipt to download. The whole journey is described in <a href="quotes-how-it-works.html#online">How it works</a>.</p>
 
-  <h2>Worked example — build a quote from a moodboard and send it</h2>
-  <div class="callout tip">
-    <p><strong>Shortcut — generate from a moodboard.</strong> Suppose you've gathered products on a <a href="moodboards.html">moodboard</a> for a client.</p>
-    <ol>
-      <li>Open the <a href="moodboards.html">moodboard</a> and click its <strong>Generate Quote</strong> button. The products on the board become the line items of a new quote.</li>
-      <li>You land on the quote's detail page <span class="badge route">/quotes/:id</span>. Set the <strong>quantity</strong> and <strong>price</strong> for each line.</li>
-      <li>For the bespoke joinery you're supplying, click <strong>Add Products → Custom Product</strong>, fill in Product Name, Unit Price (use <em>Get price</em> if you want a market figure), Quantity, and the FF&amp;E fields — Room, Dimensions (W×H×D) and Installation Requirements — then <strong>Add Custom Product</strong>.</li>
-      <li>Open <strong>More → Preview</strong> <span class="badge route">/quotes/:id/preview</span> and confirm the items table shows the Room column and the dimensions appended to each product name, plus the "Specifications &amp; Delivery" section.</li>
-      <li>Click <strong>Email</strong>, then set the status to <strong>Sent to customer</strong>. The customer opens <span class="badge route">/q/:token</span> <span class="badge public">Public</span> with no login and accepts.</li>
-    </ol>
-  </div>
+  <h2>Starting from a moodboard</h2>
+  <p>On a <a href="moodboards.html">moodboard</a> press <strong>Generate Quote</strong>. The products on the board become the lines of a new draft. Set quantities and prices and carry on from step 3 above.</p>
 
-  <h2>What it affects</h2>
-  <p>Everything you build here flows into two customer-facing outputs generated from the one quote — the branded PDF and the public page at <span class="badge route">/q/:token</span> — so you maintain a single source of truth: edit the quote and both reflect it the next time they're opened. Once a customer accepts, the quote can flow into your back office — see <a href="finance.html">Finance &amp; Invoicing</a> for turning accepted work into invoices and tracking what you're owed. To convert incoming customer requests into quotes that follow this same flow, see <a href="quotes-requests.html">Quotes · Requests</a>.</p>
-
-  <div class="callout"><p>Quotes is a module-gated area. Administrators have additional configuration that shapes how quotes look and behave — <strong>status tags</strong>, <strong>upsells</strong>, <strong>timeline steps</strong>, <strong>PDF templates</strong> and <strong>company/VAT settings</strong> — managed in the admin area. That configuration is outside the scope of this end-user guide.</p></div>
+  <h2>When something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Why, and what to do</th></tr></thead>
+    <tbody>
+      <tr><td>No <strong>Add Products</strong> button, or a lock message</td><td>The quote has left draft. Use <strong>Add Amendment</strong> or <strong>Issue Revision</strong>.</td></tr>
+      <tr><td><strong>Create Order</strong> or <strong>Sent to Customer</strong> is greyed out</td><td>A line has no price. Price every line, then <strong>Save Prices</strong>.</td></tr>
+      <tr><td>The customer cannot sign</td><td>The quote is still a draft, has passed its date, or has an optional extra nobody decided.</td></tr>
+      <tr><td>The customer sees “This quote changed after you opened it”</td><td>You edited it while they had it open. They reload and review the current version.</td></tr>
+      <tr><td>Accepting is refused because of a required field</td><td>A <a href="crm-custom-fields.html">custom field</a> is set as required at that step. Fill it in.</td></tr>
+      <tr><td>No online payment on the customer's page</td><td>No provider is connected or chosen. Check <strong>Terms &amp; Payment</strong> and Finance → Settings → Payments.</td></tr>
+      <tr><td>The order exists but has no draft invoice</td><td>Open the order and press <strong>Create Invoice</strong>.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

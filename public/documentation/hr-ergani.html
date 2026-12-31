@@ -8,67 +8,52 @@
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / <a href="hr.html">HR</a> / Ergani</div>
-  <h1>HR · Ergani filing <span class="badge gated">owner / admin · BYOK</span></h1>
-  <div class="routes"><span class="badge route">/hr</span></div>
-  <p class="lead">Greek employers must file employment events — hires, work schedules, overtime, departures, leave and attendance punches — to the labour authority's <strong>ΠΣ Εργάνη</strong> (Ergani) system. HR connects directly to the <strong>Ergani II Web API</strong> so those filings happen from inside the platform: an employee clocking in at the kiosk, or a leave you approve, is submitted to Ergani and comes back with an official <strong>protocol number</strong>. This is a <strong>bring-your-own-key (BYOK)</strong> integration — it uses <em>your company's</em> Ergani Web API credentials, because filings are made under your employer identity. This page covers exactly what to add, where, and what gets filed.</p>
-
-  <div class="callout warn"><p><strong>These are special Ergani <em>Web API</em> credentials</strong> — not your normal Ergani/ΕΦΚΑ web login. You obtain a dedicated API username and password for your employer (ΑΦΜ) from the Ergani Web API registration, and enter them here. Filings are made <strong>as your company</strong>, so the credentials must be your own.</p></div>
-
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="hr.html">HR</a> / Ergani</div>
+  <h1>HR · Ergani filing</h1>
+  <div class="routes"><span class="badge route">/hr?tab=ergani</span> <span class="badge route">Profile → Keys</span> <span class="badge gated">HR managers</span></div>
+  <p class="lead">Employers in Greece must report hires, working hours, overtime, leave and departures to the state system <strong>ΠΣ Εργάνη</strong>. Connect it once and you file from the page where you already work. Each filing comes back with a protocol number, which is your proof.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/hr/ergani.png" alt="HR → Ergani — file to the Greek labour authority with your own credentials">
-    <figcaption>HR → Ergani — file to the Greek labour authority with your own credentials</figcaption>
+    <figcaption>HR → Ergani: the connection and the history of what was filed.</figcaption>
   </figure>
 
-  <h2>Step 1 — Get your Ergani Web API credentials</h2>
-  <p>From the Ergani side (outside MaterialsHub) you'll need four things for your employer:</p>
+  <h2>Connect</h2>
+  <ol>
+    <li>Get a username and password for the Ergani <strong>Web API</strong>. They are not your normal Ergani login. Your accountant may have them.</li>
+    <li>Open <strong>Profile → Keys</strong> and find the Ergani card.</li>
+    <li>Fill the username, the password, your company's VAT number and the branch number. The head office is usually 0.</li>
+    <li>Leave the environment on <strong>Trial</strong>, turn it on and save.</li>
+    <li>Go to <strong>HR → Ergani</strong> and press <strong>Test Connection</strong>.</li>
+    <li>File one thing as a trial. It is stamped as void and does not count.</li>
+    <li>If all is well, change to <strong>Production</strong>.</li>
+  </ol>
+
+  <h2>What you file, and where</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Event</th><th>Form</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>Hire</td><td>Ε3</td><td><strong>Employees</strong> → <strong>File Ε3</strong></td></tr>
+      <tr><td>Working hours</td><td>Ε4</td><td><a href="hr.html#schedules"><strong>Schedules</strong></a></td></tr>
+      <tr><td>Departure</td><td>Ε5, Ε6 or Ε7</td><td><a href="hr.html#departures"><strong>Departures</strong></a></td></tr>
+      <tr><td>Overtime</td><td>Ε8</td><td><a href="hr.html#overtime"><strong>Overtime</strong></a></td></tr>
+      <tr><td>Leave</td><td></td><td><a href="hr-timeoff.html"><strong>Time Off</strong></a> → <strong>File Leave to Ergani</strong></td></tr>
+      <tr><td>Clock-in and clock-out (work card)</td><td></td><td>By itself, when the person clocks in</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>You always check before it is sent</h2>
+  <p>A window shows the form as Ergani expects it, filled from your records. Complete the empty fields. Fields you need every time can be saved on the employee. Nothing is sent until you press the button. Only clock-ins go by themselves.</p>
+
+  <h2>Correct or cancel a filing</h2>
+  <p>What you have filed is locked. To change it, open <strong>HR → Ergani → Submission History</strong>, find it and press <strong>Cancel at Ergani</strong>. The record becomes a draft again. Correct it and file it anew. You can also download the PDF of each filing there.</p>
+
+  <h2>If something looks wrong</h2>
   <ul class="feat">
-    <li>An <strong>Ergani Web API username</strong> and <strong>password</strong> — the API credential pair issued for your employer's account (distinct from the interactive Ergani portal login).</li>
-    <li>Your <strong>Employer VAT (ΑΦΜ)</strong> — the 9-digit tax number of the employing company (e.g. <code>094187530</code>).</li>
-    <li>Your <strong>Branch number (Παράρτημα)</strong> — the establishment/branch the filings are for (the head office is typically branch <code>0</code>).</li>
+    <li><strong>The test fails.</strong> You used the normal login and not the Web API one, or the environment is wrong.</li>
+    <li><strong>A filing failed.</strong> Open <strong>Submission History</strong>, read the reason and press <strong>Retry</strong>.</li>
+    <li><strong>The filing says void.</strong> You are still on <strong>Trial</strong>. It does not count, so file it again in production.</li>
+    <li><strong>You are not sure if it was sent.</strong> No protocol number means it was not accepted. Look at Ergani before the deadline passes.</li>
   </ul>
-
-  <h2>Step 2 — Enter them in Profile → Keys — exactly what to add</h2>
-  <p><strong>Where:</strong> open <strong>Profile → Keys</strong> and fill the <strong>Ergani credentials</strong> card. (<strong>HR → Ergani</strong> shows your connection status and links straight here when nothing is configured yet.)</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Ergani username</strong></td><td>Your Ergani Web API username.</td></tr>
-      <tr><td><strong>Password</strong></td><td>Your Ergani Web API password (stored securely; never shown back).</td></tr>
-      <tr><td><strong>Employer VAT</strong></td><td>The 9-digit ΑΦΜ of the employing company (e.g. <code>094187530</code>).</td></tr>
-      <tr><td><strong>Branch No.</strong></td><td>The establishment/branch number (head office is usually <code>0</code>).</td></tr>
-      <tr><td><strong>Environment</strong></td><td><strong>Production</strong> for real filings, or the trial/test environment while you're setting up — so you can validate the connection before submitting real events.</td></tr>
-    </tbody>
-  </table></div>
-  <p>Save. HR verifies the connection and shows the credentials as <strong>configured</strong>. Credentials are stored <strong>per workspace</strong>, so each company files under its own identity.</p>
-  <div class="callout tip"><p>Start on the <strong>test environment</strong>, confirm a punch or leave submits and returns a protocol, then switch to <strong>Production</strong>. That way you never send a malformed real filing while learning the flow.</p></div>
-
-  <h2>What gets filed to Ergani</h2>
-  <p>Once connected, HR files the events Ergani requires — each successful submission returns a <strong>protocol number</strong> and submit date that HR records against the item, so you have proof it was lodged:</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Event</th><th>How it's triggered</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Attendance punches</strong> (arrival / departure)</td><td>Every clock-in / clock-out at the <a href="hr-attendance.html">kiosk</a> or the employee <a href="hr-self-service.html">portal</a> is filed; the row then shows <strong>Ergani ✓</strong> with its protocol. (Manual correction punches are <em>not</em> filed.)</td></tr>
-      <tr><td><strong>Leave / time-off</strong></td><td>When you approve an absence you can <strong>File leave to Ergani</strong>, choosing the matching <strong>Ergani leave type</strong> (an official leave code — see below). See <a href="hr-timeoff.html">Time-off</a>.</td></tr>
-      <tr><td><strong>Ε3 — Hire announcement</strong> (αναγγελία πρόσληψης)</td><td><strong>HR → Employees</strong>: each person shows a <strong>File Ε3</strong> action, prefilled from their employee record. Once filed the row shows the protocol instead.</td></tr>
-      <tr><td><strong>Ε4 — Work schedule</strong> (πίνακας ωρών εργασίας)</td><td><strong>HR → Schedules</strong>: build a weekly roster (or copy the employee's contract hours), then file it. Weekly rosters file as <code>WTOWeek</code>, daily ones as <code>WTODaily</code>, and an amendment to a roster Ergani already holds as <code>WKChgWK</code>.</td></tr>
-      <tr><td><strong>Ε5 / Ε6 / Ε7 — Departures</strong></td><td><strong>HR → Departures</strong>: record a voluntary departure (<strong>Ε5</strong>), a contract termination (<strong>Ε6</strong>) or a fixed-term expiry (<strong>Ε7</strong>) — the document is chosen from the departure type, never by hand. Filing also marks the employee as terminated and sets their end date.</td></tr>
-      <tr><td><strong>Ε8 — Overtime</strong> (αναγγελία υπερωρίας)</td><td><strong>HR → Overtime</strong>: log the hours worked beyond the schedule (a reason is required — Ergani rejects a declaration without one), tick the entries you want, and file them together as a single Ε8.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>Review before you file</h3>
-  <p>Ergani publishes the exact field layout of each document only inside its own samples pack, and it differs from employer to employer. So rather than guessing, MaterialsHub <strong>fetches your employer's own live template</strong> for the document and fills in the fields it recognises from your records. Anything it can't match is listed for you at the top of the filing window.</p>
-  <p>That's why every filing opens a <strong>review step</strong>: you see exactly what will be sent, complete anything left blank, and only then submit. Values you fill in repeatedly for the same person — their specialty code, contract type — can be saved onto the employee so they prefill next time. <strong>Nothing is sent to the authority until you press File.</strong></p>
-  <div class="callout tip"><p>Once a schedule, departure or overtime entry has been filed, it becomes <strong>read-only</strong> — the filed copy belongs to the authority, so editing ours would put the two out of step. Cancel it in Ergani first if it needs to change.</p></div>
-
-  <h3>Ergani leave types</h3>
-  <p>Ergani classifies leave by an official <strong>code</strong> (each with a Greek and English description, a category/subcategory, and whether it's hourly). When you file a time-off, you map your absence to the right Ergani leave code so the authority records the correct category. HR loads the current list of leave types for you to pick from.</p>
-
-  <h2>Why this matters</h2>
-  <p>Filing from inside HR means the compliance step isn't a separate, forgettable task in another portal — the moment someone clocks in or you approve leave, it's lodged and stamped with a protocol. Because it's <strong>BYOK</strong>, every filing is correctly attributed to <em>your</em> employer account, and one workspace can never file under another's identity.</p>
-
-  <div class="callout"><p><strong>Related BYOK:</strong> Ergani is one of the platform's bring-your-own-key integrations. For the general pattern and where per-workspace credentials live, see <a href="account-keys.html">Keys &amp; Connections</a> and the <a href="apps.html#">Apps &amp; Modules</a> BYOK note.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

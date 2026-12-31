@@ -10,55 +10,52 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-receivables-payables.html">Receivables &amp; Payables</a> / Cheques</div>
   <h1>Receivables &amp; Payables · Cheques</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">Cheques is a tracker for post-dated and received cheques as they move through their lifecycle. Cheques settle later than they're handed over, so tracking them here means cheque-based settlements show up in your balances alongside other payments — instead of being forgotten until they clear.</p>
+  <div class="routes"><span class="badge route">/finance?tab=doc_cheques</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">Cheques tracks the cheques you receive and issue, from the day they change hands to the day they clear. A cheque is a promise until it clears, so it settles nothing before then.</p>
 
   <h2>Where it is</h2>
-  <p>Top navigation → <strong>Finance</strong> → the <strong>Cheques</strong> tab (one of the five Receivables &amp; Payables tabs: Receivables, Payables, Follow-ups, Payments and Cheques).</p>
-
-  <h2>What's on the screen</h2>
-  <p>A <strong>New</strong> button on the toolbar opens the form to log a cheque, above a list of every cheque you're tracking — one row each, showing its direction, identifying details, due date, amount and where it is in its lifecycle.</p>
+  <p><strong>Finance → Documents → Cheques</strong>. A switch at the top changes between <strong>List</strong> and <strong>Portfolio</strong>.</p>
   <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/finance-cheques.png" alt="Finance Cheques tab"><figcaption>The Cheques tab — post-dated and received cheques, with a New button to log one.</figcaption></figure>
 
-  <h2>How to log a cheque — step by step</h2>
+  <h2>Record a cheque</h2>
   <ol>
-    <li>Go to <strong>Finance → Cheques</strong> and click <strong>New</strong> on the toolbar.</li>
-    <li>Set the <strong>Direction</strong> — <em>in</em> for a cheque you received, <em>out</em> for one you issued.</li>
-    <li>Enter the <strong>Cheque no.</strong>, the issuing <strong>Bank</strong>, the <strong>Due</strong> date and the <strong>Amount</strong>.</li>
-    <li>Track its <strong>Status</strong> through the lifecycle as it progresses (e.g. held, then deposited/cleared).</li>
+    <li>Press <strong>New</strong>.</li>
+    <li>Choose the <strong>Direction</strong>: <strong>Received (From Customer)</strong> or <strong>Issued (To Supplier)</strong>.</li>
+    <li>Enter the amount, the <strong>Cheque no.</strong>, the <strong>Bank</strong> and the <strong>Due Date</strong> written on it.</li>
+    <li>If it pays a specific invoice or supplier bill, choose it. This is optional.</li>
   </ol>
+  <p><strong>What happens next:</strong> the cheque is listed as <em>pending</em>. The invoice or bill stays open. A pending cheque past its date is shown in red.</p>
 
-  <h2>The cheque lifecycle</h2>
-  <p>A cheque doesn't settle the moment it changes hands — it has a future <strong>Due</strong> date. The <strong>Status</strong> column is how you follow it from when you hold it through to when it deposits and clears. Keeping the status current is what makes a post-dated cheque visible in your balances <em>before</em> its due date arrives, so the money it represents isn't invisible in the meantime.</p>
+  <h2>When it clears or bounces</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Status</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Pending</strong></td><td>Nothing is settled yet.</td></tr>
+      <tr><td><strong>Cleared</strong></td><td>A cheque payment is recorded. It settles the linked invoice or bill, or stays on account if there is none.</td></tr>
+      <tr><td><strong>Bounced</strong></td><td>No money arrived. The debt is still open.</td></tr>
+      <tr><td><strong>Cancelled</strong></td><td>The cheque was withdrawn.</td></tr>
+    </tbody>
+  </table></div>
+  <p>If you marked one cleared by mistake, change it back. The payment it made is removed and the invoice opens again.</p>
 
-  <h2>How to read each row</h2>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Column</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td>Direction</td><td>in / out cheque.</td></tr>
-        <tr><td>Cheque no.</td><td>Cheque number.</td></tr>
-        <tr><td>Bank</td><td>Issuing bank.</td></tr>
-        <tr><td>Due</td><td>Cheque due date.</td></tr>
-        <tr><td>Amount</td><td>Cheque amount.</td></tr>
-        <tr><td>Status</td><td>Lifecycle status.</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="callout tip"><p><strong>Worked example — a post-dated cheque from a customer.</strong> Open <strong>Cheques</strong> → click <strong>New</strong> → set <strong>Direction</strong> to <em>in</em> → type the <strong>Cheque no.</strong> and issuing <strong>Bank</strong>, set the <strong>Due</strong> date to the future date written on the cheque, and enter the <strong>Amount</strong>. Leave its <strong>Status</strong> as held while you wait. As the cheque is banked and clears, advance the <strong>Status</strong> so the settlement is reflected in your balances rather than sitting unseen until the due date.</p></div>
-
-  <h2>The cheque portfolio (Αξιόγραφα) — a cheque that changes hands</h2>
-  <p><strong>What it is —</strong> a post-dated cheque is an asset that <em>moves</em>: you can endorse it to a supplier, discount it at a bank, hand it to a factor, or pledge it as security. The <strong>Αξιόγραφα</strong> portfolio card (below the cheques table) tracks that whole life, not just paid/unpaid.</p>
+  <h2>The Portfolio (Αξιόγραφα)</h2>
+  <p>Use it when a cheque you hold moves on before its date: you pass it to a supplier, sell it to a bank, or give it as security. It shows what you can still spend, what is pledged, and what has been endorsed or discounted.</p>
   <ul class="feat">
-    <li><strong>Where it is now</strong> — each cheque shows a holder badge: <em>In hand</em>, <em>Endorsed on</em>, <em>Discounted</em>, <em>With a factor</em> or <em>Settled</em>, plus a <em>pledged</em> badge, and the full <strong>endorsement chain</strong>.</li>
-    <li><strong>Move it on</strong> — a control whose options depend on where the cheque is: <em>Endorse to a supplier</em>, <em>Discount at a bank</em>, <em>Hand to a factor</em>, <em>Returned</em>, <em>Settled</em> or <em>Bounced</em>.</li>
-    <li><strong>Pledge / Release</strong> — a pledged cheque drops out of every “what can I spend” list until you release it, so you can't accidentally endorse security you've promised elsewhere.</li>
-    <li><strong>What a bounce would unwind</strong> — on a cheque you no longer hold, the card spells out the consequence of a bounce (the payable reopens, the customer's debt revives), so it's never a surprise.</li>
+    <li><strong>Move a cheque</strong>: <strong>Endorse to a supplier</strong>, <strong>Discount at a bank</strong>, <strong>Hand to a factor</strong>, <strong>Returned to us</strong>, <strong>Settled</strong> or <strong>Bounced (ακάλυπτη)</strong>. Only pending cheques can move.</li>
+    <li><strong>Pledge</strong>: a pledged cheque cannot be endorsed or discounted until you release it.</li>
+    <li><strong>History</strong>: each cheque keeps the list of everyone who has held it. For one you no longer hold, the card says what a bounce would reopen.</li>
   </ul>
 
-  <h2>What it affects elsewhere</h2>
-  <p>Cheque settlements join your other payments in the balances, so post-dated money isn't invisible until the cheque date arrives. Everything tracked here rolls up into the <a href="finance.html">Dashboard</a> totals alongside the rest of Receivables &amp; Payables.</p>
+  <h2>If something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>The invoice is still open</td><td>The cheque is pending. It settles when you mark it cleared.</td></tr>
+      <tr><td>It cleared but the invoice is still open</td><td>The cheque was not linked to the invoice, so the payment is on account.</td></tr>
+      <tr><td>The payment is there twice</td><td>The bank line for the deposit was also booked. Keep one: match the bank line to the existing payment, or ignore it.</td></tr>
+      <tr><td>You cannot move the cheque</td><td>It is pledged, or it is no longer pending.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

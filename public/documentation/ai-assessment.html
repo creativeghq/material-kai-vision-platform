@@ -11,54 +11,84 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / AI Assessment</div>
   <h1>AI Assessment <span class="badge gated">Pro add-on</span></h1>
   <div class="routes"><span class="badge route">/projects/:id?tab=assessment</span> <span class="badge route">/finance?tab=assessment</span> <span class="badge route">/properties/:id?tab=assessment</span></div>
-  <p class="lead">AI Assessment gives you an <strong>at-a-glance health verdict</strong> of something you're running — a <strong>project</strong>, your <strong>books</strong>, or a <strong>property listing</strong> — plus a written report and a <strong>ranked list of what to do next</strong>. It's deliberately <strong>one system serving three subjects</strong>, not three separate features. And it's built on a strict rule: <strong>the AI reads the numbers, it doesn't count them</strong> — the signals, the scores and the verdict are all worked out by the platform, and the model only writes <em>about</em> them. So the figures are trustworthy and the narrative is what the AI adds.</p>
+  <p class="lead">AI Assessment tells you how a <strong>project</strong>, your <strong>books</strong> or a <strong>property listing</strong> is doing, and what to do about it first. The scores come from your own records. The AI then writes the explanation and puts the actions in order; it does not make up any number.</p>
 
-  <div class="callout"><p><strong>Where:</strong> the <strong>Assessment</strong> tab on a <a href="projects.html">project</a> (<span class="badge route">/projects/:id?tab=assessment</span>), the <strong>AI Assessment</strong> tab in <a href="finance.html">Finance</a> (<span class="badge route">/finance?tab=assessment</span>), and the <strong>AI Assessment</strong> tab on a <a href="real-estate.html">property</a> (<span class="badge route">/properties/:id?tab=assessment</span>). Each is a separately-purchasable <strong>Pro add-on</strong>.</p></div>
+  <h2>When to use it</h2>
+  <ul class="feat">
+    <li>Before a meeting about a project, to know what is late or missing.</li>
+    <li>At the end of the month, to find what is unbilled, unpaid or not filed.</li>
+    <li>When a listing gets no viewings and you want to know why.</li>
+  </ul>
+
+  <div class="callout"><p><strong>Where:</strong> the <strong>AI Assessment</strong> section of a <a href="projects.html">project</a>, of <a href="finance.html">Finance</a>, or of a <a href="real-estate.html">property</a>. Each of the three is a separate add-on. If yours is off, the section says so and links to <a href="account-modules.html">Modules</a>.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/assessment/assessment.png" alt="An AI Assessment panel">
-    <figcaption>An AI Assessment — a verdict and score, the six dimension tiles, the written report, and a ranked <strong>What to do next</strong>. Each signal is a value or a stated reason there isn't one.</figcaption>
+    <figcaption>An AI Assessment — a verdict and score, the six areas, the written report, and a ranked <strong>What to do next</strong>. Each signal is a value or a stated reason there isn't one.</figcaption>
   </figure>
 
-  <h2>The rule: the AI reads, it doesn't count</h2>
-  <p>This is what makes the numbers safe to act on. The platform derives — in the database, from your real data — the <strong>signals</strong> it checked, the <strong>six dimension scores</strong>, and the overall <strong>verdict</strong>. The <strong>Claude</strong> turn is then handed those results and writes only the <strong>headline, the narrative and the ranked actions</strong>. It never invents a score or a figure; it explains the ones the platform computed. Opening the tab re-derives the signals live and shows them for <strong>free</strong>; running the AI write-up is the only part that costs credits.</p>
+  <h2>Run an assessment</h2>
+  <ol>
+    <li>Open the section. The scores and the checks are already there, up to date and free. <strong>Refresh Signals</strong> reads them again.</li>
+    <li>Press <strong>Assess this project</strong>, <strong>Assess the books</strong> or <strong>Assess this listing</strong>. This is the only step that costs <a href="account-credits.html">credits</a>.</li>
+    <li>Read the <strong>Written Assessment</strong> and work down <strong>What to Do Next</strong>.</li>
+    <li>When things have changed, press <strong>Re-assess</strong>. <strong>Past Runs</strong> keeps the earlier ones with their verdict, score and credits.</li>
+  </ol>
 
-  <h2>What you see</h2>
-  <ul class="feat">
-    <li><strong>A verdict</strong> — a badge and a score out of 100: <strong>On track</strong>, <strong>At risk</strong>, <strong>Off track</strong>, <strong>Stalled</strong>, or <strong>Not enough data</strong> — with a plain-English line and “{n} of 6 areas judged · signals as of {date}”.</li>
-    <li><strong>Six dimensions</strong> — always shown, even if one couldn't be judged (it reads <em>Not judged</em>, never <code>0</code>). They're the same six structural slots across subjects, labelled for each domain:</li>
-  </ul>
+  <h2>The verdict</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Slot</th><th>Project</th><th>Finance</th><th>Real Estate</th></tr></thead>
+    <thead><tr><th>Verdict</th><th>It means</th></tr></thead>
     <tbody>
-      <tr><td>setup</td><td>Setup &amp; alignment</td><td>Configuration</td><td>Listing completeness</td></tr>
-      <tr><td>commercial</td><td>Commercial</td><td>Pipeline</td><td>Pricing &amp; offers</td></tr>
-      <tr><td>financial</td><td>Financial</td><td>Profitability &amp; cash</td><td>Returns</td></tr>
-      <tr><td>schedule</td><td>Schedule</td><td>Obligations</td><td>Dates &amp; expiries</td></tr>
-      <tr><td>delivery</td><td>Delivery</td><td>Filing &amp; reconciliation</td><td>Condition</td></tr>
-      <tr><td>client</td><td>Client</td><td>Debtors</td><td>Interest &amp; follow-up</td></tr>
+      <tr><td><strong>On Track</strong></td><td>Nothing needs attention today.</td></tr>
+      <tr><td><strong>At Risk</strong></td><td>It works, but something will cause trouble if you leave it.</td></tr>
+      <tr><td><strong>Off Track</strong></td><td>Something is wrong now.</td></tr>
+      <tr><td><strong>Stalled</strong></td><td>Nothing has moved for over a month.</td></tr>
+      <tr><td><strong>Not enough data</strong></td><td>Too little is recorded to judge. That is not a pass.</td></tr>
     </tbody>
   </table></div>
-  <ul class="feat">
-    <li><strong>Signals</strong> — the individual checks, grouped by dimension. Each is a value or a <strong>stated reason there isn't one</strong>: <em>needs attention</em>, <em>fine</em>, <em>not recorded</em> (no data) or <em>not applicable</em>. Only <em>needs attention</em> affects the score; “no data” and “not applicable” are excluded rather than scored as zero. The default view is “only what matters”, with a toggle to show them all, and each has an <strong>Open</strong> deep-link to where you'd fix it.</li>
-    <li><strong>The narrative</strong> — the written report card the AI produced, with the model used and the credits it cost.</li>
-  </ul>
 
-  <h2>Running one</h2>
-  <p>Opening the tab shows the current signals and verdict immediately (free — <strong>Refresh signals</strong> re-derives them any time). To generate the written verdict and the ranked plan, press the run button — its wording matches the subject: <strong>Assess this project</strong>, <strong>Assess the books</strong>, or <strong>Assess this listing</strong> (and <strong>Re-assess</strong> after). That's one AI turn, charged in credits (typically ~9), and the panel tells you it's a paid step before you press it. Who can run it depends on the subject: a project's <strong>owner</strong>; in Finance, anyone except an <strong>accountant</strong>; on a property, anyone who can <strong>manage</strong> it.</p>
+  <h2>The six areas</h2>
+  <p>Each is scored from 0 to 100. Only a check that needs attention lowers it. A check with nothing recorded, or one that does not apply, is left out, and an area with nothing to judge reads <em>Not judged</em>, not 0.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Project</th><th>Finance</th><th>Real estate</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Setup &amp; Alignment</strong>: is it described well enough to run</td><td><strong>Configuration</strong>: can you issue a correct invoice</td><td><strong>Listing Completeness</strong>: is it complete enough to sell</td></tr>
+      <tr><td><strong>Commercial</strong>: quotes and contracts</td><td><strong>Pipeline</strong>: work done with no document behind it</td><td><strong>Pricing &amp; Offers</strong>: the price and offers waiting</td></tr>
+      <tr><td><strong>Financial</strong>: budget, margin, money owed</td><td><strong>Profitability &amp; Cash</strong>: margin, what you are owed and owe</td><td><strong>Returns</strong>: yield, rent and deposits</td></tr>
+      <tr><td><strong>Schedule</strong>: deadline and task dates</td><td><strong>Obligations</strong>: bills with a date</td><td><strong>Dates &amp; Expiries</strong>: dates about to arrive</td></tr>
+      <tr><td><strong>Delivery</strong>: snags, items to buy, site work</td><td><strong>Filing &amp; Reconciliation</strong>: did the filing go through, are bank lines matched</td><td><strong>Condition</strong>: repairs waiting</td></tr>
+      <tr><td><strong>Client</strong>: requests and approvals waiting</td><td><strong>Debtors</strong>: who is behind and how far</td><td><strong>Interest &amp; Follow-Up</strong>: enquiries, viewings, replies</td></tr>
+    </tbody>
+  </table></div>
+  <p>Under <strong>Signals</strong> are the checks behind the scores. <strong>Only What Matters</strong> hides the ones that passed; <strong>Show All</strong> brings them back. <strong>Open</strong> takes you to where you fix it.</p>
 
-  <h2>What to do next — the actions</h2>
-  <p>Every assessment ends with a priority-ordered <strong>What to do next</strong> list. Each action names a real <strong>signal the report raised</strong> (so it's never a vague suggestion), with an impact and effort badge (<em>Quick / Moderate / Significant</em>), a short rationale, and a <strong>Go there</strong> link to the exact place to act.</p>
-  <div class="callout"><p><strong>Only a project action can become a task.</strong> On a <strong>project</strong>, an action has an <strong>Add as task</strong> button that drops it onto the project's task list (and completing that task marks the action done). Finance and real-estate actions have no task list to go to, so instead of pretending, they offer <strong>Done</strong> / <strong>Dismiss</strong> (and <strong>Reopen</strong>) — the same close-out every subject gets. It's an honest asymmetry, not a missing feature.</p></div>
+  <h2>Act on it</h2>
+  <p>Each action comes from a check that failed, with a reason and how much work it is. <strong>Go there</strong> opens the right screen. On a project, <strong>Add as Task</strong> puts it on the <a href="projects-tasks.html">task list</a>, and finishing that task closes the action. In Finance and real estate there is no task list, so mark it done or dismiss it. <strong>Reopen</strong> brings it back.</p>
 
-  <h2>From the assistant</h2>
-  <p>The <a href="agent-hub.html">assistant</a> can run and read assessments too: ask it to <em>assess this project / the books / this listing</em> (a paid run), or to read the latest assessment and its open actions, and it can mark a project action onto the task list — all under your own permissions.</p>
+  <h2>Who can run one</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Subject</th><th>Who</th></tr></thead>
+    <tbody>
+      <tr><td>Project</td><td>The project's owner and its managers</td></tr>
+      <tr><td>Finance</td><td>Anyone with Finance, except an accountant</td></tr>
+      <tr><td>Property</td><td>Anyone who can manage listings</td></tr>
+    </tbody>
+  </table></div>
+  <p>Others who can open the section can read the result.</p>
 
-  <h2>Gating &amp; cost</h2>
-  <ul class="feat">
-    <li><strong>Three Pro add-ons</strong> — <em>project</em>, <em>finance</em> and <em>real-estate</em> assessment are enabled independently per workspace; where one isn't enabled, the tab shows an <em>“not available here”</em> upsell.</li>
-    <li><strong>Free to read, paid to write.</strong> Viewing the signals/verdict and acting on an action are free; only pressing <em>Assess</em> spends credits, and on a project only the owner and project managers can press it (a ceiling is reserved and the unused part refunded; an unpriced model isn't charged).</li>
-  </ul>
+    <h2>When something looks wrong or is missing</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>What you see</th><th>Check</th></tr></thead>
+      <tbody>
+        <tr><td>There is no button to run it</td><td>Your role can read the result only. See the table above.</td></tr>
+        <tr><td>“An assessment is already in flight”</td><td>One is running. Wait for it; you are not charged twice.</td></tr>
+        <tr><td>An area reads <em>Not judged</em></td><td>Nothing is recorded for it. Add the missing dates, budget or documents.</td></tr>
+        <tr><td>The score did not change after you fixed something</td><td>Press <strong>Refresh Signals</strong>. The written text changes only when you re-assess.</td></tr>
+        <tr><td>A run failed</td><td>Try again. If you have no credits left, top up first.</td></tr>
+      </tbody>
+    </table></div>
+
+  <div class="callout"><p><strong>From chat:</strong> ask the <a href="agent-hub.html">assistant</a> to assess a project, the books or a listing, or to read the last assessment. It can also add a project's action to the task list.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

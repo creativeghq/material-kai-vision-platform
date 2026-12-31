@@ -3,89 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Account: Subscription &amp; API keys | MaterialsHub Documentation</title>
+<title>Account: Subscription &amp; API Keys | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="account.html">Account &amp; Billing</a> / Subscription &amp; API keys</div>
-  <h1>Account · Subscription &amp; API keys</h1>
-  <div class="routes"><span class="badge route">/billing/subscriptions</span></div>
-  <p class="lead">Your plan is tiered by the <strong>monthly credit allowance</strong> it includes, and higher plans raise your quotas and unlock additional capabilities across the platform's modules. The Subscription tab is also where your <strong>API keys</strong> live — the <code>kai_*</code> credentials that authenticate the external partner APIs for price, mention and job tracking. This guide covers both: <strong>what they are</strong>, <strong>why they matter</strong>, <strong>exactly how to use them</strong>, and <strong>what they change elsewhere</strong>.</p>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="account.html">Account &amp; Billing</a> / Subscription &amp; API Keys</div>
+  <h1>Account · Subscription &amp; API Keys</h1>
+  <div class="routes"><span class="badge route">/profile?tab=subscription</span> <span class="badge route">/billing/subscriptions</span></div>
+  <p class="lead">Your plan decides how many credits you get each month and which modules are included. This section shows your plan and lets you change it. It is also where you make API keys for other software.</p>
 
   <h2>Where it is</h2>
-  <p>Open your <strong>Profile</strong> menu at the top-right of any page and go to the <strong>Subscription</strong> tab to see your current plan. Change your plan at <span class="badge route">/billing/subscriptions</span>. Your API keys are managed in the same Subscription tab.</p>
-
+  <p>Profile photo → <strong>My Profile → Account &amp; Billing → Subscription</strong>.</p>
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/subscription.png" alt="Subscription tab">
-    <figcaption>The Subscription tab — your current plan, and where your API keys live.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/subscription.png" alt="The Subscription section">
+    <figcaption>Subscription: your current plan and the other plans.</figcaption>
   </figure>
 
-  <h2>What's on the screen</h2>
-  <ul class="feat">
-    <li><strong>Your current plan</strong> — the tier you're on, shown in the Subscription tab.</li>
-    <li><strong>Plan options</strong> at <span class="badge route">/billing/subscriptions</span> — pick a plan and use <strong>Manage Subscription</strong>, <strong>Cancel Subscription</strong>, or <strong>Subscribe to Enterprise</strong>.</li>
-    <li><strong>API Keys</strong> — generate, view (masked), test and audit your <code>kai_*</code> keys for the external partner APIs.</li>
-  </ul>
-
-  <h2>Plan tiers</h2>
-  <p>Plans are tiered by the <strong>monthly credit allowance</strong> they include. Higher plans raise your quotas and unlock additional capabilities across the platform's modules. If you're hitting limits or want more advanced features, this is where to move up.</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Tier</th><th>Monthly credit allowance</th></tr></thead>
+  <h2>The plans</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Plan</th><th>Credits each month</th><th>Also included</th></tr></thead>
     <tbody>
-      <tr><td>Entry</td><td>100 credits / month</td></tr>
-      <tr><td>Pro</td><td>1,000 credits / month</td></tr>
-      <tr><td>Enterprise</td><td>5,000 credits / month</td></tr>
+      <tr><td><strong>Free</strong></td><td>100</td><td>Basic AI features, community support, 1 workspace</td></tr>
+      <tr><td><strong>Pro</strong></td><td>1,000</td><td>Advanced AI features, priority support, unlimited workspaces, API access</td></tr>
+      <tr><td><strong>Enterprise</strong></td><td>5,000</td><td>Everything in Pro, dedicated support, custom integrations, SLA guarantee, team collaboration</td></tr>
     </tbody>
-  </table>
-  </div>
-
+  </table></div>
+  <p>The price of each plan is on its card. <span class="badge route">/billing/subscriptions</span> also lists the modules each plan includes. For your own installation, use <strong>Request Self Hosting</strong>.</p>
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/billing-subscriptions.png" alt="Subscription plans page">
-    <figcaption>Subscription plans at /billing/subscriptions.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/billing-subscriptions.png" alt="The plans page">
+    <figcaption>The plans at /billing/subscriptions.</figcaption>
   </figure>
 
-  <h3>How to change your plan — step by step</h3>
+  <h2>Change your plan</h2>
   <ol>
-    <li>Open the <strong>Subscription</strong> tab to see your current plan.</li>
-    <li>Go to <span class="badge route">/billing/subscriptions</span> and pick the plan you want.</li>
-    <li>Use <strong>Manage Subscription</strong>, <strong>Cancel Subscription</strong>, or <strong>Subscribe to Enterprise</strong> as needed.</li>
-    <li>Confirm to apply the change.</li>
+    <li>Find the plan and press <strong>Subscribe to …</strong> or <strong>Downgrade to …</strong>.</li>
+    <li>Pay or confirm on the page that opens.</li>
+    <li>Return to <strong>Subscription</strong>. The card at the top shows the new plan and when it renews.</li>
   </ol>
-  <p><strong>What it affects:</strong> your monthly credit allowance, your quotas, and which advanced capabilities are available across the platform's modules.</p>
+  <p>To change your card, or to download the invoices for your plan, press <strong>Manage Subscription</strong>. To stop, press <strong>Cancel Subscription</strong>.</p>
+  <div class="callout"><p><strong>A plan and an add-on are different.</strong> Modules outside your plan are bought one by one in <a href="account-modules.html">Modules</a>. Extra credits are bought in <a href="account-credits.html">Credits</a>.</p></div>
 
-  <h2>API Keys</h2>
-  <p><strong>What it is —</strong> credentials, managed in the Subscription tab, that authenticate the <strong>external partner APIs</strong> for price tracking, mention tracking and job tracking. <strong>Why it matters —</strong> they let other projects call those services on your behalf. Keys are prefixed <code>kai_</code> and are shown <strong>masked</strong> (e.g. <code>kai_••••gBJd</code>) once created.</p>
-  <p>For each key you'll see:</p>
-  <ul class="feat">
-    <li><strong>The masked key</strong> — e.g. <code>kai_••••gBJd</code>, shown masked once created.</li>
-    <li><strong>Created</strong> — when the key was generated.</li>
-    <li><strong>Last used</strong> — when the key was last used.</li>
-    <li><strong>Generate Key</strong> — create a new <code>kai_*</code> key.</li>
-    <li><strong>Test</strong> — verify the key works.</li>
-    <li><strong>Changes Log</strong> — the history of key activity and changes.</li>
-  </ul>
+  <h2>Work as a dealer or brand</h2>
+  <p>The card <strong>Become a Dealer or Brand</strong> is for registered companies. Complete your <strong>Business</strong> details first, then choose <strong>Apply as Supplier</strong> or <strong>Apply as Architect</strong>. We review the request and let you know.</p>
 
-  <h3>How to generate &amp; test an API key — step by step</h3>
+  <h2 id="api-keys">API keys</h2>
+  <p>An API key lets other software use the platform in your name. You need a paid plan.</p>
   <ol>
-    <li>Click <strong>Generate Key</strong> to create a new <code>kai_*</code> key.</li>
-    <li>Note the <strong>Created</strong> and <strong>Last used</strong> details listed against each key.</li>
-    <li>Use <strong>Test</strong> to verify the key works.</li>
-    <li>Review the <strong>Changes Log</strong> for the history of key activity and changes.</li>
+    <li>Open <strong>API Keys</strong> and press <strong>Generate Key</strong>.</li>
+    <li>Give it a name that says where you will use it, and press <strong>Create</strong>.</li>
+    <li><strong>Copy it now.</strong> It is shown once and never again. Press <strong>Done</strong>.</li>
+    <li>Press <strong>Test</strong> to check that it works.</li>
   </ol>
-
-  <div class="callout tip"><p><strong>Worked example — wiring up an external project.</strong> Open the <strong>Subscription</strong> tab → click <strong>Generate Key</strong> to mint a fresh <code>kai_*</code> key → click <strong>Test</strong> to confirm it works → check the <strong>Changes Log</strong> to see the key recorded → paste the key into your other project so it can call the price, mention and job tracking APIs against your account. Back here, the key shows masked (<code>kai_••••gBJd</code>) with its <strong>Created</strong> date and a <strong>Last used</strong> timestamp that updates as your project makes calls.</p></div>
-
-  <p><strong>What it affects:</strong> a valid key authorises external calls to the price, mention and job tracking APIs against your account.</p>
-
-  <div class="callout warn"><p><strong>A key acts in one workspace.</strong> A key is bound to the workspace you have open when you generate it, and it acts as you inside that workspace only — even if you belong to several, it cannot read or change your other workspaces. It can call only the functions the API reference marks as accepting a <code>kai_</code> key, and it never carries platform-administrator rights, whatever your own account holds. To work in another workspace, switch to it and generate a key there.</p></div>
-
-  <h2>What it affects</h2>
   <ul class="feat">
-    <li>Changing your plan changes your <strong>monthly credit allowance</strong>, your <strong>quotas</strong>, and which <strong>advanced capabilities</strong> are available across the platform's modules.</li>
-    <li>A valid <code>kai_*</code> API key authorises external calls to the <strong>price</strong>, <strong>mention</strong> and <strong>job tracking</strong> APIs against your account.</li>
+    <li>Each key shows when it was created, last used and when it expires.</li>
+    <li>A key works only in the workspace you had open when you made it, with your permissions there.</li>
+    <li>The bin revokes a key. Software that uses it stops working at once.</li>
   </ul>
+  <div class="callout warn"><p>Treat a key like a password. If somebody else saw it, revoke it and make a new one.</p></div>
+  <p>What a key can do is described in the <a href="api.html">API guide</a>. <strong>Changes Log</strong>, beside API Keys, lists what is new on the platform.</p>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>“Subscription Required to Generate API Key”</td><td>API keys need a paid plan.</td></tr>
+      <tr><td>The plan did not change after payment</td><td>Wait a moment and reload. If it still has not changed, contact us with the payment receipt.</td></tr>
+      <tr><td>Other software stopped working</td><td>Check whether its key expired or was revoked.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

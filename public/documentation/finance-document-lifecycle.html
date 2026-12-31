@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance: From quote to invoice to myDATA | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-documents.html">Documents</a> / How it works</div>
+  <h1>How it works: from quote to invoice to myDATA</h1>
+  <div class="routes"><span class="badge route">/finance?tab=doc_invoices</span> <span class="badge route">/finance/invoices/:id</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">A sale passes through several papers: a quote, an order, a draft invoice, an issued invoice, and a filing with the tax authority (AADE). Each step has its own rule about what is still changeable and what is now a legal record. This page answers the questions people ask most, in the order they come up. For the screens themselves, follow the links to each document's own page.</p>
+
+  <h2>The path in one look</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Step</th><th>What starts it</th><th>What you have then</th></tr></thead>
+    <tbody>
+      <tr><td>1. Quote</td><td>You build and send it</td><td>An offer with its own quote number. Nothing is owed yet.</td></tr>
+      <tr><td>2. Order</td><td>The customer accepts the quote</td><td>A sales order, and with it a draft invoice (the pre-invoice).</td></tr>
+      <tr><td>3. Draft invoice</td><td>Created with the order, or by you</td><td>A document you can edit and share. It has a temporary number and is not a legal invoice.</td></tr>
+      <tr><td>4. Issued invoice</td><td><strong>Mark Issued</strong>, <strong>Create Invoice</strong>, or full payment online</td><td>A legal document with its final number and date. The customer now owes the money.</td></tr>
+      <tr><td>5. Sent to myDATA</td><td>By default at the same moment as issuing</td><td>AADE answers with a <strong>MARK</strong>, its own number for the document. From here it can no longer be edited.</td></tr>
+    </tbody>
+  </table></div>
+  <p>You do not have to start from a quote. You can start from an <a href="finance-doc-orders.html">order</a>, or go straight to <strong>New</strong> on the <a href="finance-doc-invoices.html">Invoices</a> tab.</p>
+
+  <h2>What is the difference between draft, issued and sent?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>Draft</th><th>Issued</th><th>Sent, with a MARK</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Is it a legal document?</strong></td><td>No</td><td>Yes</td><td>Yes, and AADE holds it</td></tr>
+      <tr><td><strong>Number</strong></td><td>Temporary, such as <code>PRE-2026-0001</code></td><td>Final, from its series</td><td>Final, plus the MARK</td></tr>
+      <tr><td><strong>Can you edit it?</strong></td><td>Yes, freely</td><td>Yes, while it has no MARK, no payment, no credit note and no filing waiting for an answer</td><td>No. Correct it with a credit note</td></tr>
+      <tr><td><strong>Can you delete it?</strong></td><td>Yes, with <strong>Delete Draft</strong>, if nothing was paid on it and nothing was ever sent to AADE</td><td>No</td><td>No</td></tr>
+      <tr><td><strong>Does the customer owe it?</strong></td><td>No</td><td>Yes, it appears in Receivables</td><td>Yes</td></tr>
+    </tbody>
+  </table></div>
+  <p>Issuing and sending are two separate things that normally happen together. <strong>Send to AADE on Issue</strong> is on by default. If you turn it off, or if the filing fails, the invoice is still issued, and you send it later with <strong>Submit to myDATA</strong>.</p>
+
+  <h2>When does a document get its number?</h2>
+  <p><strong>A draft gets a temporary number when it is saved.</strong> It lets you and the customer talk about the same paper. It is never sent to AADE and it is replaced when the document is issued.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Draft of</th><th>Temporary number starts with</th></tr></thead>
+    <tbody>
+      <tr><td>Pre-invoice (from an accepted quote or an order)</td><td><code>PRE-</code></td></tr>
+      <tr><td>Invoice</td><td><code>INV-</code></td></tr>
+      <tr><td>Retail receipt</td><td><code>RCP-</code></td></tr>
+      <tr><td>Credit note</td><td><code>CN-</code></td></tr>
+      <tr><td>Delivery note</td><td><code>DN-</code></td></tr>
+      <tr><td>Goods-receipt note</td><td><code>GRN-</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>The final number is given at the moment of issue.</strong> It is a series and a running number, and the number on the paper is the same one AADE receives. Three rules follow:</p>
+  <ul class="feat">
+    <li><strong>Each document type counts on its own.</strong> A receipt never takes a number out of your invoice sequence. If a type has no series yet, one is made automatically and starts at 1.</li>
+    <li><strong>The most specific series wins.</strong> The series you pick on the document is used first. Otherwise a series set for that sales channel or branch, then the general one. You set these in <a href="finance-settings-documents.html">Settings → Documents</a>.</li>
+    <li><strong>Dates follow numbers.</strong> The issue date cannot be in the future, and it cannot be earlier than the last invoice issued. This is why a draft you prepared last week takes the date you issue it.</li>
+  </ul>
+  <div class="callout tip"><p><strong>Moving from another program?</strong> Set <strong>Start from #</strong> on the series before you issue your first document. If your last invoice was 1450, start from 1451.</p></div>
+
+  <h2>Which document type is chosen, and why?</h2>
+  <p>The platform reads two things: <strong>who the buyer is</strong> and <strong>what the lines are</strong> (goods or services). You can change its choice while the document is a draft.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Buyer</th><th>Goods</th><th>Services</th><th>VAT</th></tr></thead>
+    <tbody>
+      <tr><td>Business in Greece with a VAT number</td><td>1.1 Sales Invoice</td><td>2.1 Service Invoice</td><td>Greek VAT</td></tr>
+      <tr><td>Private individual</td><td>11.1 Receipt</td><td>11.2 Service Receipt</td><td>Greek VAT</td></tr>
+      <tr><td>Business in another EU country</td><td>1.2</td><td>2.2</td><td>0%, with its reason. The VAT number must be confirmed in VIES.</td></tr>
+      <tr><td>Business outside the EU</td><td>1.3</td><td>2.3</td><td>0%, with its reason</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="feat">
+    <li><strong>No VAT number means a receipt.</strong> AADE refuses an invoice to a buyer without one. That is why the customer search on an invoice lists businesses only.</li>
+    <li><strong>Where the goods are handed over matters.</strong> If a foreign business collects the goods in Greece, it is a domestic sale. Choose 1.1.</li>
+    <li><strong>A 0% line always states why.</strong> The form suggests the reason and will not issue without one.</li>
+  </ul>
+
+  <h2>What is a pre-invoice?</h2>
+  <p>It is the draft invoice that is created together with the order when a customer accepts a quote. It has the full lines, prices and VAT, so you can send its link and the customer can pay on it. It is <strong>not</strong> a tax document: it has no legal number, it is not at AADE, and the customer cannot deduct VAT from it.</p>
+  <ul class="feat">
+    <li><strong>Where it appears:</strong> on the <a href="finance-doc-invoices.html">Invoices</a> tab with status <em>Draft</em>, and on the order. There, the button in the header reads <strong>Review and Issue Invoice</strong> instead of <strong>Create Invoice</strong>.</li>
+    <li><strong>The order stays open.</strong> A draft does not lock the order. If you change the order after the draft was made, the order tells you the two differ and offers <strong>Update the Draft from This Order</strong>.</li>
+    <li><strong>A quote billed in stages</strong> does not let you issue the draft for the whole amount. Bill each stage instead.</li>
+  </ul>
+
+  <h2>What happens when a draft is paid online?</h2>
+  <p>It depends on whether it was paid <strong>in full</strong>.</p>
+  <ul class="feat">
+    <li><strong>Paid in full:</strong> the platform issues it for you, before the payment is recorded. It checks the document type again from the buyer and the lines, writes the payment method, gives the final number and sends it to AADE. The customer gets a real invoice or receipt.</li>
+    <li><strong>Paid in part (a deposit):</strong> it stays a pre-invoice. The money is recorded on it, and you issue it when the time is right.</li>
+    <li><strong>Paid too much:</strong> the extra stays on the customer's account as credit.</li>
+    <li><strong>If issuing fails</strong> (for example, a missing postal code), the payment is still recorded. Open the draft, fix what is missing, and press <strong>Mark Issued</strong>.</li>
+  </ul>
+
+  <h2>How do I correct an issued invoice?</h2>
+  <p>Look for the MARK in the <strong>myDATA</strong> panel of the invoice page. It decides which of the two ways you use.</p>
+  <h3>No MARK yet: edit it</h3>
+  <ol>
+    <li>Open the invoice and choose <strong>⋮ → Edit Invoice</strong>.</li>
+    <li>Fix the mistake. The number, type, series and issue date stay the same.</li>
+    <li>Press <strong>Save &amp; Send to AADE</strong>.</li>
+  </ol>
+  <p>This is the usual case when AADE refused the document. A banner at the top gives AADE's reason. Editing is not offered while a filing is waiting for an answer, or once the invoice has a payment or a credit note.</p>
+  <h3>It has a MARK: issue a credit note</h3>
+  <ol>
+    <li>Open the invoice and choose <strong>⋮ → Issue Credit Note</strong>.</li>
+    <li>Tick the lines and quantities to take back, and write the reason. The type is chosen for you: 5.1 for an invoice that has a MARK, 11.4 for a retail receipt.</li>
+    <li>Press <strong>Issue &amp; Send</strong>.</li>
+    <li>If the customer still needs a correct document, issue a new invoice. An order that was fully credited can be invoiced again. <strong>Duplicate as Draft</strong> on the old invoice copies its lines.</li>
+  </ol>
+  <p>A few things can change even after a MARK, because they are not part of the filing: the income category, the project, your cost per line, and whether the invoice counts in the P&amp;L.</p>
+
+  <h2>When do I need a delivery note?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Situation</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>Goods and invoice leave together</td><td>Turn on <strong>Invoice with shipping</strong>. One document is both the invoice and the delivery note.</td></tr>
+      <tr><td>Goods leave before the invoice</td><td>Issue a <a href="finance-doc-delivery-notes.html">delivery note</a>, then invoice it. Several notes of one customer can go on one invoice, by the 15th of the following month.</td></tr>
+      <tr><td>A shopper paid on a retail receipt and you deliver</td><td>The receipt is not a transport document. The goods travel on their own delivery note.</td></tr>
+      <tr><td>Goods go back to a supplier</td><td>A delivery note with purpose <em>Return</em>.</td></tr>
+      <tr><td>Goods move between your own premises</td><td>A delivery note with the movement purpose <em>Movement between own premises</em>. There is nothing to invoice.</td></tr>
+      <tr><td>You sell a service</td><td>None. Nothing moves.</td></tr>
+    </tbody>
+  </table></div>
+  <p>From 1 January 2027 loading, transhipment and receipt are filings of their own, each with its own MARK. See <a href="finance-doc-delivery-notes.html">Delivery notes</a> for how to record them.</p>
+
+  <h2>How does the customer receive the document?</h2>
+  <p>By email, once, if they have an email address. Invoices and receipts go out when they are issued. Credit notes and delivery notes go out when AADE returns the MARK, so that the PDF carries it. Every document also has a customer link you can copy or send on WhatsApp.</p>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>The order offers no <strong>Create Invoice</strong></td><td>A draft already exists. Use <strong>Review and Issue Invoice</strong>.</td></tr>
+      <tr><td>The invoice will not issue</td><td>Read the message: a missing city or postal code, a missing reason for 0% VAT, or a customer rule in <a href="finance-settings-general.html">Settings → General</a>.</td></tr>
+      <tr><td>Issued, but no MARK</td><td>Open <a href="finance-einvoicing.html">myDATA Transmissions</a>. <em>Rejected</em> means fix and send again. <em>Errored</em> means the answer never arrived, so check before you send again.</td></tr>
+      <tr><td>A deposit was paid and the document is still a draft</td><td>That is correct. Only full payment issues it.</td></tr>
+      <tr><td>The customer did not get the email</td><td>Look at the <strong>Sent</strong> column, and check that the customer has an email address in the CRM.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>See also: <a href="quotes-build.html">Building a quote</a>, <a href="finance-doc-orders.html">Orders</a>, <a href="finance-doc-invoices.html">Invoices</a>, <a href="finance-doc-credit-notes.html">Credit notes</a>, <a href="finance-einvoicing.html">Greek e-invoicing</a>.</p>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

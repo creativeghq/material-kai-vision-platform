@@ -10,63 +10,74 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / myDATA Book</div>
   <h1>myDATA Book (ΑΑΔΕ)</h1>
-  <div class="routes"><span class="badge route">/finance?tab=mydata_book</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">The myDATA Book is <strong>AADE's own book</strong> for your business, exactly as myAADE reports it — as a <strong>Monthly Summary</strong> (Συνοπτικό Βιβλίο, income and expenses month by month) and as the per-document <strong>Income–Expense Book</strong> (Βιβλίο Εσόδων-Εξόδων). It is AADE's answer, never mixed with the platform's figures, so you can hold the two side by side and see where they disagree. It sits in Finance under <strong>Tools</strong>, next to <a href="finance-einvoicing.html">myDATA Transmissions</a>: the Book is what AADE holds, Transmissions is what we sent to get it there.</p>
+  <div class="routes"><span class="badge route">/finance?tab=mydata_book</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">The myDATA Book shows what the tax authority holds about your business: your income, your expenses and your VAT returns, read from AADE. Use it once a month to check that AADE and the platform agree, and at the end of the year before you close the books.</p>
 
-  <div class="callout"><p><strong>Before you start —</strong> the Book is read with your business's own myDATA credentials (User ID + Subscription Key) from <a href="finance-settings-documents.html">Finance → Settings → Documents</a>. Without them the page says <em>“No ΑΑΔΕ credentials for this workspace”</em> and offers <strong>Open Settings → Documents</strong>.</p></div>
+  <div class="callout"><p><strong>Before you start:</strong> add your <strong>ΑΑΔΕ Special Access Codes</strong> in <strong>Profile → Keys</strong>. Without them AADE does not answer.</p></div>
 
+  <h2>Where it is</h2>
+  <p><strong>Finance → Tools → myDATA Book</strong>. Choose the period, then press <strong>Refresh from AADE</strong>. The large figure is the balance: AADE's income less AADE's expenses.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/mydata-book.png" alt="The myDATA aggregate book month by month">
-    <figcaption>Finance → <strong>myDATA Book</strong> — AADE's own aggregate book, income and expenses month by month, with <strong>Refresh from AADE</strong> and <strong>Export CSV</strong>.</figcaption>
+    <figcaption>The myDATA Book: income and expenses as AADE holds them, month by month.</figcaption>
   </figure>
 
-  <h2>The toolbar</h2>
-  <ul class="feat">
-    <li><strong>View</strong> — <strong>Monthly Summary</strong> or <strong>Income–Expense Book</strong>.</li>
-    <li><strong>Period</strong> — <em>This year</em>, <em>Last 3 Months</em>, <em>Last Year</em> or <em>Custom Range</em> (From / To).</li>
-    <li><strong>Compare with ledger</strong> — opens the comparison of AADE's book with the platform's figures (below); a red tag on the button counts the months that differ.</li>
-    <li><strong>Refresh from AADE</strong> — fetches the book again, including the documents you issued as AADE holds them and the E3 classifications your accountant filed for each document. If AADE rate-limits or fails, a band says <em>“Last refresh failed”</em> (with the retry time when AADE gave one) and the last figures AADE actually returned stay on screen.</li>
-  </ul>
-
-  <h2>Monthly Summary</h2>
-  <p><strong>What it is —</strong> one row per month and direction (<em>Income</em> / <em>Expenses</em>) in AADE's own columns: <strong>Net value</strong>, <strong>VAT</strong>, <strong>Withheld</strong>, <strong>Other taxes</strong>, <strong>Digital fee</strong>, <strong>Fees</strong>, <strong>Deductions</strong>, <strong>Third-party</strong> and <strong>Docs</strong>. The subtitle states the range, how many documents AADE holds, and when the figures were <em>last confirmed against AADE</em> (or <em>“Never confirmed against AADE”</em>). <strong>Export CSV</strong> downloads the same table, including the closing line.</p>
-  <ul class="feat">
-    <li><strong>A month with no figure says why</strong> — <em>Nothing filed</em>, <em>Not fetched yet</em>, <em>Could not reach AADE</em> or <em>ΑΑΔΕ codes not set</em> — instead of showing zero. If some months carry no figures, a note says the totals cover only part of the period.</li>
-    <li>An AADE document type the platform doesn't recognise is named in a warning and counted at face value.</li>
-  </ul>
-
-  <h3>The closing line — a total you can close a year on</h3>
-  <p><strong>Why it matters —</strong> AADE's expense book is <em>purchases only</em>. Payroll, depreciation and the year-end regularisations are filed as «Εγγραφές Οντότητας» (17.x) and AADE keeps them <strong>out</strong> of that total. So below <strong>Total expenses — ΑΑΔΕ book</strong> the table lists your own entries by kind — <em>Payroll</em>, <em>Depreciation</em>, <em>Regularisation entries</em> — and a final <strong>Expenses including your own entries</strong> line that adds them. It is the sum of the rows printed above it, so you can check it by hand.</p>
-  <div class="callout warn"><p>If your own entries can't be read, the page says so: <em>“the expense total below is ΑΑΔΕ's alone — payroll and depreciation are not in it”</em>, rather than presenting AADE's figure as complete.</p></div>
-
-  <h2>Income–Expense Book</h2>
-  <p><strong>What it is —</strong> every document AADE holds for the period, one row each, laid out the way the accountant's book is: date, document, counterparty, total, net, one column per category, VAT and withheld, with a subtotal per month and a <em>Brought forward</em> line. The category columns are the E3 categories the accountant filed in myDATA — goods, materials, services, expenses with and without VAT deduction, staff pay, fixed assets — plus intra-EU and non-EU acquisitions. A document nobody has classified yet lands in <strong>Not classified in myDATA</strong>, so every row still adds up.</p>
-  <ul class="feat">
-    <li>Each month carries a check against AADE's own book — <em>Matches AADE</em>, or by how much it differs.</li>
-    <li><strong>Print / PDF</strong> opens an A4-landscape page you can print or save as PDF; <strong>Excel</strong> downloads an .xlsx with one sheet per side.</li>
-    <li>A document AADE holds twice (two MARKs for one document) is booked once, as AADE itself counts it.</li>
-  </ul>
-
-  <h2>AADE's book against our ledger</h2>
-  <p><strong>What it is —</strong> a dialog, opened with <strong>Compare with ledger</strong>, comparing, month by month, AADE's net with what the platform holds <strong>under a MARK</strong>: income is your issued invoices less credit notes; expenses are the received myDATA documents. Columns: <strong>Month</strong>, <strong>Book</strong> (income / expenses), <strong>AADE net</strong>, <strong>Our Net</strong>, <strong>Difference</strong>, <strong>Verdict</strong>.</p>
+  <h2>The five views</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Verdict</th><th>Meaning</th></tr></thead>
+    <thead><tr><th>View</th><th>Use it to</th></tr></thead>
     <tbody>
-      <tr><td><strong>Matches</strong></td><td>AADE and the platform agree.</td></tr>
-      <tr><td><strong>Differs</strong></td><td>They don't — the Difference column shows by how much. Investigate these.</td></tr>
-      <tr><td><strong>Issued elsewhere</strong></td><td>AADE holds documents the platform never issued (e.g. from your previous software or another channel).</td></tr>
-      <tr><td><strong>Not read yet</strong> / <strong>Not connected</strong> / <strong>Read failed</strong></td><td>There is no AADE figure to compare, and the reason. Never read as a match.</td></tr>
+      <tr><td><strong>Monthly Summary</strong></td><td>See income and expenses for each month in AADE's own columns</td></tr>
+      <tr><td><strong>VAT Returns</strong></td><td>See each return you filed, what you owe and what was paid</td></tr>
+      <tr><td><strong>Income–Expense Book</strong></td><td>See every document, laid out like your accountant's book</td></tr>
+      <tr><td><strong>Compare With Ledger</strong></td><td>Find the months where AADE and the platform differ</td></tr>
+      <tr><td><strong>Documents Issued Elsewhere</strong></td><td>Bring in invoices you issued with another program</td></tr>
     </tbody>
   </table></div>
-  <p>If the comparison itself can't be loaded, the dialog says it is <em>unknown, not matching</em>.</p>
 
-  <div class="callout tip"><p><strong>Worked example —</strong> open Finance → <strong>myDATA Book (ΑΑΔΕ)</strong> → pick <em>This year</em> → <strong>Refresh from AADE</strong>. Click <strong>Compare with ledger</strong>: one month reads <em>Differs</em> on expenses. Open <a href="finance-doc-received-documents.html">Expenses</a> for that month and look for the received document that never made it into the books. When closing the year, take the <em>Expenses including your own entries</em> line, not AADE's purchases-only total.</p></div>
+  <h2>Monthly Summary</h2>
+  <p>A month without a figure says why, for example <em>Nothing filed</em> or <em>Not fetched yet</em>. It never shows a zero that is not real.</p>
+  <p><strong>Payroll and depreciation are listed apart.</strong> AADE's expense total has purchases only. Your own entries, such as payroll, depreciation and year-end corrections, are shown under it, and the last line adds them. When you close the year, use that last line. <strong>Export CSV</strong> downloads the table.</p>
 
-  <h2>Foreign-currency documents</h2>
-  <p>A received document in a currency other than EUR is converted at the <strong>ECB reference rate</strong> for its date (the most recent working-day rate on or before it), fetched every working day — never at a guessed 1:1 — and that rate travels with it into the supplier bill.</p>
+  <h2>VAT Returns</h2>
+  <p>The top shows your next payment, the credit carried forward and the last filed return. Each row is one period: VAT on sales, VAT on purchases, credit brought in, the result and the payment.</p>
+  <ul class="feat">
+    <li><strong>Record Return</strong> enters a return that was filed at AADE. Give the payment ID and choose <em>One payment</em> or <em>In 2 instalments</em>.</li>
+    <li><strong>Pay</strong> records the payment.</li>
+    <li>Open a period to see the figures by code of the Φ2 form, and what AADE does not let you deduct.</li>
+  </ul>
+  <p>To prepare the next return from your own books, use <a href="finance-op-vat-return.html">VAT Return</a>.</p>
 
-  <h2>What it affects</h2>
-  <p>Nothing here writes to your books — it is a mirror and a comparison. Fix differences at their source: issue or correct the document in <a href="finance-documents.html">Documents</a>, or handle the received document in <a href="finance-doc-received-documents.html">Received supplier documents</a>. For the VAT view of your own figures, see <strong>Reports → VAT</strong>.</p>
+  <h2>Income–Expense Book</h2>
+  <p>One row for each document: date, number, the other party, total, net, VAT and one column for each category. A document that your accountant has not classified yet is in a column of its own, so the rows always add up. Each month is marked <em>Matches AADE</em> or <em>Differs</em>. Use <strong>Print / PDF</strong> or <strong>Excel</strong> to give it to someone.</p>
+
+  <h2>Compare With Ledger</h2>
+  <p>Each month shows AADE's net, yours and the difference. A difference up to €1 counts as a match. Open a month to see the documents behind it.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Verdict</th><th>Meaning</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Matches</strong></td><td>Both agree.</td><td>Nothing.</td></tr>
+      <tr><td><strong>Differs</strong></td><td>A document is missing on one side.</td><td>Open the month. For expenses, look in <a href="finance-doc-received-documents.html">Received supplier documents</a>.</td></tr>
+      <tr><td><strong>Issued Elsewhere</strong></td><td>AADE has invoices of yours that the platform never issued.</td><td>Import them. See below.</td></tr>
+      <tr><td><strong>Not Classified Yet</strong></td><td>AADE has the document, but nobody gave it a category.</td><td>Ask your accountant.</td></tr>
+      <tr><td><em>Not read yet</em>, <em>Not connected</em>, <strong>Read Failed</strong></td><td>There is no AADE figure.</td><td>Check the codes and refresh. This is not a match.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Documents Issued Elsewhere</h2>
+  <p>If you issued invoices with another program this year, bring them in so that your sales and balances are complete.</p>
+  <ol>
+    <li>Press <strong>Read Lines from AADE</strong>.</li>
+    <li>Add the customers that are missing. <strong>Add All</strong> takes their details from AADE.</li>
+    <li>Tick the documents that are <em>Ready</em> and import them.</li>
+  </ol>
+  <p>Each keeps its own number, date and MARK. Nothing is sent to AADE, no email goes out and no stock moves. The platform does not know if they were paid, so record the payments yourself. A document can also be <em>Needs Customer</em>, <em>Needs Credited Invoice</em>, <em>Lines Not Read</em>, <em>Foreign Currency</em> or <em>Not Importable</em>, and each says what is missing.</p>
+
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>The last refresh failed.</strong> AADE limits how often it can be asked. The old figures stay on screen. Try again at the time it shows.</li>
+    <li><strong>A new invoice is missing.</strong> AADE's book can be behind. Look for its MARK in <a href="finance-einvoicing.html">myDATA Transmissions</a>.</li>
+    <li><strong>You want to correct a figure.</strong> You cannot do it here. This page only reads. Correct the document itself.</li>
+  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

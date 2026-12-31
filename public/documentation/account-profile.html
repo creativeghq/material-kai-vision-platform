@@ -10,120 +10,94 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="account.html">Account &amp; Billing</a> / Profile</div>
   <h1>Account · Profile</h1>
-  <div class="routes"><span class="badge route">/profile</span> <span class="badge route">/u/:userId</span> <span class="badge public">Public</span></div>
-  <p class="lead">The Profile tab <em>is</em> your public profile — and the place you set the things that follow you around the platform: your photo, your name, your email signature. Everything public you fill in here — your photo, name, role, business details and the services you offer — feeds a sharable public page at <span class="badge route">/u/:userId</span>. This guide walks every section: <strong>what it is</strong>, <strong>why it matters</strong>, <strong>exactly how to use it</strong>, and <strong>what it changes elsewhere</strong>.</p>
+  <div class="routes"><span class="badge route">/profile</span> <span class="badge route">/u/:userId</span> <span class="badge gated">Public when you publish it</span></div>
+  <p class="lead">Your profile is you on the platform: your photo, your email signature, your business and your services. If you make it public, it is also a page that clients can open, book you from and hire you on.</p>
 
   <h2>Where it is</h2>
-  <p>Click your <strong>profile menu</strong> at the top-right of any page — it shows your photo and your name — or go straight to <span class="badge route">/profile</span>. <strong>Profile</strong> is the first of the section tabs across the top of the page (see <a href="account.html">Account &amp; Billing</a> for the rest).</p>
-
+  <p>Profile photo, top right → <strong>My Profile</strong>. It opens on this section.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/profile.png" alt="My Profile page">
-    <figcaption>My Profile — your photo, name, contact line and services at the top, then the section tabs, the hours people can book you and what they say about you.</figcaption>
+    <figcaption>My Profile: your photo, contact line and services, then bookings and reviews.</figcaption>
   </figure>
 
-  <h2>The layout</h2>
-  <ul class="feat">
-    <li><strong>The hero</strong> across the top — your photo, name, contact line, page visibility and the services you sell.</li>
-    <li><strong>At a glance</strong> — <strong>When people can book you</strong>, your open hours for the next seven days, beside <strong>What people say</strong>, your latest review and any still waiting for a reply. Your headline numbers and profile strength follow.</li>
-    <li><strong>A wide column</strong> for your records: <strong>About you</strong>, <strong>Email signature</strong>, <strong>Business</strong> and <strong>Services</strong>.</li>
-    <li><strong>A side column</strong> of short panels: <em>Show property listings</em>, <strong>Surplus Marketplace</strong>, <strong>Manufacturer identity</strong>, <strong>Skills &amp; Expertise</strong>, the <em>Brands you represent</em> pointer, <strong>Supplier Verification</strong>, <strong>Featured Moodboard</strong>, <strong>Profile Analytics</strong>, <strong>Phone Notifications</strong> and, last, <strong>Appearance</strong>. Panels you don't qualify for simply aren't there. On a narrower screen the side panels go two-up under the records, and on a phone everything is one column.</li>
-  </ul>
+  <h2>Set it up in ten minutes</h2>
+  <ol>
+    <li>Click your picture and upload a <strong>photo</strong>. Colleagues see it beside your work everywhere.</li>
+    <li>Look at <strong>Profile strength</strong>. It lists what is missing: photo, name, professional type, phone, location, bio, a service, skills, email signature. Click each one to fill it in.</li>
+    <li>Under <strong>Business</strong>, add your company from its VAT number.</li>
+    <li>Press <strong>Design Your Signature</strong>.</li>
+    <li>Ready to be found? Press <strong>Show Page</strong>, then <strong>Copy link</strong> and send it.</li>
+  </ol>
 
-  <h2>The hero</h2>
-  <p><strong>What it is —</strong> the top of the page says who you are and how your public page is doing. <strong>Why it matters —</strong> it's the first thing you see, so it opens on you rather than on a settings switch, and it tells you exactly what is still missing.</p>
+  <h2>Public or private</h2>
   <ul class="feat">
-    <li><strong>Photo</strong> — click the large avatar to upload a new profile photo from your device.</li>
-    <li><strong>Name and role</strong> — your name (or <em>Add your name</em>), your professional type, and a contact line with your company, location and website.</li>
-    <li><strong>Public / Private</strong> — whether your page is published, with <strong>Hide page</strong> to take it down. Public: <em>“Anyone can find and view your public page.”</em> Private: <em>“Only you can see it.”</em> Beside it, <strong>View public page</strong> and <strong>Copy link</strong>.</li>
-    <li><strong>Profile strength</strong> — a meter over nine items: Photo, Name, Professional type, Phone, Location, Bio, A service, Skills and Email signature. Each missing item is a button that takes you to whatever fills it (the photo picker, the About you form, a new service or skill, or the signature designer). When everything is done it says <em>“Everything is filled in.”</em></li>
-    <li><strong>Headline numbers</strong> (when your profile is public) — <strong>Profile visits</strong>, <strong>Followers</strong>, <strong>Hire requests</strong> (with how many are unread) and <strong>Reviews</strong> (with the average rating).</li>
+    <li><strong>Private:</strong> only you can see the page. Your photo and name still appear to your colleagues.</li>
+    <li><strong>Public:</strong> anyone with the link can open it, without an account. They see your details, services and reviews, and can book a time or send a hire request.</li>
+    <li><strong>View Public Page</strong> shows it as a visitor sees it. <strong>Hide Page</strong>, in the ⋯ menu, takes it down again.</li>
   </ul>
-
-  <h3>Your photo appears everywhere you do</h3>
-  <p>The photo you set here is the one the platform draws wherever it shows you: the account button in the top bar, your messages in the <a href="agent-hub.html">Agent Hub</a> chat, <strong>Team</strong> members, the <a href="inbox.html">Inbox</a> member pickers, comments and reviews, and a CRM contact's <em>Linked account</em>. Teammates in your workspace see it too.</p>
+  <p>While it is public, the top of this section counts visits, followers, hire requests and reviews.</p>
 
   <h2>About you</h2>
-  <p>Your personal details, shown as an icon list. Click <strong>Edit</strong> to change them, then <strong>Save</strong>.</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Field</th><th>Notes</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Full Name</strong></td><td>Your name as it appears on your public profile — and next to your photo across the platform.</td></tr>
-      <tr><td><strong>Email Address</strong></td><td>Your login email (shown, not editable here).</td></tr>
-      <tr><td><strong>Phone Number</strong></td><td>Includes a country code selector, e.g. 🇬🇷 +30.</td></tr>
-      <tr><td><strong>Company</strong></td><td>The company you're associated with.</td></tr>
-      <tr><td><strong>Location</strong></td><td>Search for a city or country.</td></tr>
-      <tr><td><strong>Website</strong></td><td>Your main website URL.</td></tr>
-      <tr><td><strong>Professional Type</strong></td><td>Your professional role, e.g. Consultant.</td></tr>
-      <tr><td><strong>Address</strong></td><td>Your address.</td></tr>
-      <tr><td><strong>Bio</strong></td><td>A short description about you.</td></tr>
-    </tbody>
-  </table>
-  </div>
-
+  <p>Press <strong>Edit</strong>, change your details and press <strong>Save</strong>. The email address is the one you sign in with and cannot be changed here.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/profile-edit.png" alt="Editing the profile">
-    <figcaption>Editing your personal details in <strong>About you</strong>, with the <strong>Email signature</strong> section below.</figcaption>
+    <figcaption>Editing your details, with the email signature below.</figcaption>
   </figure>
 
-  <h2>Email signature</h2>
-  <p><strong>What it is —</strong> the signature added under the emails you send from the <a href="inbox.html">Inbox</a> in this workspace: replies, new emails, scheduled emails and follow-ups. <strong>Why it matters —</strong> one designed signature — name, role, phone and company logo — on every email, without retyping it, and the same one you can paste into your own mail app. It's yours, and it's per workspace, so every member sets their own.</p>
-  <ul class="feat">
-    <li><strong>No signature yet?</strong> The section offers <strong>Design your signature</strong>.</li>
-    <li><strong>The designer</strong> (<em>“Design your email signature”</em>) starts filled in from your profile and from the workspace's business identity — company name, website and logo — with a live <strong>Preview</strong>. An invalid email address or a logo that isn't an <code>https://</code> image is left out, and the designer tells you so.</li>
-    <li><strong>Once saved</strong>, the section shows a live preview, plus <strong>Copy for Gmail / Outlook</strong> (copies it ready to paste into your mail app's signature settings), <strong>Edit</strong>, and a bin to remove it.</li>
-    <li>An older plain-text signature is shown as text, with a prompt to <strong>Design</strong> one with your logo, links and layout.</li>
-  </ul>
-  <div class="callout"><p>Connected Gmail accounts use Gmail's own signature. The Inbox's reply settings no longer edit the signature — they show who you sign as and link here. See <a href="inbox.html">Inbox</a> for how it's added to your emails.</p></div>
+  <h2 id="signature">Email signature</h2>
+  <p>It goes under every email you send from the <a href="inbox.html">Inbox</a> in this workspace. Each member has their own, for each workspace.</p>
+  <ol>
+    <li>Press <strong>Design Your Signature</strong>. It starts with your details and your company's logo.</li>
+    <li>Change what you want and check the preview. The logo must be a web address that starts with https.</li>
+    <li>Save. To use it in your own mail app too, press the copy button for Gmail and Outlook and paste it in that app's signature settings.</li>
+  </ol>
 
   <h2>Business</h2>
-  <p>Your business details — company name, address, VAT/tax details and other registration info. For <strong>Greek companies</strong> these can be <strong>enriched from the ΑΑΔΕ business registry</strong>: enter your Greek VAT number and pull official details in one step rather than typing them by hand. The same registry data is reused for your tax documents and CRM records — see <a href="finance-settings-business-identity.html">Business identity</a> and <a href="crm-companies.html">CRM companies</a>.</p>
-  <h4>How to enrich your business from ΑΑΔΕ</h4>
-  <ol>
-    <li>Open the <strong>Business</strong> section and click <em>Edit</em>.</li>
-    <li>Enter your Greek <strong>ΑΦΜ</strong> (VAT number).</li>
-    <li>Pull the official company details from the <strong>ΑΑΔΕ</strong> registry in one step.</li>
-    <li><strong>Save</strong> to publish.</li>
-  </ol>
+  <p>Choose if you work as a person or as a company. For a company, enter the VAT number and let the platform fill in the rest:</p>
+  <ul class="feat">
+    <li><strong>Greek company:</strong> <strong>Get Full Details from AADE</strong> brings the official name, address and tax office.</li>
+    <li><strong>Other EU company:</strong> <strong>Verify via VIES</strong> checks the number.</li>
+  </ul>
+  <p>This is your business on your profile. The details printed on your invoices are in <a href="finance-settings-business-identity.html">Finance → Settings → Business Identity</a>.</p>
 
   <h2>Services</h2>
-  <p>List the services you offer with <strong>Add service</strong>. They're the same services Finance invoices — a visitor can hire a priced one from your public page and pay online, and every one of them is in the invoice and quote pickers. See <a href="finance-settings-services.html">Finance → Settings → Services</a>.</p>
-
-  <h2>The side panels</h2>
-  <ul class="feat">
-    <li><strong>Show property listings</strong> — when your profile is public and Real Estate is on, adds your live listings as a Listings tab on your public page.</li>
-    <li><strong>Surplus Marketplace</strong> — apply to list your excess stock to other businesses and buy theirs; once approved by the operator you can pause or resume it. See <a href="discover-marketplace.html">Marketplace</a>.</li>
-    <li><strong>Manufacturer identity</strong> — are you the manufacturer? Claim your company to receive purchase orders in-app and publish your own product data.</li>
-    <li><strong>Skills &amp; Expertise</strong> — add skills with <strong>Add skill</strong> so visitors see your areas of expertise.</li>
-    <li><strong>Brands you represent</strong> — a pointer to the <a href="account-ambassador.html">Ambassador</a> tab, where you declare the brands you work with.</li>
-    <li><strong>Supplier Verification</strong> — shown when your professional type is Supplier.</li>
-    <li><strong>Featured Moodboard</strong> — pick a board to showcase on your profile.</li>
-    <li><strong>Profile Analytics</strong> (public profiles) — engagement beyond the hero's four numbers: board visits, appointments, quote requests, quotes and more.</li>
-    <li><strong>Phone Notifications</strong> — <em>“Get alerts on this device, even when the app is closed.”</em> Press <strong>Turn On Notifications</strong> and allow the browser prompt; from then on every in-app bell notification you receive is also sent to this device, and tapping it opens the page it is about. It is set per device, so turn it on separately on your phone and your computer; <strong>Turn Off</strong> stops it for this device only. On an iPhone, first add the app to your Home Screen (Share → Add to Home Screen) and turn it on from there.</li>
-    <li><strong>Appearance</strong> — choose the <strong>Dark</strong> or <strong>Light</strong> theme. It's an app-wide preference, not part of your public profile, which is why it sits last.</li>
-  </ul>
-  <p>Appointment availability lives on the <a href="account-schedule.html">Schedule</a> tab, and your websites on the <a href="seo-websites.html">Websites</a> tab.</p>
-
-  <h2>How to complete your profile — step by step</h2>
   <ol>
-    <li>Open your <strong>profile menu</strong> (top-right) → <strong>Profile</strong>, or go to <span class="badge route">/profile</span>.</li>
-    <li>Click your avatar in the hero and upload a <strong>photo</strong>.</li>
-    <li>Work through the <strong>Profile strength</strong> buttons — each one opens the field that fills it.</li>
-    <li>Under <strong>Business</strong>, click <em>Edit</em> and, for a Greek company, pull your details from <strong>ΑΑΔΕ</strong> with your ΑΦΜ.</li>
-    <li><strong>Design your email signature</strong>, then <strong>Copy for Gmail / Outlook</strong> if you also want it in your own mail app.</li>
-    <li>Turn the switch to <strong>Public</strong> and use <strong>Copy link</strong> to share <span class="badge route">/u/:userId</span>.</li>
+    <li>Press <strong>Add a Service</strong> and give it a name, a description and a price.</li>
+    <li>If the service is already in Finance, press <strong>List on Profile</strong> beside it instead of writing it again.</li>
   </ol>
+  <p><strong>What happens next:</strong> it is the same service you use in invoices and quotes. When your page is public, a visitor can hire a priced service and pay online. That creates a sales order with an invoice draft in your Finance. See <a href="finance-settings-services.html">Services</a>.</p>
 
-  <div class="callout tip"><p><strong>Worked example — a consultant getting discovered.</strong> Open <strong>Profile</strong> → click the avatar and upload a photo → the strength meter lists <em>Professional type</em>, <em>Bio</em> and <em>A service</em> as missing; click each and fill it (Consultant, a two-line bio, a priced service) → <strong>Design your signature</strong> and save → switch to <strong>Public</strong>, <strong>Copy link</strong> and send the <span class="badge route">/u/:userId</span> URL to a prospective client. They open it without an account and see your name, business, role and services, and the hero's <em>Profile visits</em> starts counting.</p></div>
+  <h2>The other panels</h2>
+  <p>You see only those that apply to you.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Panel</th><th>Use it to</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Skills &amp; Expertise</strong></td><td>Tell visitors what you are good at. Press <strong>Add Skill</strong>.</td></tr>
+      <tr><td><strong>Brands you represent</strong></td><td>Go to <a href="account-ambassador.html">Ambassador</a>.</td></tr>
+      <tr><td><strong>Featured Moodboard</strong></td><td>Show one of your boards.</td></tr>
+      <tr><td><strong>Show property listings</strong></td><td>Add your live listings to your page. Needs Real Estate.</td></tr>
+      <tr><td><strong>Surplus Marketplace</strong></td><td>Apply to buy and sell extra stock with other businesses. See <a href="discover-marketplace.html">Marketplace</a>.</td></tr>
+      <tr><td><strong>Manufacturer identity</strong></td><td>If you are the maker of a brand, press <strong>Request Confirmation</strong>.</td></tr>
+      <tr><td><strong>Profile Analytics</strong></td><td>See board visits, appointments, quote requests and more.</td></tr>
+      <tr><td><strong>Phone Notifications</strong></td><td>Get the bell on this device, even when the app is closed. Turn it on separately on each device. On an iPhone, <a href="getting-started.html#phone">add the app to your Home Screen</a> first.</td></tr>
+      <tr><td><strong>Appearance</strong></td><td>Choose <strong>Dark</strong> or <strong>Light</strong>.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h2>What it affects</h2>
-  <ul class="feat">
-    <li>When public, everything here is published to <span class="badge route">/u/:userId</span> <span class="badge public">Public</span> — viewable by anyone with the link, no account required.</li>
-    <li>Your <strong>photo and name</strong> are what teammates see next to your work across the platform.</li>
-    <li>Your <strong>email signature</strong> goes under the emails you send from the Inbox in this workspace.</li>
-    <li><strong>Business</strong> details enriched from <strong>ΑΑΔΕ</strong> reuse the same registry data as your tax documents and CRM records.</li>
-    <li>Your <strong>Services</strong> are the same items Finance invoices and quotes.</li>
-  </ul>
+  <h2>Disable this account</h2>
+  <div class="callout warn"><p>At the bottom, an owner can disable the whole workspace. Nothing is deleted, but <strong>your customers move to the platform operator at once</strong> and only the operator can turn the account on again. You must type the workspace name to confirm.</p></div>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>A client cannot open your page</td><td>It is private. Press <strong>Show Page</strong>.</td></tr>
+      <tr><td>They cannot book you</td><td>Set your hours in <a href="account-schedule.html">Schedule → Availability</a>.</td></tr>
+      <tr><td>They cannot pay for a service</td><td>The service has no price, or no payment provider is connected in <a href="account-keys.html">Keys</a>.</td></tr>
+      <tr><td>The logo is missing from the signature</td><td>Its address is not an https image.</td></tr>
+      <tr><td>An email went out with no signature</td><td>You have none in this workspace, or you left it off that email.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

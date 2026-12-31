@@ -3,103 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flows | MaterialsHub Documentation</title>
+<title>Automations | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Flows</div>
-  <h1>Flows (Automations) <span class="badge gated">Pro add-on</span></h1>
-  <div class="routes"><span class="badge route">/automations</span></div>
-  <p class="lead">Flows are <strong>workspace automations</strong>: “when <em>this</em> happens, do <em>that</em>.” Pick a <strong>trigger</strong> — an invoice is paid, a quote is approved, a supplier bill is booked, a VAT return is ready, an email lands in a shared mailbox, someone comments on your post, or a <strong>schedule</strong> — and an <strong>action</strong> — send an email, a WhatsApp, an in-app notification, create a task, label an email, reply to a comment, or fire an <a href="email-marketing.html">Email Marketing</a> campaign. You build them by <strong>chatting with the assistant</strong>, no builder to learn, and they run on the platform's automation engine <strong>scoped to your workspace only</strong>. This page explains the triggers, the actions, how to create one, and how runs are metered.</p>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Automations</div>
+  <h1>Automations</h1>
+  <div class="routes"><span class="badge route">/automations</span> <span class="badge gated">Owner or admin to change</span> <span class="badge gated">20 credits per run</span></div>
+  <p class="lead">An automation says “when this happens, do that”. When an invoice is paid, thank the customer. When stock is low, tell the warehouse. You build it once and it runs by itself.</p>
 
-  <div class="callout"><p><strong>Where:</strong> enable <strong>Flows</strong> from the <a href="apps.html">App Launcher</a> (Pro add-on); it appears in your navigation as <strong>Automations</strong> at <span class="badge route">/automations</span>. Build flows in the visual builder there, or just describe one to the <a href="agent-hub.html">assistant</a>.</p></div>
+  <h2>When to use it</h2>
+  <p>Use one when somebody on your team does the same small thing every time an event happens. The page also controls the notifications you already get from us. Go to <a href="#defaults">Platform defaults</a> if you only want fewer emails.</p>
 
+  <h2>Where it is</h2>
+  <p><strong>Apps → Marketing Hub → Automations</strong>.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/flows/automations.png" alt="The Automations page">
-    <figcaption>Automations at <span class="badge route">/automations</span> — <strong>New automation</strong> opens the visual builder, or <strong>Create with AI</strong> lets you describe the flow in plain language and have the assistant build it.</figcaption>
+    <figcaption>Automations: your own on top, the platform defaults below.</figcaption>
   </figure>
 
-  <h2>Triggers — when a flow fires</h2>
-  <p>A flow starts from one event. The builder's palette groups them by area; the main ones:</p>
+  <h2>Build one with the assistant</h2>
+  <ol>
+    <li>Press <strong>Create with AI</strong>. The Agent Hub opens.</li>
+    <li>Say it in a sentence: “when an invoice is paid, email the customer a thank-you”.</li>
+    <li>Check what it proposes and approve it.</li>
+  </ol>
+
+  <h2>Build one yourself</h2>
+  <ol>
+    <li>Press <strong>New Automation</strong> and give it a name.</li>
+    <li>Add a trigger, then one or more actions, and connect them.</li>
+    <li>Click each box to set it up: who gets the message, what it says.</li>
+    <li>Press <strong>Save</strong>.</li>
+    <li>Press <strong>Test</strong> to try it with sample data.</li>
+    <li>Open <strong>Details</strong> and set <strong>Status</strong> to <strong>Active</strong>. <strong>Only an active automation runs on its trigger.</strong></li>
+  </ol>
+  <p><strong>What happens next:</strong> it appears under <strong>Your automations</strong> in plain words (“When… Then…”), with the number of runs in the last 30 days. If the last run failed, the reason is shown there.</p>
+
+  <h2>What can start it</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Area</th><th>Triggers</th></tr></thead>
     <tbody>
-      <tr><td><strong>Finance</strong></td><td>Invoice paid, payment received or sent, a payment reversed, an unmatched bank payment, card spend over a threshold, a finance follow-up — and five more below.</td></tr>
-      <tr><td><strong>Quotes &amp; orders</strong></td><td>Quote approved, rejected or sent; order created, status changed or dispatched; purchase order sent or received; low stock; RFQ lines requested or priced.</td></tr>
-      <tr><td><strong><a href="inbox.html">Inbox</a> &amp; mail</strong></td><td>Inbox message received, thread assigned or labelled, follow-up due, an order ready for intake — and <strong>Email Received (Shared Gmail)</strong>.</td></tr>
-      <tr><td><strong>CRM &amp; deals</strong></td><td>Contact or company created, contract signed, review received, deal won, lost or moved stage.</td></tr>
-      <tr><td><strong>HR</strong></td><td>Employee added, departure recorded, absence requested or reviewed, overtime recorded, applicant moved stage, late check-in.</td></tr>
-      <tr><td><strong>Social &amp; marketing</strong></td><td>Social post published or failed, <strong>Social Comment Received</strong>, account connected or disconnected, campaign sent, catalogue sent, client-view feedback, a watched page changed.</td></tr>
-      <tr><td><strong>Other</strong></td><td>Installed-base service due/overdue and warranty expiring, SEO movements and reports, real-estate buyer matches, and <strong>Schedule (cron)</strong> or a <strong>manual</strong> run.</td></tr>
+      <tr><td>Time</td><td>Scheduled</td></tr>
+      <tr><td>Money</td><td>Invoice Paid (Card), Payment Received, Payment Sent, Payment Reversed, Unmatched Bank Payment, Large Card Spend, Customer Credit Can Be Released, Finance Follow-Up Due, Expense Booked, Expense Settled Outside the Books, Supplier Credit Note Received, Planned Payment Due Tomorrow, VAT Return Ready</td></tr>
+      <tr><td>Orders and stock</td><td>Order Created, Order Status Changed, Order Dispatched, Purchase Order Sent, Purchase Order Received, Supplier PO Received, Reseller Order Created, Low Stock, Freight Quote Requested, Discount Approval Requested, Discount Approval Decided</td></tr>
+      <tr><td>Quotes</td><td>Quote Requested, Quote Sent, Quote Approved, Quote Rejected, Quote PDF Ready, RFQ Lines Requested, RFQ Lines Priced</td></tr>
+      <tr><td>Inbox</td><td>Inbox Message Received, Inbox Thread Assigned, Inbox Thread Labeled, Inbox Order Ready to Approve, Inbox Follow-Up Due, Email Arrived</td></tr>
+      <tr><td>CRM and deals</td><td>Contact Created, Company Created, Contract Signed, Review Received, Deal Won, Deal Lost, Deal Stage Changed, Lead Follow-Up Due, Custom Field Changed</td></tr>
+      <tr><td>Installed equipment</td><td>Service Due, Service Overdue, Warranty Expiring, Customer Problem Reported</td></tr>
+      <tr><td>HR</td><td>Employee Added, Departure Recorded, Absence Requested, Absence Reviewed, Overtime Recorded, Applicant Stage Changed, Late Check-in</td></tr>
+      <tr><td>Marketing and social</td><td>Campaign Sent, Catalog Sent, Social Post Published, Social Post Failed, Social Comment Received, Social Account Connected, Social Account Disconnected, WhatsApp Number Status, WhatsApp Template Status</td></tr>
+      <tr><td>Website</td><td>SEO Article Due for Refresh, SEO Site Health Changed, SEO Report Ready, SEO Rankings Moved, SEO Backlinks Moved, SEO Refresh Ready, Watched Page Changed</td></tr>
+      <tr><td>Other</td><td>Client View Feedback, Moodboard Created, Moodboard Shared, Document Published, Doc Edit Proposed, Buyer Matches Found, New Listing for Buyer, Video Generated, Video Failed</td></tr>
     </tbody>
   </table></div>
 
-  <h3>New: finance events that come to you</h3>
-  <p><strong>What it is —</strong> five events that turn the books into notifications, so the P&amp;L reaches you instead of waiting to be visited. Each is also on by default as a <a href="#defaults">platform default</a>.</p>
+  <h2>What it can do</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Trigger</th><th>Fires when…</th></tr></thead>
+    <thead><tr><th>Action</th><th>Result</th></tr></thead>
     <tbody>
-      <tr><td><strong>Expense Booked</strong></td><td>a received myDATA document became a supplier bill.</td></tr>
-      <tr><td><strong>Expense Settled Outside the Books</strong></td><td>a cost was marked paid outside the platform and kept out of the P&amp;L.</td></tr>
-      <tr><td><strong>Supplier Credit Note Received</strong></td><td>credit notes a supplier issued you were brought in from myDATA.</td></tr>
-      <tr><td><strong>Planned Payment Due Tomorrow</strong></td><td>a scheduled payment or expected receipt in your <a href="finance-op-planning.html">cash plan</a> falls due tomorrow.</td></tr>
-      <tr><td><strong>VAT Return Ready</strong></td><td>a closed period has ΑΑΔΕ figures on both sides and can be filed. Its default notification cannot be switched off — a filing deadline is a legal obligation.</td></tr>
+      <tr><td><strong>Send Email</strong></td><td>An email from your own connected address.</td></tr>
+      <tr><td><strong>Send WhatsApp</strong></td><td>A WhatsApp message. You need a connected number.</td></tr>
+      <tr><td><strong>In-App Notification</strong></td><td>A bell notification. It also reaches phones that have Phone Notifications on.</td></tr>
+      <tr><td><strong>Send Agent Message</strong></td><td>A message from the assistant.</td></tr>
+      <tr><td><strong>Dispatch Email Campaign</strong></td><td>Sends an Email Marketing campaign.</td></tr>
+      <tr><td><strong>Create Task</strong></td><td>A task on a project.</td></tr>
+      <tr><td><strong>Move Deal Stage</strong>, <strong>Add Note</strong>, <strong>Assign Owner</strong></td><td>Updates the CRM record.</td></tr>
+      <tr><td><strong>Send a Copy of the Email</strong>, <strong>Label the Email</strong>, <strong>File the Supplier Document</strong></td><td>Handles an email that arrived. These are easier to set up as an <a href="inbox.html#rules">email rule in the Inbox</a>.</td></tr>
+      <tr><td><strong>Reply to Comment</strong>, <strong>Reply by DM</strong></td><td>Answers a comment on your social post, in public or in private. Each comment is answered once at most.</td></tr>
     </tbody>
   </table></div>
 
-  <h3>New: Email Received (Shared Gmail)</h3>
-  <p>Fires for each new message arriving in a <strong>shared</strong> Gmail mailbox of your workspace, carrying the sender, subject, a snippet and — when the sender is in your CRM — the contact. A person's <strong>personal</strong> mailbox never triggers a workspace flow. Pair it with a condition and the <strong>Label / Archive Email</strong> action to build mail rules (<em>Email Received → condition → Label / Archive Email</em>). By default, a mailbox's owner gets a bell when a known CRM contact writes; mail from strangers stays quiet.</p>
+  <h3>Between the trigger and the action</h3>
+  <ul class="feat">
+    <li><strong>Filter</strong>: continue only if something is true, for example the amount is over €1,000.</li>
+    <li><strong>Delay Timer</strong>: wait minutes, hours or days, up to 365 days. If you pause the automation, what was waiting is cancelled, not sent. A test does not wait.</li>
+    <li><strong>A/B Split</strong>: sends each run down one of two paths, to compare two versions of a message.</li>
+    <li><strong>Loop</strong>: repeats an action for each item in a list.</li>
+  </ul>
 
-  <p>Under the hood a flow can be reached four ways — a business <strong>event</strong> (the triggers above), a <strong>schedule</strong>, an inbound <strong>webhook</strong>, or a <strong>manual</strong> run — but the ones you'll build are the events and schedules.</p>
+  <h2>What it costs</h2>
+  <p>Each run of your own automation costs <strong>20 credits</strong> from the workspace pool, plus the cost of the action if it has one. Platform defaults are free. A trigger that fires hundreds of times a day costs hundreds of runs, so add a <strong>Filter</strong> to a busy one.</p>
 
-  <h2>Actions — what a flow does</h2>
+  <h2>Pause, edit, delete</h2>
+  <p>Each automation has <strong>Edit</strong>, <strong>Pause</strong> or <strong>Resume</strong>, and a bin. Deleting cannot be undone, so pause it if you are not sure. Email rules made in the Inbox are listed here too, with <strong>Open in Inbox Settings</strong>.</p>
+
+  <h2>AI Suggestions</h2>
+  <p><strong>Suggest Improvements</strong> looks at your last 30 days and proposes automations or notifications you may want to turn off. Each suggestion shows the numbers behind it. <strong>Set It Up</strong> drafts it, <strong>Turn These Off</strong> silences notifications nobody opens, and ✕ dismisses it for good.</p>
+
+  <h2 id="defaults">Platform defaults: the notifications you already get</h2>
+  <p>These are on in every workspace from the first day: the daily brief, a task given to you, a payment received and many more. They are grouped by area, with a search box.</p>
+  <ul class="feat">
+    <li><strong>Turn one off</strong> for the whole workspace with its switch.</li>
+    <li><strong>Silence one channel</strong>: click <strong>In-app</strong>, <strong>Email</strong> or <strong>WhatsApp</strong> on the row. For example, keep the bell and stop the email.</li>
+    <li><strong>Reuse</strong> copies it to <strong>Your automations</strong> so you can change it. The original turns off, so nobody is told twice. <strong>Your copy costs credits per run</strong>, while the original was free. Delete the copy and the original comes back.</li>
+  </ul>
+  <p>Some notifications are not in the list because they cannot be turned off, such as those about a legal filing.</p>
+
+  <h2>If it does not work</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Action</th><th>What it does</th></tr></thead>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
     <tbody>
-      <tr><td><strong>Send email</strong></td><td>Email someone (e.g. a customer or a teammate).</td></tr>
-      <tr><td><strong>Send WhatsApp</strong></td><td>Message a WhatsApp contact (needs WhatsApp connected — see <a href="inbox.html">Inbox</a>).</td></tr>
-      <tr><td><strong>In-App Notification</strong></td><td>Post a bell notification to a user — also sent to their phone when they turned on <a href="account-profile.html">Phone Notifications</a>.</td></tr>
-      <tr><td><strong>Send Agent Message</strong></td><td>Have the assistant post a message.</td></tr>
-      <tr><td><strong>Dispatch Email Campaign</strong></td><td>Kick off an <a href="email-marketing.html">Email Marketing</a> campaign.</td></tr>
-      <tr><td><strong>Create Task</strong></td><td>Put work on a <a href="projects-tasks.html">project task list</a>.</td></tr>
-      <tr><td><strong>Move Deal Stage</strong></td><td>Advance a <a href="crm-deals.html">deal</a> along its pipeline.</td></tr>
-      <tr><td><strong>Add Note</strong></td><td>Attach a note to a record.</td></tr>
-      <tr><td><strong>Assign Owner</strong></td><td>Assign a team member as owner of a contact, quote or product.</td></tr>
-      <tr><td><strong>Label / Archive Email</strong> <span class="badge gated">new</span></td><td>On the Gmail thread that triggered the flow: add or remove labels by name (a missing label is created), archive, mark read or star. Works only on an active shared mailbox of your own workspace.</td></tr>
-      <tr><td><strong>Reply to Comment</strong> <span class="badge gated">new</span></td><td>Answer the social comment that triggered the flow, <strong>publicly</strong> under the post.</td></tr>
-      <tr><td><strong>Reply by DM</strong> <span class="badge gated">new</span></td><td>Answer that comment <strong>privately</strong> by direct message — once per comment, which is all the platforms allow.</td></tr>
+      <tr><td>It never runs</td><td>Is it <strong>active</strong>? A draft or paused automation does not react to its trigger.</td></tr>
+      <tr><td><strong>Last run failed</strong></td><td>Read the reason under it. If it is about email, press <strong>Connect Your Email</strong>.</td></tr>
+      <tr><td>It ran before and now fails</td><td>The workspace may be out of credits. See <a href="account-credits.html">Credits</a>.</td></tr>
+      <tr><td>People are told twice</td><td>You built one that repeats a platform default. Turn the default off.</td></tr>
+      <tr><td>No buttons to change anything</td><td>Only an owner or admin can.</td></tr>
     </tbody>
   </table></div>
-  <div class="callout"><p><strong>Comment automation.</strong> Start from <strong>Social Comment Received</strong>, add a condition on the comment text for a keyword rule (<em>“if the comment contains ‘price’…”</em>), then <strong>Reply to Comment</strong> or <strong>Reply by DM</strong>. Each comment is answered at most once, and what was sent is recorded on the comment's thread. Nothing like this is switched on for you — an automatic reply only ever runs from a flow you built.</p></div>
-  <div class="callout"><p><strong>Branch with A/B split.</strong> Between the trigger and the action you can drop an <strong>A/B Split</strong> — it randomly sends each run down path <em>A</em> or <em>B</em>, so you can test two versions (e.g. two email subjects) and compare. Each branch then runs its own action.</p></div>
-
-  <div class="callout"><p><strong>Wait with a Delay.</strong> A <strong>Delay</strong> step pauses the flow for seconds, minutes, hours or days — up to <strong>365 days</strong> — before the next step runs, so <em>“when a quote is sent, wait 3 days, then follow up”</em> works as written. While it waits, the run shows as <strong>Waiting</strong>. Pausing the flow cancels its waiting runs instead of sending, and a test run does not wait.</p></div>
-
-  <h2>How to create a flow</h2>
-  <p>Two ways, whichever suits you:</p>
-  <ul class="feat">
-    <li><strong>Visual builder.</strong> Build the flow on a canvas — drop a <strong>trigger</strong>, connect it to an <strong>action</strong> (with an optional <strong>A/B split</strong> in between), and configure each node. This is the primary way to create and edit tenant flows.</li>
-    <li><strong>From chat.</strong> Or just describe it to the <a href="agent-hub.html">assistant</a> — e.g. <em>“when an invoice is paid, send the customer a thank-you email,”</em> or <em>“every Monday at 9am, send my VIP list a campaign”</em> — and it sets the flow up for you. You can also ask it to <strong>list, pause or delete</strong> your flows.</li>
-  </ul>
-  <div class="callout warn"><p><strong>Email actions need a connected sender.</strong> A flow that sends email uses <em>your</em> connected email (BYOK send.io — see <a href="account-keys.html">Keys &amp; Connections</a>). If the workspace hasn't connected one, the flow can't send and tells you clearly to connect email first, rather than failing silently.</p></div>
-  <div class="callout"><p><strong>Scoped &amp; safe.</strong> Chat-built flows are <strong>workspace-scoped</strong> — they only ever see and act on <em>your</em> workspace's data and run under your permissions. They're a deliberately simple, guard-railed subset of the platform's full automation engine.</p></div>
-
-  <div class="callout"><p><strong>Who can change automations.</strong> Creating, editing, pausing or deleting an automation needs workspace management rights (a workspace owner or admin). Others can see the list, and the page explains why the controls are missing. Each automation shows how many times it ran in the last 30 days.</p></div>
-
-  <h2 id="defaults">Platform defaults — the notifications you get out of the box</h2>
-  <p><strong>What it is —</strong> below your own automations, the <strong>Platform defaults</strong> section lists the notifications that are <em>“on for every workspace out of the box”</em> — for example the daily brief, “you were added to a project”, a comment on a project task, a known contact emailing a shared mailbox, and the finance events above. <strong>Why it matters —</strong> you decide what reaches your team without asking us to change anything.</p>
-  <ul class="feat">
-    <li><strong>Switch one off</strong> for the whole workspace with its toggle.</li>
-    <li><strong>Silence one channel</strong> — keep the in-app bell but stop the email, say — by clicking that channel (<em>In-app</em>, <em>Email</em>, <em>WhatsApp</em>).</li>
-    <li><strong>Reuse</strong> copies a default into <em>Your automations</em> to edit however you like, and switches the original off so nothing is sent twice. Your copy is billed per run like any automation you build; delete it and the default comes back.</li>
-  </ul>
-  <p>Only a workspace owner or admin can change these. Notifications about a legal or delivery obligation — such as a VAT return being ready — cannot be switched off.</p>
-
-  <h2>Metering — what a run costs</h2>
-  <p>Because flows do real work (send mail, message, dispatch campaigns), tenant flow runs are <strong>metered against your workspace <a href="account-credits.html">credit pool</a></strong>: a <strong>base cost per run</strong> plus the cost of the <strong>action</strong> it performs (e.g. an email or a campaign dispatch). That keeps automations honest — a flow that fires a thousand times has a visible, bounded cost — and it draws from the shared workspace pool like other metered work.</p>
-
-  <div class="callout tip"><p><strong>Good first flows:</strong> “thank-you email when an invoice is paid,” “notify me when a big quote is approved,” “label every email from a supplier in the shared mailbox,” “DM anyone who comments ‘price’ on a post,” or a “weekly newsletter” on a schedule. Start with one, watch it run, then add more.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quotes: How it works | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="quotes.html">Quotes &amp; Requests</a> / How it works</div>
+  <h1>How it works: from request to accepted quote</h1>
+  <div class="routes"><span class="badge route">/quotes</span> <span class="badge route">/quotes/:id</span> <span class="badge route">/q/:token</span> <span class="badge public">Public</span></div>
+  <p class="lead">What happens to a quote from the first request to the finished order, answered as questions. Read this once to know the rules; use <a href="quotes-build.html">Build &amp; send</a> for the screen itself.</p>
+
+  <h2>The short version</h2>
+  <ol>
+    <li>A request comes in, or you start a quote yourself. It is a <strong>Draft</strong>: you can change everything.</li>
+    <li>You price every line and set it to <strong>Sent to Customer</strong>. From here the lines are locked.</li>
+    <li>The customer opens the link, reads it and signs with their name. No account needed.</li>
+    <li>The platform creates a confirmed <a href="finance-doc-orders.html">sales order</a> and prepares a draft invoice.</li>
+    <li>The customer pays on the same page, or you record the payment. Delivery and payment are then followed on the order.</li>
+  </ol>
+
+  <h2>Where do requests come from?</h2>
+  <p>From three places. A person with a login builds a quote and presses <strong>Submit Quote Request</strong>. A visitor sends a specification from your website, which lands in <strong>Customer Requests → Incoming</strong>. A business in your supplier network sends its quote up to you, which lands in <strong>Network Requests</strong>. An enquiry by email is different: it becomes a <a href="crm-leads.html">lead</a>, and you make the quote from there.</p>
+
+  <h2 id="statuses">What does each status mean?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Status</th><th>What it means for you</th><th>What the customer sees at the link</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Draft</strong></td><td>You are still working on it. Lines and prices can change.</td><td>“This quote is still being prepared”. They can read it but not sign.</td></tr>
+      <tr><td><strong>Submitted</strong></td><td>A request that has been handed in, or a quote you locked before sending. Lines are locked; a line with no price can still be priced.</td><td><strong>Awaiting Your Approval</strong>, and they can sign once every line has a price.</td></tr>
+      <tr><td><strong>Sent to Customer</strong></td><td>Priced and offered. Counts in your open pipeline.</td><td><strong>Awaiting Your Approval</strong> with <strong>Sign &amp; Accept</strong>.</td></tr>
+      <tr><td><strong>Accepted</strong></td><td>The order exists. The quote cannot be edited.</td><td>How to pay, then delivery and completion.</td></tr>
+      <tr><td><strong>Declined</strong></td><td>Closed, with your reason if you gave one. You can reopen it as a draft.</td><td>“This quote is closed”.</td></tr>
+      <tr><td><strong>Expired</strong></td><td>The date passed with no answer. You can reopen it as a draft.</td><td>“This quote has expired”. They are told to ask for an updated one.</td></tr>
+      <tr><td><strong>Superseded</strong></td><td>A newer revision was accepted in its place. It no longer counts in your figures.</td><td><strong>Replaced</strong>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="online">What does the customer see online?</h2>
+  <p>One page with five steps across the top: <strong>Review</strong>, <strong>Sign &amp; Accept</strong>, <strong>Payment</strong>, <strong>Delivery</strong> and <strong>Completed</strong>.</p>
+  <ul class="feat">
+    <li><strong>Before signing</strong>: your logo and contact details, the total, <strong>Valid Until</strong>, every item with its picture, your notes, terms and documents, and <strong>Download PDF</strong>.</li>
+    <li><strong>Signing</strong>: they type their <strong>Full Name</strong>, optionally an email, and press <strong>Accept</strong> with the amount on the button. The name, time and exact content signed are recorded, and you can see them on the quote.</li>
+    <li><strong>If the quote has no customer on it</strong>: a <strong>Billing Details</strong> step appears after signing. They choose <strong>Business</strong> or <strong>Private Individual</strong> and fill in their details. A business is matched to your CRM by VAT number, a private person by email; if there is no match a new record is created. The ways to pay appear only after this.</li>
+    <li><strong>Payment</strong>: the ways you allowed, such as card or bank transfer, with an upload for the transfer receipt. If you allowed part payment they can pay a first part.</li>
+    <li><strong>Afterwards</strong>: the same link shows the order's delivery and payment, and the invoice or receipt to download.</li>
+  </ul>
+  <p>They never see your buy prices, margin or internal activity. A customer who signs in to their <a href="customer-account.html">account</a> finds all their quotes there.</p>
+
+  <h2 id="accepting">What happens the moment a quote is accepted?</h2>
+  <ul class="feat">
+    <li>The quote is frozen: items, prices, VAT, discount, terms and customer can no longer be changed.</li>
+    <li>A sales order is created in <a href="finance-doc-orders.html">Finance → Orders</a>, already confirmed. A product that was on several lines for different rooms becomes one order line with the total quantity.</li>
+    <li>A <strong>draft</strong> invoice or receipt is prepared. It has no legal number and nothing is sent to AADE.</li>
+    <li>If the quote is linked to a project or a deal, the order carries the same link. See <a href="projects-overview.html">Projects</a> and <a href="crm-deals.html">Deals</a>.</li>
+    <li>When the customer signs online, your owners and admins get a notification, and both sides get an email.</li>
+    <li>The profit is fixed at the buy prices of that day.</li>
+  </ul>
+  <p>The same happens when you accept for the customer with <strong>Create Order</strong> or <strong>Change Status → Accepted…</strong>.</p>
+
+  <h2>What can stop an acceptance?</h2>
+  <ul class="feat">
+    <li>A line has no price.</li>
+    <li>An optional extra has not been accepted or declined.</li>
+    <li>The expiry date has passed.</li>
+    <li>The quote is still a draft. You can accept a draft yourself, the customer cannot.</li>
+    <li>You changed the quote while the customer had it open. They must reload it first.</li>
+    <li>A required <a href="crm-custom-fields.html">custom field</a> is empty.</li>
+  </ul>
+
+  <h2>When does the real invoice appear?</h2>
+  <p>You issue it from the order, with <strong>Review and Issue Invoice</strong>. There is one exception: when the customer pays the draft <em>in full</em> online, the invoice is issued automatically before the payment is recorded, so nobody pays a document without a number. After a part payment it stays a draft, and you issue it when you are ready. See <a href="finance-doc-invoices.html">Invoices</a>.</p>
+
+  <h2 id="vat">How does VAT work on a quote?</h2>
+  <p>A quote has one VAT rate for all its lines, set on the <strong>Pricing</strong> tab. You choose how prices are typed and shown:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Choice</th><th>You type</th><th>The customer sees</th><th>Example at 24%</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Net Prices, VAT Added On Top</strong></td><td>Prices without VAT</td><td>Net amount, VAT and total</td><td>€100.00 + €24.00 = €124.00</td></tr>
+      <tr><td><strong>Final Prices, VAT Included</strong></td><td>The final price</td><td>One total that includes VAT</td><td>€124.00, of which €24.00 is VAT</td></tr>
+    </tbody>
+  </table></div>
+  <p>Either way the order and the invoice carry the same amounts as the quote. A quote at 0% can be accepted, but the invoice needs a legal reason for the 0%. If the customer is always exempt, set the reason once on their <a href="crm-companies.html">CRM record</a> and it is filled in on every document.</p>
+
+  <h2 id="expiry">When does a quote expire?</h2>
+  <ul class="feat">
+    <li>A new quote is valid for the days in <strong>Quote Settings → Terms → Offer valid for</strong>. If that is empty, the platform default applies.</li>
+    <li>The date moves forward each time a line is added or edited, so it runs from your last work on the lines.</li>
+    <li>Once the date passes, nobody can sign, whatever the status shows.</li>
+    <li>Quotes at <strong>Sent to Customer</strong> are marked <strong>Expired</strong> once a day, during the night. Drafts and submitted quotes are not marked.</li>
+    <li>To offer it again: <strong>Change Status → Reopen as Draft</strong>. It gets a new date. Check the prices, then send it again.</li>
+  </ul>
+
+  <h2 id="change">The customer wants something different. What do I do?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Situation</th><th>Use</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>They want <strong>more</strong> items</td><td><strong>Add Amendment</strong></td><td>A new draft with only the new items. The first quote stays valid. When accepted, it makes a second order for those items only.</td></tr>
+      <tr><td>They want <strong>different</strong> items, quantities or prices</td><td><strong>Issue Revision</strong></td><td>A copy of the whole quote as a new draft. The old one stays valid until the new one is accepted, and is then superseded.</td></tr>
+      <tr><td>It expired or was declined, and is on again</td><td><strong>Reopen as Draft</strong></td><td>The same quote opens for editing with a new date.</td></tr>
+      <tr><td>Only the payment options change</td><td>Tab <strong>Terms &amp; Payment</strong></td><td>Works even after acceptance. The size of the first payment does not.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><p><strong>Revising a quote that was already accepted.</strong> If nothing was delivered, paid or invoiced, accepting the revision cancels the old order and its draft invoice and creates new ones. If the old order has already moved, it is <strong>kept</strong> and no second order is created. You then change that order by hand to match the revision.</p></div>
+
+  <h2>What should I check when something is missing?</h2>
+  <ul class="feat">
+    <li><strong>The quote is not in the list</strong>: press <strong>All</strong>, then <strong>Clear Filters</strong>.</li>
+    <li><strong>The customer says the link does not work</strong>: the public link is off. Turn it on in the <strong>Analytics</strong> tab, or press <strong>Copy Share Link</strong> again.</li>
+    <li><strong>The customer did not get the email</strong>: check the email address on their CRM record, or type one in <strong>Recipient</strong>.</li>
+    <li><strong>Accepted, but no payment options</strong>: nothing is connected or chosen. See <strong>Terms &amp; Payment</strong>.</li>
+  </ul>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

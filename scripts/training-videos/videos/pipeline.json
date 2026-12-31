@@ -1,0 +1,34 @@
+{
+  "title": "Παρακολούθηση ευκαιριών",
+  "sample": "crm",
+  "scenes": [
+    {
+      "goto": "/crm?tab=pipeline",
+      "say": "Στην καρτέλα Pipeline βλέπετε όλες τις ευκαιρίες πώλησης, ανά στάδιο."
+    },
+    {
+      "click": "button:has-text(\"New Deal\")",
+      "say": "Για νέα ευκαιρία, πατήστε New Deal."
+    },
+    {
+      "type": [
+        "input[placeholder=\"What is this deal?\"]",
+        "Sea house"
+      ],
+      "say": "Δώστε έναν τίτλο που θα αναγνωρίζετε εύκολα."
+    },
+    {
+      "focus": "role=dialog >> text=/^Value$/ >> xpath=..",
+      "say": "Συνδέστε την επαφή ή την εταιρεία, και γράψτε την αξία της."
+    },
+    {
+      "focus": "input[placeholder=\"Feeds the weighted forecast\"]",
+      "say": "Η πιθανότητα χρησιμοποιείται στην πρόβλεψη πωλήσεων."
+    },
+    {
+      "goto": "/crm?tab=pipeline",
+      "focus": "role=combobox[name=\"Move to stage\"]",
+      "say": "Όταν προχωρήσει μια ευκαιρία, σύρετε την κάρτα της στο επόμενο στάδιο, ή αλλάξτε το στάδιο από τη λίστα πάνω στην κάρτα."
+    }
+  ]
+}

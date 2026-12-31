@@ -10,42 +10,60 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / Documents</div>
   <h1>Financial Documents</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge route">/finance/invoices/:id</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">The Documents side of Finance is where you create and manage every kind of financial document. Each document type is its own tab — and its own detailed page below, covering the list view (columns, filters, toolbar), how to create one step-by-step, and what it affects. Payments live under <a href="finance-receivables-payables.html">Receivables &amp; Payables</a>.</p>
+  <div class="routes"><span class="badge route">/finance?tab=doc_orders</span> <span class="badge route">/finance/invoices/:id</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">The <strong>Documents</strong> group of Finance holds every paper you issue or receive: orders, invoices, receipts, credit notes, payments, expenses and delivery notes. Each type is one section with its own list. This page tells you which one to open for a job, and what they share.</p>
 
-  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>Finance</strong> → choose the <strong>Orders</strong>, <strong>Invoices</strong>, <strong>Receipts</strong>, <strong>Credit notes</strong>, <strong>Expenses</strong> or <strong>Delivery notes</strong> tab. <strong>Orders</strong> are the spine the rest hang off — start there.</p></div>
+  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>Finance</strong> → <strong>Documents</strong>. The sections open beneath the tab.</p></div>
+  <div class="callout tip"><p><strong>New here?</strong> Read <a href="finance-document-lifecycle.html">From quote to invoice to myDATA</a> first. It explains draft versus issued, when a number is given, and how to correct a mistake.</p></div>
+
+  <h2>Which document do I need?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>You want to…</th><th>Open</th></tr></thead>
+    <tbody>
+      <tr><td>Record what a customer agreed to buy, or what you ordered from a supplier</td><td><a href="finance-doc-orders.html">Orders</a></td></tr>
+      <tr><td>Bill a business</td><td><a href="finance-doc-invoices.html">Invoices</a></td></tr>
+      <tr><td>Give a private customer proof of purchase</td><td><a href="finance-doc-receipts.html">Receipts</a></td></tr>
+      <tr><td>Correct or refund an invoice that is already at AADE</td><td><a href="finance-doc-credit-notes.html">Credit notes</a></td></tr>
+      <tr><td>Record money that came in or went out</td><td><a href="finance-rp-payments.html">Payments</a></td></tr>
+      <tr><td>Record a cost or a supplier's invoice</td><td><a href="finance-doc-expenses.html">Expenses</a></td></tr>
+      <tr><td>Send goods before, or without, the invoice</td><td><a href="finance-doc-delivery-notes.html">Delivery notes</a></td></tr>
+    </tbody>
+  </table></div>
 
   <h2>The document types</h2>
   <div class="cards">
-    <a class="card" href="finance-doc-orders.html"><div class="ico">📋</div><h3>Orders</h3><p>Sales &amp; purchase orders — the spine a deal's invoices, payments, dispatch &amp; profit hang off.</p></a>
-    <a class="card" href="finance-doc-invoices.html"><div class="ico">🧾</div><h3>Invoices</h3><p>Sales invoices — the full myDATA editor, list columns, Sync from myDATA, the mD status.</p></a>
-    <a class="card" href="finance-doc-receipts.html"><div class="ico">🧾</div><h3>Receipts</h3><p>Proof-of-payment documents, including those issued from the POS.</p></a>
-    <a class="card" href="finance-doc-credit-notes.html"><div class="ico">↩️</div><h3>Credit notes</h3><p>Credits/refunds that offset an invoice — issued to customers, or received from suppliers.</p></a>
-    <a class="card" href="finance-doc-expenses.html"><div class="ico">💸</div><h3>Expenses</h3><p>Business costs, categorised — Sync from myDATA, supplier/VAT search.</p></a>
-    <a class="card" href="finance-doc-delivery-notes.html"><div class="ico">📦</div><h3>Delivery notes</h3><p>Goods dispatched, linked to the dispatch/warehouse flow; movement legs filed with AADE.</p></a>
-    <a class="card" href="finance-doc-received-documents.html"><div class="ico">🔗</div><h3>Received supplier documents</h3><p>A supplier's ΔΑ matched one-to-one to its invoice; attach or upload the supplier's own PDF.</p></a>
-    <a class="card" href="finance-mydata-book.html"><div class="ico">📖</div><h3>myDATA Book</h3><p>AADE's own book, month by month, against your ledger.</p></a>
+    <a class="card" href="finance-document-lifecycle.html"><div class="ico">🧭</div><h3>How it works</h3><p>From quote to order to invoice to myDATA, question by question.</p></a>
+    <a class="card" href="finance-doc-orders.html"><div class="ico">📋</div><h3>Orders</h3><p>Sales and purchase orders. Invoices, payments, deliveries and profit all hang off them.</p></a>
+    <a class="card" href="finance-doc-invoices.html"><div class="ico">🧾</div><h3>Invoices</h3><p>The invoice form, the list, and the page of one invoice.</p></a>
+    <a class="card" href="finance-doc-receipts.html"><div class="ico">🧾</div><h3>Receipts</h3><p>Retail receipts, including those from the POS.</p></a>
+    <a class="card" href="finance-doc-credit-notes.html"><div class="ico">↩️</div><h3>Credit notes</h3><p>Credits you give to customers, and credits you receive from suppliers.</p></a>
+    <a class="card" href="finance-doc-expenses.html"><div class="ico">💸</div><h3>Expenses</h3><p>Business costs and supplier invoices, by category and supplier.</p></a>
+    <a class="card" href="finance-doc-delivery-notes.html"><div class="ico">📦</div><h3>Delivery notes</h3><p>Goods on the move, and each step of the journey filed with AADE.</p></a>
+    <a class="card" href="finance-doc-received-documents.html"><div class="ico">🔗</div><h3>Received supplier documents</h3><p>A supplier's delivery note matched to its invoice.</p></a>
+    <a class="card" href="finance-mydata-book.html"><div class="ico">📖</div><h3>myDATA Book</h3><p>AADE's own book, month by month, against yours.</p></a>
   </div>
 
-  <div class="callout"><p><strong>Numbering:</strong> every document type has its own legal numbering range — created automatically on the first document if you haven't set one up — and you can optionally give a sales channel (Skroutz, your webshop, the register) a range of its own. See <a href="finance-einvoicing.html">Greek e-invoicing</a>.</p></div>
+  <h2>What all documents share</h2>
+  <ul class="feat">
+    <li><strong>Draft first, number later.</strong> A draft has a temporary number, such as <code>INV-2026-0001</code>. The legal number is given when you issue it, from the series of that document type. You can set your own series, or a separate one for a branch or a sales channel, in <a href="finance-settings-documents.html">Settings → Documents</a>.</li>
+    <li><strong>A customer link.</strong> An online copy the customer opens without an account.</li>
+    <li><strong>One email.</strong> Each document is emailed to the other party once. If they have no email address it is skipped.</li>
+    <li><strong>An mD column.</strong> It shows whether AADE has the document. See <a href="finance-einvoicing.html">Greek e-invoicing</a>.</li>
+  </ul>
 
-  <div class="callout tip"><p>All document types share the same editor and the same myDATA behaviour — the Invoices page documents that editor in full; the other pages focus on what's specific to each type.</p></div>
-
-  <h2>The totals breakdown (every final document)</h2>
-  <p>Every customer-facing final document — quotes, invoices and their PDFs/exports — now foots with the <strong>same explicit five-line totals block</strong>, so VAT and any discount are never hidden inside one number. The five lines are:</p>
-  <div class="table-wrap">
-  <table>
+  <h2>How the totals are written</h2>
+  <p>The totals on an invoice add up line by line, on the screen and on the PDF:</p>
+  <div class="table-wrap"><table>
     <thead><tr><th>Line</th><th>What it shows</th></tr></thead>
     <tbody>
-      <tr><td><strong>Price</strong></td><td>The net subtotal, after any per-line / per-customer discounts.</td></tr>
-      <tr><td><strong>Discount</strong></td><td>The order-level <em>paid-upfront (cash)</em> discount only (per-line discounts already show on each row).</td></tr>
-      <tr><td><strong>Price after Discount</strong></td><td>Price − Discount = the net taxable base.</td></tr>
-      <tr><td><strong>VAT</strong></td><td>VAT calculated on the post-discount net.</td></tr>
-      <tr><td><strong>Final</strong></td><td>Price after Discount + VAT = the grand total the customer pays.</td></tr>
+      <tr><td><strong>Price</strong></td><td>The net sum of the lines, after any discount on a line.</td></tr>
+      <tr><td><strong>Discount</strong></td><td>The pay-upfront discount on the whole document. Discounts on single lines show on those lines.</td></tr>
+      <tr><td><strong>Price After Discount</strong></td><td>The amount the VAT is calculated on.</td></tr>
+      <tr><td><strong>VAT</strong></td><td>The VAT on that amount.</td></tr>
+      <tr><td><strong>Total</strong></td><td>What the customer pays. Any charges, such as a withholding or a levy, are listed above it.</td></tr>
     </tbody>
-  </table>
-  </div>
-  <p>The block is the same on the in-app preview and the generated PDF, and it <strong>foots</strong> (the lines add up), so a customer can always see exactly how the total was reached. The paid-upfront discount line is driven by the <a href="finance-settings-pricing.html">resale pricing engine</a>'s cash-discount rule and flows from an accepted <a href="quotes-build.html">quote</a> through to its <a href="finance-doc-invoices.html">invoice</a>.</p>
+  </table></div>
+  <p>A document with no pay-upfront discount shows only one net line, the VAT and the total.</p>
 </main>
 <script src="assets/nav.js"></script>
 </body>

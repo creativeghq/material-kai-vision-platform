@@ -1,0 +1,34 @@
+{
+  "title": "Moodboard για τον πελάτη",
+  "sample": "quo",
+  "scenes": [
+    {
+      "goto": "/moodboard",
+      "say": "Σε ένα moodboard συγκεντρώνετε υλικά και εικόνες για έναν χώρο."
+    },
+    {
+      "click": "button:has-text(\"New MoodBoard\")",
+      "say": "Πατήστε New MoodBoard."
+    },
+    {
+      "type": [
+        "input[placeholder=\"Enter moodboard title...\"]",
+        "Meridian lobby"
+      ],
+      "say": "Δώστε έναν τίτλο, και πατήστε Create MoodBoard."
+    },
+    {
+      "goto": "/moodboard/b1",
+      "focus": "button:has-text(\"Add Products\")",
+      "say": "Μέσα στο moodboard, το Add Products φέρνει προϊόντα από τον κατάλογο."
+    },
+    {
+      "focus": "button:has-text(\"Copy Link\")",
+      "say": "Με το Copy Link παίρνετε τον σύνδεσμο, για να το δείξετε στον πελάτη."
+    },
+    {
+      "focus": "button:has-text(\"Open a Quote\")",
+      "say": "Και με το Open a Quote, τα υλικά γίνονται προσφορά."
+    }
+  ]
+}

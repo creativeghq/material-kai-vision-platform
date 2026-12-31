@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Account | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="client-portal.html">Client Portal</a> / Customer Account</div>
+  <h1>Customer Account</h1>
+  <div class="routes"><span class="badge route">/account</span> <span class="badge public">Public</span> <span class="badge route">/portal</span></div>
+  <p class="lead">Every customer has an account, without an invitation and without a password. They type their email, get a code, and see everything you have sent them: quotes, orders, invoices, receipts, warranties and what they still owe. It answers “can you resend that invoice?” and “how much do I owe?” before they ask.</p>
+
+  <h2>When to use it</h2>
+  <p>You do not have to do anything to give a customer an account. Tell them about it when they ask for an old document, a balance or a payment link. You only take part when a business customer should also be able to reorder: then you open a <a href="client-portal.html#trade">trade account</a> for them.</p>
+
+  <h2>How a customer gets in</h2>
+  <ol>
+    <li>They follow the account link in any quote, invoice, receipt, credit note, delivery note, order confirmation or statement email from you. Their address is already filled in. They can also open <span class="badge route">/account</span> directly.</li>
+    <li>On <strong>Email Code</strong> they check the address and press <strong>Email Me a Code</strong>.</li>
+    <li>They type the <strong>Sign-In Code</strong> and press <strong>Sign In</strong>, or use the link in the same email.</li>
+    <li>The account opens at <span class="badge route">/portal</span>.</li>
+  </ol>
+  <p><strong>Business Login</strong> is the second tab, for traders who prefer an email and password. <strong>Create a Business Login</strong> asks for a password of at least 8 characters and their company details. Those details describe their own business; they do not change your CRM record.</p>
+
+  <h2 id="who">What decides which documents they see</h2>
+  <p>The email they signed in with. It must be the address on your CRM record, because owning that inbox is the proof of who they are.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Your CRM</th><th>What the person sees</th></tr></thead>
+    <tbody>
+      <tr><td>A contact with that email</td><td>Everything addressed to that contact</td></tr>
+      <tr><td>The contact is linked to a company</td><td>That company's documents too</td></tr>
+      <tr><td>A company whose own email is that address</td><td>That company's documents</td></tr>
+      <tr><td>A business that also runs its own workspace here</td><td>Its owners and admins also see documents matched by VAT number, once AADE has accepted an invoice from that business. A VAT number somebody only typed never opens anything.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><p><strong>Linking a contact to a company gives them that company's documents.</strong> Before you link someone, or type an email on a company, be sure that person may see its invoices.</p></div>
+
+  <h2>What is on the page</h2>
+  <ul class="feat">
+    <li><strong>Supplier</strong>: a customer who buys from several businesses here chooses one, or <strong>All Suppliers</strong>.</li>
+    <li><strong>Outstanding</strong>: the big number, what is still owed on issued invoices and receipts. Beside it <strong>Total Spent</strong>, <strong>Orders</strong> and <strong>Documents</strong>. Each currency has its own figures.</li>
+    <li><strong>Quotes</strong>: with their status, or the order's delivery and payment after acceptance. <strong>Review &amp; Accept</strong> opens one that is waiting.</li>
+    <li><strong>Orders</strong>: open a row for its items and how much was delivered. <strong>Order Again</strong> shows any price changes first; <strong>Confirm Reorder</strong> sends you the request, and you confirm price and availability.</li>
+    <li><strong>Warranties</strong>: see below.</li>
+    <li><strong>Invoices &amp; Receipts</strong>: <strong>PDF</strong> to download, and <strong>Pay</strong> when there is something to pay online.</li>
+    <li><strong>Payment Receipts</strong>, <strong>Credit Notes</strong> and <strong>Delivery Notes</strong>.</li>
+  </ul>
+  <p>Drafts and voided documents are never shown. A section with nothing in it is hidden.</p>
+
+  <h3>The statement</h3>
+  <p>The <strong>Outstanding</strong> figure is the balance of issued documents. A company with a trade account also sees its open invoices, each with <strong>Outstanding</strong> and <strong>Pay</strong>, and its net balance. To send a full statement of all movements, use the statement email in <a href="finance-op-customers-suppliers.html">Finance</a>.</p>
+
+  <h3>Warranties and problem reports</h3>
+  <p>Equipment you registered in <a href="crm-installed-base.html">Warranties &amp; Service</a> is listed with its serial number, its cover and dates, the certificate and the next service. <strong>Report a Problem</strong> lets the customer describe what is wrong and add photos. The report reaches your managers as a notification and opens a claim. The customer follows it under <strong>Problems You Reported</strong>: <strong>Received</strong>, <strong>Being Looked At</strong>, <strong>Visit Planned</strong>, <strong>Solved</strong> or <strong>Closed Without Repair</strong>. Your internal notes and costs are never shown.</p>
+
+  <h2>What happens next</h2>
+  <p>A quote accepted here behaves as one signed from the email link: it creates the order. A reorder reaches you as a request to confirm. A payment settles the invoice in <a href="finance.html">Finance</a>. A first-time customer gets a small guest account of their own; <strong>Open a Full Account</strong> on the page turns it into a normal one. It never becomes a seat in your workspace.</p>
+
+  <h2>When something is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>The customer says</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>“Nothing here yet”</td><td>They signed in with a different address from the one on your CRM record. Correct the record, or ask them to use the other address.</td></tr>
+      <tr><td>“An invoice is missing”</td><td>It is still a draft, was voided, or is addressed to another company or contact.</td></tr>
+      <tr><td>“The code does not arrive”</td><td>Look in spam and wait a minute, then <strong>Send a New Code</strong>. After 5 codes in an hour for one address they must wait.</td></tr>
+      <tr><td>“There is no Pay button”</td><td>The document is paid, or online payment is not available for it.</td></tr>
+      <tr><td>“Your account could not be loaded”</td><td>A connection problem, not an empty account. Press <strong>Retry</strong>.</td></tr>
+    </tbody>
+  </table></div>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

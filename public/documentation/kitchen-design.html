@@ -11,12 +11,22 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="projects.html">Projects</a> / Kitchen Design</div>
   <h1>Kitchen Design</h1>
   <div class="routes"><span class="badge route">/projects/:id</span> <span class="badge gated">Projects module</span></div>
-  <p class="lead">A kitchen standing in a <a href="3d-rooms.html">3D room</a> is a buildable design, not a picture. Every cabinet is made of the boards a workshop cuts, the units in each run are laid out by rules a fitter would follow, the kitchen is priced from a blueprint or from a supplier's ready-made cabinet line, and one press gives the drawing set: plan, elevations, cut list, electrical and plumbing sheets, and an assembly sheet per cabinet. The 3D view, the price and the drawings all read the same layout, so they cannot disagree.</p>
+  <p class="lead">Design a kitchen in a <a href="3d-rooms.html">3D room</a>, price it, turn it into a quote and print the drawings for the workshop, the electrician and the plumber. The picture, the price and the drawings come from the same units, so change a unit and all three follow.</p>
 
   <div class="callout"><p><strong>Where:</strong> open a 3D room with a kitchen in it (see <a href="3d-rooms.html">3D rooms</a> for creating, editing and rendering a room) and select a kitchen run. The kitchen tools are in the room panel. A kitchen is priced on a <a href="projects.html">project</a>'s plan, so the room needs a project to price it.</p></div>
 
+  <h2>From room to quote</h2>
+  <ol>
+    <li>Open a 3D room with a kitchen and select a kitchen run.</li>
+    <li>Set the units, or press <strong>Auto Layout</strong>. If they were read from a drawing, check them and press <strong>Confirm Units</strong>.</li>
+    <li>Choose the fronts, the boards, the handles and the worktop.</li>
+    <li>Press <strong>Price This Kitchen</strong>. The price is saved on the project's plan.</li>
+    <li>Press <strong>Create Quote</strong>. A draft <a href="quotes.html">quote</a> opens with every priced line.</li>
+    <li>Press <strong>Drawings</strong>, read the checks at the end, and save the set to the project.</li>
+  </ol>
+
   <h2 id="cabinets">Cabinets built from boards</h2>
-  <p>Each unit is drawn panel by panel — sides, bottom, rails or top, back, shelves, plinth, doors, drawer fronts and drawer boxes, lift doors — with its handles and its appliance openings. A board decor lays across a front at its real size, as one continuous surface.</p>
+  <p>Each unit is made of its real parts: sides, bottom, shelves, plinth, doors, drawers and handles, with an opening for each appliance.</p>
   <ul class="feat">
     <li><strong>Kitchen Fronts</strong> — <strong>Closed</strong>, <strong>Half Open</strong> or <strong>Open</strong>: doors swing on their hinges and drawers slide out, so you can show the inside.</li>
     <li><strong>Handles</strong> — one hardware system for the whole kitchen, handleless (gola) included.</li>
@@ -30,7 +40,7 @@
 
   <h2 id="pricing">Pricing the kitchen</h2>
   <h3>From a blueprint</h3>
-  <p>The <strong>Kitchen Price</strong> panel prices the kitchen on the project's plan. Choose the blueprint under <strong>Price By</strong> before the first price — the per-metre <strong>New Kitchen</strong>, <strong>New Kitchen From Boards</strong>, or one of your own (see <a href="projects-blueprints.html#boards">kitchen blueprints</a>). Then <strong>Price this kitchen</strong>. Once priced, you can change the <strong>Door Model</strong>, <strong>Carcass Board</strong>, <strong>Front Board</strong>, <strong>Front Edge Tape</strong> and <strong>Worktop</strong> in place, read the <strong>Cut List</strong>, and press <strong>Create quote</strong> to turn the kitchen into a draft quote with every priced line (or <strong>Open quote</strong> once one exists). When the kitchen has changed in the room since it was priced, the panel says so and offers <strong>Update from room</strong>.</p>
+  <p>The <strong>Kitchen Price</strong> panel prices the kitchen on the project's plan. Choose the blueprint under <strong>Price By</strong> before the first price — the per-metre <strong>New Kitchen</strong>, <strong>New Kitchen From Boards</strong>, or one of your own (see <a href="projects-blueprints.html#boards">kitchen blueprints</a>). Then <strong>Price This Kitchen</strong>. Once priced, you can change the <strong>Door Model</strong>, <strong>Carcass Board</strong>, <strong>Front Board</strong>, <strong>Front Edge Tape</strong> and <strong>Worktop</strong> in place, read the <strong>Cut List</strong>, and press <strong>Create Quote</strong> to turn the kitchen into a draft quote with every priced line (or <strong>Open Quote</strong> once one exists). When the kitchen has changed in the room since it was priced, the panel says so and offers <strong>Update from Room</strong>.</p>
   <h3 id="ready-made">From a ready-made cabinet line</h3>
   <p>Under <strong>Ready-Made Line</strong>, choose a supplier's cabinet line and a front series from your price lists and press <strong>Price From This Line</strong>. Each unit is matched to the cheapest code in that line of the same zone, type and width, preferring the same drawer count. The result is the supplier net total, how many units matched, and the code per unit. <em>Units with no code are not in the total</em> — they are listed so you can change their width or type, or choose another line; they are never priced at zero.</p>
 
@@ -46,11 +56,25 @@
   <h3 id="checks">Checks before building</h3>
   <p>Each set ends with the checks that must pass before anyone builds from it — for example units confirmed by a person, every width stated, every dimension chain closing, standard appliance openings, buildable heights, wall units over a base run, and the electrical and plumbing points each unit needs (such as an isolator behind a tall appliance unit). A failed check is named, never hidden.</p>
   <h3 id="assembly">Workshop assembly sheets</h3>
-  <p>Switch to <strong>Workshop assembly</strong> from the dialog's footer. There is one sheet per distinct cabinet: an exploded view of its boards with numbered parts, the <strong>Panel List</strong> (part, L × W × T in mm, board, and which edges are banded), the <strong>Hardware per Cabinet</strong>, and the <strong>Checks before cutting</strong> — every panel fits a standard 2800 × 2070 board, edge banding covers whole edges, drawer boxes fit their fronts and the carcass, and the cabinet size was stated by a person.</p>
+  <p>Switch to <strong>Workshop Assembly</strong> from the dialog's footer. There is one sheet per distinct cabinet: an exploded view of its boards with numbered parts, the <strong>Panel List</strong> (part, L × W × T in mm, board, and which edges are banded), the <strong>Hardware per Cabinet</strong>, and the <strong>Checks before cutting</strong> — every panel fits a standard 2800 × 2070 board, edge banding covers whole edges, drawer boxes fit their fronts and the carcass, and the cabinet size was stated by a person.</p>
+  <h3 id="rendered">Rendered elevations</h3>
+  <p><strong>Rendered Elevations</strong> gives one sheet per kitchen wall: a realistic picture seen straight on, above its drawing at the same scale. Press <strong>Render the Walls</strong>. The picture is an illustration; every size is on the drawing.</p>
   <h3>Saving and printing</h3>
-  <p><strong>Print</strong> sends only the sheets, one per page. <strong>Save to project</strong> stores the set as a vector PDF on the project — where it can go into a presentation deck and the <a href="projects-client-view.html">client view</a> — or, with no project, <strong>Save as PDF</strong> keeps it with the room.</p>
+  <p><strong>Print</strong> sends only the sheets, one per page. <strong>Save to Project</strong> stores the set as a PDF on the project — where it can go into a presentation deck and the <a href="projects-client-view.html">client view</a> — or, with no project, <strong>Save as PDF</strong> keeps it in the conversation where the room was made.</p>
 
   <div class="callout tip"><p><strong>From chat:</strong> the <a href="agent-hub.html">assistant</a> can create a room from your sketch or a drawing page, lay out runs, price the kitchen by blueprint or ready-made line, and open or save the drawing set and assembly sheets — and it names every check that fails. A drawing a builder works from always comes from the room, never from an image model.</p></div>
+
+  <h2>When something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>You cannot price the kitchen</td><td>The room is on no project. Create a project and choose it.</td></tr>
+      <tr><td>The price does not match the room</td><td>The kitchen changed after it was priced. Press <strong>Update from Room</strong>.</td></tr>
+      <tr><td>A unit says <em>Not built</em></td><td>The reason is beside it: wrong run, not enough space, over a window or across a door.</td></tr>
+      <tr><td>The ready-made total looks low</td><td>Units with no code in that line are not included. They are listed under the total.</td></tr>
+      <tr><td>A width is grey with ≈</td><td>Nobody confirmed it. Check it and press <strong>Confirm Units</strong> before anyone builds from the drawing.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

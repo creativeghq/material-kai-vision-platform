@@ -9,157 +9,112 @@
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / Greek e-invoicing</div>
-  <h1>Greek e-invoicing (myDATA) — set it up and use it</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">If you invoice in Greece, every invoice and receipt has to be reported electronically to the tax authority (ΑΑΔΕ) through <strong>myDATA</strong>. MaterialsHub does this for you at the moment you issue a document — but only after you've filled in a few details. This page walks the whole thing end to end: what you need before you start, exactly which fields to fill and where to find them, and how issuing an invoice actually transmits it.</p>
+  <h1>Greek e-invoicing (myDATA)</h1>
+  <div class="routes"><span class="badge route">/finance?tab=mydata_transmissions</span> <span class="badge route">/finance?tab=settings&amp;section=einvoicing</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">In Greece every invoice and receipt must reach the tax authority, AADE, through its <strong>myDATA</strong> system. The platform sends each document when you issue it. This page shows the four things to set up once, how to see that a document arrived, and what to do when one is refused.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/mydata.jpg" aria-label="Αποστολή στο myDATA"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/mydata.mp4" type="video/mp4"></video><figcaption>Send an invoice to myDATA, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
-  <div class="callout"><p><strong>The short version:</strong> fill in your <strong>Business Identity</strong>, check your <strong>document numbering</strong> and paste your <strong>myDATA credentials</strong>, <strong>register your VAT with the provider</strong> (a tracked ladder that ends with Novus saying <em>Active</em>), then issue invoices with <em>“Submit to myDATA on issue”</em> ticked. The setup areas are all under <strong>Finance → Settings</strong>; issuing happens on <strong>Finance → Invoices</strong>.</p></div>
+  <h2>The words</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>AADE</strong> (ΑΑΔΕ)</td><td>The Greek tax authority</td></tr>
+      <tr><td><strong>myDATA</strong></td><td>AADE's electronic books, where each document is registered</td></tr>
+      <tr><td><strong>MARK</strong></td><td>The number AADE gives a document it has accepted. No MARK means AADE does not have it.</td></tr>
+      <tr><td><strong>Provider</strong></td><td>The certified company that delivers documents to AADE. Here it is Novus.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h2>Before you start — what you need from ΑΑΔΕ</h2>
-  <p>myDATA reporting uses credentials you get from the tax authority, not your normal TaxisNet login. Have these ready:</p>
-  <ul class="feat">
-    <li><strong>Your company's tax details</strong> — VAT number (ΑΦΜ), tax office (ΔΟΥ) and registered address. (The app can fetch most of these for you — see Step 1.)</li>
-    <li><strong>myDATA REST API credentials</strong> — a <strong>User ID</strong> and a <strong>Subscription Key</strong>, issued from your ΑΑΔΕ myDATA account when you register for REST API access. You'll paste both into the platform (Step 2). These are what let the platform talk to myDATA on your behalf.</li>
-  </ul>
-  <div class="callout tip"><p>Don't have the myDATA REST credentials yet? You can still set everything else up and create <em>draft</em> invoices; you just won't be able to transmit until the credentials are in. Get them from your ΑΑΔΕ myDATA account's API-access / authorisation section (they appear as a user id and an <code>Ocp-Apim-Subscription-Key</code>).</p></div>
-
-  <h2>Step 1 — Your Business Identity (the issuer details)</h2>
-  <p><strong>Where:</strong> top nav → <strong>Finance</strong> → <strong>Settings</strong> → <strong>Business Identity</strong>. These details print on every document and are sent to myDATA as the issuer — they're mandatory.</p>
+  <h2>Set it up once</h2>
+  <h3>1. Your company details</h3>
+  <p><strong>Finance → Tools → Settings → Business Identity</strong>. Type your VAT number and press <strong>Fetch from ΑΑΔΕ + ΓΕΜΗ</strong>. <a href="finance-settings-business-identity.html">Full guide</a>.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/settings-business-identity.png" alt="Business Identity settings with the fields and Fetch from ΑΑΔΕ button">
-    <figcaption>Finance → Settings → Business Identity. Tip: type your VAT number and click <strong>Fetch from ΑΑΔΕ</strong> to auto-fill the rest.</figcaption>
+    <figcaption>Business Identity: fetch your registered details instead of typing them.</figcaption>
   </figure>
-  <ol>
-    <li>Make sure the language toggle is on <strong>GR</strong> (Greek details are what myDATA expects).</li>
-    <li>In the <strong>Billing</strong> sub-tab, type your <strong>VAT number</strong> (e.g. <code>EL123456789</code>) and click <strong>Fetch from ΑΑΔΕ</strong> — it fills your <strong>Company name</strong>, <strong>Activity</strong>, <strong>Tax office</strong> and registered <strong>address</strong> from the official registry.</li>
-    <li>Fill anything not returned: <strong>GEMI number</strong>, <strong>Phone</strong>, <strong>Email</strong>, and the bank/IBAN and logo under <strong>Bank &amp; Logo</strong>.</li>
-    <li>Click <strong>Save</strong>.</li>
-  </ol>
-  <p>Full field list: <a href="finance-settings-business-identity.html">Settings · Business Identity</a>.</p>
-
-  <h2>Step 2 — Document series &amp; myDATA credentials</h2>
-  <p><strong>Where:</strong> Finance → <strong>Settings</strong> → <strong>Documents</strong>.</p>
+  <h3>2. Register with the provider</h3>
+  <p><strong>Settings → e-Invoicing</strong>. Send the application, sign the contract, and accept the declaration in myAADE. Wait for the badge <strong>Active — this VAT can issue</strong>. <a href="finance-settings-einvoicing.html">Full guide</a>.</p>
+  <h3>3. Check your numbers</h3>
+  <p><strong>Settings → Documents</strong>. If you come from another program, set the next number of each series. <a href="finance-settings-documents.html">Full guide</a>.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/settings-documents.png" alt="Documents settings: establishments, series and the myDATA inbox keys">
-    <figcaption>Finance → Settings → Documents — establishments, numbering series, and the myDATA inbox credentials at the bottom.</figcaption>
+    <figcaption>Documents settings: branches and number series.</figcaption>
   </figure>
-  <ol>
-    <li><strong>Establishments.</strong> Click <strong>Add establishment</strong> and add your premises. Your headquarters is <strong>branch 0</strong>; add branches as needed (each reports to myDATA under its own establishment number). Fill <strong>Branch number</strong>, <strong>Name</strong>, and the address; <strong>Save</strong>.</li>
-    <li><strong>Document Types &amp; Series.</strong> Each document type has its <strong>own</strong> numbering range, so a retail receipt never takes a number out of your invoice sequence. You don't have to create them first: if a type has none, one is created automatically on the first document, numbered from 1, with the Greek mnemonic for the type (e.g. ΤΠ for a sales invoice, ΑΛΠ for a retail receipt, ΔΑ for a delivery note). Add a series yourself when you need to <strong>continue from your previous software</strong> (last invoice was 1450 → start at 1451) or assign it to a branch. The number printed on the document is the same one transmitted to myDATA.</li>
-    <li><strong>Optional — a range per sales channel.</strong> When adding a series, <strong>Applies to</strong> lets you give one channel its own numbering: <em>Skroutz</em>, <em>Shopify + WooCommerce</em>, <em>Shopify only</em>, <em>WooCommerce only</em>, <em>Own online store</em> or <em>Register (POS)</em>. A document from that channel's order uses that range; everything else keeps the <strong>All sales</strong> range. Nothing changes until you add one.</li>
-    <li><strong>myDATA Inbox (Received Documents).</strong> Paste the credentials from Step 0: <strong>User ID</strong> (the field is labelled “sent as <code>aade-user-id</code>”) and <strong>Subscription Key</strong> (labelled <code>Ocp-Apim-Subscription-Key</code>). These also power the <em>“Sync from myDATA”</em> button that pulls in documents suppliers issued to you.</li>
-  </ol>
-  <p>Full detail: <a href="finance-settings-documents.html">Settings · Documents</a>.</p>
+  <h3>4. Add your myDATA keys</h3>
+  <p><strong>Profile → Keys</strong>. Paste the <strong>User ID</strong> and the <strong>Subscription Key</strong> from your myDATA account. They are for receiving: with them the invoices your suppliers issue to you come in by themselves.</p>
 
-  <h2>Step 3 — Register your VAT with the provider</h2>
-  <p><strong>Where:</strong> Finance → <strong>Settings</strong> → <strong>e-Invoicing</strong> → <strong>Register for e-invoicing</strong> (also the first step of <strong>Start Here</strong>). Whether your VAT may transmit is the provider's (Novus's) answer, so it is no longer a status you set by hand — it is a seven-step ladder the platform reads back from Novus.</p>
+  <h2>Issue a document</h2>
   <ol>
-    <li>Fill the administrator's <strong>full name</strong> and <strong>ΑΦΜ</strong>, tick what you issue (<em>B2B</em> and/or <em>B2C</em>), and click <strong>Send to Novus</strong> — once.</li>
-    <li><strong>Download the contract</strong>, get it signed, and <strong>Upload the signed PDF</strong>.</li>
-    <li>Wait for Novus to <em>check and approve</em> and <em>activate the client</em>.</li>
-    <li>Accept the provider declaration in myAADE, then click <strong>Mark done</strong> on that step.</li>
+    <li>Write the invoice as usual. See <a href="finance-doc-invoices.html">Invoices</a>.</li>
+    <li>Leave <strong>Send to AADE on Issue</strong> on.</li>
+    <li>Press <strong>Create Invoice</strong>. It takes its number and goes to AADE.</li>
   </ol>
-  <p>When the badge reads <strong>Active — this VAT can issue</strong>, you're ready. The same page holds the <strong>Transmit invoices to myDATA</strong> switch (on by default) and the list of any missing issuer fields. Full walkthrough: <a href="finance-settings-einvoicing.html">Settings · e-Invoicing</a>.</p>
-
-  <h2>Step 4 — Issue an invoice (and transmit it)</h2>
-  <p><strong>Where:</strong> Finance → <strong>Invoices</strong> → <strong>New</strong>. The editor has myDATA-specific fields — here's what each one is and what to put:</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/new-invoice.png" alt="New invoice editor with myDATA fields">
-    <figcaption>The invoice editor — the highlighted fields are the myDATA ones.</figcaption>
+    <figcaption>The New Invoice form. The document type, the VAT and the payment method are what AADE receives.</figcaption>
   </figure>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to put</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Billed to</strong></td><td>Search and pick the customer (or “+ Add new client”). For a Greek business customer, their VAT is validated before you can issue.</td></tr>
-      <tr><td><strong>Document type (myDATA)</strong></td><td>The myDATA classification, shown with its code (e.g. <em>“1.1 — Sales Invoice”</em>). It is <strong>proposed from the buyer</strong>: a business gets 1.1 (goods) / 2.1 (services), a consumer 11.1 / 11.2, and a foreign business buyer the cross-border types — see below.</td></tr>
-      <tr><td><strong>Related document</strong></td><td>Optional — the myDATA MARK or number of a related invoice (e.g. for a credit note).</td></tr>
-      <tr><td><strong>Date issued · Payment terms · Currency · Default VAT %</strong></td><td>Standard header values (these can default from <a href="finance-settings-general.html">Settings → General</a>).</td></tr>
-      <tr><td><strong>Line items</strong></td><td>Add products/services; each line carries its <strong>VAT category</strong>. Use “Pick from products” or add custom lines.</td></tr>
-      <tr><td><strong>Withholding tax · Digital transaction fee</strong></td><td>Add where they apply (myDATA reports these separately).</td></tr>
-      <tr><td><strong>Payment method (myDATA)</strong></td><td>Choose the myDATA payment classification (e.g. <em>“5 — On credit”</em>).</td></tr>
-      <tr><td><strong>VAT payment suspension · Self-pricing</strong></td><td>Toggle if your case requires it.</td></tr>
-      <tr><td><strong>B2G — public-sector invoice</strong></td><td>Toggle on if you're invoicing a public-sector body.</td></tr>
-    </tbody>
-  </table></div>
-  <h3>The issue-time switches</h3>
-  <ol>
-    <li>Tick <strong>“Submit to myDATA on issue”</strong> — this is what actually transmits the document.</li>
-    <li>Optionally tick <strong>Print online code / QR</strong>, <strong>Include in MYF report</strong>, send by email/SMS, etc.</li>
-    <li>Click <strong>Issue now</strong> — this assigns the official sequential number and date and (with the toggle on) sends it to myDATA. Until you issue, it stays an editable <strong>draft</strong>.</li>
-  </ol>
-  <p>Full editor reference: <a href="finance-doc-invoices.html">Documents · Invoices</a>.</p>
+  <p>In the list, the <strong>mD</strong> column shows the answer. The PDF carries the MARK, the authentication code, the name of the provider, and a QR that opens the filed copy.</p>
 
-  <h2>Selling abroad — intra-community, export and reverse charge</h2>
-  <p><strong>What it is —</strong> a sale to a business outside Greece gets its own myDATA document type instead of going out as a domestic 1.1 with Greek VAT. <strong>Why it matters —</strong> a cross-border sale filed as domestic is a wrong filing, and the buyer's country decides which document is right.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Buyer</th><th>Goods</th><th>Services</th><th>VAT</th></tr></thead>
-    <tbody>
-      <tr><td>Business in another <strong>EU</strong> country (intra-community)</td><td>1.2</td><td>2.2</td><td>0%, with its exemption cause; buyer VAT must be <strong>VIES-validated</strong></td></tr>
-      <tr><td>Business <strong>outside the EU</strong> (export)</td><td>1.3</td><td>2.3</td><td>0%, with its exemption cause</td></tr>
-      <tr><td>A <strong>consumer</strong>, anywhere</td><td>11.1</td><td>11.2</td><td>Stays a retail document (EU distance selling / OSS is not modelled)</td></tr>
-    </tbody>
-  </table></div>
-  <ul class="feat">
-    <li><strong>Proposed for you.</strong> In the invoice editor the document type follows the buyer's country, with a note explaining why — e.g. <em>“an intra-community sale is 1.2 at 0% VAT, with its exemption cause (art. 33 for goods), and needs the buyer's VAT validated in VIES. Goods collected in Greece are a domestic sale — pick 1.1.”</em></li>
-    <li><strong>Refused if inconsistent.</strong> Transmission is refused when a cross-border type's buyer country contradicts it, when any line carries Greek VAT on one, or when an intra-community document's buyer VAT is not VIES-validated.</li>
-    <li><strong>Classification and name follow.</strong> The income classification is set for the cross-border type, and a foreign buyer's name is always sent.</li>
-    <li><strong>Reverse charge (art. 39a)</strong> is a domestic sale that reverses the VAT: it stays <strong>1.1</strong>, only the VAT treatment changes.</li>
-    <li><strong>Cross-border services</strong> get 2.2 / 2.3, but no automatic exemption cause — where a service is supplied depends on the service (work on a property in Greece is Greek), so the line states its own cause.</li>
-  </ul>
-
-  <h3>Peppol — a foreign buyer's e-invoicing address</h3>
-  <p>On a <a href="crm-companies.html">CRM company</a>, <strong>Check Peppol</strong> (beside the VAT checks) searches the public Peppol Directory for that VAT number and records the result as a badge: <em>Peppol: receives invoices</em>, <em>Peppol: listed, no invoice type</em>, or <em>Not on Peppol · date</em>. If the directory can't be reached you get an error — never a false “not listed”.</p>
-
-  <h3>EN 16931 — the European e-invoice file</h3>
-  <p>An invoice's actions menu has <strong>Download EN 16931 XML</strong>, and an issued credit note row has the same button: the document as a UBL 2.1 file in the European standard, for a buyer whose system imports one. Every amount in it is the stored figure. A document the standard cannot express — a movement document, or one with withholding, fees, stamp duty or document-level taxes — is refused with the reason.</p>
-
-  <h2>How to tell it worked — the “mD” column</h2>
-  <p>Back on the <strong>Invoices</strong> list, the <strong>mD</strong> column shows each document's myDATA transmission status, so you can see at a glance which invoices have been reported and which haven't.</p>
-
-  <h2>The transmissions log — every attempt, and what to do when one fails</h2>
-  <p>The <strong>mD</strong> column tells you a document's <em>current</em> myDATA state; the <strong>myDATA transmissions</strong> tab (<span class="badge route">/finance?tab=mydata_transmissions</span>, beside the myDATA Book in the Finance rail) is the full audit — <em>“every attempt to file a document with AADE, newest first — one row per attempt, so a document that took three tries shows all three.”</em> A banner counts what hasn't landed (<em>“N attempts have not landed”</em>).</p>
+  <h2>When a document does not arrive</h2>
+  <p><strong>Finance → Tools → myDATA Transmissions</strong> lists every attempt, newest first. A document that needed three tries has three rows. The number at the top counts those that have <em>Not Landed</em>.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/mydata-transmissions.png" alt="The myDATA transmissions tab">
-    <figcaption>The <strong>myDATA transmissions</strong> tab — one row per filing attempt, newest first, with a status filter (All attempts / Accepted / Queued / Rejected / Errored / Cancelled). Shown here before any document has been transmitted.</figcaption>
+    <figcaption>myDATA Transmissions: one row for each attempt, with filters by result.</figcaption>
   </figure>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Status</th><th>What happened</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Accepted</strong></td><td>AADE has it, with a MARK.</td><td>Nothing.</td></tr>
+      <tr><td><strong>Queued</strong> (AADE Offline)</td><td>AADE was not available.</td><td>Nothing. It is sent when AADE is back.</td></tr>
+      <tr><td><strong>Rejected</strong></td><td>AADE refused it. The row gives the reason.</td><td>Open the document, press <strong>Edit Invoice</strong>, fix it, and press <strong>Save &amp; Send to AADE</strong>.</td></tr>
+      <tr><td><strong>Errored</strong></td><td>No answer came back. AADE may have it.</td><td>Wait a little and look again. The platform asks the provider what it holds before it sends again, so nothing is filed twice.</td></tr>
+      <tr><td><strong>Cancelled</strong></td><td>It was withdrawn.</td><td>Nothing.</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Send Again</strong> appears only where sending again is safe.</p>
+
+  <h3>The usual reasons for a refusal</h3>
   <ul class="feat">
-    <li><strong>One row per attempt</strong>, with columns <strong>When</strong>, <strong>Document</strong> (links to the invoice, credit note or delivery note), <strong>Type</strong>, <strong>Series / AA</strong>, <strong>Status</strong>, <strong>MARK</strong>, <strong>Credits</strong> and <strong>Actions</strong>.</li>
-    <li><strong>Filter by outcome</strong> — All attempts / Accepted / Queued (AADE offline) / Rejected / Errored / Cancelled — with a refresh button.</li>
-    <li><strong>The status distinguishes “refused” from “unknown”.</strong> <em>Accepted</em> = registered at AADE with a MARK; <em>Rejected</em> = AADE refused it (no MARK — fix it and send again), and the row shows AADE's <strong>error code and message</strong>; <em>Errored</em> = the provider couldn't be reached, so it's genuinely unknown whether it was filed — <em>“check before re-sending”</em> rather than assume it failed.</li>
-    <li><strong>Send again</strong> appears only on a failed attempt that isn't a dropped-connection case and still has a document to resend. An <em>accepted</em> row gets no retry button, because AADE refuses a duplicate of a document it already registered.</li>
+    <li>The customer's VAT number is wrong, or the business is closed.</li>
+    <li>The customer has no city or postal code.</li>
+    <li>A line at 0% VAT has no reason.</li>
+    <li>One of your own details is empty.</li>
   </ul>
-  <div class="callout"><p><strong>What the customer's copy now carries.</strong> Three things AADE requires on the printed/emailed document — which were being transmitted but left off the customer's copy — now print on both the PDF and the on-screen preview: <strong>“Transmitted via”</strong> (the e-invoicing provider's name/website, beside the MARK), the <strong>issue date <em>and time</em> in your own timezone</strong> (not the server's UTC), and, for a document settled at a terminal, a <strong>CARD / IRIS PAYMENT</strong> block (payment identity, amount, terminal and the provider signature).</p></div>
+  <p>You can have the VAT number checked before every issue. See <strong>Buyer Risk Checks</strong> in <a href="finance-settings-general.html">Settings → General</a>.</p>
 
-  <h2>When the provider can't be reached</h2>
-  <p>A document is never silently sent twice. If the provider doesn't answer (it is given about 75 seconds), the platform first <strong>asks the provider what it already holds</strong> before any resend — on invoices, credit notes and delivery notes alike — and a background sweep retries what is genuinely missing. A document issued while the provider was unreachable is marked as such to AADE and prints <strong>Transmission Failure_1</strong> or <strong>_2</strong>; it is refused once it falls outside myDATA's one-day window.</p>
+  <h2>Selling abroad</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Buyer</th><th>Goods</th><th>Services</th><th>What is needed</th></tr></thead>
+    <tbody>
+      <tr><td>Business in another EU country</td><td>1.2</td><td>2.2</td><td>0% VAT with its reason, and a VAT number confirmed in VIES</td></tr>
+      <tr><td>Business outside the EU</td><td>1.3</td><td>2.3</td><td>0% VAT with its reason</td></tr>
+      <tr><td>Private person, anywhere</td><td>11.1</td><td>11.2</td><td>A retail receipt</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="feat">
+    <li>The form proposes the type from the buyer's country. If a foreign business collects the goods in Greece, choose 1.1, because it is a domestic sale.</li>
+    <li>When the customer owes the VAT, "Reverse charge" prints on the document by itself.</li>
+    <li>Where a service is taxed depends on the service. Work on a building in Greece is Greek, whoever pays. Ask your accountant if you are not sure.</li>
+  </ul>
 
-  <h2>The QR code and the customer's filed copy</h2>
-  <p>The QR printed on the PDF, on template-rendered documents and on POS receipts now opens the <strong>provider's filed copy</strong> of the document (the copy the provider registers with AADE), with AADE's own link only as a fallback. Emails and the in-app “verify” buttons still send people to AADE.</p>
+  <h3>Customers who want an electronic file</h3>
+  <p><strong>Download EN 16931 XML</strong>, in the invoice's ⋮ menu, gives the European e-invoice file. A document with withholding or extra levies cannot be written in that format, and the message says so. To see if a foreign business receives invoices over the Peppol network, press <strong>Check Peppol</strong> on its <a href="crm-companies.html">CRM record</a>.</p>
 
-  <h2>The public invoice page</h2>
+  <h2>Card payments and AADE</h2>
+  <p>A card payment on your terminal must be tied to its document. Away from the till you can do it here:</p>
+  <ul class="feat">
+    <li><strong>Card Payment on Terminal</strong>, in the ⋮ menu of an issued invoice.</li>
+    <li>For a business invoice paid by card, the invoice page offers <strong>Issue the 8.4</strong>, a card receipt linked to it.</li>
+    <li>A credit note that is not yet at AADE can be refunded to the card.</li>
+  </ul>
+  <p>You need a terminal under <strong>Settings → Documents → EFT-POS Terminals</strong>.</p>
+
+  <h2>What the customer sees</h2>
   <div class="routes"><span class="badge route">/pay/:token</span> <span class="badge route">/d/:token</span> <span class="badge public">Public</span></div>
-  <p><strong>What it is —</strong> every finance document has a <strong>customer link</strong> — an online copy the customer opens without an account, rendered with the same template as the in-app preview. An invoice's link (<span class="badge route">/pay/:token</span>) shows the full invoice under its payment panel; a credit note, delivery note or order opens at <span class="badge route">/d/:token</span> (a delivery note shows no money, like its PDF). Copy, open or send the link on WhatsApp from the document's ⋮ menu or its <strong>Customer link</strong> panel; the document emails carry it too. Besides paying, the invoice page shows a <strong>Filed with ΑΑΔΕ (myDATA)</strong> panel — the number, <strong>MARK</strong>, <strong>UID</strong>, <strong>authentication code</strong> and issue time, a <strong>Filed copy</strong> link, a <strong>Verify at ΑΑΔΕ</strong> link and <em>“Transmitted via …”</em> — both while the invoice is payable and once it is paid.</p>
-  <ul class="feat">
-    <li><strong>Download PDF</strong> — every state (payable, paid, closed) offers our own PDF of that exact document. Downloads are recorded in the document's delivery trail.</li>
-    <li><strong>Cancelled or credited documents</strong> — an old link no longer errors. It shows <em>Cancelled — number</em> or <em>Credited — number</em> (“reversed by a credit note, so there is nothing to pay on it”), read-only, with its filed facts and the PDF.</li>
-  </ul>
+  <p>Every document has a link that opens without a login. An invoice opens with the ways to pay. Under it the customer sees the MARK, a link to the filed copy, and a link to verify it at AADE. They can also download the PDF. A cancelled or credited document says so, and asks for no money.</p>
 
-  <h2>Card payments on a terminal, after the fact</h2>
-  <p>A payment terminal can now settle documents outside the till, through one dialog (<strong>Sign for the terminal</strong> → charge it → enter the transaction id → <strong>Terminal approved — file it</strong>):</p>
-  <ul class="feat">
-    <li><strong>Card payment on terminal</strong> — in an issued invoice's actions menu, for the amount still due (Card or IRIS).</li>
-    <li><strong>Refund to the card</strong> — the card button on a not-yet-transmitted <a href="finance-doc-credit-notes.html">credit note</a>.</li>
-    <li><strong>Card receipt (8.4)</strong> — for a wholesale invoice paid on a terminal, the invoice detail offers <strong>Issue the 8.4</strong>, linked to the invoice (see <a href="finance-compliance.html">Compliance → POS interconnection</a>).</li>
-  </ul>
-  <p>All three need an active terminal registered under Finance → Settings → POS terminals.</p>
-
-  <h2>Checking AADE's side — the myDATA Book</h2>
-  <p>The transmissions log is what <em>we sent</em>; the <a href="finance-mydata-book.html">myDATA Book</a> is what <em>AADE holds</em>, month by month, with a comparison against the platform's ledger.</p>
-
-  <h2>VAT validation (why it matters)</h2>
-  <p>Before a document is issued, the customer's VAT number is checked — Greek numbers against the <strong>ΑΑΔΕ registry</strong>, EU numbers against <strong>VIES</strong>. You can make this stricter in <a href="finance-settings-general.html">Settings → General</a> (block issuance to an inactive or never-validated VAT). Fixing a wrong VAT before issuing is far cheaper than correcting a rejected myDATA submission afterwards.</p>
-
-  <div class="callout tip"><p><strong>Quick checklist:</strong> ① Business Identity saved (with Fetch from ΑΑΔΕ) → ② numbering checked and myDATA User ID + Subscription Key pasted → ③ VAT registered with the provider (badge reads <em>Active</em>) → ④ issue an invoice with “Submit to myDATA on issue”. After that, every issue reports automatically and the <strong>mD</strong> column confirms it.</p></div>
+  <h2>What AADE holds for you</h2>
+  <p>Transmissions is what you sent. The <a href="finance-mydata-book.html">myDATA Book</a> is what AADE has, including documents from your accountant or another program. Compare the two once a month.</p>
 </main>
 <script src="assets/nav.js"></script>
 </body>

@@ -1,0 +1,33 @@
+{
+  "title": "Εργασίες έργου",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects/p1?tab=tasks",
+      "say": "Μέσα στο έργο, οι εργασίες είναι στο Delivery, στην καρτέλα Tasks."
+    },
+    {
+      "type": [
+        "input[placeholder=\"Add a task...\"]",
+        "Order the stair treads"
+      ],
+      "say": "Γράψτε τι πρέπει να γίνει, και πατήστε Add."
+    },
+    {
+      "focus": "role=combobox[name=/Who does Approve/]",
+      "say": "Σε κάθε εργασία ορίζετε ποιος την κάνει."
+    },
+    {
+      "focus": "role=combobox[name=/Status of Approve/]",
+      "say": "Και αλλάζετε την κατάστασή της, όσο προχωρά η δουλειά."
+    },
+    {
+      "click": "main button:has-text(\"Board\")",
+      "say": "Με το Board βλέπετε τις εργασίες σε στήλες, ανά κατάσταση."
+    },
+    {
+      "click": "main button:has-text(\"Schedule\")",
+      "say": "Και με το Schedule, πάνω στον χρόνο."
+    }
+  ]
+}

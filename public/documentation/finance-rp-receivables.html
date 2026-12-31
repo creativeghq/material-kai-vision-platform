@@ -10,63 +10,73 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-receivables-payables.html">Receivables &amp; Payables</a> / Receivables</div>
   <h1>Receivables &amp; Payables · Receivables</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">Receivables is the "who owes <em>you</em>" ledger. It lists what customers still owe — open invoices, confirmed orders not yet invoiced, and opening balances carried over from before you used the platform — and lays them out by how overdue they are, so you can see at a glance who hasn't paid and decide who to chase first. Each row tells you the customer, the originating document, the amount, and how late it is.</p>
+  <div class="routes"><span class="badge route">/finance?tab=ar</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">Receivables is the list of what customers still owe you: issued invoices, orders that are not invoiced yet, and opening balances. Use it to see who is late and who to call first.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/receivables.jpg" aria-label="Ποιος μας χρωστάει"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/receivables.mp4" type="video/mp4"></video><figcaption>See who owes you, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
   <h2>Where it is</h2>
-  <p>Top navigation → <strong>Finance</strong> → the <strong>Receivables</strong> tab. The tab label carries a live count so you can see how many items are outstanding without opening it.</p>
+  <p><strong>Finance → Receivables</strong>, on the main row. The number on the tab is how many items are open.</p>
 
   <h2>What's on the screen</h2>
-  <p>From top to bottom: the owed total, the aging buckets, then the toolbar, then the list.</p>
   <ul class="feat">
-    <li><strong>Still owed to us — right now</strong> — the total customers owe today. If you hold money for a customer beyond everything they owe, it is shown underneath as customer credit, never subtracted from another customer's debt.</li>
-    <li><strong>Aging buckets</strong> — beside the owed total, each showing a € amount and how many rows (invoices, orders and opening balances) fall in it: <strong>Current</strong>, <strong>0–30 days</strong>, <strong>31–60 days</strong>, <strong>61–90 days</strong> and <strong>90+ days</strong>, plus <strong>No Due Date / Expected</strong> for money that has no date yet. The older the bucket, the more overdue the money — <em>90+ days</em> is your most at-risk debt. Click a bucket to focus the list on just those rows.</li>
-    <li><strong>Toolbar</strong> — a <strong>New invoice</strong> button, an <strong>All categories</strong> filter, and a search box ("Search customer / number…").</li>
-    <li><strong>The list</strong> — one row per outstanding item, with the working columns described below.</li>
+    <li><strong>Still Owed to Us — Right Now</strong>: the total due today. Money you hold for customers is written under it and is never subtracted.</li>
+    <li><strong>Age buckets</strong>: <strong>Current</strong>, <strong>0–30</strong>, <strong>31–60</strong>, <strong>61–90</strong> and <strong>90+ Days</strong>, plus <strong>No Due Date / Expected</strong>. Click one to see only those rows; click it again to see all.</li>
+    <li><strong>New Invoice</strong> and <strong>From Template</strong>: start an invoice from here.</li>
+    <li><strong>Filters</strong>: age bucket, kind of entry, status, past due, customer, category, amounts and dates.</li>
   </ul>
   <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/finance-receivables.png" alt="Finance Receivables tab"><figcaption>The Receivables tab — outstanding amounts owed to you, the owed total with its aging buckets beside it, then search and filters above the list.</figcaption></figure>
-  <p><strong>How to read each row</strong> — the columns are your working data for every outstanding item:</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Column</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td>Number</td><td>Document / receivable number.</td></tr>
-        <tr><td>Customer</td><td>The party that owes you.</td></tr>
-        <tr><td>Category</td><td>Income/receivable category.</td></tr>
-        <tr><td>Bucket</td><td>Aging bucket (Current, 0–30, 31–60, 61–90, 90+).</td></tr>
-        <tr><td>Total</td><td>Total amount of the receivable.</td></tr>
-        <tr><td>Paid</td><td>How much of it is already covered — payments allocated to it, credit notes, and money the customer paid on account, which is applied to their oldest debt first.</td></tr>
-        <tr><td>Due</td><td>Amount still outstanding.</td></tr>
-        <tr><td>Due date</td><td>When payment is due.</td></tr>
-        <tr><td>Days overdue</td><td>How many days past the due date.</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Column</th><th>What it shows</th></tr></thead>
+    <tbody>
+      <tr><td>Number</td><td>The invoice or order. <em>Order, not invoiced</em> means there is no invoice yet; <strong>Open Order</strong> opens it.</td></tr>
+      <tr><td>Customer</td><td>Who owes you.</td></tr>
+      <tr><td>Category</td><td>The income category. You can set it on the row.</td></tr>
+      <tr><td>Bucket</td><td>How late it is.</td></tr>
+      <tr><td>Total</td><td>The full amount.</td></tr>
+      <tr><td>Paid</td><td>What is covered: payments, credit notes, and money on account, which goes to the oldest debt first.</td></tr>
+      <tr><td>Due</td><td>What is left.</td></tr>
+      <tr><td>Due Date · Days</td><td>When it is due, and how many days remain or have passed. An order marked <em>terms</em> has no date of its own, so it uses the order date plus your default payment terms.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h2>How to chase an overdue invoice using the aging buckets</h2>
-  <ol>
-    <li>Read the buckets <strong>from the right</strong>: start with <strong>90+ days</strong>, then <strong>61–90</strong>, then <strong>31–60</strong>. Oldest debt is the most at-risk, so it gets called first.</li>
-    <li>Click a bucket to focus the list on just those rows.</li>
-    <li>Use the <strong>search box</strong> to jump to a specific customer or document number, and the <strong>All categories</strong> filter to narrow to one income category — handy if you only want to chase, say, a particular project's fees.</li>
-    <li>Open a row to view the source document and act on it — record a payment if it's been settled, or note a follow-up.</li>
-    <li>When the customer pays and you record it, the row's <em>Due</em> drops and it falls out of the overdue bucket.</li>
-  </ol>
+  <h2>What puts a row here</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Row</th><th>When it appears</th><th>When it leaves</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Invoice</strong></td><td>When it is issued. A draft is not counted.</td><td>When it is paid, credited or voided.</td></tr>
+      <tr><td><strong>Order, not invoiced</strong></td><td>When the order is confirmed, delivered or not. A draft order only after a payment on it.</td><td>When its invoice is created, even as a draft, or the order is paid or cancelled.</td></tr>
+      <tr><td><strong>Opening balance</strong></td><td>When you set one on the customer.</td><td>When payments cover it.</td></tr>
+      <tr><td><strong>Customer credit</strong></td><td>When a customer has paid more than they owe.</td><td>When their next document uses it.</td></tr>
+    </tbody>
+  </table></div>
+  <p>A record excluded from P&amp;L is not listed. The full rules, with examples, are in <a href="finance-how-money-moves.html">From document to payment</a>.</p>
 
-  <h2>Where receivables come from</h2>
-  <p>Receivables are <strong>derived from real documents</strong> — there's no separate “virtual” receivable to keep in step by hand. A row appears here whenever a customer owes money: an issued <a href="finance-doc-invoices.html">invoice</a> with an amount still due, a confirmed <a href="finance-doc-orders.html">order</a> that has not been invoiced yet (delivered or not — a draft order only once a deposit has been taken on it), or an opening balance set on the customer's ledger. An order with no expected payment date ages from its order date plus your default payment terms, marked <em>· terms</em>. To create one, raise the underlying document:</p>
+  <h2>Chase late payments</h2>
   <ol>
-    <li>To raise a brand-new invoice directly from here, use <strong>New invoice</strong> on the toolbar.</li>
-    <li>Or raise it from the deal: <strong>Create invoice</strong> on an <a href="finance-doc-orders.html">order</a>, or <strong>Issue invoice</strong> on an accepted <a href="quotes-build.html">quote</a>.</li>
+    <li>Click <strong>90+ Days</strong>, then <strong>61–90</strong>, then <strong>31–60</strong>. The oldest debt is the hardest to collect, so start there.</li>
+    <li>Open the invoice to see its history, or open the customer in <a href="finance-op-customers-suppliers.html">Customers &amp; Suppliers</a> and send a statement of everything they owe.</li>
+    <li>When the money arrives, let the <a href="banking-reconciliation.html">bank feed</a> match it, or record it in <a href="finance-rp-payments.html">Payments</a>.</li>
   </ol>
-  <div class="callout"><p><strong>Changed in 2026-06:</strong> the old “Add receivable” for an un-invoiced amount has been removed — receivables now always trace to a real invoice or order, so the tab can't drift out of sync with your documents.</p></div>
+  <p><strong>What happens next:</strong> <strong>Due</strong> falls by the amount, and the row leaves the list at zero.</p>
+
+  <h2>Turn an order into an invoice</h2>
+  <p>Press <strong>Open Order</strong>, then <strong>Create Invoice</strong> (or <strong>Create Receipt</strong> for a private customer). If a draft is already there, the button reads <strong>Review and Issue Invoice</strong>. An accepted quote becomes an order first, so the invoice is always made from the order.</p>
+  <div class="callout warn"><p><strong>Issue the draft.</strong> Once an order has a draft invoice, the order leaves this list, and the invoice joins it only when issued.</p></div>
+
   <h2>Customer credit</h2>
-  <p>When a customer has paid more than everything they owe — a deposit before an order is confirmed, or an overpayment — the surplus shows as a green <strong>Customer credit</strong> row. It is money you hold for them, not money they owe, so it is totalled separately and never counted in the owed figure. Click it to open the customer's ledger. A payment on account from a customer who also has open invoices is not shown as credit: it reduces their oldest open debt first, exactly as on their ledger in <strong>Finance → Customers &amp; Suppliers</strong> and on their statement, so Receivables and the ledger always show the same balance.</p>
-  <div class="callout"><p><strong>Invoicing an accepted quote:</strong> to turn an <strong>accepted quote</strong> into an invoice, use <strong>Issue invoice</strong> on the quote page — that's what creates the invoice that then appears here. The Receivables tab is where the invoice <em>lands</em>, not where you raise it from a quote.</p></div>
+  <p>A <strong>Customer credit</strong> row is money you hold, for example an overpayment. <strong>Open Ledger</strong> shows where it came from. If the customer also has open invoices, the money goes to the oldest one first and no credit appears. This is why Receivables and the customer's statement agree.</p>
 
-  <div class="callout tip"><p><strong>Worked example — building this week's collections list.</strong> Open <strong>Receivables</strong> → click the <strong>90+ days</strong> bucket to see only the oldest debt → use the <strong>search box</strong> or <strong>All categories</strong> filter to group the calls you want to make → open each row to reach its source document and act. As each customer pays, the row's <em>Due</em> falls and it drops out of the 90+ bucket, so next week's list is shorter.</p></div>
-
-  <h2>What it affects elsewhere</h2>
-  <p>The receivables total on the <a href="finance.html">Dashboard</a> is the sum of the <em>Due</em> column here. Recording a payment against a row updates both that row's balance and the Dashboard total, so the overview always reflects what's actually outstanding.</p>
+  <h2>If something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>An invoice is missing</td><td>It is still a draft, or it is excluded from P&amp;L.</td></tr>
+      <tr><td>An order is missing</td><td>It is a draft with no payment, or it has a draft invoice.</td></tr>
+      <tr><td>A customer paid but still shows as late</td><td>Look in the bank feed under <strong>Needs Review</strong> and <strong>Unmatched</strong>.</td></tr>
+      <tr><td>The payment went to the wrong invoice</td><td>Money on account clears the oldest item first. Open the payment in <a href="finance-rp-payments.html">Payments</a> to see what it settled.</td></tr>
+      <tr><td>An order looks late too early</td><td>It uses your default terms. Set its real date on the row.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

@@ -3,124 +3,171 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warehouse (Stock) | MaterialsHub Documentation</title>
+<title>Warehouse | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Warehouse</div>
-  <h1>Warehouse <span class="badge gated">Pro add-on</span></h1>
-  <div class="routes"><span class="badge route">/warehouse</span> <span class="badge gated">warehouse.manage</span></div>
-  <p class="lead">The <strong>Warehouse</strong> module (formerly “Stock Management”) is your real inventory back-office: what you hold and where, what it's <strong>worth</strong>, every <strong>movement</strong>, storage <strong>locations</strong> and putaway, physical and <strong>year-end</strong> counts, landed-cost, supplier rebates, ageing write-downs, goods <strong>intake</strong>, inbound tracking, an AI <strong>resupply</strong> forecast and <strong>dispatch</strong>. It grew from a simple stock list into a proper warehouse system, so a business that lives by inventory has a home for the parts a general ledger skips. This page covers each tab, plus the two shipping integrations — <strong>ShipsGo</strong> tracking (BYOK) and <strong>SeaRates</strong> quotes.</p>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / Warehouse</div>
+  <h1>Warehouse</h1>
+  <div class="routes"><span class="badge route">/warehouse</span> <span class="badge route">/warehouse/scan</span> <span class="badge gated">Warehouse module · Pro add-on</span> <span class="badge gated">Warehouse access</span></div>
+  <p class="lead">Warehouse tells you what you have, where it is, what is on its way and what to reorder. Goods come in from suppliers, wait on a shelf, leave with an invoice or a delivery note, and are counted from time to time. Each of those steps has its place here.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/warehouse.jpg" aria-label="Η αποθήκη με μια ματιά"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/warehouse.mp4" type="video/mp4"></video><figcaption>Read the warehouse at a glance, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
-  <div class="callout"><p><strong>Where:</strong> enable <strong>Warehouse</strong> from the <a href="apps.html">App Launcher</a> (Pro add-on) and open it at <span class="badge route">/warehouse</span>; it needs the <code>warehouse.manage</code> capability. Everything is per workspace. (Inventory once lived under <a href="finance-op-warehouse.html">Finance → Warehouse</a> and then a “Stock” module — same data, now this dedicated home.) The section tabs are <strong>Overview · Stock · Inbound · Dispatch · Resupply · Stock Counts · Valuation</strong>; each opens its own sections beneath, for example <strong>Stock</strong> holds Inventory, Locations, Lots &amp; Tones and Movements.</p></div>
+  <div class="callout"><p><strong>Who can do what:</strong> the <strong>Warehouse Team</strong> role receives, moves, counts and dispatches. The value of the stock, and invoicing, are for people with finance access.</p></div>
 
+  <h2>Where do I go?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>You want to…</th><th>Open</th></tr></thead>
+    <tbody>
+      <tr><td>See what needs you today</td><td><strong>Overview</strong></td></tr>
+      <tr><td>Find an item, add one, or change its quantity</td><td><strong>Stock → Inventory</strong></td></tr>
+      <tr><td>Know which shelf something is on</td><td><strong>Stock → Locations</strong></td></tr>
+      <tr><td>Follow a container, or receive it</td><td><strong>Inbound → Shipments</strong></td></tr>
+      <tr><td>Confirm to AADE that a supplier's goods arrived</td><td><strong>Inbound → Supplier Movements</strong>, or <strong>Scan</strong></td></tr>
+      <tr><td>Send orders out</td><td><strong>Dispatch → Board</strong></td></tr>
+      <tr><td>Know what to reorder</td><td><strong>Resupply → Forecast</strong></td></tr>
+      <tr><td>Count the stock</td><td><strong>Stock Counts → Stocktakes</strong></td></tr>
+      <tr><td>Know what the stock is worth</td><td><strong>Valuation</strong></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Three words to know</h2>
+  <ul class="feat">
+    <li><strong>On hand:</strong> what is physically in the building.</li>
+    <li><strong>Reserved:</strong> on hand, and already promised to a customer's order.</li>
+    <li><strong>Free:</strong> on hand less reserved. This is what you can still sell.</li>
+  </ul>
+
+  <h2>Overview</h2>
+  <p>It shows units on hand, free and reserved, the items that are low, and <strong>Waiting for You</strong>: supplier lines to review, orders to send, open counts and movements. A low item has a <strong>Reorder</strong> button. It costs 2 credits and makes a <strong>draft</strong> purchase order, which you check and send.</p>
+
+  <h2>Stock</h2>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/stock/stock.png" alt="The Warehouse module — inventory overview across warehouses">
-    <figcaption>Warehouse — the overview: what the stock is worth, what is low, and what is waiting for you.</figcaption>
+    <figcaption>Stock → Inventory: the items with what is on hand, reserved and free.</figcaption>
   </figure>
-
-  <h2>Overview — what you hold</h2>
-  <p>An at-a-glance health panel: <strong>Stock items</strong>, <strong>Warehouses</strong>, <strong>Units on hand</strong>, <strong>Units reserved</strong>, plus the numbers that need action — <strong>Low stock</strong>, <strong>Out of stock</strong>, <strong>Open counts</strong> and <strong>Pending intake</strong>. When all's well it reads <em>“Nothing below its reorder point. Inventory is healthy.”</em></p>
-
-  <h2>Movements — receive, issue, adjust, transfer</h2>
-  <p><strong>What it is —</strong> the ledger of every change to stock; on-hand is only trustworthy because every in and out is recorded here. Each movement records the item, quantity, a <strong>reason</strong> and a source:</p>
+  <h3>Put your items in</h3>
   <ul class="feat">
-    <li><strong>Receive</strong> — stock coming in (a supplier, an inbound container).</li>
-    <li><strong>Issue</strong> — stock going out (sold, consumed).</li>
-    <li><strong>Adjust</strong> — a correction (breakage, a count difference).</li>
-    <li><strong>Transfer</strong> — moving stock between your warehouses.</li>
+    <li><strong>First day:</strong> <strong>Import Opening Stock</strong>. One row for each item: SKU, quantity, name and reorder point.</li>
+    <li><strong>One item:</strong> <strong>Add Item</strong>.</li>
+    <li><strong>From supplier invoices:</strong> <strong>Review Queue</strong>. Lines of the invoices you received wait here until a person says which item each one is. Nothing becomes stock by itself.</li>
+    <li><strong>From a purchase order:</strong> <strong>Receive Goods</strong> on the <a href="finance-doc-orders.html">order</a>.</li>
   </ul>
-  <p>Each movement now also carries its <strong>cost</strong>: a receipt lands at the purchase-line cost, and an issue is stamped with the valuation in force at that instant — so cost of sales is a recorded fact, not a figure re-derived later.</p>
+  <h3>Change a quantity</h3>
+  <p>On the item's row use <strong>Receive stock</strong> or <strong>Issue stock</strong>. A reason is required, because every change stays in <strong>Movements</strong> with its date and reason. The row's menu also moves stock to another warehouse, edits the item's codes, and lists it on the <a href="finance-op-marketplace.html">marketplace</a>.</p>
+  <h3>Locations</h3>
+  <p>Press <strong>Add Location</strong> for each aisle, shelf or bay, with a barcode if you use one. When goods arrive, <strong>Where Does This Go?</strong> proposes a place. If the place is right for that kind of item, press <strong>Make That the Rule</strong>.</p>
+  <h3>Lots and tones</h3>
+  <p>For goods that must come from one production batch. The page shows the <strong>largest single lot</strong> of an item. If a customer needs 80 units from the same batch and your lots are 50 and 40, you cannot serve them, even though you have 90.</p>
 
-  <h2>Valuation — what your stock is worth</h2>
-  <p>The <strong>Valuation</strong> tab answers “what is my inventory <em>worth</em>, and what did the goods I sold cost me?” — with figures you can trust because each is derived from the movement ledger, never a hand-typed total.</p>
-  <h3>Stock value &amp; cost of goods sold</h3>
-  <p>The <strong>Stock value and cost of sales</strong> card shows the current <strong>Inventory value</strong> and the <strong>Cost of goods sold</strong> across a date range you pick. A figure the platform can only value in part reads <em>“(part of the warehouse)”</em> in amber with the reason; a figure it can't value at all shows as <strong>“—”, never €0</strong> — an unvalued item is stated, not counted as free.</p>
-  <h3>The costing method — a dated setting</h3>
-  <p>How stock is valued is a <strong>choice with a date</strong>, not a hidden default: <strong>Weighted average</strong> (μέση σταθμική, the default), <strong>FIFO</strong>, or <strong>Standard cost</strong>. Set the method and an <strong>“In force from”</strong> date and <strong>Record</strong> it; the history of methods is kept. Changing it re-values sales already invoiced under the old method, and the card says so before you do.</p>
-  <h3>“Available” is the largest pool, not the sum</h3>
-  <p>For materials sold in matched batches, the <strong>Lots, tones and calibres</strong> card makes an important distinction: <em>available is the largest single homogeneous pool, never the total</em>. The table breaks each item into <strong>Lot / Tone / Calibre / Grade</strong> with <strong>On hand</strong> and <strong>Free</strong> (free = on-hand − reserved), flags an <strong>opened pack</strong>, and warns when a SKU is split across several pools. On a <a href="quotes-build.html">quote</a> line this surfaces as a note — <em>“From one pool — lot … · tone …”</em>, or an amber warning when the quantity would have to be met from several pools — so you don't promise a single-batch order you can't fill from one batch.</p>
-
-  <h2>Landed cost — the import folder</h2>
-  <p><strong>What it is —</strong> the <strong>Import folders</strong> card (Valuation tab) apportions the freight, duty and clearance on a shipment across the products in it, so the heavy tile carries its real landed cost instead of everything sharing it evenly. <strong>The container is the allocation object</strong> — one folder, many purchase orders.</p>
-  <ul class="feat">
-    <li>Create a folder with a reference and an <strong>Apportion by</strong> basis — <strong>weight</strong> (the default), volume, value, quantity or equal. A basis it can't measure (weight, when a line has no weight) is <strong>refused, not silently swapped</strong>.</li>
-    <li><strong>Attach</strong> purchase orders, then add each cost with a <strong>kind</strong> (freight / duty / customs / clearance / demurrage / insurance / handling / inland) and a <strong>stage</strong> — <em>Forecast</em> or <em>Actual invoice</em>.</li>
-    <li>The allocation table shows the on-cost and per-unit added to every line, and an <strong>“actual against forecast”</strong> variance once the real invoices land.</li>
-  </ul>
-
-  <h2>Supplier rebates &amp; stock ageing</h2>
-  <p>Two more Valuation-tab cards handle the money a general ledger books too late:</p>
-  <ul class="feat">
-    <li><strong>Supplier rebates</strong> — a retrospective rebate is booked as an <strong>accrual</strong> as you earn it (not when the cheque arrives), with a <em>“crossing the next band is worth X on the period to date”</em> prompt. <strong>Raise the claim</strong> records it at the accrued amount; the claims table shows <strong>Settled</strong> as “—” until it actually clears.</li>
-    <li><strong>Ageing and obsolescence</strong> — aged <em>per lot</em>, with a dated write-down policy you can adopt (e.g. <em>0% / 25% / 75% at 6 and 12 months</em>) and a worst-pools table showing the provision. The leading signal is entered on the product itself: a <strong>“Discontinued by the supplier”</strong> date on the product's fiscal card.</li>
-  </ul>
-
-  <h2>Locations &amp; putaway</h2>
-  <p><strong>What it is —</strong> the <strong>Locations</strong> tab holds your storage places — bins and the like — so stock has an address, not just a warehouse. <strong>Why it matters —</strong> a scannable, walkable warehouse is what makes picking fast and counts honest.</p>
-  <ul class="feat">
-    <li>Each location has a <strong>Code</strong>, its own <strong>location barcode</strong> (distinct from an item's barcode), a <strong>walking path</strong> order, and a <strong>kind</strong> — bin, bulk, pick-face, staging, quarantine or van. Warnings count locations with <strong>no barcode</strong> (“cannot be scan-verified”) or <strong>no walking path</strong> (“a pick list cannot be ordered”).</li>
-    <li><strong>“Where does this go?”</strong> previews putaway for an item, states the rule that chose the spot, and <strong>Make that the rule</strong> saves a fixed putaway rule (most specific wins: product beats category beats a blanket rule).</li>
-  </ul>
-
-  <h2>Intake — “this product exists” vs “this stock arrived”</h2>
-  <p>The <strong>Inventory</strong> tab is where goods and paperwork come <em>in</em>. Its guiding rule: <strong>creating a product is not the same as receiving stock</strong>, and the platform refuses to conflate them.</p>
-  <ul class="feat">
-    <li><strong>The intake queue</strong> lets you set, per batch, whether to <em>catalogue only — no stock</em>, <em>receive the stock too</em>, or <strong>decide from the document date</strong> (a document within the last 30 days receives stock; an older one opens the product at zero, since a year-old delivery note is not stock arriving today). The bulk-confirm dialog <strong>names the mode</strong>, so “add all 431 lines” can't silently invent a year of inventory.</li>
-    <li><strong>Added from intake</strong> is the trail of what was booked in — with <strong>Undo</strong>, which reverses the <em>stock</em> with a compensating movement but <strong>keeps the product</strong>.</li>
-    <li><strong>Run enrichment</strong> fills in a product's attributes from a document it already holds and reports what it could not do (enriched / no source / low confidence / failed) rather than failing silently.</li>
-    <li><strong>Names CRM doesn't know.</strong> When supplier, manufacturer or category names on the queue match nothing in <a href="crm.html">CRM</a>, a banner offers <strong>Resolve names</strong> → <strong>Propose matches</strong>: the assistant suggests a target <em>as a question</em>, and you <strong>Confirm</strong>, reject, or mint a new record. (Promoting a match to the platform-wide vocabulary is operator-only.)</li>
-  </ul>
-
-  <h2>Stock counts — stocktake &amp; the year-end Απογραφή</h2>
-  <p><strong>What it is —</strong> physical counts reconciled against the system, on the <strong>Stock Counts</strong> tab.</p>
-  <h3>A stocktake you can freeze</h3>
-  <p><strong>New count</strong> snapshots every item into a <strong>blind count sheet</strong> (system quantity hidden while you count). <strong>Freeze before counting</strong> captures what the system believed at one instant; a <strong>drift banner</strong> then reports anything that moved since the freeze, so a sale that happened mid-count is reconciled rather than blamed on the counter. <strong>Post count</strong> writes the differences as <em>adjust</em> movements. Counts in progress show as <strong>Open counts</strong> on the overview.</p>
-  <h3>Απογραφή — the year-end count</h3>
-  <p>The <strong>Απογραφή</strong> card records the legal year-end inventory (and its myDATA submission). It separates the <strong>counted-on</strong> date from the <strong>reference date</strong> (deliberately, per άρθρο 6 §2), and a roll-forward reconciles the movements between the two. Lines carry a quantity (with a per-storage-space breakdown), a unit value and a total; <strong>third-party stock is quantity-only</strong> and reads <em>“not ours to value.”</em> <span class="badge gated">Note</span> the panel records the count; line valuation and the actual AADE transmission happen server-side — there's no “Transmit” button here yet.</p>
-
-  <h2>Resupply — forecast, container fill &amp; commitments</h2>
-  <h3>Reorder points &amp; the resupply bridge</h3>
-  <p>Each item can carry a <strong>reorder point</strong>; when on-hand falls below it, it shows under <strong>Low stock</strong>. The <strong>reorder bridge</strong> turns a low-stock item straight into a purchase in the sourcing flow, without re-keying.</p>
-  <h3>AI resupply forecast <span style="font-size:13px;color:var(--muted)">· credit-metered</span></h3>
-  <p>A trend-based forecast of <em>what to reorder and when</em>: it reads your movement history and projects it, showing per item a <strong>Days cover</strong>, a <strong>stockout risk</strong> and a <strong>Recommendation</strong>. Because it runs an AI/analytics pass it's <strong>metered against your <a href="account-credits.html">credits</a></strong>.</p>
-  <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/stock/resupply.png" alt="Warehouse → Resupply — AI forecast with days-cover, stockout risk and recommendations">
-    <figcaption>Resupply — the AI forecast: days cover, stockout risk and a per-item recommendation.</figcaption>
-  </figure>
-  <h3>Container fill &amp; commitments</h3>
-  <ul class="feat">
-    <li><strong>Container fill</strong> — a weight-first packer that flags when a planned order is <strong>overweight</strong> (red) or has an unweighed line (amber), for a chosen container type; it doesn't consolidate across suppliers.</li>
-    <li><strong>Commitments, holds and processing</strong> — five facts a general ERP keeps as bare integers: <strong>forward/blanket contracts</strong> (with an allowance and released-to-date), <strong>holds</strong> (reserved for a customer, with a mandatory expiry — nothing auto-releases), <strong>cutting/processing</strong> jobs (offcuts come back as their own pool), a <strong>supplier scorecard</strong> (on-time / quality / price-stability, weighted), and a <strong>price-file update</strong> that accepts one JSON row per line and <strong>rejects any row carrying more than a price</strong>.</li>
-  </ul>
-
-  <h2>Inbound container tracking (ShipsGo) <span class="badge gated">BYOK</span></h2>
-  <p><strong>What it is —</strong> live tracking of shipments coming to you, by <strong>container</strong> or <strong>Bill of Lading</strong>, so you see where inbound stock is and when it'll land — then <strong>Receive it into a warehouse</strong> on arrival. Tracking uses <strong>ShipsGo</strong> and is <strong>bring-your-own-key</strong>.</p>
-  <p>In the module's <strong>shipping credentials</strong> card, enter your <strong>ShipsGo API key</strong> and the <strong>Base URL</strong> (default <code>https://api.shipsgo.com/v2</code>). Once <strong>Configured</strong>, add a shipment with its <strong>Container</strong> number (e.g. <code>MSCU1234567</code>) or <strong>Bill of Lading</strong>, an optional carrier/reference, and optionally link it to a purchase order; <strong>Refresh</strong> re-checks and <strong>Receive into warehouse</strong> books it in. Tracking refreshes are credit-metered.</p>
+  <h2>Inbound</h2>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/stock/inbound.png" alt="Warehouse → Inbound — container / Bill of Lading tracking with milestones">
-    <figcaption>Inbound — track a container or Bill of Lading, then Receive into warehouse on arrival.</figcaption>
+    <figcaption>Inbound: goods on their way to you.</figcaption>
   </figure>
+  <h3>Shipments</h3>
+  <ol>
+    <li>Press <strong>Track Shipment</strong>.</li>
+    <li>Enter the container number, the bill of lading or the booking, and the carrier.</li>
+    <li>Connect it to the purchase order.</li>
+    <li>When it arrives, press <strong>Receive</strong>.</li>
+  </ol>
+  <p>Tracking uses your own ShipsGo account. Add its key in <strong>Profile → Keys</strong>. It costs no credits here.</p>
 
-  <h2>Dispatch &amp; freight quotes</h2>
+  <h3>Supplier Movements</h3>
+  <p>From <strong>1 January 2027</strong>, when a supplier sends you goods with a digital delivery note, you must confirm or reject the delivery with AADE. The deliveries on their way to you appear in this list.</p>
+  <ol>
+    <li>Count the goods.</li>
+    <li>Press <strong>Confirm Receipt</strong> and enter what you counted and what is damaged. If you do not accept the delivery at all, press <strong>Reject</strong> and give the reason.</li>
+    <li>Press <strong>Put in Stock</strong>.</li>
+  </ol>
+  <p>You confirm the whole movement. If something is missing or damaged, the difference goes to <strong>Receiving Differences</strong>.</p>
+  <h3>Receiving Differences</h3>
+  <p>Each difference waits here until it is settled. <strong>Draft Receiving Note</strong> prepares the document that states what really came. You have 15 days to issue it. <strong>Draft Claim</strong> writes the message to the supplier. The payment of the bill is held until you close the difference.</p>
+  <h3>Import Folders</h3>
+  <p>An imported product costs more than its invoice: there is freight, customs and transport too. Press <strong>New Folder</strong>, attach the purchase orders, and add each cost. The folder shares the costs between the lines, by the basis you choose, and shows the real cost per unit.</p>
+
+  <h2>Dispatch</h2>
   <ul class="feat">
-    <li><strong>Dispatch</strong> — the outbound tab for getting stock out to customers. It's <strong>read-only unless you also have <code>finance.manage</code></strong>, since a dispatch is the start of a fiscal delivery note.</li>
-    <li><strong>Freight quotes (SeaRates)</strong> — on a <a href="quotes-build.html">quote</a> under <strong>Extras</strong>, <strong>Get shipping quote</strong> fetches freight offers and adds the chosen one as a line. This is <strong>operator-provided</strong> (you request, the operator answers) — no key of your own, unlike ShipsGo tracking.</li>
+    <li><strong>Board:</strong> the orders to ship, by date. See the <a href="finance-op-dispatch.html">Dispatch guide</a>.</li>
+    <li><strong>Van Runs:</strong> the day's delivery notes by vehicle, with one <strong>Group QR</strong> for the driver.</li>
+    <li><strong>In Transit:</strong> goods that left and have not been confirmed.</li>
   </ul>
 
-  <h2>Nearby — where a few warehouse jobs actually live</h2>
-  <p>A handful of things that belong to a shipment or a customer are recorded where that record is, not in this module:</p>
+  <h2>Scan, on a phone</h2>
+  <p><strong>Scan</strong> opens the camera. Point it at the QR of a delivery note. The page knows whose document it is and offers the right step.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>You scanned…</th><th>You can</th></tr></thead>
+    <tbody>
+      <tr><td>Your own delivery note</td><td>Record <strong>Loaded on the Vehicle</strong>, then <strong>Delivered</strong>, and add a photo or signature</td></tr>
+      <tr><td>A supplier's delivery note</td><td>Count the lines, then <strong>Count and Confirm Receipt</strong> or <strong>Reject the Delivery</strong></td></tr>
+      <tr><td>A group QR</td><td>Confirm that everything arrived</td></tr>
+    </tbody>
+  </table></div>
+  <p>Without a connection the step waits on the phone and is sent later. A step that was filed with AADE cannot be withdrawn, so count first. The driver's steps are explained in <a href="finance-doc-delivery-notes.html#movement">Delivery notes</a>.</p>
+
+  <h2>Resupply</h2>
+  <figure>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/stock/resupply.png" alt="Warehouse → Resupply — AI forecast with days-cover, stockout risk and recommendations">
+    <figcaption>Resupply → Forecast: how many days each item will last, and what to reorder.</figcaption>
+  </figure>
+  <h3>Forecast</h3>
+  <p>For each item you see how much is used per day, how many days it will last, and how many days the supplier needs. If it lasts less than the supplier needs, it is flagged.</p>
   <ul class="feat">
-    <li><strong>Who gets the pallet</strong> — a received purchase line is allocated to the waiting orders (oldest-confirmed-first) on the purchase order's <strong>Shipping</strong> tab in <a href="finance-doc-orders.html">Finance</a>.</li>
-    <li><strong>Delivery evidence &amp; goods-receipt disputes</strong> — proof of delivery on a sales order, and a goods-receipt inspection (a rejection opens a supplier claim) on a purchase order, both on the order's <strong>Shipping</strong> tab (needs <code>finance.manage</code>).</li>
-    <li><strong>Samples out</strong> — the <strong>Samples out</strong> card on a <a href="crm-companies.html">CRM company</a> tracks what a customer borrowed and whether it came back or converted.</li>
-    <li><strong>Marketplace listing</strong> — list surplus/last stock straight to the <a href="discover-marketplace.html">Marketplace</a>.</li>
-    <li><strong>Carrier &amp; tracking number</strong> — which courier has an outgoing order and the number the customer can follow are recorded on the order's <strong>Shipping</strong> tab in <a href="finance-doc-orders.html">Finance</a> (ACS, Geniki, Speedex, ELTA Courier, Courier Center, BOX NOW, DHL, UPS, FedEx, own vehicle, customer pickup) — see <a href="finance-op-dispatch.html">Dispatch</a>.</li>
-    <li><strong>Online orders &amp; product feeds</strong> — a <a href="sales-channels.html">sales channel</a> (Shopify, WooCommerce, Skroutz) can reserve stock in the warehouse you pick for it, and product feeds read availability from here: a product with no stock record is listed as <em>on order</em>, a counted zero is withheld unless the feed lists out-of-stock products.</li>
+    <li><strong>Reorder</strong> on a row makes a draft purchase order. It costs 2 credits.</li>
+    <li><strong>Reorder All Flagged</strong> does it for all of them.</li>
+    <li><strong>AI Forecast (5 Credits)</strong> also considers the trend and writes a recommendation.</li>
+  </ul>
+  <h3>Contracts, Holds &amp; Processing</h3>
+  <ul class="feat">
+    <li><strong>Forward Contract:</strong> a quantity and price agreed with a supplier for later.</li>
+    <li><strong>Place a Hold:</strong> keeps stock for a customer who has not ordered yet. It ends on the date you give, and the stock is free again.</li>
+    <li><strong>Processing Job:</strong> goods that go out for cutting or finishing and come back as something else.</li>
+    <li><strong>Supplier Standing:</strong> how each supplier does on time, quality and price.</li>
   </ul>
 
-  <div class="callout tip"><p><strong>Day-to-day:</strong> watch the overview for <em>Low stock</em> → check the <em>Resupply</em> forecast for what's actually at risk → reorder via the bridge → track the inbound container (ShipsGo) and <em>Receive into warehouse</em> on arrival, apportioning its freight in an <em>Import folder</em> → keep it honest with a frozen <em>stock count</em>, and the <em>Απογραφή</em> at year end.</p></div>
+  <h2>Stock Counts</h2>
+  <h3>Count a warehouse</h3>
+  <ol>
+    <li>Press <strong>New Count</strong>, choose the warehouse and, if you like, one location, and press <strong>Start Count</strong>. The sheet opens with the items already on it.</li>
+    <li>Use <strong>Freeze Before Counting</strong> so that sales during the count do not confuse it.</li>
+    <li>Enter what you count. <strong>Hide Expected</strong> stops people from copying the number on the screen.</li>
+    <li>If you find something that is not on the sheet, press <strong>Add a Found Item</strong>.</li>
+    <li>Press <strong>Post Count</strong>. The stock changes to what you counted.</li>
+  </ol>
+  <p>A line that you leave empty keeps its stock. It does not become zero.</p>
+  <h3>Year-End Inventory (Απογραφή)</h3>
+  <p>The official list at the end of the year. Press <strong>Open Stocktake</strong> to start it from a count, or <strong>Fill from Stock</strong> to start from what the platform has. Check it with your accountant before you mark it final.</p>
+
+  <h2>Valuation</h2>
+  <ul class="feat">
+    <li><strong>Value:</strong> what the stock is worth and what the goods you sold cost you. The method is the <em>weighted average</em> unless you choose another with <strong>Change Costing Method</strong>. Change it only with your accountant. <strong>Items Without A Cost</strong> are missing from the total, so fix those first.</li>
+    <li><strong>Ageing:</strong> how long items have been sitting. With <strong>Set a Provision Policy</strong> old stock counts for less. The usual steps are 25% less from six months and 75% less from twelve.</li>
+    <li><strong>Rebates:</strong> money a supplier owes you for reaching a quantity. <strong>Raise the Claim</strong> asks for it.</li>
+  </ul>
+
+  <h2>When does stock change?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Event</th><th>Stock</th></tr></thead>
+    <tbody>
+      <tr><td>You receive a purchase order</td><td>Goes up</td></tr>
+      <tr><td>You issue a delivery note</td><td>Goes down</td></tr>
+      <tr><td>You issue an invoice with <strong>Move Stock on Issue</strong></td><td>Goes down</td></tr>
+      <tr><td>A sale at the <a href="pos.html">POS</a></td><td>Goes down</td></tr>
+      <tr><td>You receive returned goods on a credit note</td><td>Goes up</td></tr>
+      <tr><td>You mark a line as picked</td><td>Does not change</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>The quantity is wrong.</strong> Open <strong>Movements</strong> and search for the item. Every change is there, with its date, reason and source.</li>
+    <li><strong>It went down twice.</strong> Both the delivery note and the invoice moved it. Turn off <strong>Move Stock on Issue</strong> when goods left on a note.</li>
+    <li><strong>A sale did not change it.</strong> The line was free text, not linked to an item.</li>
+    <li><strong>You have stock and cannot sell it.</strong> It is reserved, or on hold.</li>
+    <li><strong>A supplier's delivery is not in Supplier Movements.</strong> The supplier has not filed it, or your myDATA keys are missing in <strong>Profile → Keys</strong>.</li>
+  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

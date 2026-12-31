@@ -1,0 +1,45 @@
+{
+  "title": "Δημιουργία προσφοράς",
+  "sample": "quo",
+  "tables": {
+    "orders": [],
+    "invoices": []
+  },
+  "scenes": [
+    {
+      "goto": "/quotes",
+      "say": "Οι προσφορές σας είναι στη σελίδα My Quotes."
+    },
+    {
+      "click": "button:has-text(\"New Quote\")",
+      "say": "Πατήστε New Quote."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"e.g., Office\"]",
+        "Olive Court stairs"
+      ],
+      "say": "Δώστε ένα όνομα στην προσφορά."
+    },
+    {
+      "focus": "role=dialog >> role=combobox >> nth=0",
+      "say": "Στο Prices επιλέγετε αν οι τιμές είναι καθαρές, με τον ΦΠΑ να προστίθεται, ή αν τον περιλαμβάνουν ήδη."
+    },
+    {
+      "focus": "input[placeholder=\"Search a customer…\"]",
+      "say": "Επιλέξτε τον πελάτη, και πατήστε Create Quote."
+    },
+    {
+      "goto": "/quotes/q6",
+      "say": "Η προσφορά ανοίγει, και στην καρτέλα Items βρίσκονται τα είδη της."
+    },
+    {
+      "click": "role=tab[name=\"Pricing\"]",
+      "say": "Στην καρτέλα Pricing ελέγχετε τις τιμές και το σύνολο."
+    },
+    {
+      "click": "role=tab[name=\"Terms & Payment\"]",
+      "say": "Στο Terms and Payment ορίζετε τους όρους και τον τρόπο πληρωμής."
+    }
+  ]
+}

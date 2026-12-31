@@ -10,9 +10,9 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="tools.html">Tools</a> / Material Compare</div>
   <h1>Material Compare</h1>
-  <div class="routes"><span class="badge route">/compare</span> <span class="badge public">Open to all users</span></div>
-  <p class="lead">Put two or more materials next to each other and judge them together — imagery and specifications lined up in one table — instead of flipping back and forth between separate detail pages. This guide teaches how to build a comparison, what each part of it means, what to weigh when deciding, and how to send a shortlist in from elsewhere.</p>
-  <div class="callout"><p><strong>How to open it:</strong> open your <strong>Profile</strong> menu (top-right) → <strong>Tools</strong>, then under <strong>Catalog tools</strong> (signed-in only) choose <strong>Material Comparison</strong> — or send a shortlist to compare from search results, the Knowledge Base, or a moodboard. Direct route: <span class="badge route">/compare</span>.</p></div>
+  <div class="routes"><span class="badge route">/compare</span> <span class="badge gated">Signed in</span></div>
+  <p class="lead">Put two or more materials next to each other and judge them together — imagery and specifications lined up in one table — instead of flipping back and forth between separate detail pages. This guide teaches how to build a comparison, what each part of it means, what to weigh when deciding.</p>
+  <div class="callout"><p><strong>How to open it:</strong> open your <strong>Profile</strong> menu (top-right) → <strong>Tools</strong>, then under <strong>Catalog Tools</strong> choose <strong>Material Comparison</strong>. The dashboard also has <strong>Compare Products</strong>. Direct route: <span class="badge route">/compare</span>.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/compare/compare.png" alt="The Material Comparison view with materials shown as side-by-side columns">
@@ -27,12 +27,11 @@
 
   <!-- 2 -->
   <h2>2. What you can see for each material</h2>
-  <p><strong>What it is —</strong> every material you add becomes a column. At the top of the column you get its <strong>image, name and status</strong>, plus a small set of quality indicators; below that, two grouped sections of values run down the page so each row lines the materials up on the same attribute. <strong>Why it matters —</strong> knowing what each part of a column means is what lets you compare like for like instead of being misled by a thin record.</p>
+  <p><strong>What it is —</strong> every material you add becomes a column. At the top of the column you get its <strong>image, name and status</strong>, plus a small set of quality indicators; below that, the values run down the page in groups, so each row lines the materials up on the same attribute. <strong>Why it matters —</strong> knowing what each part of a column means is what lets you compare like for like instead of being misled by a thin record.</p>
   <ul class="feat">
     <li><strong>Image &amp; name</strong> — the material's main photo and title, so you're never comparing on numbers alone.</li>
     <li><strong>Quality indicators</strong> — small bars for <em>Quality</em>, <em>Confidence</em> and <em>Completeness</em>. These describe how rich and well-verified the catalogue record is, which is useful context when one option simply has more (or better) data behind it. <strong>Completeness</strong> is measured against the <em>field registry</em> for the product's category — the fields that category is <em>expected</em> to carry — so it's a fair “how much of what matters here is filled in”, not a raw field count. When the category isn't in the registry the bar reads <em>“generic fields only”</em>, and a score it can't compute shows as <strong>“—”, never 0%</strong>.</li>
-    <li><strong>Properties</strong> — descriptive attributes such as colour, finish, material type and the like.</li>
-    <li><strong>Specifications</strong> — the more technical, measurable values where they exist.</li>
+    <li><strong>Specifications</strong> — the fields that belong to the category of the products, in groups.</li>
   </ul>
   <p><strong>What it affects —</strong> the quality indicators are your guide to how much to trust a sparse column; see section 5 for how to read missing values.</p>
 
@@ -61,7 +60,7 @@
     <li>Open Compare. If you arrive empty-handed you'll see the <strong>No materials selected</strong> state.</li>
     <li>Click <strong>Add Material</strong>, search by name, and select a material to place the first column.</li>
     <li>Repeat <strong>Add Material</strong> until you have two to four candidates side by side.</li>
-    <li>Scan top to bottom: start with the images, then read down the <strong>Properties</strong> and <strong>Specifications</strong>, paying attention to the highlighted rows where the materials disagree.</li>
+    <li>Scan top to bottom: start with the images, then read down the specifications, paying attention to the highlighted rows where the materials disagree.</li>
     <li><strong>Remove (×)</strong> any option you've ruled out to keep the table clean.</li>
     <li>When you've decided, use <strong>Back</strong> to return to where you came from and act on your choice — add it to a <a href="moodboards.html">moodboard</a> or include it on a <a href="quotes.html">quote</a>.</li>
   </ol>
@@ -78,10 +77,9 @@
   <p><strong>What it affects —</strong> reading the quality indicators (section 2) alongside the values keeps a sparse-but-good material from losing to a fully-documented-but-worse one.</p>
 
   <!-- 6 -->
-  <h2>6. Sending shortlists in</h2>
-  <p><strong>What it is —</strong> the ways to arrive at Compare with candidates already loaded. <strong>Why it matters —</strong> Compare is usually the last stop, so the heavy discovery should happen where it's natural and only the final judgement happens here.</p>
-  <div class="callout tip"><p><strong>Build the shortlist elsewhere, decide here.</strong> You can send a set of materials straight into a side-by-side view from <strong>search results</strong>, from the <a href="knowledge-base.html">Knowledge Base</a>, or from a <a href="moodboards.html">moodboard</a> — so the heavy discovery happens where it's natural and the final judgement happens here. To find candidates by photo or sample first, see <a href="recognition.html">Material Recognition</a>.</p></div>
-  <p><strong>What it affects —</strong> sending a shortlist in is the same as adding columns by hand, just faster; once they're loaded, the building, reading and deciding steps above are identical.</p>
+  <h2>6. Keep or send a comparison</h2>
+  <p>The address of the page holds the products you chose. Save it as a bookmark, or send it to a colleague: they sign in and see the same columns, as long as their account may see those products.</p>
+  <p>To find candidates from a photo first, see <a href="recognition.html">Material Recognition</a>.</p>
 
   <div class="callout"><p>Compare reads directly from the catalogue, so it always shows the latest record for each material. If a value looks missing, open the material's own detail page from your search or the <a href="knowledge-base.html">Knowledge Base</a> for the full record.</p></div>
 </main>

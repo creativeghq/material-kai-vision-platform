@@ -9,49 +9,59 @@
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Team Docs</div>
-  <h1>Docs — your team wiki <span class="badge gated">Free app</span></h1>
-  <div class="routes"><span class="badge route">/docs</span></div>
-  <p class="lead">The <strong>Docs</strong> app is a lightweight internal wiki for your workspace — <em>“internal team documentation, searchable by the KAI agent.”</em> Write your processes, policies and how-tos in Markdown, tag them, and they become knowledge your team (and the <a href="agent-hub.html">assistant</a>) can pull up on demand. It's built for controlled editing: the doc's owner keeps it clean, while anyone on the team can <strong>propose a change</strong> for review — so the wiki stays accurate without being locked down. It's a <strong>free</strong> app on the <a href="apps.html">module framework</a>.</p>
+  <h1>Docs: your team wiki</h1>
+  <div class="routes"><span class="badge route">/docs</span> <span class="badge gated">Docs app · Free</span></div>
+  <p class="lead">Docs is where your team writes down how things are done: procedures, supplier notes, checklists, standard answers. It stays inside your workspace, and the assistant can read it when somebody asks.</p>
 
-  <div class="callout"><p><strong>Where:</strong> enable <strong>Docs</strong> from the <a href="apps.html">App Launcher</a> (it's free), then open it at <span class="badge route">/docs</span>. Docs are <strong>per workspace</strong> — <em>“Select a workspace to view its docs.”</em></p></div>
+  <h2>When to use it</h2>
+  <p>Write a doc when the same question is asked twice. Next time, anyone can open it or simply ask the assistant.</p>
+  <div class="callout"><p><strong>Not the public Knowledge Base.</strong> The <a href="knowledge-base.html">Knowledge Base</a> is a help centre anyone can read. Docs are private to your workspace and never appear there.</p></div>
 
+  <h2>Where it is</h2>
+  <p><strong>Apps → Service Hub → Docs</strong>. The app is free. If it has a padlock, the owner turns it on once.</p>
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/team-docs/team-docs.png" alt="Team Docs — an internal Markdown wiki the assistant can search">
-    <figcaption>Team Docs — an internal Markdown wiki the assistant can search</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/team-docs/team-docs.png" alt="Docs, the internal team wiki">
+    <figcaption>Docs: the list on the left, the document on the right.</figcaption>
   </figure>
 
-  <h2>What it is &amp; why it matters</h2>
-  <p><strong>What it is —</strong> a private, per-workspace set of Markdown documents. <strong>Why it matters —</strong> the things a team needs written down (onboarding steps, supplier quirks, pricing rules, standard replies) usually live in scattered notes; here they're in one searchable place, and — importantly — the <strong>assistant can search them</strong>, so asking “what's our return policy?” surfaces the doc. These are kept <strong>internal</strong>: they're deliberately <em>not</em> pushed into the public knowledge base or the vector store, so private team notes stay private.</p>
-  <div class="callout"><p><strong>Not the public Knowledge Base.</strong> This is your <em>internal</em> wiki. The customer-facing <a href="knowledge-base.html">Knowledge Base</a> is a separate, public help centre. Docs here never appear there.</p></div>
-
-  <h2>Writing a doc</h2>
+  <h2>Write a doc</h2>
   <ol>
-    <li>On <span class="badge route">/docs</span>, create a new document. (Empty state: <em>“No docs yet.”</em>)</li>
-    <li>Give it a <strong>Document title</strong>, write the body in the <strong>inline WYSIWYG editor</strong> — a formatting toolbar (headings, bold, lists, links, etc.), so you get a live formatted preview as you type rather than raw Markdown; it still saves as Markdown underneath. Add <strong>tags</strong> (comma-separated) to group and find it.</li>
-    <li>Set it <strong>Published</strong> when it's ready to be part of the team's reference.</li>
-    <li>Use <strong>Search docs…</strong> to find any document by title, content or tag.</li>
+    <li>Press <strong>New Doc</strong>.</li>
+    <li>Give it a <strong>Document title</strong>, and a category and tags if you want to group it.</li>
+    <li>Choose <strong>Published</strong> or <strong>Draft</strong>. A draft is marked as such in the list.</li>
+    <li>Write the text. The toolbar gives you headings, bold, lists and links.</li>
+    <li>Press <strong>Save</strong>.</li>
   </ol>
+  <p>To find a doc, use the filters above the list: search, status, and who wrote it.</p>
 
-  <h2>Who can edit — and proposing changes</h2>
-  <p><strong>What it is —</strong> a controlled-editing model. <strong>Why it matters —</strong> a wiki that anyone can overwrite drifts and gets untrustworthy; one only the owner can touch goes stale. Docs splits the difference:</p>
+  <h2>Change somebody else's doc</h2>
+  <p>Only the person who wrote a doc, or the workspace owner, can edit it directly. Everyone else suggests.</p>
+  <ol>
+    <li>Open the doc and press <strong>Suggest an Edit</strong>.</li>
+    <li>Change the text and, if it helps, write why.</li>
+    <li>Press <strong>Send Suggestion</strong>.</li>
+  </ol>
+  <p><strong>What happens next:</strong> the doc stays as it is. The author sees your text under <strong>Suggested edits</strong>, opens <strong>View proposed content</strong> and presses <strong>Accept</strong> or <strong>Reject</strong>. Accepting replaces the text of the doc.</p>
+
+  <h2>Let the assistant write and read docs</h2>
   <ul class="feat">
-    <li><strong>Direct edit</strong> — <em>“Only the doc owner or workspace owner can edit directly.”</em> The person who created a doc (or a workspace owner) changes it in place.</li>
-    <li><strong>Propose changes</strong> — anyone else on the team clicks <strong>Propose changes</strong>, edits the content, and adds an optional reason (<em>“Why this change? (optional)”</em>). This creates a <strong>suggestion</strong> rather than overwriting the doc.</li>
-    <li><strong>Review</strong> — the doc's creator (or a workspace owner) can <strong>View proposed content</strong> and <strong>accept</strong> or <strong>reject</strong> it. Accepting applies the change; rejecting leaves the doc as-is. Each suggestion carries its proposer and reason so the reviewer has context.</li>
+    <li><strong>Ask a question.</strong> In the <a href="agent-hub.html">Agent Hub</a> ask, for example, “what is our return policy?”. It answers from your docs.</li>
+    <li><strong>Write a Doc</strong> has the assistant write one and save it here.</li>
+    <li><strong>Our Templates</strong> lists the blank forms your business keeps, such as an audit checklist or a handover sheet.</li>
+    <li><strong>Fill in a Template</strong> takes one of those forms, asks you for each blank and saves the finished document here.</li>
   </ul>
-  <div class="callout tip"><p>This is how a busy team keeps docs current: the person who spots the outdated line fixes it and proposes it; the owner accepts with one click — no edit war, no stale wiki.</p></div>
+  <p>If you ask for a doc whose title matches a template you keep, the assistant offers to use the template first.</p>
 
-  <h2>The assistant can read your docs</h2>
-  <p>Because Docs are searchable by the <a href="agent-hub.html">KAI assistant</a>, they double as a knowledge source for your team's questions in chat. Write the answer once as a doc, and everyone — including the assistant — can find it, instead of the same question being asked repeatedly.</p>
-
-  <h2>Docs written from your templates</h2>
-  <p><strong>What it is —</strong> the assistant can also <em>write</em> docs here, and when it does it starts from the templates your business keeps in the knowledge base's <strong>Audits &amp; Templates</strong> category rather than inventing a layout. <strong>Why it matters —</strong> an audit or a handover sheet comes out in your own format, every time.</p>
-  <ol>
-    <li>In the <a href="agent-hub.html">Agent Hub</a>, open the <strong>Workspace Docs</strong> toolkit and use <strong>Our templates</strong> to see what you keep, or <strong>Fill in a template</strong> to pick one.</li>
-    <li>The assistant reads the template, asks you for each blank it needs, and saves the completed document here — tagged with the template it came from.</li>
-    <li>Ask for a new doc whose title matches a template and it offers to build on that template first; decline and it writes from scratch.</li>
-  </ol>
-  <p>Templates themselves are added by an admin in the knowledge base — the assistant never writes its own. See <a href="agent-tools.html">What you can do with the assistant</a>.</p>
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>No edit fields, only <strong>Suggest an Edit</strong></td><td>You did not write this doc and are not the owner.</td></tr>
+      <tr><td>“Document not available”</td><td>It was deleted, or it belongs to another workspace.</td></tr>
+      <tr><td>“Could not load your docs”</td><td>A loading problem. It does not mean you have none. Press <strong>Try Again</strong>.</td></tr>
+      <tr><td>Your suggestion is not in the text</td><td>The author has not accepted it yet.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

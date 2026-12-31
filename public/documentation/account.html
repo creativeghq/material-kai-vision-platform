@@ -3,52 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Account & Billing | MaterialsHub Documentation</title>
+<title>Account &amp; Billing | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Account &amp; Billing</div>
   <h1>Account &amp; Billing</h1>
-  <div class="routes"><span class="badge route">/profile</span> <span class="badge route">/billing/subscriptions</span> <span class="badge route">/billing/credits</span></div>
-  <p class="lead">Everything about <em>you</em> on MaterialsHub: your public profile and the services you offer, your messages, appointments and reviews, plus the credits, subscription, API keys and billing that power the platform. Each tab is documented in full on its own page below.</p>
+  <div class="routes"><span class="badge route">/profile</span></div>
+  <p class="lead">My Profile holds everything about you and your workspace's setup: your public page, your credits and plan, the accounts you connect, your team and your modules.</p>
 
-  <div class="callout"><p><strong>How to open it:</strong> click your <strong>profile menu</strong> at the top-right of any page — it shows your photo and your name. The workspace switcher (showing your role and plan) sits next to it.</p></div>
+  <div class="callout"><p><strong>How to open it:</strong> click your profile photo, top right → <strong>My Profile</strong>. In the Apps launcher it is <strong>Settings</strong>.</p></div>
 
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/profile.png" alt="My Profile with its tabs">
-    <figcaption>My Profile — the section tabs (Profile, Account &amp; Billing, Connections, Workspace) across the top, with the open group's sections attached beneath.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/profile.png" alt="My Profile with its section tabs">
+    <figcaption>My Profile: the groups across the top, with the sections of the open group beneath.</figcaption>
   </figure>
 
-  <h2>The section tabs</h2>
-  <p>My Profile's sections sit in one row of tabs across the top of the page, grouped by the question they answer. Pick a group and its sections open in a strip attached beneath it. Every <code>?tab=</code> link (from a notification, the App Launcher or a bookmark) still lands on the same section. On a small screen the tabs scroll sideways.</p>
+  <h2>The sections</h2>
+  <p>Pick a group and its sections open under it.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Group</th><th>Sections</th></tr></thead>
+    <thead><tr><th>Group</th><th>Section</th><th>Use it to</th><th>Who sees it</th></tr></thead>
     <tbody>
-      <tr><td><strong>Profile</strong></td><td><a href="account-profile.html">Profile</a> (where the page opens), <a href="account-ambassador.html">Ambassador</a>, <a href="account-schedule.html">Schedule</a>, <a href="account-appointments-reviews.html">Reviews</a></td></tr>
-      <tr><td><strong>Account &amp; Billing</strong></td><td><a href="account-subscription.html">Subscription</a>, <a href="account-credits.html">Credits</a>, <a href="account-billing.html">Billing</a>, My Account</td></tr>
-      <tr><td><strong>Connections</strong></td><td><a href="account-social.html">Social Accounts</a>, <a href="seo-websites.html">Websites</a>, <a href="account-keys.html">Keys</a>, <a href="account-webhooks.html">Webhooks</a></td></tr>
-      <tr><td><strong>Workspace</strong></td><td>Team, <a href="account-modules.html">Modules</a>, Supplier Portal — each shown only to those it applies to.</td></tr>
+      <tr><td rowspan="4"><strong>Profile</strong></td><td><a href="account-profile.html">Profile</a></td><td>Set your photo, details, email signature, business and services.</td><td>Everyone</td></tr>
+      <tr><td><a href="account-ambassador.html">Ambassador</a></td><td>Show the brands you represent.</td><td>Everyone</td></tr>
+      <tr><td><a href="account-schedule.html">Schedule</a></td><td>Set when people can book you and answer bookings.</td><td>Everyone</td></tr>
+      <tr><td><a href="account-appointments-reviews.html">Reviews</a></td><td>Read and answer reviews about you.</td><td>Everyone</td></tr>
+      <tr><td rowspan="4"><strong>Account &amp; Billing</strong></td><td><a href="account-subscription.html">Subscription</a></td><td>See or change your plan. Make API keys.</td><td>Everyone</td></tr>
+      <tr><td><a href="account-credits.html">Credits</a></td><td>See your balance and buy credits.</td><td>Everyone</td></tr>
+      <tr><td><a href="account-billing.html">Billing</a></td><td>Find a single credit charge.</td><td>Everyone</td></tr>
+      <tr><td><a href="#documents">My Account</a></td><td>See what you bought from businesses here.</td><td>Everyone</td></tr>
+      <tr><td rowspan="4"><strong>Connections</strong></td><td><a href="account-social.html">Social Accounts</a></td><td>Connect social media and WhatsApp.</td><td>Everyone; WhatsApp for owners and admins</td></tr>
+      <tr><td><a href="seo-websites.html">Websites</a></td><td>Connect your website.</td><td>Everyone</td></tr>
+      <tr><td><a href="account-keys.html">Keys</a></td><td>Connect email, tax, payments and other services.</td><td>Owners and admins; Quick Fill for everyone</td></tr>
+      <tr><td><a href="account-webhooks.html">Webhooks</a></td><td>Tell your other software when something happens.</td><td>Owners and admins manage them</td></tr>
+      <tr><td rowspan="4"><strong>Workspace</strong></td><td><a href="roles-and-access.html">Team</a></td><td>Invite people and set their roles.</td><td>Owners and admins</td></tr>
+      <tr><td><a href="account-modules.html">Modules</a></td><td>Turn modules on or ask for one.</td><td>Every member; only the owner adds or cancels</td></tr>
+      <tr><td><a href="#lessons">Agent Lessons</a></td><td>See what the assistant learned in your workspace.</td><td>Everyone who can use the assistant</td></tr>
+      <tr><td>Supplier Portal</td><td>Work with orders sent to you as a supplier.</td><td>Supplier logins</td></tr>
     </tbody>
   </table></div>
-  <div class="callout"><p><strong>One row of section tabs at a time.</strong> A section with several panes of its own — Schedule, Social Accounts, Keys — shows them as its own small tabs inside the section. A website you open from <strong>Websites</strong> gets its own page at <span class="badge route">/websites/:id</span>, with breadcrumbs back to the list; old <code>?website=</code> links redirect there.</p></div>
 
-  <h2>The tabs</h2>
-  <div class="cards">
-    <a class="card" href="account-profile.html"><div class="ico">🪪</div><h3>Profile</h3><p>Your public profile around a hero card: photo, visibility, profile strength, about you, email signature, business (ΑΑΔΕ), services, skills.</p></a>
-    <a class="card" href="account-subscription.html"><div class="ico">📦</div><h3>Subscription &amp; API keys</h3><p>Your plan + generating and testing kai_* API keys for the partner APIs.</p></a>
-    <a class="card" href="account-credits.html"><div class="ico">🎟️</div><h3>Credits</h3><p>Balance, allowance, and buying credit packs (with volume discounts).</p></a>
-    <a class="card" href="account-billing.html"><div class="ico">🧾</div><h3>Billing</h3><p>The transaction ledger — every credit debit and purchase.</p></a>
-    <a class="card" href="account-keys.html"><div class="ico">🔑</div><h3>Keys &amp; Connections</h3><p>Email, finance &amp; tax, documents, social &amp; messaging, publishing and website-embed keys — per workspace.</p></a>
-    <a class="card" href="account-modules.html"><div class="ico">🧩</div><h3>Modules</h3><p>Turn optional modules on per workspace — included or purchasable add-ons; members can request activation.</p></a>
-    <a class="card" href="account-social.html"><div class="ico">🔗</div><h3>Social Accounts</h3><p>Connect social platforms for publishing.</p></a>
-    <a class="card" href="account-appointments-reviews.html"><div class="ico">📅</div><h3>Appointments &amp; Reviews</h3><p>Your bookings and the reviews clients leave (you can reply).</p></a>
-  </div>
+  <h2 id="documents">My Account: what you bought</h2>
+  <p>This section is about you as a customer. It lists the quotes, orders, invoices, receipts, credit notes, delivery notes and warranties that businesses on the platform made for you.</p>
+  <ol>
+    <li>Open <strong>My Profile → Account &amp; Billing → My Account</strong>.</li>
+    <li>Pick a <strong>Supplier</strong> if you buy from more than one.</li>
+    <li>Read the totals at the top: <strong>Outstanding</strong>, <strong>Total Spent</strong>, <strong>Orders</strong> and <strong>Documents</strong>. Open any document below.</li>
+  </ol>
+  <p>Documents are matched to the email you sign in with. If one is missing, the business probably has another email for you. Ask them to correct it. Your own sales are not here; they are in <a href="finance.html">Finance</a>. See also <a href="customer-account.html">Customer Account</a>.</p>
 
-  <h2>Workspaces</h2>
-  <p>Next to the Profile menu is the <strong>workspace switcher</strong> (showing your current workspace, role and plan). Use it to switch between workspaces, create a new one, or open <em>Manage network</em>. A workspace groups your materials, moodboards, quotes, finance, CRM and team — see <a href="getting-started.html">Getting Started</a>.</p>
+  <h2 id="lessons">Agent Lessons: what the assistant learned</h2>
+  <p>The assistant learns from what goes wrong in your workspace: an action that failed, a thumbs down, a question it could not answer, a draft you rewrote. Each lesson is listed here with the agent it belongs to, when it was learned and whether it works.</p>
+  <ul class="feat">
+    <li><strong>Working</strong> shows <strong>Holding</strong>, <strong>Still Failing</strong>, <strong>Too Early</strong> or <strong>Not Measurable</strong>.</li>
+    <li><strong>Evidence</strong> opens what the lesson is based on. A colleague's private chat stays private.</li>
+    <li><strong>Add Lesson</strong> (owner or admin) teaches it a rule yourself, for example how you name your quotes.</li>
+    <li><strong>Retire</strong> (owner or admin) stops a lesson that is wrong or old. <strong>Show retired</strong> brings the old ones into view.</li>
+  </ul>
+  <p>Lessons stay in your workspace. They are never shared with another one.</p>
 
-  <div class="callout tip"><p><strong>Credits power the AI.</strong> Reading, searching and browsing are free; generation actions (images, presentation sheets, scans, 3D) consume credits. Your balance shows in the header and on the Credits tab.</p></div>
+  <h2>Change workspace</h2>
+  <p>Click your profile photo → <strong>Workspaces</strong>. Your public page and signature follow you, but modules, keys and team belong to each workspace. See <a href="getting-started.html#workspaces">Workspaces</a>.</p>
+
+  <h2>If a section is missing</h2>
+  <p>The last column above says who sees it. If it should be there for you, check that you are in the right workspace, then ask the owner about your role.</p>
 </main>
 <script src="assets/nav.js"></script>
 </body>

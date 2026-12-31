@@ -1,0 +1,17 @@
+{
+  "title": "Τι χρωστάμε στους προμηθευτές",
+  "sample": "fin",
+  "scenes": [
+    { "goto": "/finance?tab=ap", "say": "Στην καρτέλα Payables βλέπετε τι χρωστάτε στους προμηθευτές σας." },
+    { "focus": "main >> text=/^Still to Pay$/ >> xpath=ancestor::*[.//*[contains(text(),'90+')]][1]", "say": "Επάνω είναι το συνολικό ποσό. Δίπλα φαίνεται πόσο έχει καθυστερήσει κάθε πληρωμή." },
+    { "click": "button:has-text(\"Add expense\")", "say": "Για ένα έξοδο που δεν έχετε πληρώσει ακόμη, πατήστε Add expense." },
+    { "click": "role=menuitem[name=\"Add Expense\"]", "say": "Διαλέξτε ξανά Add Expense, για να ανοίξει η φόρμα." },
+    { "scroll": "role=switch[name=\"Paid Now\"]", "focus": "[role=dialog] >> text=/^Paid Now$/ >> xpath=ancestor::*[.//button[@role='switch']][1]", "say": "Προσέξτε το Paid Now. Είναι ανοιχτό από την αρχή, και τότε το έξοδο καταχωρείται ως πληρωμένο." },
+    { "click": "role=switch[name=\"Paid Now\"]", "say": "Κλείστε το, και το έξοδο μένει στα πληρωτέα μέχρι να το εξοφλήσετε." },
+    { "goto": "/finance?tab=doc_expenses", "say": "Τα παραστατικά από το myDATA έρχονται στα Documents, στην καρτέλα Expenses. Δεν μετράνε στα πληρωτέα μέχρι να τα περάσετε στα έξοδα." },
+    { "click": "tbody tr >> nth=0 >> button >> nth=-1", "say": "Ανοίξτε το μενού του παραστατικού." },
+    { "focus": "role=menuitem[name=/Add to Expenses/]", "say": "Πατήστε Add to Expenses, και μην το σημειώσετε ως πληρωμένο." },
+    { "goto": "/finance?tab=ap", "scroll": "text=/Order, not invoiced/", "focus": "tr:has-text(\"Order, not invoiced\")", "say": "Στα πληρωτέα μπαίνουν και οι παραγγελίες προς προμηθευτές που δεν έχουν ακόμη τιμολόγιο." },
+    { "click": "button:has-text(\"Record\")", "say": "Όταν πληρώσετε, πατήστε Record και καταχωρίστε την πληρωμή. Μόλις εξοφληθεί όλο το ποσό, η γραμμή φεύγει από τη λίστα." }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "title": "Έλεγχος ΦΠΑ",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=vat_return",
+      "say": "Στα Tools, η καρτέλα VAT Return ετοιμάζει τα ποσά για τη δήλωση ΦΠΑ."
+    },
+    {
+      "focus": "role=combobox[name=\"VAT period\"]",
+      "say": "Επιλέξτε πρώτα την περίοδο."
+    },
+    {
+      "scroll": "text=\"Your return, line by line\"",
+      "focus": "text=\"Your return, line by line\" >> xpath=..",
+      "say": "Εδώ είναι η δήλωση, γραμμή προς γραμμή."
+    },
+    {
+      "scroll": "text=\"Compared with ΑΑΔΕ\"",
+      "focus": "text=\"Compared with ΑΑΔΕ\" >> xpath=..",
+      "say": "Πιο κάτω, τα ποσά σας συγκρίνονται με αυτά που έχει η ΑΑΔΕ."
+    },
+    {
+      "scroll": "text=\"Why they differ\"",
+      "focus": "text=\"Why they differ\" >> xpath=..",
+      "say": "Αν υπάρχει διαφορά, το Why they differ σας βοηθά να βρείτε τον λόγο. Ελέγξτε την πριν υποβάλετε τη δήλωση."
+    }
+  ]
+}

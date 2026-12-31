@@ -14,7 +14,7 @@
   <p class="lead">A project's page shows only the sections its kind of job needs. A design-and-supply job gets rooms, moodboards and selections; a construction contract adds drawing takeoff, tenders, valuations and cost-value reconciliation. This guide covers the four kinds, the six stages the sections sit in, how to switch sections on or off, who on the job sees what, and what an invited client, architect or subcontractor gets.</p>
 
   <h2 id="kinds">The kind of project</h2>
-  <p><strong>What it is —</strong> the first choice in the <strong>New Project</strong> dialog. It decides which sections the project offers. <strong>Why it matters —</strong> a trip or an internal stock move does not need a moodboard, and a bathroom refit does not need tender packages. Each job shows the tools it uses.</p>
+  <p>The first choice in the <strong>New Project</strong> dialog. It decides which sections the project offers. A trip or an internal stock move does not need a moodboard, and a bathroom refit does not need tender packages. Each job shows the tools it uses.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Kind</th><th>For</th><th>What it adds</th></tr></thead>
     <tbody>
@@ -24,11 +24,11 @@
       <tr><td><strong>Construction Contract</strong></td><td>A main or trade contract.</td><td>Everything in Fit-Out, plus the construction features: <strong>Drawing Takeoff</strong>, <strong>Tender Packages</strong>, <strong>Valuations &amp; Retention</strong> and <strong>Cost-Value Reconciliation</strong>.</td></tr>
     </tbody>
   </table></div>
-  <p>Overview and Timeline are on every project. <strong>Start from drawings</strong> on the Projects list opens the same dialog with <em>Construction Contract</em> chosen and, once created, lands on the drawing takeoff (see <a href="construction-drawings.html#takeoff">Takeoff from drawings</a>).</p>
+  <p>Overview and Timeline are on every project. <strong>Start from Drawings</strong> on the Projects list opens the same dialog with <em>Construction Contract</em> chosen and, once created, lands on the drawing takeoff (see <a href="construction-drawings.html#takeoff">Takeoff from drawings</a>).</p>
 
   <h3 id="sections">Changing the sections of one project</h3>
   <ol>
-    <li>In the project header, open the <strong>⋯</strong> menu and choose <strong>Sections</strong> (owner and project managers).</li>
+    <li>In the project header, open <strong>More actions</strong> and choose <strong>Sections</strong> (owner and project managers).</li>
     <li>The <strong>Project Sections</strong> dialog shows the <strong>Kind of Project</strong>, a tick list of <strong>Sections</strong> and a tick list of <strong>Construction Features</strong>.</li>
     <li>Change the kind to reset the ticks to that kind's defaults, or tick and untick single sections. Press <strong>Save</strong>.</li>
   </ol>
@@ -62,16 +62,16 @@
   <p>Teammates are added on the Overview's <a href="projects-overview.html#team">Team panel</a>. Guests are invited by email.</p>
 
   <h2 id="client">Inviting a client, architect or subcontractor</h2>
-  <p><strong>What it is —</strong> a passwordless email invitation (<span class="badge route">/projects/invite/:token</span>) to someone outside your workspace. <strong>Why it matters —</strong> the people around a job can follow it, answer questions and sign approvals without a seat in your workspace.</p>
+  <p>A passwordless email invitation (<span class="badge route">/projects/invite/:token</span>) to someone outside your workspace. The people around a job can follow it, answer questions and sign approvals without a seat in your workspace.</p>
   <ol>
-    <li>In the project header, press <strong>Invite client</strong> (owner and managers). The dialog is <em>Invite People to This Project</em>.</li>
+    <li>In the project header, press <strong>Invite Client</strong> (owner and managers). The dialog is <em>Invite People to This Project</em>.</li>
     <li>Enter the <strong>Email Address</strong> and pick a <strong>Role</strong>:
       <ul>
         <li><strong>Client</strong> — sees quotes, moodboards, documents and the progress; can ask questions and sign approvals.</li>
         <li><strong>Architect</strong> or <strong>Subcontractor</strong> — no prices; sees only the requests they raise or are assigned; can raise RFIs and submittals.</li>
       </ul>
     </li>
-    <li>Add an optional <strong>Personal Message</strong> and press <strong>Send invitation</strong>.</li>
+    <li>Add an optional <strong>Personal Message</strong> and press <strong>Send Invitation</strong>.</li>
     <li>The guest opens the link, signs in with a one-time code sent to that email, and accepts. The dialog lists each invite as <em>Pending</em>, <em>Active</em>, <em>Expired</em> or <em>Revoked</em>; you can copy the link, re-send it or revoke access.</li>
   </ol>
 
@@ -84,6 +84,7 @@
     <li><strong>Quotes</strong> — the customer view of the project's quotes. Clients only; an architect or subcontractor never sees prices.</li>
     <li><strong>Documents</strong> and <strong>Progress</strong> (the tasks marked <em>Client visible</em> and the schedule).</li>
   </ul>
+  <p>If someone says they cannot see a section, check three things in this order: is the section on for this project, is the person on its team and with which role, and, for Invoicing and Costs, do they have finance access.</p>
   <div class="callout tip"><p><strong>Worked example.</strong> Add your site supervisor to the <a href="projects-overview.html#team">team</a> as a <strong>Member</strong>, invite the homeowner as <strong>Client</strong> and the structural engineer as <strong>Architect</strong>. The supervisor works in the project like you do, minus the money. The homeowner sees the design, the quotes and the progress and signs approvals. The engineer sees the RFIs they raised or were assigned, and nothing priced.</p></div>
 </main>
 <script src="assets/nav.js"></script>

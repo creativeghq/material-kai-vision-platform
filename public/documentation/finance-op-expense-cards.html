@@ -10,14 +10,14 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-operations.html">Operations &amp; Reports</a> / Expense cards</div>
   <h1>Operations · Expense cards</h1>
-  <div class="routes"><span class="badge route">/trip-expenses</span> <span class="badge route">/finance</span></div>
+  <div class="routes"><span class="badge route">/trip-expenses</span> <span class="badge route">/finance?tab=trip_cards</span></div>
   <p class="lead">Expense cards are how team members record out-of-pocket spend — a sales trip, a month of expenses, or anything else — attach receipts, and submit it to finance for approval. Finance reviews each line, and approved totals can post a reimbursement. This page covers both sides: filling a card in, and reviewing one.</p>
 
-  <div class="callout"><p><strong>How to open it.</strong> <strong>Team members</strong> (any signed-in user): the <strong>Expense cards</strong> page at <span class="badge route">/trip-expenses</span> — you see only your own cards. <strong>Finance reviewers</strong>: top navigation → <strong>Finance</strong> → the <strong>Expense cards</strong> tab — you see everyone's cards and can approve/reject lines. You can also drive the whole thing from the <a href="agent-hub.html">Agent Hub</a> (see below).</p></div>
+  <div class="callout"><p><strong>How to open it.</strong> <strong>Team members</strong> (any signed-in user): the <strong>Expense cards</strong> page at <span class="badge route">/trip-expenses</span> — you see only your own cards. <strong>Finance reviewers</strong>: <strong>Finance → Tools → Expense Cards → Expense Reports</strong> — you see everyone's cards and can approve/reject lines. You can also drive the whole thing from the <a href="agent-hub.html">Agent Hub</a> (see below).</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/expense-cards.png" alt="Finance Expense cards tab with New card and Request from teammate">
-    <figcaption>Finance → Expense cards — the list, with <strong>New card</strong> and (finance only) <strong>Request from teammate</strong>.</figcaption>
+    <figcaption>Finance → Expense cards — the list, with <strong>New Card</strong> and (finance only) <strong>Request from Teammate</strong>.</figcaption>
   </figure>
 
   <h2>What an expense card is</h2>
@@ -26,21 +26,14 @@
     <thead><tr><th>Card type</th><th>Use it for</th></tr></thead>
     <tbody>
       <tr><td><strong>Trip</strong> (default)</td><td>A single sales trip / client visit — has Destination + Trip start/end dates.</td></tr>
-      <tr><td><strong>Monthly</strong></td><td>A whole month of expenses collected on one card.</td></tr>
+      <tr><td><strong>Monthly expenses</strong></td><td>A whole month of expenses collected on one card.</td></tr>
       <tr><td><strong>Other</strong></td><td>Anything that isn't a trip or a month.</td></tr>
     </tbody>
   </table></div>
 
-  <h2>Flights — Finance → Travel</h2>
-  <p><strong>What it is —</strong> a flight-fare search (Google Flights fares) that puts a fare onto a trip card as a <strong>planned</strong> line for finance to approve before anyone books. Nothing is ever booked by the platform. It is the <strong>Travel</strong> add-on: open it from <strong>Finance → Travel</strong>, or with the <strong>Flight</strong> button on a trip card.</p>
-  <ol>
-    <li>Enter <strong>From (Airport Code)</strong> and <strong>To (Airport Code)</strong> (e.g. ATH, FCO), <strong>Depart</strong>, <strong>Return (optional)</strong>, <strong>Passengers</strong> and <strong>Cabin</strong>, and search.</li>
-    <li>Pick a fare (airline, departs, arrives, duration) and <strong>Add to trip card</strong> — an existing card or <em>A new trip card</em>. It is added as planned.</li>
-    <li>Submit the card to ask finance for approval before you book.</li>
-    <li>Once you have bought the ticket, mark the approved planned line <strong>Booked it</strong> with the real price; it becomes actual spend and goes back to finance for review with its receipt.</li>
-  </ol>
-  <div class="callout"><p><strong>Planned lines are not spend.</strong> Card totals, reimbursement and invoicing count only actual lines, so an approved estimate can never pay out for a ticket nobody bought. A paid-out card refuses a booking.</p></div>
-  <p><strong>Searches —</strong> without a key of your own the workspace has a limited free monthly allowance, shown on the panel; <strong>Use your own Bright Data key</strong> (<a href="account-keys.html">Profile → Keys → Data &amp; Research</a>) removes it. A failed search does not count, and repeating the same search within 24 hours is not counted again. The agent can do the same with its <em>Find a flight</em> quick-start.</p>
+  <h2>Flights and other bookings</h2>
+  <p>Get a price approved before you buy. <strong>Add a Flight</strong>, under More on a trip card, searches fares and adds the one you choose as a <em>planned</em> line. Finance approves it, you book it yourself, then you record the booking with the price you really paid. The steps, and the list of everyone's trips, are on the <a href="finance-travel.html">Travel</a> page.</p>
+  <div class="callout"><p><strong>Planned lines are not spending.</strong> Totals, reimbursement and invoicing count only what was really bought.</p></div>
 
   <h2>Status lifecycle</h2>
   <div class="table-wrap"><table>
@@ -48,17 +41,18 @@
     <tbody>
       <tr><td><strong>Draft</strong></td><td>Being filled in — still editable.</td></tr>
       <tr><td><strong>Under review</strong></td><td>Submitted to finance.</td></tr>
-      <tr><td><strong>Partially approved</strong></td><td>Finance approved some lines and rejected others.</td></tr>
+      <tr><td><strong>Partially Approved</strong></td><td>Finance approved some lines and rejected others.</td></tr>
       <tr><td><strong>Approved</strong></td><td>All lines approved.</td></tr>
       <tr><td><strong>Rejected</strong></td><td>Declined.</td></tr>
+      <tr><td><strong>Reimbursed</strong></td><td>The person has been paid back.</td></tr>
     </tbody>
   </table></div>
 
   <h2>Step by step: create and submit a card (team member)</h2>
   <ol>
-    <li>Open <span class="badge route">/trip-expenses</span> (or, if you have Finance access, the Expense cards tab) and click <strong>New card</strong>.</li>
-    <li>In <strong>New expense card</strong>, choose the <strong>Type</strong> (Trip / Monthly / Other), give it a <strong>Title</strong> (e.g. "Athens client visits — June"), and for a trip add <strong>Destination</strong>, <strong>Purpose</strong>, and <strong>Trip start</strong> / <strong>Trip end</strong> dates. Click <strong>Create</strong> — it opens as a <strong>Draft</strong>.</li>
-    <li>Open the card and <strong>add expense lines</strong> — each is a single item (transport, hotel, meals, etc.) with an amount, a payment method, and a date. Attach the <strong>receipt</strong> to each line.</li>
+    <li>Open <span class="badge route">/trip-expenses</span> (or, if you have Finance access, the Expense cards tab) and click <strong>New Card</strong>.</li>
+    <li>In <strong>New Expense Card</strong>, choose the <strong>Type</strong> (Trip, Monthly expenses or Other), give it a <strong>Title</strong> (e.g. "Athens client visits — June"), and for a trip add <strong>Destination</strong>, <strong>Purpose</strong>, and <strong>Trip start</strong> / <strong>Trip end</strong> dates. Click <strong>Create</strong> — it opens as a <strong>Draft</strong>.</li>
+    <li>Open the card and <strong>add expense lines</strong> — each is a single item (transport, hotel, meals, etc.) with an amount, a payment method, and a date. Attach the <strong>receipt</strong> to each line. Or press <strong>Scan Receipts</strong> and choose several at once: the lines are filled for you, and any marked <strong>Check</strong> must be confirmed against the receipt.</li>
     <li>When the card is complete, <strong>Submit</strong> it. Its status becomes <strong>Under review</strong> and finance is notified.</li>
   </ol>
 
@@ -66,15 +60,15 @@
   <ol>
     <li>Open <strong>Finance → Expense cards</strong> — you see every member's cards (the accountant role can view but not approve).</li>
     <li>Open a submitted card; for each line, <strong>approve</strong> or <strong>reject</strong> it.</li>
-    <li>Finish the review — the card becomes <strong>Approved</strong>, <strong>Partially approved</strong> or <strong>Rejected</strong>, and the submitter is notified with the approved/rejected totals.</li>
+    <li>Finish the review — the card becomes <strong>Approved</strong>, <strong>Partially Approved</strong> or <strong>Rejected</strong>, and the submitter is notified with the approved/rejected totals.</li>
     <li>Approved totals can post a <strong>reimbursement payable</strong> so the person gets paid back (see <a href="finance-rp-payables.html">Payables</a>).</li>
   </ol>
 
   <h2>Request a card from a teammate (finance)</h2>
   <p>Finance can pre-create a card for someone to fill in — handy for "send me your Q3 tour expenses".</p>
   <ol>
-    <li>On the Finance <strong>Expense cards</strong> tab, click <strong>Request from teammate</strong>.</li>
-    <li>In <strong>Request an expense card</strong>: pick the <strong>Team member</strong>, choose the <strong>Type</strong>, set a <strong>Title / category</strong> (e.g. "Q3 client tour"), and add an optional <strong>Note to the team member</strong> (what the card is for / what to include).</li>
+    <li>On the Finance <strong>Expense cards</strong> tab, click <strong>Request from Teammate</strong>.</li>
+    <li>In <strong>Request an Expense Card</strong>: pick the <strong>Team member</strong>, choose the <strong>Type</strong>, set a <strong>Title / Category</strong> (e.g. "Q3 client tour"), and add an optional <strong>Note to the team member</strong> (what the card is for / what to include).</li>
     <li>Click <strong>Request</strong>. A <strong>Draft</strong> card is created owned by that member, stamped with who requested it and the note; they get a notification with a link to add their expenses and submit. They'll see your note on the card.</li>
   </ol>
 
@@ -89,12 +83,26 @@
     <li><strong>Expense Card Requested</strong> — finance requested a card (notifies the assignee to fill it).</li>
   </ul>
 
+  <h2>Charge the costs to a client</h2>
+  <p>Tick <strong>Billable to client</strong> on a line and choose the project. When the lines are approved, <strong>Bill to Client</strong>, under More on the card, makes a draft invoice for each client.</p>
+
+  <h2>If something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>You cannot edit a card</td><td>It has been submitted. Only a draft can be changed.</td></tr>
+      <tr><td>A flight on the card is not in the total</td><td>It is planned, not bought. Record the booking first.</td></tr>
+      <tr><td><strong>Bill to Client</strong> is missing</td><td>No approved line is both billable and linked to a project.</td></tr>
+      <tr><td>A teammate's card is not in your list</td><td>Only finance sees everyone's cards. Team members see their own.</td></tr>
+    </tbody>
+  </table></div>
+
   <h2>What it affects</h2>
   <ul class="feat">
     <li>Approved cards feed a reimbursement into <a href="finance-rp-payables.html">Payables</a>.</li>
     <li>It's the finance counterpart to the <a href="sales.html">Sales</a> rep workflow — reps log trip costs while building orders for customers.</li>
-    <li>How an approved card posts to the ledger is configured under <a href="finance-settings-general.html">Finance → Settings → General</a> (<em>Expense cards (team expenses)</em>).</li>
-    <li>With Revolut Business connected, the <strong>Team Cards &amp; Expenses</strong> panel at the top of this tab issues company cards and imports their spend onto these cards — see <a href="banking-cards.html">Team cards &amp; expenses</a>.</li>
+    <li>How an approved card posts to the ledger is configured under <a href="finance-settings-general.html">Finance → Settings → General</a> (<em>Team Expense Cards</em>).</li>
+    <li>With Revolut Business connected, the <strong>Team Cards</strong> tab beside this one issues company cards and imports their spend onto these cards — see <a href="banking-cards.html">Team cards &amp; expenses</a>.</li>
   </ul>
 </main>
 <script src="assets/nav.js"></script>

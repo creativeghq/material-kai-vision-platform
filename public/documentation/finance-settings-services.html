@@ -10,41 +10,38 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-settings.html">Settings</a> / Services</div>
   <h1>Settings · Services</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">Services are the non-stock things you sell — installation, consulting, delivery, a call-out fee — as opposed to physical products in your catalogue. Define them once here and they become pickable on quotes, invoices and receipts, and they transmit to myDATA with the classification you set. Because they're services, there's no stock to track.</p>
+  <div class="routes"><span class="badge route">/finance?tab=settings&amp;section=catalogue&amp;pane=services</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">Services are what you sell that is not a product: installation, delivery, consulting, a call-out. Add each one once, with its price and tax details. After that it is one click on a quote, an invoice or at the till, and you can offer it on your public profile. A service has no stock.</p>
 
   <h2>Where it is</h2>
-  <p>Top navigation → <strong>Finance</strong> → <strong>Settings</strong> tab → <strong>Services</strong> (in the row of settings sub-tabs).</p>
-
-  <h2>What's on the screen</h2>
-  <p>A simple list with a single add control:</p>
-  <ul class="feat">
-    <li><strong>Helper line</strong> — "Services you sell (e.g. installation, consulting). They appear on quotes, invoices and receipts and transmit to myDATA with the classification set here. No stock." This is the reminder of what a service is and where it shows up.</li>
-    <li><strong>The services list</strong> — every service you've created. Before you add your first one, you'll see the empty state: <em>"No services yet. Click New service to add one."</em></li>
-    <li><strong>New service</strong> — the button that opens the form to create one. You give it a <strong>name</strong>, a <strong>price</strong>, and a <strong>classification</strong>.</li>
-  </ul>
+  <p><strong>Finance → Tools → Settings → Catalogue → Services</strong>.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/settings-services.png" alt="Services section: empty state with the New service button, and the name / price / classification fields">
-    <figcaption>The Services section — the empty state ("No services yet. Click New service to add one.") and the New service control where you set name, price and classification.</figcaption>
+    <figcaption>The Services list with the New Service button.</figcaption>
   </figure>
 
-  <h2>How to add a service — step by step</h2>
+  <h2>Add a service</h2>
   <ol>
-    <li>Go to <strong>Finance → Settings → Services</strong>.</li>
-    <li>Click <strong>New service</strong>.</li>
-    <li>Enter the <strong>name</strong> of the service — for example <em>Installation</em> or <em>Consulting</em>.</li>
-    <li>Enter a <strong>price</strong>. A service needs a price to be sellable — without one it won't appear where prices are required.</li>
-    <li>Set the <strong>classification</strong> — this is what travels with the service when it transmits to myDATA.</li>
-    <li>Save. The service joins the list and is immediately pickable on documents.</li>
+    <li>Press <strong>New Service</strong>.</li>
+    <li>Fill the <strong>Name</strong> and, if you like, a <strong>Description</strong>.</li>
+    <li>Choose the <strong>Unit</strong> and the <strong>Price</strong>. A service without a price is not offered at the till.</li>
+    <li>Choose the <strong>VAT category</strong>, the <strong>Income Classification Type</strong> and the <strong>Income Classification Category</strong>. AADE receives these with every document. Ask your accountant once, and you never type them again.</li>
+    <li>Press <strong>Save</strong>.</li>
   </ol>
 
-  <div class="callout tip"><p><strong>Worked example — adding an "Installation" line.</strong> Open Services → click <strong>New service</strong> → name it <code>Installation</code> → set a price (say €80) → choose its classification → save. Now when you build a quote or invoice you can drop "Installation" straight onto it as a line, and when the document transmits to myDATA the installation line carries the classification you set — with no stock movement, because it's a service.</p></div>
+  <h2>Offer it on your profile</h2>
+  <p>Press <strong>List on My Profile</strong> on the service. Visitors to your public <a href="account-profile.html">profile</a> then see it with its price. When someone hires a service that has a price, you get a sales order and a draft invoice with it. <strong>Remove from Profile</strong> takes it off again.</p>
 
-  <h2>What it affects</h2>
+  <h2>What happens when you use it</h2>
   <ul class="feat">
-    <li><strong>Documents</strong> — services become pickable lines on quotes, invoices and receipts alongside catalogue products.</li>
-    <li><strong>myDATA transmission</strong> — when a document goes to myDATA, each service line carries the classification you set here.</li>
-    <li><strong>The POS</strong> — services can be sold at the point of sale too. As on the <a href="pos.html">POS</a> generally, an item only appears if it has a price — so be sure to give each service a price when you create it.</li>
+    <li>On a quote, order or invoice it is a line like any other. Nothing leaves the warehouse.</li>
+    <li>A document with only services becomes a service invoice (2.1), or a service receipt (11.2) for a private person.</li>
+  </ul>
+
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>It is not at the <a href="pos.html">POS</a>.</strong> It has no price.</li>
+    <li><strong>An old invoice shows the old price.</strong> A document keeps the price it was made with.</li>
   </ul>
 </main>
 <script src="assets/nav.js"></script>

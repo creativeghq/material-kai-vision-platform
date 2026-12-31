@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance: Sourcing | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-operations.html">Operations &amp; Reports</a> / Sourcing</div>
+  <h1>Operations · Sourcing</h1>
+  <div class="routes"><span class="badge route">/finance?tab=sourcing</span> <span class="badge gated">Quotes, finance or warehouse access</span></div>
+  <p class="lead">Sourcing answers one question about your confirmed customer orders: where are the goods? It shows what still has to be ordered, what is on its way, and what has arrived and is being kept for a customer.</p>
+
+  <h2>When to use it</h2>
+  <p>Open it before you place supplier orders, so nothing a customer has bought is forgotten, and before you promise a delivery date.</p>
+
+  <h2>Where it is</h2>
+  <p><strong>Finance → Tools → Sourcing</strong>. An invited accountant does not see it.</p>
+
+  <h2>Reading the board</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Column</th><th>What is in it</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Needs Ordering</strong></td><td>A customer has bought it, and there is no stock and no purchase order for it.</td><td>Order it from a supplier.</td></tr>
+      <tr><td><strong>On Order</strong></td><td>A purchase order covers it. The card shows the supplier, the order number and the expected date.</td><td>Chase the supplier if the date has passed.</td></tr>
+      <tr><td><strong>Arrived · Reserved</strong></td><td>In a warehouse and reserved. The card shows which warehouse and since when.</td><td>Arrange the delivery.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Every card names the product, the quantity, the code and the customer it is for. <strong>My Orders</strong> shows only the orders you created; <strong>All</strong> shows everyone's. <strong>Refresh</strong> reads the board again.</p>
+  <div class="callout"><p><strong>The board is for reading.</strong> You do not drag cards. They move when the work is done: when a purchase order is placed, when goods are received and when they are dispatched.</p></div>
+
+  <h2>From Needs Ordering to delivered</h2>
+  <ol>
+    <li>Find the item in <strong>Needs Ordering</strong> and note the customer.</li>
+    <li>Open that customer's sales order in <a href="finance-doc-orders.html">Orders</a>. When stock is short, <strong>Actions → Cover Shortfall from Suppliers</strong> drafts a purchase order for each supplier. Lines with no known supplier are left out and counted in the message. Check each draft, confirm it and send it.</li>
+    <li>Return to Sourcing. The item is now in <strong>On Order</strong>.</li>
+    <li>When the goods come, open the purchase order and use <strong>Actions → Receive Goods (Part or All)…</strong>. The item moves to <strong>Arrived · Reserved</strong>.</li>
+    <li>Dispatch it from the <a href="finance-op-dispatch.html">Dispatch board</a>. It leaves Sourcing.</li>
+  </ol>
+
+  <h2>If something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>An item you sold is not on the board</td><td>The sales order may still be a draft, or may be cancelled or already dispatched.</td></tr>
+      <tr><td>You ordered it, but it is still in Needs Ordering</td><td>The purchase order is not connected to the customer order. Open the sales order and check its supply.</td></tr>
+      <tr><td>It arrived, but is still in On Order</td><td>The goods were not received into the warehouse. Receive them from the purchase order.</td></tr>
+      <tr><td>You see fewer items than a colleague</td><td>You are on <strong>My Orders</strong>. Switch to <strong>All</strong>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Related pages</h2>
+  <ul class="feat">
+    <li><a href="finance-doc-orders.html">Orders</a>: where supplier orders are placed and received.</li>
+    <li><a href="stock.html">Warehouse</a>: stock, receiving and reservations.</li>
+    <li><a href="finance-op-planning.html">Planning</a>: <strong>What is late</strong> lists the order lines customers are waiting for.</li>
+  </ul>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

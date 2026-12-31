@@ -10,62 +10,48 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Client Portal</div>
   <h1>Client Portal</h1>
-  <div class="routes"><span class="badge route">/portal</span></div>
-  <p class="lead">The Client Portal is a <strong>self-serve account page for your customers</strong>. A customer who has a login sees, in one branded place, everything a business has issued to them: their orders (with line-item detail), invoices and receipts to download, payment receipts, and a running summary of what they've spent and what's still outstanding. It's the customer-facing flip side of <a href="finance.html">Finance</a> — the same documents you issue, presented back to the person they were issued to.</p>
+  <div class="routes"><span class="badge route">/portal</span> <span class="badge route">/trade/:token</span> <span class="badge public">Public</span></div>
+  <p class="lead">The Client Portal is the page your customers land on after they sign in. It shows what you have issued to them, what they owe, and lets them pay, accept a quote or order again. This page covers it from your side: who gets in, how to invite someone, and how to open a trade account for a company that reorders. What the customer sees and how they sign in is in <a href="customer-account.html">Customer Account</a>.</p>
 
-  <div class="callout"><p><strong>How to open it:</strong> a customer opens <span class="badge route">/portal</span> (it's also the <strong>“My Account”</strong> view inside their <a href="account.html">Profile</a>). Most customers arrive by clicking the link in an <strong>invoice or statement email</strong>, which drops them straight onto their account. Any signed-in user can open it; someone who isn't a customer of any business just sees an empty state.</p></div>
+  <div class="callout"><p><strong>Where it is:</strong> customers sign in at <span class="badge route">/account</span> and arrive at <span class="badge route">/portal</span>. Signed-in users also find it as <strong>My Account</strong> in their <a href="account.html">Profile</a>.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/client-portal/client-portal.png" alt="The Client Portal — a customer's self-serve account view">
-    <figcaption>The Client Portal at <code>/portal</code> — the signed-in customer's orders, invoices, receipts and account balance.</figcaption>
+    <figcaption>The Client Portal at <span class="badge route">/portal</span> — the signed-in customer's orders, invoices, receipts and account balance.</figcaption>
   </figure>
 
-  <h2>What it is &amp; who it's for</h2>
-  <p><strong>What it is —</strong> a read-only account view for the <em>recipient</em> of your documents. <strong>Why it matters —</strong> instead of customers emailing you to ask “what do I owe?” or “can you resend that invoice?”, they self-serve: they see their balance and download any document themselves, day or night. <strong>Who it's for —</strong> your customers. They see only what's addressed to them, never your back-office.</p>
+  <h2>What a customer can see</h2>
+  <p>Their own quotes, orders, invoices, receipts, payment receipts, credit notes, delivery notes and warranties, and the balance still owed. Never your costs, notes, other customers or drafts. There is nothing to publish: a document appears as soon as you issue it to a CRM contact or company the person belongs to.</p>
 
-  <div class="callout warn"><p><strong>Privacy:</strong> finance records are protected so customers can't read your books directly — the portal fetches each customer's data through a dedicated, <strong>ownership-scoped</strong> service that returns only the orders and documents addressed to <em>that</em> account. One customer can never see another's.</p></div>
+  <h2>How a customer gets in</h2>
+  <p>Without an invitation. They enter the email you have on their CRM record at <span class="badge route">/account</span> and receive a code. See <a href="customer-account.html#who">what decides which documents they see</a>.</p>
+  <p>You can still send an invitation, for example to introduce the account. On a <a href="crm-contacts.html">CRM contact</a> use <strong>Invite</strong> → <strong>Customer account</strong>. They receive an email with a <strong>Create My Login</strong> button. This is not a seat in your workspace.</p>
 
-  <h2>What a customer sees</h2>
-  <h3>Account summary</h3>
-  <p>At the top, a set of summary cards (one set per currency they've transacted in):</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Card</th><th>What it shows</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Total spent</strong></td><td>Everything they've paid you.</td></tr>
-      <tr><td><strong>Outstanding</strong></td><td>What they still owe (highlighted when above zero).</td></tr>
-      <tr><td><strong>Orders</strong></td><td>How many orders they have.</td></tr>
-      <tr><td><strong>Documents</strong></td><td>How many invoices/receipts are on file for them.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3>Orders (with line-item drill-in)</h3>
-  <p>Each <a href="finance-doc-orders.html">order</a> is a row showing its number, date, total, and two badges — its <strong>fulfilment</strong> status (Pre-order / Confirmed / Partially delivered / Completed / Cancelled) and its <strong>payment</strong> status (Unpaid / Partially paid / Paid). Clicking a row <strong>expands it</strong> to reveal the line items (item, quantity, unit price, line total), including a “<em>3 of 10 delivered</em>” note where an order is only partly fulfilled. So a customer can check exactly what they ordered and how much has shipped.</p>
-
-  <h3>Invoices &amp; receipts</h3>
-  <p>Each issued <a href="finance-doc-invoices.html">invoice</a> or retail receipt is listed with its number, issue date, total, a status badge, and any <strong>amount still due</strong>. A <strong>PDF</strong> button downloads the document. This is how a customer re-downloads an invoice without asking you.</p>
-
-  <h3>Payment receipts</h3>
-  <p>Every payment they've made is listed with its date, amount and method, each with a <strong>PDF</strong> to download as proof of payment.</p>
-
-  <h2>Where the data comes from</h2>
-  <p>Everything on the portal is the <em>same</em> data you manage in Finance — orders, invoices, receipts and payments — just filtered to the one account and presented read-only. There's nothing extra to maintain: the moment you issue an order, invoice, receipt or record a payment against a customer, it appears on their portal. The customer's running balance here mirrors the <strong>Account balance</strong> on their <a href="crm-companies.html">CRM record</a>.</p>
-
-  <h2>How a customer gets a login</h2>
-  <p>A customer doesn't have an account created <em>for</em> them — you <strong>invite</strong> them and they sign up. From a <a href="crm-contacts.html">CRM contact</a> (or company), <strong>Invite</strong> → <strong>Customer account</strong> sends them an email — <em>“See your orders and invoices online”</em> with a <strong>Create my login</strong> link. Crucially, this is <strong>not a seat in your workspace</strong>: they get a login joined to <em>their own</em> CRM record and see nothing else. (The dialog even warns you off “Join your team” for a buyer — a member can read your CRM, costs and pipeline.) The link itself is the grant: once they sign up, the portal is theirs. See <a href="crm.html">Inviting people</a> for the full set of invite types.</p>
-
-  <h2>The Trade Portal — a company account for B2B buyers <span class="badge gated">#441</span></h2>
-  <p><strong>What it is —</strong> a heavier, <em>company-level</em> account for a trade customer who reorders from you — distinct from the per-person Client Portal above. It's reached by a <strong>passwordless link</strong> (<span class="badge route">/trade/:token</span> <span class="badge public">Public</span>): the token is the identity, so there's no login to manage. <strong>Why it matters —</strong> a wholesale buyer wants to see their account and reorder without a sign-up, and a business wants several of its people buying under one roof with controls.</p>
+  <h2 id="trade">Trade accounts: for companies that reorder</h2>
+  <p>A trade account belongs to a whole company. Its people see the company's open invoices and balance, reorder at their own prices, and work under spending limits that their own administrator sets. Use it for a regular trade buyer with more than one person ordering.</p>
+  <h3>Open one</h3>
+  <ol>
+    <li>Open the company in <a href="crm-companies.html">CRM → Companies</a> and find <strong>Trade Portal</strong>.</li>
+    <li>Press <strong>Open the Account</strong>.</li>
+    <li>Choose <strong>Stock they see</strong>, and set <strong>Approval Above</strong> if orders over an amount need approval.</li>
+    <li>Press <strong>Add Person</strong> for each person: <strong>Email</strong>, <strong>Name</strong>, <strong>Role</strong> and <strong>Cap per Order</strong>.</li>
+  </ol>
+  <h3>How their people get in</h3>
+  <p>They sign in at <span class="badge route">/account</span> with an email you hold for this company. The first one becomes the account's administrator; the others become buyers. You can also press <strong>Copy Link</strong> and send a personal link (<span class="badge route">/trade/:token</span>) that needs no login. The link is personal and it expires.</p>
+  <h3>What happens with an order</h3>
   <ul class="feat">
-    <li><strong>What the buyer sees</strong> — their company's <strong>open items</strong> (invoice, issued/due, outstanding, with a <strong>Pay</strong> link per invoice) and the <strong>net balance</strong> straight from the ledger, plus their reorder history.</li>
-    <li><strong>Reorder</strong> — <em>“Order it again”</em> places an order, always created as a <strong>draft for you to confirm</strong>. A line over a person's cap, or an unpriced line, becomes an <strong>approval request</strong> rather than a refusal.</li>
-    <li><strong>Their own admin approves</strong> — a nominated person at the customer approves/declines their colleagues' over-cap orders, from the same portal (<em>“Waiting on you”</em>).</li>
-    <li><strong>You set it up</strong> from the CRM company's <strong>Trade portal</strong> tab: open the account, choose what stock they see (hidden / bands / exact), set an approval threshold, add each colleague with a <strong>role</strong> (admin / buyer / look-only) and a <strong>per-order cap</strong>, and copy their <span class="badge route">/trade/:token</span> link.</li>
+    <li><strong>Order it again</strong> lists what they have had before. <strong>Reorder</strong> sends you an order to confirm.</li>
+    <li>Above a person's cap, the order becomes a request for their own administrator, who answers under <strong>Waiting on you</strong> with <strong>Approve</strong> or <strong>Decline</strong>. You do not decide those.</li>
+    <li>If someone should no longer order, their administrator or you can switch them off. They are not added back automatically.</li>
   </ul>
 
-  <h2>The empty state</h2>
-  <p>A signed-in user who isn't (yet) a customer of any business sees: <em>“Nothing here yet. Your orders, invoices and receipts will appear here as soon as a business issues them to you.”</em> — so the page is safe to expose to every user; it simply fills in once documents are addressed to them.</p>
-
-  <div class="callout tip"><p><strong>Tip for businesses:</strong> the invoice and statement emails you send already link here, so you don't need to attach PDFs or field “please resend” requests — point customers at their portal and they self-serve. To set the running balance and what's owed, see <a href="finance-doc-orders.html">Orders</a>, <a href="finance-doc-invoices.html">Invoices</a> and <a href="finance-receivables-payables.html">Receivables &amp; Payables</a>.</p></div>
+  <h2>When something is missing</h2>
+  <ul class="feat">
+    <li><strong>“Nothing here yet.”</strong> The person signed in with an email that is not on any of your CRM records, or nothing has been issued to them. Correct the address on the contact or company.</li>
+    <li><strong>They see too much.</strong> Their contact is linked to a company whose documents they should not see. Remove the link on the contact.</li>
+    <li><strong>“This link is not valid”</strong> on a trade link. It expired. Send a new one with <strong>Copy Link</strong>, or tell them to sign in at <span class="badge route">/account</span>.</li>
+    <li><strong>No reorder section.</strong> The company has no trade account, or the person's role may only look.</li>
+  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

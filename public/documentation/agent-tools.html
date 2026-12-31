@@ -3,138 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What the assistant can do | MaterialsHub Documentation</title>
+<title>What You Can Ask For | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="agent-hub.html">Agent Hub</a> / What you can do</div>
-  <h1>What you can do with the assistant</h1>
-  <div class="routes"><span class="badge route">/agent-hub</span></div>
-  <p class="lead">This page is task-by-task: what you can ask the assistant to do, <strong>how to ask it (and which composer button to use)</strong>, and <strong>what you get back</strong>. You don't learn any commands — you type in plain English. Each task below is one thing a real user wants to get done.</p>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="agent-hub.html">Agent Hub</a> / What You Can Ask For</div>
+  <h1>What you can ask for</h1>
+  <div class="routes"><span class="badge route">/agent-hub</span> <span class="badge gated">Follows your role and modules</span></div>
+  <p class="lead">A list of jobs the assistant can do, with words that work. You do not need these exact words. In <strong>bold</strong> are the starters you can click on a new chat or find by typing <code>/</code>.</p>
 
-  <div class="callout"><p><strong>Where you do all of this:</strong> top navigation → <strong>Agent Hub</strong> → <strong>New Conversation</strong>. Leave the agent on <strong>JARVIS</strong> (it auto-routes) or pick a specialist — <strong>Vision</strong> for design/visuals, <strong>Trinity</strong> for finance/quotes, etc. (see <a href="agent-agents.html">AI Agents</a>). Type your request, press Enter. Results appear as cards or on the canvas.</p></div>
-
-  <h2>Find materials and products</h2>
-  <p><strong>What it's for:</strong> finding items in the catalogue without knowing exact names. <strong>How to do it:</strong> just describe what you want in the message box — e.g. <em>“matte black porcelain floor tiles, large format, for a bathroom”</em> — and send. <strong>What you get:</strong> a row of product cards, plus a small <em>“search spec”</em> card that shows the colours, materials and styles it searched on (so you can see why each result matched and refine: <em>“warmer tones, smaller format”</em>). <strong>Then:</strong> click a card to open the product, or tell the assistant <em>“add the second one to a moodboard.”</em></p>
-
-  <h2>Find a material from a photo</h2>
-  <p><strong>What it's for:</strong> you have a picture of a finish and want to know what it is and where to buy it. <strong>How:</strong> use the <strong>Identify a Material</strong> starter (in the Core starters, or <strong>Tools → Material Recognition</strong>, which opens it): add the <strong>Photo</strong> — the material itself, or a room where it is used — optionally say <strong>Which Part of the Photo?</strong> (e.g. <em>“the wall panelling above the kitchen counter”</em>), and press <strong>Identify</strong>. You can also attach a photo with the <strong>📎</strong> button and say <em>“find materials like this.”</em> <strong>What you get:</strong> visually-matched catalogue products; open one to see its details or add it to a quote.</p>
-
-  <h2>Get ideas from a web page or Pinterest pin</h2>
-  <p><strong>What it's for:</strong> turning a reference you found online into a palette and matching products. <strong>How:</strong> click the <strong>🌐 globe</strong> button in the composer, paste the link, send. <strong>What you get:</strong> an <em>inspiration card</em> showing the page's colour palette (with hex codes), the materials/textures/style it detected and a hero image — plus catalogue products that match. <strong>Then:</strong> save the ones you like to a <a href="moodboards.html">moodboard</a>.</p>
-
-  <h2>Ask about specifications, care or compliance</h2>
-  <p><strong>What it's for:</strong> answers from the knowledge base — installation, cleaning, certifications, packaging, catalog details. <strong>How:</strong> ask the question, e.g. <em>“what's the slip rating and cleaning method for this tile?”</em> <strong>What you get:</strong> a written answer with the relevant source passages/links.</p>
-
-  <h2>Design and visualise a room <span style="color:var(--muted);font-size:15px">(the Vision agent)</span></h2>
-  <p>This is the design workflow. Pick <strong>Vision</strong> from the agent switcher (or just ask JARVIS, which routes design work to Vision), then:</p>
+  <h2 id="toolkits">Toolkits: how it gets its tools</h2>
+  <p>Tools come in sets called toolkits. A new chat starts with the basic ones, and the assistant loads another by itself when your request needs it. To load one yourself:</p>
   <ol>
-    <li><strong>Generate a room.</strong> Attach a photo of the space (or describe it) and ask for a design in a style — e.g. <em>“design this as a warm minimalist living room.”</em> You get a rendered room image (it generates in the background and appears when ready).</li>
-    <li><strong>Re-light it (the edit).</strong> With that render in the chat, say <em>“show it in warm evening light”</em> (or daylight / golden hour / showroom / night). You get the same room re-rendered under that lighting — useful for showing a client how a space feels at different times.</li>
-    <li><strong>Find the materials</strong> in it, then <strong>build a presentation sheet</strong> — see the next two tasks.</li>
+    <li>Press <strong>+ Toolkit</strong> under the message box.</li>
+    <li>In <strong>Agent Toolkits</strong>, tick what you want. They are grouped by hub.</li>
+    <li>Press <strong>Apply</strong>. New starters appear.</li>
   </ol>
+  <p>A toolkit is offered only if your role and your workspace's modules allow it.</p>
 
-  <h2>Generate or restyle an image / stage an empty room</h2>
-  <p><strong>What it's for:</strong> creating or editing visuals. <strong>How:</strong> describe the image you want, or attach one and say how to change it (<em>“stage this empty room as a Scandinavian bedroom”</em>). <strong>What you get:</strong> generated images inline; staging results open in a <strong>before/after slider</strong> so you can compare. <strong>Then:</strong> save any result to a moodboard.</p>
-
-  <h2>Edit just one area of a room image (Region Edit)</h2>
-  <p><strong>What it's for:</strong> changing <em>part</em> of a room without regenerating the whole thing — e.g. swap only the floor, or only the sofa. <strong>How:</strong> with a room image in the chat, open <strong>Region Edit</strong> — a full-screen mask painter — <strong>paint over the zone</strong> you want to change, describe the change, and apply. <strong>What you get:</strong> the same image with only that masked region regenerated (the rest is untouched). Uses credits per edit.</p>
-
-  <h2>Generate a short video</h2>
-  <p><strong>What it's for:</strong> turning a room/product into a short marketing clip. <strong>How:</strong> right after a render or a staging, just say <em>“now animate it”</em> — the assistant uses that latest result, no link needed. Otherwise ask for a video and the kind you want — a <em>walkthrough</em>, a <em>product spotlight</em>, a <em>before/after</em>, a <em>floorplan fly-through</em>, or a <strong>social reel</strong> (9:16, with audio) for Instagram/TikTok. <strong>What you get:</strong> a generated video (16:9 by default, 9:16 for reels) rendered into the chat. <em>Note:</em> this <strong>creates the clip</strong> — it does <strong>not</strong> post it to your social accounts. Publishing/scheduling and connecting accounts is a separate feature (see <a href="account-social.html">Profile → Social Accounts</a>); social-media management isn't done from the chat.</p>
-
-  <h2>Make a client presentation sheet</h2>
-  <p><strong>What it's for:</strong> a polished A3 deliverable. <strong>How:</strong> ask for the sheet type you want — <em>“make a material board / colour palette / lighting plan / FF&amp;E schedule / full deck.”</em> For interactive sheets (lighting plan, annotated render) the chat opens a small canvas where you place symbols or callouts. <strong>What you get:</strong> a PDF saved to your <a href="moodboards.html">moodboard</a>. Full detail: <a href="moodboards-sheets.html">Presentation sheets</a>.</p>
-
-  <h2>Keep an eye on a product's price or a brand's reputation</h2>
-  <p><strong>What it's for:</strong> ongoing monitoring. <strong>How:</strong> <em>“track the price of this product”</em> or <em>“track mentions of [brand]”</em>, then later <em>“how is [brand] doing this week?”</em> or <em>“show me any negative coverage.”</em> <strong>What you get:</strong> the subject is tracked from then on (with alerts), and summary cards showing price min/median/max, or mention volume, sentiment, top outlets — even whether AI assistants recommend the brand. For a free one-off check without signing up, use <a href="tools.html">Free Tools → Price/Mention scan</a>.</p>
-
-  <h2>Find relevant jobs on a schedule</h2>
-  <p><strong>What it's for:</strong> recurring job discovery. <strong>How:</strong> <em>“track senior interior designer jobs in Athens, daily,”</em> then <em>“what new jobs did you find?”</em> <strong>What you get:</strong> a running search that posts matches into the conversation and sends a consolidated daily/weekly digest.</p>
-
-  <h2>SEO research &amp; content <span class="badge gated">admin / owner</span></h2>
-  <p><strong>What it's for:</strong> growing the site's search traffic. <strong>How:</strong> ask in plain language — <em>“research keywords for porcelain tiles,”</em> <em>“audit our homepage,”</em> <em>“who are our search competitors,”</em> <em>“check our backlinks,”</em> or <em>“write an SEO article about underfloor heating.”</em> <strong>What you get:</strong> structured report cards (keyword difficulty/volume/intent, SERP and on-page audits, domain &amp; competitor analysis, backlinks, trends, even YouTube/Amazon/Reddit results), and for articles a researched, planned, written and analysed draft.</p>
-
-  <h2>Ask for a deep analysis <span class="badge gated">admin / owner</span></h2>
-  <p><strong>What it's for:</strong> in-depth answers that go beyond a quick reply — the assistant hands the question to a specialist sub-analysis. <strong>How:</strong> just ask the kind of question and it routes automatically; you can also be explicit. There are four:</p>
+  <h2>Your day and your business</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Ask for…</th><th>What it does</th><th>Example</th></tr></thead>
+    <thead><tr><th>You want</th><th>Say or click</th><th>You get</th></tr></thead>
     <tbody>
-      <tr><td><strong>Research analysis</strong></td><td>Deep research on materials, sustainability, industry trends and technical specs.</td><td><em>“Research low-carbon alternatives to cement-based tiles.”</em></td></tr>
-      <tr><td><strong>Analytics analysis</strong></td><td>Data, performance metrics, usage patterns and statistical insights (KPIs, interpretation, data-driven recommendations).</td><td><em>“What do our search and engagement metrics say this month?”</em></td></tr>
-      <tr><td><strong>Business analysis</strong></td><td>Business intelligence — market, competitive insights, pricing and strategy.</td><td><em>“Give me a competitive read on the Greek tile market.”</em></td></tr>
-      <tr><td><strong>Product analysis</strong></td><td>Products &amp; catalog — comparisons, specifications, recommendations, lifecycle.</td><td><em>“Compare these three porcelains and recommend one for wet areas.”</em></td></tr>
+      <tr><td>To know what needs you</td><td><strong>My Day</strong></td><td>Meetings, tasks, invoices, quotes and leads that wait for you.</td></tr>
+      <tr><td>To see how the business does</td><td><strong>Business Performance</strong></td><td>Visits, calls, leads, messages and sales, with charts.</td></tr>
+      <tr><td>A record</td><td><strong>Find a Record</strong></td><td>The customer, document or project, with a link.</td></tr>
+      <tr><td>Something from the web</td><td><strong>Search the Web</strong>, <strong>Read a Page</strong></td><td>An answer with its sources.</td></tr>
     </tbody>
   </table></div>
-  <p><strong>What you get:</strong> a written, structured analysis (not just a product list).</p>
 
-  <h2>Price what a customer describes — or capture it as a request</h2>
-  <p><strong>What it's for:</strong> answering <em>“how much would that cost?”</em> when the customer describes a thing rather than naming one — <em>“a lounge armchair in linen, sunset”</em>. <strong>How:</strong> describe it in the message box; the assistant turns it into a specification and checks it against your published catalogue. <strong>What you get:</strong> if it matches a product exactly, the <strong>real price</strong> — the same figure the website widget and your quotes use, derived once in the database. If it does not match, you get <strong>no price at all</strong> and the assistant offers to log it: name, email and the full specification land in <a href="quotes-requests.html">Quotes → Requests → Incoming</a> as an unpriced lead for someone to quote.</p>
-  <div class="callout"><p><strong>Why it never guesses.</strong> The assistant will not produce an approximate figure for something it could not price. A plausible number is the dangerous kind: it commits you to a price nobody worked out, in front of a customer. A specification you cannot price is a lead, not a refusal — which is why the fallback records it instead of apologising.</p></div>
+  <h2>Customers and sales</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>You want</th><th>Say or click</th></tr></thead>
+    <tbody>
+      <tr><td>The full picture of a customer</td><td><strong>How is a customer doing?</strong></td></tr>
+      <tr><td>Who to call today</td><td><strong>Leads to Chase Today</strong></td></tr>
+      <tr><td>The state of your deals</td><td><strong>Deal Pipeline</strong></td></tr>
+      <tr><td>To add somebody or write down a call</td><td><strong>Add a Contact</strong>, <strong>Log an Activity</strong></td></tr>
+      <tr><td>A quote</td><td><strong>New Quote</strong>, or “quote 20 chairs for this customer”</td></tr>
+      <tr><td>To keep a request you cannot price yet</td><td><strong>Log a Request</strong>. It goes to <a href="quotes-requests.html">Quotes → Requests</a>.</td></tr>
+      <tr><td>This week's bookings</td><td><strong>This Week</strong>, <strong>Schedule One</strong></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><p><strong>It does not guess prices.</strong> If something is not in your catalogue or price lists, it says so and offers to keep the request for a person to price.</p></div>
 
-  <h2>Find suppliers and grow your CRM <span class="badge gated">admin / owner</span></h2>
-  <p><strong>What it's for:</strong> B2B prospecting. <strong>How:</strong> <em>“find manufacturers of terrazzo in Italy,”</em> then <em>“enrich this company and find a contact,”</em> then <em>“save it to CRM.”</em> <strong>What you get:</strong> sourced companies/contacts (verified emails) you can push straight into <a href="crm.html">CRM</a>.</p>
+  <h2>Money</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>You want</th><th>Say or click</th></tr></thead>
+    <tbody>
+      <tr><td>Who has not paid</td><td><strong>Unpaid Invoices</strong></td></tr>
+      <tr><td>What a customer owes</td><td><strong>Customer Balance</strong></td></tr>
+      <tr><td>Recent orders or expenses</td><td><strong>Recent Orders</strong>, <strong>Recent Expenses</strong></td></tr>
+      <tr><td>What suppliers filed for you</td><td><strong>From myDATA</strong></td></tr>
+      <tr><td>A figure</td><td>“what was our profit by month this year?”</td></tr>
+      <tr><td>A review of the books</td><td><strong>Assess the Books</strong>. See <a href="ai-assessment.html">AI Assessment</a>.</td></tr>
+    </tbody>
+  </table></div>
+  <p>The figures are the same ones the Finance pages show. Questions about cost, margin and profit are answered only for people whose role allows it.</p>
 
-  <h2>Build a published catalogue from supplier PDFs <span class="badge gated">admin / owner</span></h2>
-  <p><strong>What it's for:</strong> turning supplier PDFs into a branded online catalogue. <strong>How:</strong> <em>“create a catalog,”</em> attach the PDFs, then <em>“extract the materials,”</em> (or <em>“translate this PDF into a catalog”</em>), then <em>“generate the catalog PDF and publish it.”</em> <strong>What you get:</strong> a published catalogue.</p>
-
-  <h2>Work out quantities and costs (Calculators)</h2>
-  <p><strong>What it's for:</strong> quick, free home maths, worked out by the platform rather than estimated by the AI. Offered on the Trinity, Vision and Baxter starter screens, and available to every agent. <strong>How:</strong> use a starter or ask in plain words:</p>
+  <h2>Mail and messages <span class="badge gated">Inbox</span></h2>
   <ul class="feat">
-    <li><strong>Size a heat pump</strong> — required kW from area, insulation, climate zone and heat emitter.</li>
-    <li><strong>Compare heating costs</strong> — annual running cost of six heating methods for one home.</li>
-    <li><strong>Price a kitchen</strong> — a fitted kitchen from its running metres, off the live price list.</li>
-    <li><strong>Tile a floor</strong> / <strong>Tile a project’s floor plan</strong> — boxes of a tile for your rooms, or for the rooms marked on a project’s floor-plan drawing, plus adhesive, grout and the laying steps. <em>“How many boxes of Ardenza 60x120 for a 4 x 3.2 m kitchen?”</em></li>
-    <li><strong>Estimate a renovation</strong> — the full scope of works (full home, bathroom, repaint) priced section by section off the live renovation price lists.</li>
-  </ul>
-  <p><strong>What you get:</strong> the figures, with no credits used.</p>
-
-  <h2>Find companies by what they are doing (Signals) <span class="badge gated">Signals add-on</span></h2>
-  <p><strong>What it's for:</strong> prospecting from real-world evidence. <strong>How:</strong> ask <em>“who in Athens is hiring a BIM coordinator?”</em>, <em>“which companies run SAP?”</em>, <em>“who is in market for e-commerce?”</em>, <em>“what signals does this company show?”</em>, or <em>“watch for tile companies opening a new showroom”</em>. <strong>What you get:</strong> matching companies with the evidence behind each match, and — if you ask — a saved signal that keeps watching and notifies you. A described signal is drafted and tested before it is saved. Full detail: <a href="signals.html">Signals</a>.</p>
-
-  <h2>Import a supplier catalogue <span class="badge gated">admin</span></h2>
-  <p><strong>What it's for:</strong> bringing a supplier's products into the catalogue from chat. <strong>How:</strong> in the <strong>Catalogue Ingestion</strong> toolkit use <strong>Ingest a catalogue</strong>: attach the PDF, give the <strong>Catalogue Name</strong> and <strong>Material Category Key</strong>; it stops after discovery so you can review the products before anything is embedded. <strong>Ingestion Status</strong> shows where an import stands and what waits on you, and the assistant can report what the pipeline corrected or left for a decision. The same toolkit handles XML feeds and CSV sheets. Catalogue imports run for the platform operator only.</p>
-
-  <h2>Set up projects and log expenses</h2>
-  <p><strong>What it's for:</strong> housekeeping from chat. <strong>How:</strong> <em>“create a project called Kavouri Villa and add a task,”</em> or <em>“create a trip card for the Athens visit, add a €40 taxi, and submit it.”</em> <strong>What you get:</strong> a real <a href="projects.html">project</a>/task, or an <a href="finance-op-expense-cards.html">expense card</a> sent to finance.</p>
-
-  <h2>Work your mail <span class="badge gated">Inbox app</span></h2>
-  <p><strong>What it's for:</strong> handling an email end to end without leaving the chat — find it, read it and its attachments, then act on it. <strong>How:</strong> load the <strong>Mail</strong> toolkit (or just ask) and use its quick-starts — <strong>Find an email</strong>, <strong>Book an emailed invoice</strong>, <strong>Email → order</strong>, <strong>Unread with files</strong> — or say things like <em>“find the latest invoice from Vodafone, book it as a supplier bill and prepare the payment.”</em> <strong>What you get:</strong></p>
-  <ul class="feat">
-    <li><strong>Find &amp; read</strong> — threads across your workspace <a href="inbox.html">Inbox</a> (email, WhatsApp, social). Reading a thread does not mark it read or send a WhatsApp read receipt.</li>
-    <li><strong>Read an attachment</strong> — a PDF, image or text file transcribed, or a supplier invoice read into bill fields. This uses credits; a read that fails is refunded.</li>
-    <li><strong>Book an emailed invoice</strong> as a supplier bill with the file attached — refused if that invoice was already booked — and, with the Revolut Business app connected, <strong>prepare its payment</strong> as a Revolut draft that you approve in the Revolut app.</li>
-    <li><strong>Email → order</strong> — read the order in a customer's email, build a quote, then turn the quote into a sales order and its draft pre-invoice, exactly as accepting it in Sales does.</li>
-    <li><strong>Reply</strong> on the conversation's own channel, <strong>tidy</strong> a thread (archive, mark read, star, label, done, delete or restore), and <strong>add the sender to the CRM</strong> (an existing contact is reused and the thread linked).</li>
-  </ul>
-  <div class="callout"><p><strong>Every write asks first.</strong> Booking a bill, preparing a payment, converting a quote, replying and tidying all show an <strong>Approve / Decline</strong> step before anything happens. Searching Gmail is for the platform operator only; for everyone else the toolkit works on the workspace Inbox.</p></div>
-
-  <h2>Write a document from one of your templates</h2>
-  <p><strong>What it's for:</strong> filling in a form your business keeps — an audit checklist, a handover sheet, a standard letter — instead of having the assistant invent one. <strong>How:</strong> in the <strong>Workspace Docs</strong> toolkit, <strong>Our templates</strong> lists the templates kept in the knowledge base's <em>Audits &amp; Templates</em> category, and <strong>Fill in a template</strong> has the assistant read the one you pick, ask for each blank it needs, and save the finished document to your <a href="team-docs.html">Docs</a>. <strong>What you get:</strong> a completed team document built on your own template.</p>
-  <p>When you ask for a new doc whose title matches a template you keep, the assistant <strong>stops and offers to build on that template</strong> first; say no and it writes the doc from scratch. If you keep no template for something, it says so plainly rather than pretending the search missed it.</p>
-
-  <h2>Ask about your numbers</h2>
-  <p><strong>What it's for:</strong> questions whose answer the platform already works out — the assistant reads the same figures the screens show rather than estimating. <strong>How:</strong> just ask. For example: <em>“which orders are still unpaid and how much is outstanding?”</em>, <em>“what was our profit by month this year?”</em>, <em>“profit on order 1042?”</em>, <em>“how much credit has this customer got left?”</em>, <em>“how is the pipeline — funnel, velocity, win rate?”</em>, <em>“how are my listings performing?”</em>, <em>“cost by cost code on the Kavouri project?”</em>, <em>“compare the tender prices line by line,”</em> <em>“what's the book value of our assets?”</em> or <em>“what is our stock position?”</em> <strong>What you get:</strong> the figure as the platform derives it — the same number you would see on the page.</p>
-  <div class="callout"><p><strong>Money answers follow your role.</strong> Cost, margin and profit questions are answered only for people allowed to see finance in the workspace; for anyone else the assistant declines rather than guessing.</p></div>
-
-  <h2>Manage HR from chat <span class="badge gated">HR app · admin</span></h2>
-  <p><strong>What it's for:</strong> quick HR lookups and actions without opening the module (needs the <a href="hr.html">HR</a> app). <strong>How:</strong> ask — <em>“who's on leave today?”</em>, <em>“give me an HR overview,”</em> <em>“list my employees,”</em> <em>“add an employee,”</em> or <em>“record 2 days sick leave for [name].”</em> <strong>What you get:</strong> the answer or the action done — an HR summary, the leave list, the employee added, or the absence recorded.</p>
-
-  <h2>When no tool fits — the assistant uses the platform's own API</h2>
-  <p><strong>What it's for:</strong> the assistant has a dedicated tool for the common jobs, but the platform does far more than any fixed tool list can cover. When your request has no matching tool, it can now <strong>call the platform's own internal API</strong> to answer — reaching the same endpoints your account can, <strong>as you</strong>. <strong>How:</strong> you don't do anything special; just ask, and if nothing more specific fits, it discovers the right endpoint and calls it. <strong>What you get:</strong> an answer drawn from a much wider surface of the platform than the named tools alone.</p>
-  <ul class="feat">
-    <li><strong>It can't do anything you couldn't.</strong> Every such call runs with <em>your</em> permissions and each endpoint enforces its own access rules, so the assistant can't reach data or actions your account isn't already allowed to.</li>
-    <li><strong>Money and filings still ask first.</strong> Anything that moves money, files with ΑΑΔΕ/ΕΡΓΑΝΗ, or sends something to a third party is <strong>held for your explicit confirmation</strong> — it's never fired off the back of a chat message on its own.</li>
-    <li><strong>Some things are off-limits to it entirely</strong> — bulk jobs and anything that would action a queue of real work waiting on a human are blocked, by design.</li>
+    <li><strong>Find an Email</strong>: “find the latest invoice from our phone company”.</li>
+    <li><strong>Book an Emailed Invoice</strong>: reads the attachment and prepares the supplier bill. An invoice already in your books is not booked twice.</li>
+    <li><strong>Email → Order</strong>: turns the order in a customer's email into a quote and then an order.</li>
+    <li><strong>Make an Email Rule</strong>: “send every invoice from abroad to my accountant”. See <a href="inbox.html#rules">Email Rules</a>.</li>
+    <li><strong>Save a Template</strong>: keeps an answer you use often.</li>
+    <li><strong>Open Conversations</strong>, <strong>Unanswered Reviews</strong>, and WhatsApp's <strong>Send a Message</strong>.</li>
   </ul>
 
-  <h2>Skills &amp; toolkits (the assistant extends itself)</h2>
-  <p><strong>What it's for:</strong> you don't have to remember which capability to enable — when a task needs more, the assistant <strong>loads the right toolkit or skill mid-conversation</strong> by itself (the <strong>+ Toolkit</strong> panel by the composer shows what's active and lets you add more). For long jobs it can also <strong>run a task in the background</strong> and tell you when it's done, and you can ask <em>“how's it going?”</em> to check progress.</p>
+  <h2>Projects and sites</h2>
+  <ul class="feat">
+    <li><strong>New Project</strong>, <strong>My Projects</strong>, <strong>Add a Task</strong>, <strong>Purchase Sheet</strong>.</li>
+    <li>For construction: <strong>How is this job doing?</strong>, <strong>What are we owed?</strong>, <strong>Variations Not Agreed</strong>, <strong>What should worry me?</strong></li>
+    <li><strong>Assess a Project</strong> writes a review with actions. See <a href="ai-assessment.html">AI Assessment</a>.</li>
+  </ul>
 
-  <div class="callout tip"><p><strong>Two shortcuts:</strong> type <code>/</code> in the message box to pick an action from a menu instead of describing it; and the composer's buttons (📎 attach, 🎤 voice, 🌐 inspiration link) cover the most common inputs.</p></div>
-  <div class="callout"><p><strong>Not covered here</strong> are a few internal/engineering tools (e.g. the “tech radar” research-scoring used by the platform team) — they aren't part of normal day-to-day use.</p></div>
-  <div class="callout warn"><p><strong>What's available depends on your mode, role and plan.</strong> The design/visualise tasks need <strong>Vision</strong> mode; SEO articles, B2B and catalogs need an <strong>admin/owner</strong> role; price/mention/job tracking needs that module enabled. Generation tasks (images, sheets, 3D, scans) use credits — the assistant tells you the cost before it runs.</p></div>
+  <h2>Materials and products</h2>
+  <ul class="feat">
+    <li><strong>Find Materials</strong>: describe the look, the use and the budget. Refine with “warmer” or “cheaper”.</li>
+    <li><strong>Identify a Material</strong>: add a photo and say which part you mean. You get products that look alike.</li>
+    <li><strong>Analyze Inspiration</strong>: paste a web page and get its palette, its materials and matching products.</li>
+    <li><strong>Search the KB</strong>: installation, care and certificates from the <a href="knowledge-base.html">Knowledge Base</a>.</li>
+  </ul>
+
+  <h2>Rooms, pictures and videos</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>You have</th><th>Click</th><th>You get</th></tr></thead>
+    <tbody>
+      <tr><td>A photo of a room</td><td><strong>Redesign from a Photo</strong>, <strong>Edit a Photo</strong>, <strong>Re-Light a Room</strong></td><td>The same room, changed as you asked.</td></tr>
+      <tr><td>An empty or a full room</td><td><strong>Stage a Room</strong>, <strong>Empty a Room</strong></td><td>A picture you can compare with the original.</td></tr>
+      <tr><td>A material</td><td><strong>Test on a Room</strong>, <strong>See It on a Surface</strong></td><td>The material in place.</td></tr>
+      <tr><td>A floor plan</td><td><strong>Floor Plan → 3D</strong>, <strong>Floor Plan → Room View</strong></td><td>A 3D room or a view of it. See <a href="3d-rooms.html">3D Rooms</a>.</td></tr>
+      <tr><td>A product</td><td><strong>Product Shot</strong>, <strong>Product in a Room</strong></td><td>A clean product picture or a setting.</td></tr>
+      <tr><td>Any of these</td><td><strong>Make a Video</strong></td><td>A short clip.</td></tr>
+    </tbody>
+  </table></div>
+  <p>For a client document, ask for a presentation sheet: a material board, a lighting plan or a full deck. It is saved on your moodboard. See <a href="moodboards-sheets.html">Presentation Sheets</a>.</p>
+  <div class="callout warn"><p>It will not alter identity papers, credentials, or financial and legal documents, whatever you ask.</p></div>
+
+  <h2>Marketing and social</h2>
+  <ul class="feat">
+    <li><strong>Write a Post</strong>, <strong>Plan My Week</strong>, <strong>Publish a Post</strong>, <strong>Best Time to Post</strong>, <strong>Post Analytics</strong>. Publishing asks for your approval and needs a <a href="account-social.html">connected account</a>.</li>
+    <li><strong>Write Campaign Copy</strong> and <strong>Check Before Sending</strong> for <a href="email-marketing.html">Email Marketing</a>.</li>
+    <li><strong>Plan a Campaign</strong> and <strong>Make a Product Video</strong> in Creative Studio. Nothing is made before you approve the plan.</li>
+    <li>Google Ads: <strong>Campaign Performance</strong>, <strong>Audit My Account</strong>, <strong>Draft a Campaign</strong>. A new campaign is always created paused.</li>
+    <li>Search and articles, with the SEO module: <strong>What should I work on?</strong>, <strong>My Rankings</strong>, <strong>Research a Keyword</strong>, <strong>Generate Full Article</strong>. See <a href="seo-toolkit.html">SEO Toolkit</a>.</li>
+  </ul>
+
+  <h2>Stock <span class="badge gated">Warehouse</span></h2>
+  <p><strong>Low Stock</strong>, <strong>Stock Overview</strong>, <strong>Check an Item</strong>, <strong>Deliveries Waiting</strong>, <strong>Receive Stock</strong>.</p>
+
+  <h2>People <span class="badge gated">HR</span></h2>
+  <ul class="feat">
+    <li>For yourself: <strong>My Leave Balance</strong>, <strong>Request Time Off</strong>, <strong>My Documents</strong>.</li>
+    <li>For those who run HR: <strong>HR Overview</strong>, <strong>List Employees</strong>, <strong>Record Absence</strong>.</li>
+  </ul>
+
+  <h2>Documents from your own forms</h2>
+  <p><strong>Our Templates</strong> shows the forms your business keeps. <strong>Fill in a Template</strong> asks you for each blank and saves the result in <a href="team-docs.html">Docs</a>.</p>
+
+  <h2>Automations and watching</h2>
+  <ul class="feat">
+    <li><strong>Create a Flow</strong>: “when an invoice is paid, thank the customer”. See <a href="flows.html">Automations</a>.</li>
+    <li>Prices, brand mentions, jobs and <a href="signals.html">companies worth contacting</a> can be tracked. Each needs its module.</li>
+  </ul>
+
+  <h2>Calculators</h2>
+  <p>Exact calculations, not estimates by the AI: <strong>Size a Heat Pump</strong>, <strong>Compare Heating Costs</strong>, <strong>Price an Interior Design Project</strong>, <strong>Price a Kitchen</strong>, <strong>Estimate a Renovation</strong>, <strong>Work Out How Many Tiles</strong>.</p>
+
+  <h2>When no starter fits</h2>
+  <p>Ask anyway, or click <strong>What else can you do?</strong> The assistant can use most of what you can do in the platform, with your permissions. Anything that moves money, files with an authority or reaches somebody outside waits for your approval.</p>
+
+  <h2>If it cannot do it</h2>
+  <ul class="feat">
+    <li><strong>The module is off.</strong> The owner turns it on in <a href="account-modules.html">Modules</a>.</li>
+    <li><strong>Your role does not cover it.</strong> See <a href="roles-and-access.html">Roles &amp; Access</a>.</li>
+    <li><strong>An account is not connected</strong>, for example social media or email. See <a href="account-keys.html">Keys</a>.</li>
+    <li><strong>You are out of credits.</strong> See <a href="account-credits.html">Credits</a>.</li>
+  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

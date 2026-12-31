@@ -11,9 +11,10 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / Quotes &amp; Requests</div>
   <h1>Quotes &amp; Requests</h1>
   <div class="routes"><span class="badge route">/quotes</span> <span class="badge route">/quotes/:id</span> <span class="badge route">/quotes/requests</span></div>
-  <p class="lead">Create, price and send material quotes, see what your open quotes are worth, and triage incoming requests from customers. Building a single quote is covered in <a href="quotes-build.html">Build &amp; send</a>; incoming requests in <a href="quotes-requests.html">Requests</a>.</p>
+  <p class="lead">Price a job, send it to the customer, and see what your open quotes are worth. A quote is the first step of a sale: the customer accepts it, the platform makes the sales order, and the invoice is issued from that order. New here? Read <a href="quotes-how-it-works.html">How it works: from request to accepted quote</a> first.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/send-quote.jpg" aria-label="Αποστολή και αποδοχή προσφοράς"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/send-quote.mp4" type="video/mp4"></video><figcaption>Send a quote and record the answer, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
-  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>Quotes</strong>. Workspace admins see extra tabs across the top: <strong>My Quotes</strong>, <strong>Customer Requests</strong>, and — for a workspace that is part of a supplier network — <strong>Network Requests</strong> and <strong>Settings</strong>.</p></div>
+  <div class="callout"><p><strong>Where it is:</strong> top navigation → <strong>Quotes</strong>. The page opens on <strong>My Quotes</strong>. Workspace owners and admins also see <strong>Customer Requests</strong>. People who manage a supplier network also see <strong>Network Requests</strong> and <strong>Settings</strong>.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/quotes/quotes.png" alt="My Quotes with KPIs and the quotes list">
@@ -22,7 +23,8 @@
 
   <h2>The areas</h2>
   <div class="cards">
-    <a class="card" href="quotes-build.html"><div class="ico">🧾</div><h3>Build &amp; send a quote</h3><p>The quote record page — lines, buy prices and margin, Extras, Timeline, Terms, status moves, the pipeline and the draft invoice.</p></a>
+    <a class="card" href="quotes-how-it-works.html"><div class="ico">🧭</div><h3>How it works</h3><p>Statuses, what the customer sees online, what accepting creates, VAT, expiry, and how to change an accepted quote.</p></a>
+    <a class="card" href="quotes-build.html"><div class="ico">🧾</div><h3>Build &amp; send a quote</h3><p>The quote's own page: items, prices and margin, extras, terms and payment, documents, sending it, and making the order.</p></a>
     <a class="card" href="quotes-requests.html"><div class="ico">📥</div><h3>Requests</h3><p>Customer requests from your website and network requests from other members, and how to turn one into a quote.</p></a>
   </div>
 
@@ -36,11 +38,19 @@
         <li><strong>Win Rate</strong> — accepted ÷ (accepted + declined + expired), by value and by count.</li>
   </ul>
   <p>Quotes in another currency than your base currency are counted separately and named. The tabs above the list narrow it to <strong>Waiting</strong>, <strong>Accepted</strong> or <strong>All</strong>.</p>
-  <p>The list columns are <strong>Quote Name</strong>, <strong>Status</strong>, <strong>Items</strong>, <strong>Value</strong>, <strong>Margin</strong>, <strong>Created</strong>, <strong>Expires</strong> and <strong>Sent</strong>. Value and Margin appear only when you are allowed to see buy prices; a margin marked with an asterisk is computed over part of the quote because some lines have no buy price. Each row has an actions menu: <strong>Open</strong>, a <strong>Move to</strong> list of status changes, <strong>Add to pipeline</strong> and <strong>Delete</strong>.</p>
-  <p>Use <strong>New quote</strong> to start one (see <a href="quotes-build.html">Build &amp; send</a>) and <strong>Filters</strong> to narrow by status.</p>
+  <p>The list columns are <strong>Quote Name</strong>, <strong>Items</strong>, <strong>Status</strong>, <strong>Expires</strong>, <strong>Margin</strong>, <strong>Value</strong>, <strong>Created</strong> and <strong>Sent</strong>. Value and Margin appear only when you are allowed to see buy prices. A margin with an asterisk covers only part of the quote, because some lines have no buy price. Each row has a menu: <strong>Open</strong>, the status changes under <strong>Move to</strong>, <strong>Add to Pipeline…</strong> and <strong>Delete</strong>.</p>
+  <p><strong>New Quote</strong> starts one. The filter button narrows the list; if the list looks empty, press <strong>Clear Filters</strong> before you conclude that a quote is missing.</p>
 
-  <h2>Settings</h2>
-  <p>The <strong>Settings</strong> tab (also the <strong>Quote Settings</strong> shortcut in the App Launcher; shown to members who manage a supplier network) sets the defaults every new quote starts with — the <strong>Default Terms</strong> printed on the quote and how many days the offer is valid (<strong>Offer valid for</strong>, 1–365 days; leave it empty for the platform default) — together with the quote <strong>PDF Design</strong>. See <a href="quotes-build.html#terms">Terms &amp; validity</a>.</p>
+  <h2>Quote settings</h2>
+  <div class="routes"><span class="badge route">/quotes/settings</span> <span class="badge gated">Workspace admin</span></div>
+  <p>These are the defaults every new quote starts with. Admins reach them from <strong>Customer Requests → Settings → Quote Settings</strong>, or from the <strong>Settings</strong> tab where it is shown. Changing a default never changes quotes that already exist.</p>
+  <ul class="feat">
+    <li><strong>Terms</strong>: the <strong>Default Terms</strong> printed after the totals, and <strong>Offer valid for</strong>, from 1 to 365 days. Leave the days empty to use the platform default.</li>
+    <li><strong>Payment</strong>: what the customer is offered after accepting. Bank transfer details can be shown or hidden, and online payment can be every connected provider, only the ones you pick, or none.</li>
+    <li><strong>Custom Fields</strong>: your own fields on quotes. See <a href="crm-custom-fields.html">Custom Fields</a>.</li>
+    <li><strong>PDF Design</strong>: a <strong>Preview</strong> of a sample quote in your design. <strong>Edit Template</strong> opens <strong>Profile → Keys → Document Templates</strong>, where the cover, introduction, page background and back cover are uploaded. The same template is used by catalogs, proformas and moodboard sheets.</li>
+  </ul>
+  <p>The same <strong>Settings</strong> menu on <strong>Customer Requests</strong> also holds your lists of timeline steps (<strong>Global Timeline Elements</strong>), extras (<strong>Global Upsells Elements</strong>) and <strong>Status Tags</strong>.</p>
 </main>
 <script src="assets/nav.js"></script>
 </body>

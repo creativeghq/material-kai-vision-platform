@@ -9,14 +9,14 @@
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="payments.html">Payment Providers</a> / Revolut</div>
-  <h1>Banking — Revolut <span class="badge gated">Pro add-on · BYOK</span></h1>
-  <div class="routes"><span class="badge route">/finance → Bank feed</span> <span class="badge route">/finance → Settings → Accounts &amp; Payments</span> <span class="badge route">/profile?tab=keys</span></div>
+  <h1>Banking — Revolut <span class="badge gated">Pro add-on · your own key</span></h1>
+  <div class="routes"><span class="badge route">/finance?tab=bank_feed</span> <span class="badge route">/finance?tab=settings&amp;section=banks</span> <span class="badge route">/profile?tab=keys</span></div>
   <p class="lead">Banking connects your workspace to <strong>Revolut Business</strong> so the platform can see your <em>own</em> bank account and act on it: a live <strong>transaction feed</strong>, automatic <strong>reconciliation</strong> of incoming transfers against your invoices and outgoing ones against supplier bills, <strong>money-out</strong> (pay suppliers, send payout links) with payee verification, and <strong>team cards</strong> whose spend flows into expense reports. It is <strong>bring-your-own-key (BYOK)</strong> and per-workspace — every tenant connects its <em>own</em> Revolut account; there is no shared platform bank. This page explains the two Revolut modules, how you connect, and how it's gated; the sub-pages go deep on each capability.</p>
 
   <div class="callout"><p><strong>Two different Revolut modules</strong> — don't confuse them:</p>
   <ul class="feat">
-    <li><strong>Revolut Business</strong> (this section) — <em>your</em> bank account. Feed, reconciliation, money-out, cards. Home: <strong>Finance → Bank feed</strong> and <strong>Finance → Settings → Accounts &amp; Payments</strong>; connected in <strong>Profile → Keys</strong>.</li>
-    <li><strong><a href="finance-settings-payments.html">Revolut Checkout</a></strong> — a way for <em>your customers</em> to pay you at checkout (cards, Revolut Pay, Apple/Google Pay, Pay by Bank), alongside <a href="finance-settings-payments.html">Stripe and Viva</a>. Home: <strong>Finance → Settings → Accounts &amp; Payments → Payment providers</strong>.</li>
+    <li><strong>Revolut Business</strong> (this section) — <em>your</em> bank account. Feed, reconciliation, money-out, cards. Home: <strong>Finance → Bank Feed</strong> and <strong>Finance → Settings → Accounts</strong>; connected in <strong>Profile → Keys</strong>.</li>
+    <li><strong><a href="finance-settings-payments.html">Revolut Checkout</a></strong> — a way for <em>your customers</em> to pay you at checkout (cards, Revolut Pay, Apple/Google Pay, Pay by Bank), alongside <a href="finance-settings-payments.html">Stripe and Viva</a>. Home: <strong>Finance → Settings → Accounts → Payment Providers</strong>.</li>
   </ul></div>
 
   <h2>Connecting Revolut Business — the BYOK setup</h2>
@@ -32,8 +32,8 @@
     <tbody>
       <tr><td><strong>1. Signing key</strong></td><td>Click <strong>Generate keys</strong>. The platform mints a key pair <em>server-side</em> — the <strong>private key never leaves the server</strong>. Copy the <strong>certificate</strong> (public key) and the <strong>redirect URI</strong> shown, and add them in your Revolut dashboard → <em>Settings → API</em>.</td></tr>
       <tr><td><strong>2. Application</strong></td><td>Paste the <strong>Client ID</strong> Revolut gives you back, choose the <strong>environment</strong> (Sandbox / Production), and optionally your <strong>@revtag</strong> (Revolut username) — which then prints on your invoices for instant in-app payment while a Revolut account has <em>Show on invoice</em> on. Save.</td></tr>
-      <tr><td><strong>3. Authorise</strong></td><td>Click <strong>Authorise with Revolut</strong> — a standard OAuth consent that returns to the platform and completes the connection server-side (the webhook registers itself automatically). This is also where you later find <em>Sync now</em>, <em>Re-register webhook</em>, <em>Sync labels</em> and <em>Disconnect</em>.</td></tr>
-      <tr><td><strong>4. Accounts</strong></td><td>The Revolut accounts list loads on open, each labelled as Revolut names it (<em>Revolut · name · currency · …IBAN tail</em>); Revolut's card-acquiring settlement account is tagged <strong>Merchant</strong> — card and Revolut Pay sales settle there, and it is not an IBAN to give customers. Each added account says whether it is printed on invoices. Nothing is added automatically: <strong>Add</strong> an account, or link it to an existing Finance <a href="finance-settings-accounts-payments.html">bank account</a>, and use <strong>Resync accounts</strong> to refresh the list. Linking fills that account's IBAN/BIC from Revolut when it's blank.</td></tr>
+      <tr><td><strong>3. Authorise</strong></td><td>Click <strong>Authorise with Revolut</strong> — a standard OAuth consent that returns to the platform and completes the connection server-side (the webhook registers itself automatically). This is also where you later find <em>Sync Now</em>, <em>Re-Register Webhook</em>, <em>Sync Labels</em> and <em>Disconnect</em>.</td></tr>
+      <tr><td><strong>4. Accounts</strong></td><td>The Revolut accounts list loads on open, each labelled as Revolut names it (<em>Revolut · name · currency · …IBAN tail</em>); Revolut's card-acquiring settlement account is tagged <strong>Merchant</strong> — card and Revolut Pay sales settle there, and it is not an IBAN to give customers. Each added account says whether it is printed on invoices. Nothing is added automatically: <strong>Add</strong> an account, or link it to an existing Finance <a href="finance-settings-accounts-payments.html">bank account</a>, and use <strong>Resync Accounts</strong> to refresh the list. Linking fills that account's IBAN/BIC from Revolut when it's blank.</td></tr>
     </tbody>
   </table></div>
   <div class="callout tip"><p><strong>Your keys stay yours.</strong> The connection secrets live in a per-workspace store that has <em>no read path to the browser</em> — the private key and tokens can never be fetched by the app, only used server-side. Disconnecting drops the tokens and webhook but keeps your key pair and Client ID so you can reconnect without redoing Revolut's dashboard.</p></div>
@@ -47,20 +47,28 @@
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/banking/accounts.png" alt="Finance Settings — Accounts tab">
-    <figcaption>The <strong>Finance → Bank feed</strong> section. Bank accounts themselves are set up in <strong>Finance → Settings → Accounts &amp; Payments → Bank accounts</strong> (money-out in the <em>Money out</em> pane).</figcaption>
+    <figcaption>The <strong>Finance → Bank Feed</strong> section. Bank accounts themselves are set up in <strong>Finance → Settings → Accounts → Bank Accounts</strong> (payout links in the <em>Money Out</em> pane).</figcaption>
   </figure>
 
   <h2>Invoice payment details fill themselves</h2>
-  <p>An account you add from Revolut starts <em>off</em> invoices. Switch on <strong>show on invoice</strong> for it in <strong>Finance → Settings → Accounts &amp; Payments → Bank accounts</strong> — that is the only switch — and its <strong>IBAN prints</strong> in the payment block of invoices and proformas. If you set a <strong>@revtag</strong>, a “Revolut · @tag — instant in-app payment” line is added next to the IBANs. (Separately, if you use <a href="finance-settings-payments.html">Viva</a>, a Greek <strong>RF bank-transfer code</strong> can also print on the document and auto-reconcile — see <a href="finance-doc-invoices.html">Invoices</a>.)</p>
+  <p>An account you add from Revolut starts <em>off</em> invoices. Switch on <strong>show on invoice</strong> for it in <strong>Finance → Settings → Accounts → Bank Accounts</strong> — that is the only switch — and its <strong>IBAN prints</strong> in the payment block of invoices and proformas. If you set a <strong>@revtag</strong>, a “Revolut · @tag — instant in-app payment” line is added next to the IBANs. (Separately, if you use <a href="finance-settings-payments.html">Viva</a>, a Greek <strong>RF bank-transfer code</strong> can also print on the document and auto-reconcile — see <a href="finance-doc-invoices.html">Invoices</a>.)</p>
 
   <h2>Verification of Payee (VoP) in CRM</h2>
-  <p>When Revolut is connected, each <a href="crm-companies.html">CRM</a> bank account gets a <strong>Verify holder</strong> button. It checks the account holder's name against the IBAN with Revolut and shows a plain verdict — <em>matches</em>, <em>close match</em> (with the bank's actual name), <em>does not match</em>, or <em>couldn't be checked</em>. This is the same check that gates outgoing payments (see <a href="banking-money-out.html">Money-out</a>), so verifying a supplier's details in CRM up front means paying them later is one click.</p>
+  <p>When Revolut is connected, each <a href="crm-companies.html">CRM</a> bank account gets a <strong>Verify Holder</strong> button. It checks the account holder's name against the IBAN with Revolut and shows a plain verdict — <em>matches</em>, <em>close match</em> (with the bank's actual name), <em>does not match</em>, or <em>couldn't be checked</em>. This is the same check that gates outgoing payments (see <a href="banking-money-out.html">Money-out</a>), so verifying a supplier's details in CRM up front means paying them later is one click.</p>
 
   <h2>Gating &amp; cost</h2>
   <ul class="feat">
-    <li><strong>Pro add-on, per workspace.</strong> Banking (<code>banking-revolut</code>) and Revolut Checkout (<code>payments-revolut</code>) are separate paid add-ons; enable them from the <a href="apps.html">App Launcher</a> / <a href="finance-settings-payments.html">Finance → Settings → Accounts &amp; Payments → Payment providers</a>. Only a workspace <strong>owner</strong> can activate a paid add-on; others can request it.</li>
-    <li><strong>Finance-manager gated.</strong> All banking actions require the <code>finance.manage</code> capability and run under your workspace's own permissions; the connection secrets are writable only by finance managers and never readable by the browser.</li>
-    <li><strong>No credit metering.</strong> Banking actions aren't credit-metered — they're gated by the add-on entitlement, not charged per action.</li>
+    <li><strong>Pro add-on, per workspace.</strong> Revolut Business and Revolut Checkout are separate paid add-ons; enable them from the <a href="apps.html">App Launcher</a> / <a href="finance-settings-payments.html">Finance → Settings → Accounts → Payment Providers</a>. Only a workspace <strong>owner</strong> can activate a paid add-on; others can request it.</li>
+    <li><strong>Finance-manager gated.</strong> Only members who can manage finance can use banking. The connection keys can be changed by them and are never shown again.</li>
+    <li><strong>No credits.</strong> Banking actions do not use credits.</li>
+  </ul>
+
+  <h2>If something looks wrong or is missing</h2>
+  <ul class="feat">
+    <li><strong>No transactions arrive</strong>: press <strong>Sync</strong> in <strong>Finance → Bank Feed</strong>. If nothing comes, check that the connection is authorised and that at least one account is added.</li>
+    <li><strong>An account is missing</strong>: use <strong>Resync Accounts</strong>, then <strong>Add</strong> it. New accounts are never added by themselves.</li>
+    <li><strong>Your IBAN is not on invoices</strong>: switch on <strong>show on invoice</strong> for the account.</li>
+    <li><strong>You pay suppliers from another bank</strong>: use <strong>Import statement…</strong> in the bank feed.</li>
   </ul>
 </main>
 <script src="assets/nav.js"></script>

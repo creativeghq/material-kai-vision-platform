@@ -10,10 +10,10 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="construction.html">Construction</a> / Drawings &amp; markup</div>
   <h1>Construction · Drawings, Markup &amp; Takeoff</h1>
-  <div class="routes"><span class="badge route">/projects/:id?tab=documents</span> <span class="badge gated">owner (write)</span></div>
-  <p class="lead">The <strong>Drawings &amp; documents</strong> register is a <em>controlled</em> drawing register — not a folder of files. Each drawing is a numbered slot; revisions stack under it and exactly one is marked <strong>current</strong>, so a client (or a trade on site) is only ever shown the <strong>current revision, never an older one</strong>. Drawings also feed the <a href="#takeoff">takeoff</a>, which reads quantities off the PDFs into a quote, and you can <strong>mark one up</strong> — cloud the bit that's wrong, measure it, and raise it as an <a href="construction-requests.html">RFI</a> in one step.</p>
+  <div class="routes"><span class="badge route">/projects/:id?tab=documents</span> <span class="badge gated">Project team</span></div>
+  <p class="lead"><strong>Drawings &amp; documents</strong> keeps every drawing of a job under its number, with its revisions. One revision is <strong>current</strong>, and that is the one the client sees, so nobody builds from an old sheet. From the same drawings you can take quantities into a quote (<a href="#takeoff">takeoff</a>) and mark up a problem and send it as a <a href="construction-requests.html">question</a>.</p>
 
-  <div class="callout"><p><strong>Where:</strong> open a <a href="projects.html">project</a> → the <strong>Delivery</strong> stage → the <strong>Documents</strong> section (<span class="badge route">?tab=documents</span>). Adding, revising and marking up are owner-only; collaborators and clients see the current revision of the sheets you've made visible.</p></div>
+  <div class="callout"><p><strong>Where:</strong> open a <a href="projects.html">project</a> → the <strong>Delivery</strong> stage → the <strong>Documents</strong> section (<span class="badge route">?tab=documents</span>). The project team adds, revises and marks up. Clients and guests see only the current revision of the sheets you have shown them.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/construction/drawings.png" alt="The Drawings & documents register">
@@ -21,45 +21,58 @@
   </figure>
 
   <h2>The register</h2>
-  <p>Each row shows the <strong>drawing number</strong> (unique in the project, e.g. <code>A-101</code>), title, discipline, and the <strong>current revision</strong> (or an amber <em>“No revision uploaded”</em>). A purpose badge is <strong>green when the sheet is buildable</strong> (issued <em>for construction</em> or <em>as-built</em>) and amber otherwise — so an information-only or superseded sheet can't be mistaken for one you can build from. Expand a row to see its earlier revisions; the owner can <strong>Make current</strong> on any of them.</p>
+  <p>Each row shows the drawing number (unique in the project, for example A-101), the title, the discipline and the current revision, or <em>No revision uploaded</em>. A purpose label is green when the sheet was issued for construction or as built, and amber otherwise, so a sheet sent for information is not mistaken for one to build from. <strong>Show</strong> opens the earlier revisions, and <strong>Make Current</strong> goes back to one of them. The label <strong>Client Can See It</strong> or <strong>Internal Only</strong> tells you who sees the sheet; change it from the row's menu with <strong>Show to the Client</strong> or <strong>Hide from the Client</strong>.</p>
 
   <h2>Adding a drawing</h2>
-  <p><strong>New document</strong> opens the dialog with two ways to fill it:</p>
-  <ul class="feat">
-    <li><strong>Scan the title block</strong> — drop in a sheet and it reads the title block and <strong>pre-fills</strong> the number, title, scale, discipline and sheet size (snapping to the platform's controlled lists; anything it can't map is reported, not silently dropped). It writes nothing until you confirm.</li>
-    <li><strong>Type it</strong> — number, title, kind, discipline, scale, sheet size, and whether the current revision is shown to the client.</li>
-  </ul>
-  <p>A scanned sheet is filed as <strong>revision A</strong> automatically. Creating is resumable: if the register entry saves but the file upload fails, the entry survives and pressing <strong>Create</strong> again just re-attaches the sheet.</p>
+  <ol>
+    <li>Press <strong>New Document</strong>.</li>
+    <li>Fill in the number, title, kind, discipline, scale and sheet size. Or choose <strong>Read the title block from a sheet</strong>: it fills the fields from the drawing for you to check. Anything it cannot match is named, so you can pick it yourself.</li>
+    <li>Tick <strong>Show the current revision to the client</strong> if they should see it.</li>
+    <li>Press <strong>Create</strong>. A sheet you read in step 2 is filed as the first revision, unless you press <strong>Don't Attach</strong>.</li>
+  </ol>
+  <p>If the entry is created but the file does not upload, press <strong>Create</strong> again. It retries the upload only.</p>
 
-  <h2>Revisions</h2>
-  <p><strong>Upload revision</strong> suggests the next letter/number and asks for the file, the <strong>date printed on the sheet</strong> (“Issued on” — deliberately <em>not</em> defaulted to today, because it's the sheet's own date), what it was <strong>issued for</strong>, and what changed. The new one becomes current; <strong>the previous revision is kept and stays viewable</strong>. That's the whole point of a register: history is never lost, and everyone downstream sees the same current sheet.</p>
+  <h2>Adding a revision</h2>
+  <p>From the row's menu choose <strong>Upload Revision</strong>. Give the revision letter or number, the PDF, the date printed on the sheet, what it was issued for and what changed. It becomes the current one at once, and the earlier one is kept and stays viewable. Uploads are <strong>PDF only</strong>: export the drawing to PDF first.</p>
 
   <h2 id="takeoff">Takeoff from drawings</h2>
-  <p><strong>What it is —</strong> quantities read off the project's drawing PDFs and the engineer's study, reviewed by a person and added to a quote. <strong>Why it matters —</strong> a construction job can start from the drawings the client hands you, without retyping a προμέτρηση or counting doors by hand.</p>
-  <div class="callout"><p><strong>Where:</strong> the <strong>Specification</strong> stage → <strong>Estimate</strong> → <strong>From Drawings</strong> (on a Construction Contract project, or with Drawing Takeoff switched on under <a href="projects-tabs.html#sections">Sections</a>). <strong>Start from drawings</strong> on the Projects list creates a construction project and opens this view. Uploads are <strong>PDF only</strong>.</p></div>
+  <p>Use this when the client hands you drawings and a study and you need a priced quote. The platform reads the quantities, you check them on the sheet, and the ones you confirm go into a quote.</p>
+  <div class="callout"><p><strong>Where:</strong> the <strong>Specification</strong> stage → <strong>Estimate</strong> → <strong>From Drawings</strong> (on a Construction Contract project, or with Drawing Takeoff switched on under <a href="projects-tabs.html#sections">Sections</a>). <strong>Start from Drawings</strong> on the Projects list creates a construction project and opens this view. Uploads are <strong>PDF only</strong>.</p></div>
   <ol>
     <li><strong>Add the drawings.</strong> The list shows each drawing with its <em>Status</em> (Not analysed, Analysing…, Failed), Pages, To Review and Confirmed counts.</li>
     <li><strong>Analyse</strong> a drawing (one credit). Each page is sorted into <strong>CAD-exported</strong> or <strong>Scanned</strong>. On CAD-exported pages the printed scale, room area labels, door swings and wall lines are read; printed tables — the προμέτρηση and door, window and radiator schedules — are transcribed; on scanned pages symbols are counted. <em>Scans give counts only, never lengths.</em></li>
     <li><strong>Review on the sheet.</strong> Everything arrives as a proposal in the <strong>Quantities</strong> list, tagged with where it came from — <em>Printed</em>, <em>Detected</em>, <em>Counted</em>, <em>Seen on scan</em> or <em>By hand</em>. Pick rows to highlight them on the sheet, then <strong>Confirm</strong> or <strong>Reject</strong> each one.</li>
-    <li><strong>Measure what is missing</strong> with the sheet tools: <strong>Find all like this</strong> (drag a box tightly around one symbol to count every match — CAD-exported pages only), <strong>Count</strong> (click each item), <strong>Length</strong> (click along a run, double-click to finish), <strong>Area</strong> (click round the outline, double-click to close) and <strong>Set scale</strong> (click both ends of a dimension you know and type its <em>Real Length</em>).</li>
-    <li><strong>Add to quote.</strong> Tick confirmed rows and press <strong>Add N to quote</strong>: choose a quote (or <em>New draft quote</em>) and a line (or <em>New line</em>). The quantity comes from the confirmed measurements; you set the rate on the quote. One quote line has one unit, so rows in different units are added separately.</li>
+    <li><strong>Measure what is missing</strong> with the sheet tools: <strong>Find all like this</strong> (drag a box tightly around one symbol to count every match — CAD-exported pages only), <strong>Count</strong> (click each item), <strong>Length</strong> (click along a run, double-click to finish), <strong>Area</strong> (click round the outline, double-click to close) and <strong>Set Scale</strong> (click both ends of a dimension you know and type its <em>Real Length</em>).</li>
+    <li>Tick the confirmed rows and press <strong>Add … to Quote</strong>: choose a quote (or <em>New draft quote</em>) and a line (or <em>New line</em>). The quantity comes from the confirmed measurements; you set the rate on the quote. One quote line has one unit, so rows in different units are added separately.</li>
   </ol>
-  <div class="callout warn"><p><strong>No scale, no length.</strong> A sheet with no scale says <em>“No scale — lengths and areas need one”</em>, and a measured length or area cannot be confirmed until the scale is set. Setting the scale later re-derives every measurement on that sheet.</p></div>
+  <div class="callout warn"><p><strong>No scale, no length.</strong> A sheet with no scale says <em>“No scale — lengths and areas need one”</em>, and a measured length or area cannot be confirmed until the scale is set. Setting the scale later recalculates every measurement in that file, including lines already on a quote.</p></div>
   <h3 id="takeoff-revisions">When a drawing is revised</h3>
   <p>Analysing a new revision compares it with the previous one. Areas that changed are shaded on the sheet (<em>“Shaded areas changed since the previous revision”</em>), confirmed measurements inside them are flagged for remeasure, and the <a href="construction-commercial.html#quotes">Quotes</a> section warns on the lines they feed. After checking a row, mark it <strong>Checked against the new revision</strong>.</p>
-  <p><strong>From chat:</strong> the assistant's <em>drawing takeoff</em> tool can report status and start an analysis, and can confirm transcribed printed rows only after you press Approve. Counted and measured figures are confirmed only by a person on the sheet.</p>
+  <p><strong>From chat:</strong> the assistant's drawing takeoff can report status, start an analysis, and confirm printed rows after you press Approve. Counted and measured figures are confirmed only by a person on the sheet.</p>
 
-  <h2>Marking up a drawing → an RFI</h2>
-  <p><strong>What it is —</strong> the <strong>Mark up</strong> action on a drawing opens a viewer where you can <strong>cloud</strong>, box, arrow, add a note, and <strong>measure</strong> — then raise the marked region as an <a href="construction-requests.html">RFI</a>. <strong>Why it matters —</strong> “this dimension doesn't work” is far clearer as a cloud on the exact spot than as a sentence.</p>
+  <h2>Marking up a drawing and raising a question</h2>
+  <p><strong>Mark Up</strong> on a drawing lets you draw a cloud, box or arrow, add a note and measure, then send the marked spot as an <a href="construction-requests.html">RFI</a> (a formal question to the design team). A cloud on the exact place is clearer than a sentence.</p>
   <ol>
     <li>Pick the <strong>Cloud</strong> tool and outline the problem area (double-click to close the cloud).</li>
-    <li>To measure, first <strong>Set scale</strong>: click the two ends of something whose real length you know and type that length — the printed title-block scale is deliberately <em>not</em> trusted. Until you've calibrated, the sheet shows <em>“Not to scale — measurements unavailable”</em> and any measurement reads <strong>“not measured”</strong> rather than a made-up number.</li>
-    <li>Select your markup, add a <em>“What is wrong with this?”</em> note, and <strong>Raise as RFI</strong>. It's idempotent — pressing it again returns the same RFI, never a second numbered question — and the drawing then shows an <em>“RFI raised”</em> badge. You can also <strong>Export</strong> the marked-up sheet as a PDF.</li>
+    <li>To measure, first <strong>Set Scale</strong>: click the two ends of something whose real length you know and type that length. The printed scale is not used, because a photocopied sheet still says 1:50. Until you've calibrated, the sheet shows <em>“Not to scale — measurements unavailable”</em> and a measurement reads “Not measured”.</li>
+    <li>Select your markup, add a <em>“What is wrong with this?”</em> note, and <strong>Raise as RFI</strong>. The drawing then shows <em>RFI raised</em>, and pressing it again opens the same question instead of making a second. You can also <strong>Export</strong> the marked-up sheet as a PDF.</li>
   </ol>
 
-  <div class="callout tip"><p><strong>Worked example.</strong> A subcontractor flags a clash. Open the current architectural sheet → <strong>Mark up</strong> → cloud the clash, set the scale off a known 3000&nbsp;mm grid line, measure the overlap → add the note and <strong>Raise as RFI</strong>. It lands in the project's <a href="construction-requests.html">Requests</a> register as a numbered RFI, tied to that sheet, with the marked-up PDF attached.</p></div>
+  <div class="callout tip"><p><strong>Worked example.</strong> A subcontractor flags a clash. Open the current architectural sheet → <strong>Mark Up</strong> → cloud the clash, set the scale off a known 3000&nbsp;mm grid line, measure the overlap → add the note and <strong>Raise as RFI</strong>. It lands in the project's <a href="construction-requests.html">Requests</a> register as a numbered RFI, tied to that sheet, with the marked-up PDF attached.</p></div>
 
-  <div class="callout"><p><strong>From chat:</strong> the drawing register and markup are UI tools — the assistant does not operate them.</p></div>
+  <h2>When something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>The client cannot see a drawing</td><td>It is <strong>Internal Only</strong>. Choose <strong>Show to the Client</strong> in the row's menu.</td></tr>
+      <tr><td>“That drawing number is taken”</td><td>Another document in this project uses it. Add a revision to that one instead.</td></tr>
+      <tr><td>A file is refused</td><td>It is not a PDF. Export the drawing to PDF and upload that.</td></tr>
+      <tr><td>A length cannot be confirmed</td><td>The sheet has no scale, or the page is a scan. Set the scale, or measure on a CAD-exported page.</td></tr>
+      <tr><td><strong>Find all like this</strong> finds nothing</td><td>The page is a scan, or the box was not tight around one symbol. Count by hand.</td></tr>
+      <tr><td>A quote warns about an older drawing</td><td>A newer revision changed that area. Open <strong>Review in Takeoff</strong>, check the row and press <strong>Checked against the new revision</strong>.</td></tr>
+    </tbody>
+  </table></div>
+
 </main>
 <script src="assets/nav.js"></script>
 </body>

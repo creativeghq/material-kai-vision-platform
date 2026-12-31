@@ -8,7 +8,7 @@
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / Signals</div>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Signals</div>
   <h1>Signals</h1>
   <div class="routes"><span class="badge route">/signals</span> <span class="badge gated">Signals add-ons</span></div>
   <p class="lead">Signals watch the market for you. Save a question — <em>who starts hiring for this role, who runs this technology, who is in market for this use case</em>, or something you describe in your own words — and every hour the platform checks it against the companies it reads. New matches land on the Signals page and, if you want, as a notification. Every match shows the evidence behind it.</p>
@@ -16,7 +16,7 @@
   <div class="callout"><p><strong>How to open it:</strong> the <strong>Marketing</strong> hub → <strong>Hiring Signals</strong>, <strong>Technology Signals</strong>, <strong>Intent Signals</strong> or <strong>Described Signals</strong>. Each kind is its own add-on and appears only once your workspace has it; you also need access to the CRM.</p></div>
 
   <h2>1. Where the evidence comes from</h2>
-  <p>Companies come from the CRM websites of every workspace and are re-read monthly. The platform reads each company's own website and, where it has one, its public job board. Only companies with a readable job board contribute hiring and intent signals. The tiles at the top of the page show the coverage: <strong>Companies Tracked</strong>, <strong>Websites Read</strong>, <strong>With a readable job board</strong> and <strong>Open postings</strong>.</p>
+  <p>Companies come from the CRM websites of every workspace and are re-read monthly. Job boards are read every day. The platform reads each company's own website and, where it has one, its public job board. Only companies with a readable job board contribute hiring and intent signals. The tiles at the top of the page show the coverage: <strong>Companies Tracked</strong>, <strong>Websites Read</strong>, <strong>With a Readable Job Board</strong> and <strong>Open Postings</strong>.</p>
 
   <h2>2. The four kinds</h2>
   <div class="table-wrap"><table>
@@ -25,7 +25,7 @@
       <tr><td><strong>Hiring</strong></td><td>Which companies start hiring for a role or skill, from their own job boards.</td><td>Roles, skills or keywords (matched against the posting title and body); optionally a location.</td></tr>
       <tr><td><strong>Technology</strong></td><td>Who runs which ERP, e-commerce, CAD/BIM or marketing tools — named in their job ads or found in their homepage code.</td><td>Technologies from the platform's dictionary.</td></tr>
       <tr><td><strong>Intent</strong></td><td>Companies whose own job ads say they are working on a use case.</td><td>Use cases.</td></tr>
-      <tr><td><strong>Described</strong></td><td>Anything you can put in words — <em>“tile or sanitaryware companies in Greece opening a new showroom”</em>.</td><td>A plain-language description that AI turns into rules (see section 5).</td></tr>
+      <tr><td><strong>Described</strong></td><td>Anything you can put in words — <em>“construction or design companies in Greece opening a new office or showroom”</em>.</td><td>A plain-language description that AI turns into rules (see section 5).</td></tr>
     </tbody>
   </table></div>
 
@@ -33,15 +33,15 @@
   <ol>
     <li>Open the <strong>Explore</strong> tab and pick the kind, a window (<strong>Last 30 Days</strong>, <strong>Last 90 Days</strong> or <strong>Last Year</strong>) and, if you like, <strong>Only my CRM</strong>.</li>
     <li>Choose what to look for and press <strong>Search</strong> for a one-off result.</li>
-    <li>Press <strong>Save as signal</strong> to keep watching. You can also start from <strong>New signal</strong>.</li>
+    <li>Press <strong>Save as Signal</strong> to keep watching. You can also start from <strong>New Signal</strong>. A described signal always starts there.</li>
   </ol>
   <p>The signal editor asks for the <strong>Kind</strong>, an optional <strong>Name</strong>, what to watch and, under <strong>Scope and Alerts</strong>, whether to look only at <strong>companies already in my CRM</strong> and whether to <strong>notify me when it finds something new</strong>.</p>
 
   <h2>4. Matches and saved signals</h2>
   <ul class="feat">
     <li><strong>Matches</strong> lists new companies that match your signals, newest first; filter by signal, and dismiss a match you have dealt with.</li>
-    <li><strong>Saved signals</strong> lists each signal with when it was last checked, and lets you mute or turn on alerts, pause or resume, edit or delete it.</li>
-    <li>Saved signals are checked every hour.</li>
+    <li><strong>Saved Signals</strong> lists each signal with when it was last checked, and lets you mute or turn on alerts, pause or resume, edit or delete it.</li>
+    <li>Saved signals are checked every hour. When the workspace runs out of credits, a described signal reads <strong>Paused: Out of Credits</strong>. Add credits and it can run again.</li>
   </ul>
 
   <h2>5. Described signals</h2>
@@ -51,7 +51,15 @@
   <h2>6. On a CRM company</h2>
   <p>Every CRM company has a <strong>Signals</strong> tab showing its <strong>Open roles</strong> (open now, opened and closed in the last 30 days), <strong>Technologies</strong> and <strong>Buying intent</strong>, each with its source. When a section is empty it says why — the website has not been read yet, it has no job board the platform can follow, it could not be read, or it did not answer.</p>
 
-  <h2>7. From the assistant</h2>
+  <h2>7. If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>No matches:</strong> look at the tiles first. A company with no website in the CRM, or no readable job board, gives no evidence. Then widen the words or the window in <strong>Explore</strong>.</li>
+    <li><strong>You were not told:</strong> check that alerts are on for that signal under <strong>Saved Signals</strong>.</li>
+    <li><strong>A kind is missing from the menu:</strong> each kind is its own add-on. See <a href="account-modules.html">Modules</a>.</li>
+    <li><strong>Want to act on a match?</strong> Open the company and add a <a href="crm-leads.html">lead</a> or a <a href="crm-deals.html">deal</a>. A signal never contacts anybody.</li>
+  </ul>
+
+  <h2>8. From the assistant</h2>
   <p>In the <a href="agent-hub.html">Agent Hub</a>, ask Pepper or JARVIS — <em>“who is hiring a BIM coordinator in Athens?”</em>, <em>“which companies run SAP?”</em>, <em>“show this company's signals”</em>, <em>“save that as a signal”</em>. Deleting a signal from chat asks for your approval first. See <a href="agent-tools.html">What you can do with the assistant</a>.</p>
 </main>
 <script src="assets/nav.js"></script>

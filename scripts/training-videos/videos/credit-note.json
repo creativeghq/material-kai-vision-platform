@@ -1,0 +1,29 @@
+{
+  "title": "Πιστωτικό τιμολόγιο",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=doc_credit_notes",
+      "say": "Ένα τιμολόγιο που έχει εκδοθεί δεν σβήνεται. Διορθώνεται με πιστωτικό."
+    },
+    {
+      "click": "main button:text-is(\"New\")",
+      "say": "Στην καρτέλα Credit Notes, πατήστε New."
+    },
+    {
+      "focus": "role=dialog >> role=combobox >> nth=0",
+      "say": "Επιλέξτε το τιμολόγιο που διορθώνετε. Μετά επιλέγετε ποια είδη πιστώνετε, ολόκληρα ή ένα μέρος τους."
+    },
+    {
+      "type": [
+        "textarea[placeholder^=\"Customer return\"]",
+        "Customer return, damaged item"
+      ],
+      "say": "Γράψτε τον λόγο. Είναι υποχρεωτικός."
+    },
+    {
+      "focus": "role=dialog >> button:has-text(\"Issue & Send\")",
+      "say": "Με το Save Draft το κρατάτε πρόχειρο. Μόνο με το Issue and Send παίρνει αριθμό και μειώνει το τιμολόγιο."
+    }
+  ]
+}

@@ -10,38 +10,61 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="account.html">Account &amp; Billing</a> / Modules</div>
   <h1>Account · Modules</h1>
-  <div class="routes"><span class="badge route">/profile</span></div>
-  <p class="lead">MaterialsHub is built from <strong>modules</strong> — self-contained capabilities (finance, monitoring, social publishing, and more). The <strong>Modules</strong> tab is where you turn optional modules <strong>on for your workspace</strong>: some come with your plan, others are purchasable add-ons. If you're not the owner, you can <strong>request</strong> a module and the owner is notified to enable it. This keeps each workspace to exactly the capabilities it needs (and pays for).</p>
+  <div class="routes"><span class="badge route">/profile?tab=modules</span> <span class="badge gated">The owner adds and cancels</span></div>
+  <p class="lead">Modules lists every part of the platform your workspace can have: what is on, what your plan includes and what costs extra. The owner turns modules on. Anyone else can ask.</p>
 
-  <div class="callout"><p><strong>Where:</strong> open your <strong>Profile</strong> menu (top-right) → the <strong>Modules</strong> tab. Modules are enabled <strong>per workspace</strong> — <em>“Activate optional modules for this workspace”</em> — so if you belong to several, pick the one you're configuring.</p></div>
-
+  <h2>Where it is</h2>
+  <p>Profile photo → <strong>My Profile → Workspace → Modules</strong>. In the <a href="apps.html">Apps</a> launcher it is <strong>Manage modules</strong>.</p>
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/modules.png" alt="The Modules tab — activate optional modules for the workspace">
-    <figcaption>Profile → Modules — the optional modules available to your workspace, with their activation state.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/modules.png" alt="The Modules section">
+    <figcaption>Modules, grouped by hub.</figcaption>
   </figure>
 
-  <h2>What it is &amp; why it matters</h2>
-  <p><strong>What it is —</strong> a per-workspace catalogue of optional modules with an on/off (or purchase) control for each. <strong>Why it matters —</strong> you only carry — and pay for — what you use: a design studio might enable moodboards and sheets but not finance; a retailer enables finance and POS. Your <strong>plan</strong> sets what's included; add-ons extend beyond it.</p>
-
-  <p><strong>How the list is grouped —</strong> modules are listed under the same <strong>Hubs</strong> as the <a href="apps.html">App Launcher</a> (Marketing, Sales, Projects, Finance, Service, Studio, People), with anything outside a hub under <strong>Platform &amp; integrations</strong>. Projects and Blueprints are under the <strong>Projects Hub</strong>.</p>
-
-  <h2>Included vs purchasable</h2>
+  <h2>Read the list</h2>
   <ul class="feat">
-    <li><strong>Included modules</strong> — the ones your current plan already covers; switch them on directly.</li>
-    <li><strong>Purchasable add-ons</strong> — modules beyond your plan. Each add-on is tied to a <strong>Stripe product</strong>, so activating it goes through checkout/billing and then unlocks the capability for the workspace.</li>
+    <li>Switch between <strong>All</strong>, <strong>Active</strong> and <strong>Available to add</strong>, or filter by name. Modules are grouped by the same hubs as the Apps launcher.</li>
+    <li>Each card says what the module does and what it costs. Some also use credits for each operation, and the card says so.</li>
   </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>The card says</th><th>It means</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Included in</strong> your plan</td><td>No extra cost.</td></tr>
+      <tr><td><strong>Add-on</strong> with a price</td><td>Costs this much every month, on top of your plan.</td></tr>
+      <tr><td>A price and <strong>renews</strong> with a date</td><td>You pay for it. This is the next payment.</td></tr>
+      <tr><td><strong>Cancels</strong> with a date</td><td>It works until that day, then turns off.</td></tr>
+      <tr><td><strong>Payment failed — update your card</strong></td><td>Fix the card to keep the module.</td></tr>
+      <tr><td>A plan name with a lock</td><td>It comes only with a higher plan.</td></tr>
+      <tr><td><strong>Needs</strong> another module</td><td>Turn that one on first.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h2>How to activate a module</h2>
+  <h2>Turn a module on (owner)</h2>
   <ol>
-    <li>Open <strong>Profile → Modules</strong> and (if prompted) pick the <strong>workspace</strong>.</li>
-    <li>Find the module you want. If it's included in your plan, switch it <strong>on</strong>; if it's a paid add-on, use its <strong>activate / purchase</strong> action and complete checkout.</li>
-    <li>Once active, the module's features appear across the app for that workspace (its tab, tools and settings switch on).</li>
+    <li>Find it under <strong>Available to add</strong>.</li>
+    <li>Press <strong>Add</strong>. For a paid add-on you go to the checkout first.</li>
+    <li>Press <strong>Open</strong> to start using it.</li>
   </ol>
+  <p><strong>What happens next:</strong> it appears in the <a href="apps.html">Apps</a> launcher for everyone whose <a href="roles-and-access.html">role</a> covers it. New roles may also appear in the invitation list, for example Warehouse Team.</p>
 
-  <h2>Requesting a module (non-owners)</h2>
-  <p><strong>What it is —</strong> if you're a member (not the workspace owner), you can't enable a paid module yourself — but you can <strong>request activation</strong>. <strong>Why it matters —</strong> the person who needs a capability and the person who authorises the spend are often different; the request routes cleanly to the owner instead of a side conversation. When you request one, the owner is <strong>notified</strong> (a <em>module-access-requested</em> event flows through the platform's notification/Flows engine) and can approve it. You'll get access once they enable it.</p>
+  <h2>Ask for a module (everyone else)</h2>
+  <p>Press <strong>Request</strong>. The button changes to <strong>Requested</strong> and the owner gets a notification.</p>
 
-  <div class="callout tip"><p><strong>Related:</strong> your <strong>plan</strong> and credit allowance are on the <a href="account-subscription.html">Subscription</a> tab; the outside services a workspace connects to (social, WhatsApp, Stripe payouts, bring-your-own-key) are on the <a href="account-keys.html">Keys &amp; Connections</a> tab.</p></div>
+  <h2>Cancel a module (owner)</h2>
+  <ol>
+    <li>On the module's card press <strong>Cancel</strong>.</li>
+    <li>Read what will happen and press <strong>Cancel Subscription</strong>, or <strong>Keep It</strong>.</li>
+  </ol>
+  <p>The module works until the end of the period you paid for. Then it turns off for everyone. <strong>Your data is kept.</strong> Turn the module on again and everything is there.</p>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>It is active but a colleague cannot see it</td><td>Their role does not cover it.</td></tr>
+      <tr><td>There is no Add button</td><td>You are not the owner. Use <strong>Request</strong>.</td></tr>
+      <tr><td>It is active and does nothing</td><td>It may need your own account. See <a href="account-keys.html">Keys</a>.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

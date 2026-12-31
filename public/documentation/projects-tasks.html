@@ -11,9 +11,10 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="projects.html">Projects</a> / Tasks, board &amp; My tasks</div>
   <h1>Projects · Tasks, board &amp; My tasks</h1>
   <div class="routes"><span class="badge route">/projects/:id?tab=tasks</span> <span class="badge route">/projects/:id?tab=tasks&amp;task=:taskId</span> <span class="badge route">/projects/my-tasks</span></div>
-  <p class="lead">A project's work is a set of <strong>tasks</strong> — with subtasks, an assignee, a priority, dates and a discussion. You can look at the same tasks four ways (<strong>List, Board, Calendar, Schedule</strong>), open any one of them in a <strong>task drawer</strong> to see and change everything about it, and see everything on <em>your</em> plate across every project on one <strong>My tasks</strong> page.</p>
+  <p class="lead">A project's work is a set of <strong>tasks</strong> — with subtasks, an assignee, a priority, dates and a discussion. You can look at the same tasks four ways (<strong>List, Board, Calendar, Schedule</strong>), open any one of them in a <strong>task drawer</strong> to see and change everything about it, and see everything on <em>your</em> plate across every project on one <strong>My Tasks</strong> page.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/project-tasks.jpg" aria-label="Εργασίες έργου"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/project-tasks.mp4" type="video/mp4"></video><figcaption>Plan the tasks of a project, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
-  <div class="callout"><p><strong>Where:</strong> open a project → the <strong>Delivery</strong> stage → <strong>Tasks</strong>. <strong>My tasks</strong> is the button on the <a href="projects.html">Projects</a> list header, and a shortcut under <strong>Projects Hub</strong> in the Apps menu.</p></div>
+  <div class="callout"><p><strong>Where:</strong> open a project → the <strong>Delivery</strong> stage → <strong>Tasks</strong>. <strong>My Tasks</strong> is the button on the <a href="projects.html">Projects</a> list header, and a shortcut under <strong>Projects Hub</strong> in the Apps menu.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/projects/project-tasks.png" alt="A project's task list with the List, Board, Calendar and Schedule switch">
@@ -21,7 +22,7 @@
   </figure>
 
   <h2>Four views of the same tasks</h2>
-  <p><strong>What it is —</strong> a view switcher at the top of the Tasks section. <strong>Why it matters —</strong> a list is best for writing tasks down, a board for moving work along, a calendar for seeing what falls due when, and the schedule for a timeline. They are four views of <em>one</em> set of tasks, so a change in one shows in all of them.</p>
+  <p>A view switcher at the top of the Tasks section. A list is best for writing tasks down, a board for moving work along, a calendar for seeing what falls due when, and the schedule for a timeline. They are four views of <em>one</em> set of tasks, so a change in one shows in all of them.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>View</th><th>What it shows</th></tr></thead>
     <tbody>
@@ -33,19 +34,19 @@
   </table></div>
 
   <h2>The task drawer</h2>
-  <p><strong>What it is —</strong> click any task, in any view, and it opens in a drawer at the side. The drawer has its own link (<span class="badge route">?tab=tasks&amp;task=…</span>), so you can paste it to a colleague and it opens straight on that task. <strong>Why it matters —</strong> before, a task could not be opened at all; now everything about it is in one place.</p>
+  <p>Click any task, in any view, and it opens in a drawer at the side. The drawer has its own link (<span class="badge route">?tab=tasks&amp;task=…</span>), so you can paste it to a colleague and it opens straight on that task.</p>
   <ul class="feat">
     <li><strong>Properties</strong> — <strong>Status</strong>, <strong>Priority</strong> (<em>Urgent · High · Medium · Low</em>, or <em>Not set</em>), <strong>Assignee</strong> (a workspace member or an HR employee, or <em>Unassigned</em>), <strong>Room</strong>, <strong>Start</strong> and <strong>Due</strong> dates, a <strong>Milestone</strong> switch and a <strong>Client visible</strong> switch (off by default — an internal task is never shown to the client).</li>
     <li><strong>Description</strong> — <em>“What needs doing, and what does done look like?”</em></li>
     <li><strong>Subtasks</strong> — add and tick off subtasks; a subtask's drawer says which task it belongs to.</li>
-    <li><strong>Time logged</strong> — the hours booked against the task, with a <strong>Log time</strong> button. Those hours feed the crew strip on the project's <a href="projects-overview.html#cost">cost panel</a>.</li>
+    <li><strong>Time Logged</strong> — the hours booked against the task, with a <strong>Log time</strong> button. Those hours feed the crew strip on the project's <a href="construction-commercial.html#costs">Costs</a>.</li>
     <li><strong>Comments</strong> — the task's discussion (below).</li>
   </ul>
   <div class="callout warn"><p><strong>Mandatory steps still apply.</strong> If a task has mandatory steps outstanding, moving it to <em>Done</em> is refused with <em>“Mandatory steps outstanding”</em> — whether you do it from the list, the board, the calendar or the drawer.</p></div>
 
   <h2>Comments on a task</h2>
-  <p><strong>What it is —</strong> a discussion thread inside each task (<em>“Start the discussion — a question, or a note for whoever picks this up”</em>). It is marked <em>internal, never shown to the client</em>: a client you invited never sees it. You can delete your own comments.</p>
-  <p><strong>Who is told —</strong> when someone comments, the task's <strong>assignee</strong>, the project <strong>owner</strong> and <strong>everyone who commented earlier</strong> get a notification — never the person who wrote it, and only people still on the project team. It is one of the platform's default notifications, so a workspace owner can switch it off or silence one channel in <a href="flows.html#defaults">Automations → Platform defaults</a> (<em>Task Commented</em>).</p>
+  <p>A discussion thread inside each task (<em>“Start the discussion — a question, or a note for whoever picks this up”</em>). It is marked <em>internal, never shown to the client</em>: a client you invited never sees it. You can delete your own comments.</p>
+  <p>When someone comments, the task's <strong>assignee</strong>, the project <strong>owner</strong> and <strong>everyone who commented earlier</strong> get a notification — never the person who wrote it, and only people still on the project team. It is one of the platform's default notifications, so a workspace owner can switch it off or silence one channel in <a href="flows.html#defaults">Automations → Platform defaults</a> (<em>Task Commented</em>).</p>
 
   <h2>Priority</h2>
   <p>Every task can carry a priority — <strong>Urgent</strong>, <strong>High</strong>, <strong>Medium</strong> or <strong>Low</strong> — shown as a coloured tag on the card and in the list. Leave it unset when it doesn't matter; <em>Not set</em> is a real answer, not a default of Medium.</p>
@@ -53,13 +54,13 @@
   <h2 id="my-tasks">My tasks — everything on your plate</h2>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/projects/my-tasks.png" alt="My tasks across every project">
-    <figcaption><strong>My tasks</strong> (<code>/projects/my-tasks</code>) — <em>All my work</em> / <em>Assigned to me</em>, grouped by due date, with the status changeable in place.</figcaption>
+    <figcaption><strong>My Tasks</strong> (<span class="badge route">/projects/my-tasks</span>) — <em>All my work</em> / <em>Assigned to me</em>, grouped by due date, with the status changeable in place.</figcaption>
   </figure>
-  <p><strong>What it is —</strong> one page, <span class="badge route">/projects/my-tasks</span>, titled <em>“Everything on your plate, across every project.”</em> <strong>Why it matters —</strong> if you work on several jobs, you no longer open each project to find out what is yours.</p>
+  <p>One page, <span class="badge route">/projects/my-tasks</span>, titled <em>“Everything on your plate, across every project.”</em> If you work on several jobs, you no longer open each project to find out what is yours.</p>
   <ul class="feat">
-    <li><strong>Two scopes.</strong> <strong>All my work</strong> — tasks assigned to you, plus unassigned tasks in projects you run. <strong>Assigned to me</strong> — only tasks someone gave you.</li>
+    <li><strong>Two scopes.</strong> <strong>All My Work</strong> — tasks assigned to you, plus unassigned tasks in projects you run. <strong>Assigned to Me</strong> — only tasks someone gave you.</li>
     <li><strong>Grouped by when.</strong> <em>Overdue · Today · Tomorrow · Next 7 days · Later · No date</em>, each task showing its project.</li>
-    <li><strong>Hide done / Show done</strong> keeps finished tasks out of the way.</li>
+    <li><strong>Hide Done / Show Done</strong> keeps finished tasks out of the way.</li>
     <li><strong>Change status from here.</strong> Each row has a status picker, so you move your tasks along without opening the project. Clicking a task in a project you own opens it in that project's task drawer; a task you were only assigned opens its discussion right on this page.</li>
   </ul>
   <p>An empty page reads <em>“Nothing on your plate”</em>, with a link back to <strong>Open Projects</strong>.</p>

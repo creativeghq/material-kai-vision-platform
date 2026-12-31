@@ -11,68 +11,66 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / Knowledge Base</div>
   <h1>Knowledge Base</h1>
   <div class="routes"><span class="badge route">/knowledge-base</span> <span class="badge route">/knowledge-base/:slug</span> <span class="badge public">Public</span></div>
-  <p class="lead">The Knowledge Base is your platform's <strong>public help centre</strong> — installation guides, how-to answers, certifications and materials know-how, in one searchable, browsable place. A visitor can <strong>search</strong> for an answer, <strong>browse by topic or brand</strong>, read a full <strong>article</strong>, or <strong>ask the AI assistant</strong> a question grounded in this content. Because it's public and SEO-friendly, it doubles as a marketing surface: real article pages that rank in Google and preview cleanly when shared. This guide walks the landing page, search, browsing, the article page, and the AI hand-off.</p>
+  <p class="lead">The Knowledge Base is a public help centre: installation guides, how-to answers, certifications and materials know-how. Anyone can read it, with or without an account.</p>
 
-  <div class="callout"><p><strong>How to open it:</strong> open <span class="badge route">/knowledge-base</span> — no sign-in required. From inside the app there's a <strong>Back to Platform</strong> link to return.</p></div>
+  <h2>When to use it</h2>
+  <ul class="feat">
+    <li>You need to know how something is installed, cared for or certified.</li>
+    <li>A customer asks a “how do I…?” question. Send them the article's link. It opens without a login.</li>
+  </ul>
+  <div class="callout"><p>Looking for products, not guides? Use <a href="discover-products.html">Discover</a>. Looking for your own team's notes? Use <a href="team-docs.html">Docs</a>.</p></div>
 
+  <h2>Where it is</h2>
+  <p><strong>Apps → Support</strong>, or the address <span class="badge route">/knowledge-base</span>. On the <a href="dashboard.html">Dashboard</a>, <strong>Read the Knowledge Base</strong> opens it too.</p>
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/knowledge-base/knowledge-base.png" alt="The rebuilt public Knowledge Base help centre — search, Browse Articles, Ask the AI, Most Popular">
-    <figcaption>The Knowledge Base landing — a big search, plus Browse Articles, Ask the AI Assistant and Most Popular.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/knowledge-base/knowledge-base.png" alt="The public Knowledge Base">
+    <figcaption>The Knowledge Base.</figcaption>
   </figure>
 
-  <h2>1. What it is</h2>
-  <p><strong>What it is —</strong> a help centre for the people you serve. Its content is <strong>knowledge articles</strong> — installation guides, manuals, how-tos, care instructions, certifications and FAQs — written and published by your team, organised so a visitor can find an answer fast. <strong>Why it matters —</strong> it deflects “how do I…?” questions, gives customers a self-serve reference, and (because every article is a real public web page) earns search traffic. <strong>Who it's for —</strong> anyone: customers, prospects and your own team — no account needed.</p>
-
-  <h2>2. The landing page</h2>
-  <p>The home screen is built to get a visitor to an answer in one step. It offers four ways in:</p>
+  <h2>Find an answer</h2>
   <ul class="feat">
-    <li><strong>Search</strong> — the prominent box (<em>“What do you need help with today?”</em>) searches across every article. There's also a <strong>⌘K</strong> quick-search / command palette you can open from anywhere on the page.</li>
-    <li><strong>Browse Articles</strong> — <em>“Guides, manuals, and how-tos organised by topic.”</em> Opens the topic browser (see §3).</li>
-    <li><strong>Ask the AI Assistant</strong> — <em>“Get an instant answer from JARVIS, grounded in this knowledge base.”</em> Starts a chat that answers from this content (see §5).</li>
-    <li><strong>Most Popular</strong> — <em>“The articles other people are reading right now”</em> — a “see top reads” shortcut to the most-viewed articles.</li>
+    <li><strong>Search guides and manuals:</strong> type a word or two. Narrow the results to one topic with the filter. <kbd>⌘</kbd>+<kbd>K</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> opens a quick search.</li>
+    <li><strong>Browse by Topic:</strong> every topic with its number of articles.</li>
+    <li><strong>Popular Articles:</strong> what other people read most.</li>
+    <li><strong>Ask JARVIS:</strong> opens the <a href="agent-hub.html">Agent Hub</a>, where you ask in your own words. You need an account for this.</li>
+  </ul>
+  <p>Brand pages, with each maker's documents, are at <span class="badge route">/brands</span>.</p>
+
+  <h2>Read and share an article</h2>
+  <ul class="feat">
+    <li>A long article has <strong>On This Page</strong>, a list of its headings.</li>
+    <li>Some articles end with <strong>Frequently Asked Questions</strong>, and some have the original PDF.</li>
+    <li><strong>Have questions about this article?</strong> with <strong>Ask JARVIS</strong> asks the assistant about it.</li>
+    <li>To share it, copy the address from your browser. The link shows a title and summary when you paste it in a chat or an email.</li>
   </ul>
 
-  <h2>3. Browsing — by topic and by brand</h2>
-  <p><strong>What it is —</strong> two structured ways to explore instead of searching. <strong>Why it matters —</strong> when a visitor doesn't have the exact words, browsing by the thing they <em>do</em> know — a topic or a brand — gets them there.</p>
-  <ul class="feat">
-    <li><strong>Browse by Topic</strong> — articles are grouped into topics/categories; a <strong>Filter by category</strong> / <strong>All categories</strong> control narrows the list, and <strong>Popular topics</strong> surfaces the busy ones. (An empty topic reads <em>“No articles in this topic yet.”</em>)</li>
-    <li><strong>Browse by brand</strong> — jump to the articles tied to a specific brand (manuals, certifications, spec sheets for that maker).</li>
-  </ul>
-  <p>The topics mirror your platform's material taxonomy, so the help centre stays organised the same way the rest of your catalogue is.</p>
+  <h2>Who writes it</h2>
+  <p>We publish the articles. The help centre is the same for every workspace. Private material never appears there: supplier price lists, your business's own forms and documents meant only for the assistant stay private.</p>
 
-  <h2>4. The article page</h2>
-  <p><strong>What it is —</strong> each published article has its own real, slug-based address at <span class="badge route">/knowledge-base/:slug</span> <span class="badge public">Public</span> — a proper page, not a pop-up. <strong>Why it matters —</strong> it's readable, linkable and built to be found. An article page includes:</p>
+  <h2 id="get-price">Get a price from your price lists</h2>
+  <p>Supplier price lists are kept privately in the same store. When you add a product to a quote, a price lookup reads them for you.</p>
+  <ol>
+    <li>Open the price lookup from the quote line or the product.</li>
+    <li>Choose <strong>Quick Pick</strong>, a direct search with no AI cost, or <strong>AI Mode</strong>, where the assistant also explains how it reached the price.</li>
+    <li>Read the result. Each price says whether it is a <strong>Final purchase price</strong> or a list price. Tick a discount only if it applies to this order.</li>
+    <li>Press <strong>Use Net</strong> or <strong>Use incl. VAT</strong> to put it on the line.</li>
+  </ol>
   <ul class="feat">
-    <li>A <strong>breadcrumb</strong> back to its topic, and a <strong>Table of contents</strong> (“On this page”) for long articles.</li>
-    <li>The article body, with images and formatting.</li>
-    <li>A <strong>Frequently asked questions</strong> block where present.</li>
-    <li><strong>“Have questions about this article?”</strong> — a direct hand-off to the AI assistant about <em>this</em> content.</li>
-    <li><strong>Popular / related articles</strong> to continue reading.</li>
-  </ul>
-  <div class="callout tip"><p><strong>Built to rank &amp; share.</strong> Article pages carry proper search-engine metadata and structured data (JSON-LD) and are pre-rendered, so they can rank in Google and show a rich preview (title, summary, image) when the link is pasted into a chat, email or social post. To share one, just copy its address bar — no sign-in, no PDF attachment.</p></div>
-
-  <h2>5. Ask the AI Assistant</h2>
-  <p><strong>What it is —</strong> for anything easier to ask than to find, <strong>Ask the AI Assistant</strong> (and the per-article “Have questions about this article?”) starts a chat with <strong>JARVIS</strong> that answers <em>grounded in the knowledge base</em>. <strong>Why it matters —</strong> the visitor gets a direct answer with the source articles behind it, and can keep asking follow-ups. It's the same assistant documented in the <a href="agent-hub.html">Agent Hub</a>, pointed at this content.</p>
-
-  <h2>6. Where the content comes from &amp; who can see it</h2>
-  <p>Articles are authored and published by your team in the admin Knowledge Base area; <strong>only published articles</strong> appear on the public site (drafts, internal and agent-only documents never show here). Catalogue ingestion can also generate knowledge entries, filed into the matching topic automatically. Being public means the help centre works as both your <strong>internal reference</strong> and a <strong>customer-facing</strong> resource at the same time.</p>
-
-  <h2>7. Knowledge your team uses that never reaches the public site</h2>
-  <p>Not everything kept in the knowledge base is a help article. Two categories work behind the scenes, and both stay private — they are never shown on this public help centre or to other workspaces:</p>
-  <ul class="feat">
-    <li><strong>Pricing</strong> — supplier price lists and pricing notes. This is what the <strong>Get price</strong> button looks up when you add a product to a <a href="quotes.html">quote</a> or open a product. Pricing pages are saved private, and an admin can fill one by uploading a supplier's <strong>PDF</strong>: the text is extracted into the page for review before it is saved.</li>
-    <li><strong>Audits &amp; Templates</strong> — blank forms your business keeps (checklists, standard documents). The <a href="agent-tools.html">assistant</a> fills these in on request and saves the result to your <a href="team-docs.html">team Docs</a>, rather than writing a form from memory.</li>
-  </ul>
-  <h3>Get price — how a price is found</h3>
-  <p>The <strong>Get price</strong> drawer (on a quote line, a custom product, an order or a product window) has two modes: <strong>AI mode</strong>, where the assistant composes a price with its reasoning, and <strong>Quick pick</strong>, a direct search of your price lists at no AI cost. <strong>Check market</strong> runs a one-off retailer scan to compare your price against the market.</p>
-  <ul class="feat">
-    <li><strong>The database works out the price.</strong> Each price-list row carries its size, its quality grade and its unit as separate facts, so a 60×120 query never returns a 60×60 row, a second-choice or lower-quality row appears only when you ask for it, and a row whose unit was never printed is shown with a warning rather than assumed to be per m².</li>
-    <li><strong>Tick the rules that apply.</strong> Order-dependent discounts on file for the row (prepayment, full truck, extra quantity tiers) appear as options; tick the ones that apply and the net and incl.-VAT price is computed from them. With no rule on file, you are told to confirm the price by hand. <strong>Use net</strong> or <strong>Use incl. VAT</strong> puts the result on the line.</li>
-    <li><strong>One table per price basis.</strong> A supplier's answer is split into its purchase prices, its lower-quality purchase prices and its list prices after discount, each labelled <em>Final purchase price</em> or <em>List price</em>.</li>
-    <li><strong>A failed search is not "no price".</strong> If the lookup itself fails you are told so. In AI mode, a supplier you name with no matching item answers with the product lines it does carry rather than a guessed price.</li>
+    <li>This is what you pay the supplier. Your margin is not in it.</li>
+    <li>If you ask for one size, you never get the price of another size.</li>
+    <li>Second-choice stock appears only when you ask for it.</li>
+    <li>When the list does not say the unit, you see a warning. Confirm it with the supplier before you quote.</li>
   </ul>
 
-  <div class="callout"><p><strong>Looking for materials, not articles?</strong> To search the product catalogue itself — by look, colour, material and spec — use the <a href="agent-hub.html">Agent Hub</a>'s material/visual search or <a href="discover-products.html">Discover → Products</a>. The Knowledge Base is for <em>knowledge</em> (guides, manuals, certifications, how-tos).</p></div>
+  <h2>If something is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>No articles match</strong></td><td>Try a shorter word, press <strong>Clear Search</strong>, or ask JARVIS.</td></tr>
+      <tr><td><strong>Article not found</strong></td><td>The article was removed or is not public.</td></tr>
+      <tr><td>The price lookup finds nothing</td><td>That supplier's list may not be loaded. If it says the search failed, try again: a failed search does not mean there is no price.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

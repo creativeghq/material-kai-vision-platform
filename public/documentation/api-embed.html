@@ -13,9 +13,9 @@
   <div class="routes"><span class="badge route">/functions/v1/products-3d-api</span></div>
   <p class="lead">Show your products — in <strong>3D</strong>, in <strong>AR</strong>, with <strong>configurable finishes</strong> — on your own website. Two lines of HTML, or the JSON API underneath if you'd rather build your own.</p>
 
-  <div class="callout"><p><strong>Where:</strong> <strong>Profile → Keys → Website Embed → Add widget</strong>. Pick the widget, choose what it shows (publishing products, blueprints or room photos right there if they aren't yet), list the websites it may run on, then see it working in a live preview and copy the code. An existing key's <strong>Get code</strong> button offers every widget that key can serve. Keys are per workspace, so any admin can manage them and they outlive whoever created one.</p></div>
+  <div class="callout"><p><strong>Where:</strong> <strong>Profile → Keys → Website Embed → Add Widget</strong>. Pick the widget, choose what it shows (publishing products, blueprints or room photos right there if they aren't yet), list the websites it may run on, then see it working in a live preview and copy the code. An existing key's <strong>Get Code</strong> button offers every widget that key can serve. Keys are per workspace, so any admin can manage them and they outlive whoever created one.</p></div>
 
-  <div class="callout"><p><strong>See it running:</strong> <a href="embed-demo.html">a live demo page</a> — a real product, a real 3D model, real prices, and a compatibility rule you can trigger.</p></div>
+  <div class="callout"><p><strong>See it running:</strong> <a href="embed-demo.html">a live demo page</a> — add your own key and product to its address and see the widget with your data.</p></div>
 
   <h2>Six tags, one script</h2>
   <p>One <code>&lt;script&gt;</code> registers all six. Which one you place is a decision about <em>your page</em>, not an installation step — you never load a second file, and you can put more than one on a site.</p>
@@ -47,7 +47,7 @@
     <thead><tr><th>Attribute</th><th>What it does</th></tr></thead>
     <tbody>
       <tr><td><code>api-key</code></td><td><strong>Required.</strong> Your embed key.</td></tr>
-      <tr><td><code>product-id</code></td><td><strong>Required.</strong> The product to show.</td></tr>
+      <tr><td><code>product-id</code></td><td>The product to show. Leave it out to let the visitor search your catalogue.</td></tr>
       <tr><td><code>show-add-to-cart</code></td><td>Adds a cart button. It doesn't take payment — it hands your page the chosen configuration (see below).</td></tr>
       <tr><td><code>autorotate="false"</code></td><td>Stops the model turning on its own.</td></tr>
       <tr><td><code>api-base</code></td><td>Point at a different environment. Rarely needed.</td></tr>
@@ -62,7 +62,7 @@
   <p>With a <code>product-id</code> it skips straight to that product, which is the first example above. <code>&lt;materialkai-product&gt;</code> also still works on its own and is what the builder mounts internally — but there is no reason to reach for it: the attributes decide.</p>
   <pre><code>&lt;materialkai-builder api-key="mk_embed_…" product-id="YOUR-PRODUCT-ID"&gt;&lt;/materialkai-builder&gt;</code></pre>
   <div class="callout"><p><strong>The fallback is the point, not the error case.</strong> A visitor who asks for something you don't stock becomes a <a href="quotes-requests.html">quote request</a> with everything they specified — and the picture they were looking at when they asked. A configurator bound to one product can only ever sell what somebody already photographed, modelled and priced.</p></div>
-  <p><strong>It now opens on your shelf, and it's searchable.</strong> With no <code>product-id</code>, the builder opens onto your <em>real</em> catalogue — a grid of products with a <strong>“Search the catalogue…”</strong> box at the top. The visitor types, sees matches, and clicks one to drop straight into its product view (finishes, price, add-to-cart). Empty and error states are kept distinct — <em>“Nothing in this catalogue matches …”</em> is not the same message as <em>“the catalogue could not be loaded”</em> — so a visitor is never told you sell nothing when the feed simply hiccuped.</p>
+  <p><strong>It opens on your shelf, and it is searchable.</strong> With no <code>product-id</code>, the builder opens onto your <em>real</em> catalogue — a grid of products with a <strong>“Search the catalogue…”</strong> box at the top. The visitor types, sees matches, and clicks one to drop straight into its product view (finishes, price, add-to-cart). Empty and error states are kept distinct — <em>“Nothing in this catalogue matches …”</em> is not the same message as <em>“the catalogue could not be loaded”</em> — so a visitor is never told you sell nothing when the feed simply hiccuped.</p>
 
   <h2>Letting a visitor plan a room</h2>
   <p>A product with a 3D model gets a <strong>Plan your room</strong> button. It opens our hosted planner in a new tab, already scoped to your key, with that product placed at its real measured size — the visitor sets their room dimensions and arranges pieces to see how they fit.</p>

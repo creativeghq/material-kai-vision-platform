@@ -1,0 +1,29 @@
+{
+  "title": "Πώληση στο ταμείο",
+  "sample": "sto",
+  "scenes": [
+    {
+      "goto": "/pos",
+      "say": "Το Point of Sale είναι το ταμείο σας, για πωλήσεις στο κατάστημα. Για να εκδώσετε απόδειξη, πρέπει να έχετε ανοίξει βάρδια."
+    },
+    {
+      "click": "button:has-text(\"Travertine 60x120\")",
+      "say": "Επιλέξτε το προϊόν που αγοράζει ο πελάτης."
+    },
+    {
+      "say": "Το είδος μπαίνει στην απόδειξη, με την τιμή του."
+    },
+    {
+      "focus": "button[aria-label=\"Choose customer\"], button:has-text(\"Choose customer\")",
+      "say": "Αν θέλετε, επιλέξτε και τον πελάτη."
+    },
+    {
+      "focus": "button:has-text(\"Issue\")",
+      "say": "Με το Issue εκδίδεται η απόδειξη."
+    },
+    {
+      "focus": "button:has-text(\"Close (Z)\")",
+      "say": "Στο τέλος της ημέρας, κλείστε το ταμείο με το Close Z."
+    }
+  ]
+}

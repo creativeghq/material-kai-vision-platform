@@ -3,74 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Compliance (CBAM, EPR, ΨΔΑ, POS) | MaterialsHub Documentation</title>
+<title>Finance: Settings · Compliance | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-settings.html">Settings</a> / Compliance</div>
-  <h1>Compliance — CBAM, packaging, ΨΔΑ, POS &amp; VAT</h1>
-  <div class="routes"><span class="badge route">/finance?tab=settings&amp;section=compliance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">A growing set of regulatory obligations — the EU carbon border levy (<strong>CBAM</strong>), Greek <strong>packaging / EPR</strong> declarations, the digital delivery note (<strong>ΨΔΑ Phase Β</strong>), <strong>POS interconnection</strong> (Law 5155), the pre-filled <strong>VAT return</strong> reconciliation (now inside the <a href="finance-op-vat-return.html">VAT Return</a> section), and public-sector <strong>withholding</strong> — now have a home in MaterialsHub. Most live together under <strong>Finance → Settings → Compliance</strong>; a few surface where the work actually happens (an order, a delivery note, the POS). This page is the map. It's <strong>operator / finance-manager</strong> territory.</p>
+  <h1>Settings · Compliance</h1>
+  <div class="routes"><span class="badge route">/finance?tab=settings&amp;section=compliance</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">Compliance gathers the legal duties that are not part of issuing an invoice: packaging, imports with a carbon cost, product recalls, card terminals and more. Most businesses need only two or three of them. The page counts and prepares. Where a declaration must be filed with an authority, you file it, unless this page says otherwise.</p>
 
-  <div class="callout"><p><strong>Where:</strong> <a href="finance-settings.html">Finance → Settings</a> → the <strong>Compliance</strong> section (<span class="badge route">?section=compliance</span>). The cards below live there unless noted. <strong>A recurring principle:</strong> these tools <em>measure and prepare</em> — an unclassified line is stated as unknown, not defaulted, and where there is no authority to transmit to, the page says so rather than pretending to file.</p></div>
-
+  <h2>Which of these concern you?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>If you…</th><th>Look at</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td>sell packed goods in Greece under your own name, or import them</td><td><a href="#packaging">Packaging Declaration</a></td><td>By 31 March each year</td></tr>
+      <tr><td>take card payments</td><td><a href="#pos">POS Interconnection</a></td><td>Before the terminal is used</td></tr>
+      <tr><td>send goods with a delivery note</td><td><a href="#delivery">ΨΔΑ Phase Β Readiness</a></td><td>From 1 January 2027</td></tr>
+      <tr><td>import iron, steel, aluminium, cement or fertiliser from outside the EU</td><td><a href="#cbam">Carbon border (CBAM)</a></td><td>During the year</td></tr>
+      <tr><td>learn that a product you sold is dangerous</td><td><a href="#recalls">Product Safety Recalls</a></td><td>At once</td></tr>
+      <tr><td>sell online to consumers</td><td><a href="#accessibility">Accessibility</a></td><td>Once, then after big changes</td></tr>
+      <tr><td>deliver to an island with reduced VAT</td><td><a href="#islands">Island VAT Territories</a></td><td>At each sale</td></tr>
+      <tr><td>invoice a public body</td><td><a href="#withholding">Withholding</a></td><td>At each invoice</td></tr>
+    </tbody>
+  </table></div>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/compliance.png" alt="Finance → Settings → Compliance">
-    <figcaption>Finance → Settings → <strong>Compliance</strong> — the CBAM card leads, with a year selector, an <strong>Extract</strong>, the running mass against the 50-tonne threshold, and the note that entries are recorded from a purchase order's Customs tab. The Pre-filled VAT, POS interconnection and other cards follow below.</figcaption>
+    <figcaption>The Compliance section of Finance settings.</figcaption>
   </figure>
 
-  <h2>CBAM — the carbon border adjustment</h2>
-  <p><strong>What it is —</strong> the EU's carbon levy on imports of certain goods (iron, steel, aluminium, cement, fertiliser…). <strong>The two rules that catch people:</strong> the year's liability is <strong>measured in mass</strong> against a 50-tonne threshold, and once you cross it you're liable <strong>for the whole year, not from the crossing date</strong>.</p>
+  <h2 id="cbam">Carbon border (CBAM)</h2>
+  <p>The EU asks for a carbon charge on certain imported materials. What counts is <strong>weight</strong>. Up to 50 tonnes in a year you owe nothing. Above it, you are liable for the <strong>whole year</strong>, not only from the day you passed it.</p>
+  <ol>
+    <li>Open the purchase <a href="finance-doc-orders.html">order</a> and go to its <strong>Customs</strong> tab.</li>
+    <li>See which lines are in scope. A line needs its customs code, its country of origin and its net weight. If the weight is missing, it is shown in red.</li>
+    <li>Record the import with its date and customs reference.</li>
+  </ol>
+  <p>The card here adds up the year and shows how near you are to the limit. <strong>Extract</strong> downloads the figures for the declaration. Nothing is sent from here.</p>
+
+  <h2 id="recalls">Product Safety Recalls</h2>
+  <ol>
+    <li>Press <strong>New Notice</strong>, choose the product and describe the danger and what the customer should do.</li>
+    <li>Press <strong>Publish Notice</strong>.</li>
+    <li>Press <strong>Who Bought It</strong> to see the customers you must tell.</li>
+  </ol>
+
+  <h2 id="accessibility">Accessibility</h2>
+  <p>European law asks that online shops can be used by people with a disability. Press <strong>Record Assessment</strong> to note when it was checked and what was found, and write your public statement.</p>
+
+  <h2 id="islands">Island VAT Territories</h2>
+  <p>Some islands have lower VAT rates. What decides is <strong>where the goods are delivered</strong>, not where the customer's office is. This card shows which places qualify.</p>
+
+  <h2 id="pos">POS Interconnection</h2>
+  <p>In Greece a card terminal must be connected to the program that issues the document, so that the payment and the receipt are one signed act. For each terminal the card shows whether it takes retail or wholesale payments and if it must be connected. When your provider has connected it, press <strong>Mark Interconnected</strong>.</p>
+  <p>At the <a href="pos.html">till</a> a card sale then runs in this order: the document is signed, the card is charged, the receipt is completed. If a business pays its invoice by card, use <strong>Issue the 8.4</strong> on the invoice, not a retail receipt.</p>
+  <p>The <strong>ERP</strong> card next to it records the compatibility declaration for the program and the terminal models you use.</p>
+
+  <h2 id="packaging">Packaging Declaration</h2>
+  <p>Who puts packaging on the Greek market declares it every year by <strong>31 March</strong>. The same figures serve both filings, ΕΜΠΑ and ΣΣΕΔ.</p>
+  <ol>
+    <li>On each product, enter what it is packed in: the material and the weight of each part.</li>
+    <li>Here, choose the <strong>Declaration Year</strong> and your enterprise size.</li>
+    <li>Read the table: kilos for each material. A part with no weight is marked, because the total is then too low.</li>
+    <li>File the figures with the two bodies.</li>
+  </ol>
+  <p>A packaging number from another country does not cover you in Greece.</p>
+
+  <h2 id="delivery">ΨΔΑ Phase Β Readiness</h2>
+  <p>ΨΔΑ is the digital delivery note.</p>
   <ul class="feat">
-    <li><strong>Per order</strong> — on a purchase <a href="finance-doc-orders.html">order</a>'s <strong>Customs</strong> tab, the <strong>CBAM</strong> card classifies each line by its CN code and origin (<em>Annex I</em>, <em>out of scope</em>, <em>unclassified</em>, or <em>no CN code</em>), shows the running year position against the threshold, and lets you <strong>record it in the CBAM register</strong> with an entry date and MRN. A line whose <strong>net mass isn't weighed is flagged red</strong> — mass is the whole basis, so a guess isn't allowed.</li>
-    <li><strong>Per year</strong> — the <strong>CBAM position</strong> card (Settings → Compliance) reconciles the year by sector, goods code and country of origin, and <strong>Extract</strong>s a CSV. It states plainly: <em>there is no CBAM API — nothing here is transmitted</em>; this prepares your declaration, it doesn't file it.</li>
-    <li><strong>On the product</strong> — a product carries its regulatory role read off its origin, plus a Declaration of Performance panel, so the classification isn't re-typed per order.</li>
+    <li><strong>From 1 January 2027</strong> loading, change of vehicle and receipt are each filed with AADE.</li>
+    <li><strong>From 1 January 2028</strong> every line of a movement also needs its customs (CN) code. The card shows how many of your products have one.</li>
   </ul>
+  <p>To file these steps, press <strong>Add the myDATA Keys</strong> if you have not entered them, and turn on <strong>Send Legs Directly to myDATA</strong>. How to record a journey is on <a href="finance-doc-delivery-notes.html#movement">Delivery notes</a>.</p>
 
-  <h2>Packaging &amp; EPR — the ΕΜΠΑ / ΣΣΕΔ declaration</h2>
-  <p><strong>What it is —</strong> the <strong>Packaging declaration</strong> card (<em>ΕΜΠΑ / ΣΣΕΔ</em>) — your extended-producer-responsibility filing for the packaging you put on the market, due <strong>31 March</strong>, with the same figures serving both filings.</p>
+  <h2 id="withholding">When a public body withholds tax</h2>
+  <p>A public body pays part of your invoice to the state and the rest to you. That part is not an unpaid debt. On the company's <a href="crm-companies.html">CRM record</a>, mark that it withholds tax. The invoice then shows the withheld amount on its own line, and it closes when the rest is paid.</p>
+
+  <h2>Kept on other pages</h2>
   <ul class="feat">
-    <li><strong>Composition is entered on the product</strong> — each product's packaging components (material and weight) feed the declaration; a component with no weight is flagged.</li>
-    <li>Pick a <strong>declaration year</strong> and it derives the table by material — primary kg, secondary/tertiary kg, and the reusable-asset figures — plus an <strong>enterprise-size</strong> (ESPR art. 24) selector.</li>
-    <li><strong>Two “obvious” shortcuts it refuses to take:</strong> first-placed packaging is <strong>not</strong> total minus prior (once you buy a second-hand pallet that breaks), so new / used / held are counted separately; and a <strong>foreign EPR registration (CONAI, Ecoembes…) does not exempt the Greek liability</strong>.</li>
-    <li>A supplier's producer-registration is verified on their <a href="crm-companies.html">CRM record</a>; an unverified supplier can <strong>block a sale</strong> rather than just warn.</li>
+    <li>Registration for e-invoicing: <a href="finance-settings-einvoicing.html">Settings → e-Invoicing</a></li>
+    <li>The VAT return and AADE's pre-filled figures: <a href="finance-op-vat-return.html">VAT Return</a></li>
   </ul>
-
-  <h2>ΨΔΑ Phase Β — the digital delivery note</h2>
-  <p><strong>What it is —</strong> Greece's digital consignment note, where a movement of goods is a sequence of <strong>legs</strong> (dispatch, transhipment, return, outcome), each its own fiscal event. <strong>Phase Β1 from 2026-10-12, Β2 from 2027-01-01.</strong></p>
-  <ul class="feat">
-    <li><strong>Recording the legs</strong> — a <a href="finance-doc-delivery-notes.html">delivery note</a> that has left draft shows a <strong>Movement lifecycle</strong> (truck) button: a <em>ledger</em> of legs, not a status field. The legs offered follow AADE's transition table (Start / tranship, Return leg, Declare outcome, Recipient rejects, Confirm the return); each records who declared it, the outcome (full / partial / none), the vehicle and carrier. Offline recording is allowed and marked as such.</li>
-    <li><strong>Filing the legs with AADE</strong> — the button is now <strong>Record &amp; file with AADE</strong>: a leg <em>you</em> declare is filed straight to myDATA under your business's own AADE credentials (the myDATA keys from Settings → Documents). Each leg carries a badge — <em>filed</em> (with its MARK), <em>sending</em>, <em>outcome unknown</em>, <em>refused by AADE</em> (with AADE's reason) or <em>not filed</em> — and the next unfiled leg of yours offers <strong>File with AADE</strong> (or <strong>File again</strong> after a refusal). A leg declared by another party is theirs to file.</li>
-    <li><strong>Never filed twice</strong> — if a filing came back with no answer, the dialog says AADE may already hold it and offers <strong>Check with AADE</strong>, which reports how many were found filed and how many can be sent again. <strong>AADE status</strong> reads the movement's current status as AADE records it.</li>
-    <li><strong>Readiness</strong> — the <strong>ΨΔΑ Phase Β readiness</strong> card (Settings → Compliance) is where you record the <strong>route</strong> — through a certified provider, or direct to myDATA as an ERP developer — and see your CN-code coverage.</li>
-  </ul>
-  <div class="callout warn"><p><strong>Received delivery notes, too.</strong> A supplier's ΔΑ arriving through myDATA is matched to the invoice that bills it — one delivery note, one invoice. See <a href="finance-doc-received-documents.html">Received supplier documents</a>.</p></div>
-
-  <h2>POS interconnection — the terminal as a fiscal device</h2>
-  <p><strong>What it is —</strong> Law 5155 requires the card terminal (EFT-POS) to be <em>interconnected</em> with the cash system, so a card payment and its receipt are one signed transaction. <strong>The terminal stops being a peripheral.</strong></p>
-  <ul class="feat">
-    <li><strong>POS interconnection</strong> card (Settings → Compliance) — a per-terminal grid: provider/model, the interconnection <strong>route</strong> (Α.1098 / Α.1155), whether it takes <strong>retail</strong> and/or <strong>wholesale</strong> trade, the matching window, and a verdict badge (<em>interconnected</em> / <em>must interconnect</em>). A terminal taking mixed trade must interconnect.</li>
-    <li>Alongside it, the <strong>ERP declaration</strong> (Α.1054 Δήλωση Συμβατότητας) card records your compatibility declaration.</li>
-    <li>At the <a href="pos.html">register</a>, a card/IRIS payment is now <strong>signed → the terminal is charged → the receipt is finalized</strong>, capturing the acquirer id, RRN and auth code; and completion is <strong>blocked if the document didn't reach myDATA</strong>. A wholesale sale settled on a terminal is flagged as needing the correct document, not the retail workaround — the invoice detail offers <strong>Issue the 8.4</strong>, which runs the terminal and issues the <strong>8.4 card receipt</strong> linked to the invoice.</li>
-    <li><strong>Away from the till</strong> — an issued invoice can be paid on a terminal (<strong>Card payment on terminal</strong> in its actions menu) and a credit note refunded to the card, through the same sign → charge → file dialog. See <a href="finance-einvoicing.html">Greek e-invoicing</a>.</li>
-  </ul>
-
-  <h2>Pre-filled VAT return</h2>
-  <div class="callout"><p><strong>Where:</strong> this reconciliation now sits inside <strong>Finance → VAT Return</strong>, next to the return it checks — see <a href="finance-op-vat-return.html">VAT Return</a>. It is no longer a card under Settings → Compliance.</p></div>
-  <p><strong>What it is —</strong> the <strong>Pre-filled VAT reconciliation</strong> checks your books against AADE's pre-filled return, where — by AADE's rule — declared <strong>income is a floor</strong> and declared <strong>expenses are a ceiling</strong>. Add a period and it gives a verdict; where you legitimately differ, you <strong>record a 14.30 deviation</strong> (an expense excess) or an <strong>11.4 deviation</strong> (an income shortfall). A deviation is <strong>not “declared” until an emitted document carries a MARK</strong> — until then it reads <em>“not transmitted — still just a difference.”</em></p>
-
-  <h2>Public-sector withholding (παρακράτηση)</h2>
-  <p><strong>What it is —</strong> when you invoice a <strong>public body</strong>, it pays most of the invoice and <strong>remits the withholding to the state</strong> (e.g. 4% on goods). The withheld part is <em>not</em> a debt that never clears — it's a <strong>leg of the settlement</strong>.</p>
-  <ul class="feat">
-    <li><strong>Mark the party</strong> — on the <a href="crm-companies.html">CRM company</a>, the <em>“Withholds tax (φορέας γενικής κυβέρνησης)”</em> setting tells the platform this counterparty withholds. <em>“Recording it here is what stops the rest reading as debt.”</em></li>
-    <li><strong>The maths</strong> — the withheld amount becomes a settlement leg, so <em>settled + withheld = invoiced</em>; a fully-paid public-sector order no longer shows a permanent outstanding balance, and the withheld figure is what reaches AADE. It's shown as a <strong>Withholding</strong> row on the invoice.</li>
-  </ul>
-
-  <h2>The e-invoicing mandate</h2>
-  <p>Registering your VAT with the e-invoicing provider, the B2B mandate position (provider vs. ERP issuance, loss-of-connection periods) and the Δήλωση Έναρξης filing live under <a href="finance-settings-einvoicing.html">Finance → Settings → e-Invoicing</a>; what AADE's book holds against your ledger is on the <a href="finance-mydata-book.html">myDATA Book</a>.</p>
-
-  <div class="callout tip"><p><strong>In short:</strong> the Compliance section is where you <em>prepare and reconcile</em> what the law now asks for; the actual documents are issued in <a href="finance-documents.html">Finance</a> and at the <a href="pos.html">POS</a>, and the CBAM/movement/withholding facts are captured on the <a href="finance-doc-orders.html">order</a> and <a href="finance-doc-delivery-notes.html">delivery note</a> where the work happens.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

@@ -68,7 +68,7 @@ body {
 .docheader .logo-img { height: 24px; width: auto; display: block; }
 .docheader .hbrand .divider { width: 1px; height: 22px; background: var(--border-strong); }
 .docheader .hbrand .t-sub { font-weight: 600; font-size: 13px; color: var(--muted); letter-spacing: -.01em; }
-@media (max-width: 560px) { .docheader .hbrand .divider, .docheader .hbrand .t-sub { display: none; } }
+@media (max-width: 560px) { .docheader .hbrand .divider, .docheader .hbrand .t-sub, .docheader .hlink[href$="changelog"] { display: none !important; } }
 .docheader .spacer { flex: 1; }
 .docheader .hlink {
   text-decoration: none; color: var(--ink-soft); font-size: 13.5px; font-weight: 600;
@@ -296,6 +296,13 @@ code { background: var(--code-bg); padding: 2px 6px; border-radius: 6px; font-fa
 .feat { list-style: none; padding: 0; margin: 16px 0; }
 .feat li { position: relative; padding: 5px 0 5px 28px; margin: 0; color: var(--ink-soft); }
 .feat li::before { content: "→"; position: absolute; left: 4px; top: 5px; color: var(--brand); font-weight: 700; }
+
+video { width: 100%; aspect-ratio: 16 / 9; display: block; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+figure.video { margin: 22px 0; }
+.videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 28px 22px; margin: 18px 0 34px; }
+.video h3 { margin: 12px 0 2px; }
+.video p { margin: 0 0 6px; }
+.video summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 /* ----------------------------------------------------------------
    Pager + footer

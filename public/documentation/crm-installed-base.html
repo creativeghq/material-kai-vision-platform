@@ -3,66 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CRM: Equipment & Service | MaterialsHub Documentation</title>
+<title>CRM: Warranties &amp; Service | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="crm.html">CRM</a> / Warranties &amp; Service</div>
-  <h1>CRM · Warranties &amp; Service <span class="badge">Installed base</span></h1>
-  <div class="routes"><span class="badge route">/crm/companies/:id?tab=work</span> <span class="badge route">/crm/contacts/:id?tab=work</span> <span class="badge gated">crm.view</span></div>
-  <p class="lead">The <strong>Equipment</strong> section (on a record's Work tab) tracks your <strong>installed base</strong> — the units you've sold and installed at a customer's site that carry a warranty and keep needing service: an air-conditioner whose filters need cleaning, a boiler, a water heater. It answers "what have we got out there, is it still under warranty, and what's due next?" — and it does the scheduling for you, so the AC you sold two summers ago still gets its service booked. This is <em>recurring, planned</em> maintenance and warranty cover on a customer's own equipment, distinct from the internal <a href="company-assets.html">Company Assets</a> register (your own vehicles/tools) and from reactive repair tickets.</p>
-
-  <div class="callout"><p><strong>Where:</strong> open a <a href="crm-companies.html">CRM company</a> or <a href="crm-contacts.html">contact</a> → the <strong>Work</strong> tab → <strong>Equipment</strong> (wrench icon, under <em>After sale</em>). It used to be a tab of its own; old <code>?tab=warranties</code> and <code>?tab=equipment</code> links open the Work tab. It's part of the CRM — no extra module or credits. Service-reminder notifications link straight to this tab.</p></div>
+  <h1>CRM: Warranties &amp; Service</h1>
+  <div class="routes"><span class="badge route">/crm/companies/:id?tab=work</span> <span class="badge route">/crm/contacts/:id?tab=work</span> <span class="badge gated">CRM access</span></div>
+  <p class="lead">Every unit you installed at a customer, with its serial number, its warranty and its next service. Use it for anything you must stand behind or go back to: an air conditioner, a boiler, a kitchen appliance.</p>
+  <p>Open a company or contact, then <strong>Work → Equipment</strong>. The same list is on a <a href="projects.html">project</a> under <strong>Equipment &amp; Warranties</strong>. For your own vehicles and tools use <a href="company-assets.html">Company Assets</a>.</p>
 
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/crm/warranties-tab.png" alt="The Warranties & Service tab on a CRM customer">
-    <figcaption>Warranties &amp; service — a <strong>Service coming up</strong> worklist (only when something's due), the <strong>Warranties</strong> register of units, and the customer's whole <strong>Service history</strong>.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/crm/warranties-tab.png" alt="Equipment and warranties of a customer">
+    <figcaption>A customer's equipment: services coming up, the units, and the service history.</figcaption>
   </figure>
 
-  <h2>What's on the tab — three cards</h2>
+  <h2>How does a unit get here?</h2>
   <ul class="feat">
-    <li><strong>Service coming up</strong> — a worklist that appears only when something is due, with a count of what's <em>overdue</em> and what's <em>inside the reminder window</em>. Each row has one-click <strong>Done</strong> and <strong>Skip</strong> buttons.</li>
-    <li><strong>Warranties</strong> — the register of units (name, serial, installed date, warranty end, next service, status), each with a <strong>Source</strong> that links back to the order it came off (or <em>manual</em>), and an <strong>Add unit</strong> button.</li>
-    <li><strong>Service history</strong> — every visit across <em>all</em> this customer's units in one ledger (when, which unit, what service, outcome, who, cost) — so you can read the whole relationship at once, not one unit at a time.</li>
+    <li><strong>By itself, on delivery.</strong> If the product is marked serviceable, or a warranty program covers its brand, delivering the sales order creates the unit with its cover.</li>
+    <li><strong>From an order line.</strong> On a sales order, open the line's menu and choose <strong>Register a Warranty</strong>.</li>
+    <li><strong>By hand.</strong> Press <strong>Add Unit</strong>, for a unit you did not sell or one sold before you started. <strong>From an Order</strong> links it to its sale if there is one.</li>
   </ul>
+  <p>Mark a product serviceable on its own page, under its warranty and service settings, with the usual months of cover and the usual service.</p>
 
-  <h2>Registering a unit</h2>
-  <p>A unit gets onto the register three ways, all landing in the same installed base:</p>
+  <h2>When does the warranty start?</h2>
+  <p>On the delivery date of the order line. Until delivery it counts from the order date and shows <strong>Provisional until delivery</strong>; on delivery the dates are worked out again. A start date you type yourself is never moved.</p>
+  <p>How many years? The first of these that is set: the product, the warranty program, the brand's company (<strong>Details → Warranty</strong>), then your standard cover in Finance settings.</p>
+  <p>A unit can have more than one cover: <strong>Manufacturer</strong>, <strong>Extended</strong>, <strong>Installer / Labour</strong> and <strong>Insurance</strong>. If one has ended and another still runs, the running one is shown.</p>
+
+  <h2 id="programs">Warranty programs and certificates</h2>
+  <p>A warranty program is what you promise for one brand: the text, who guarantees it, the years, the logos and any yearly check. Set it once in <strong>Finance → Settings → Warranties</strong> with <strong>Add Program</strong>. The text itself is a document in your <a href="knowledge-base.html">knowledge base</a>.</p>
   <ul class="feat">
-    <li><strong>Automatically, when you deliver a serviceable product.</strong> If a product is marked <em>serviceable</em> (see below) and it's <strong>delivered on a sales <a href="finance-doc-orders.html">order</a></strong>, a unit is created for that customer automatically — inheriting the customer, project, purchase date and supplier from the order, and opening a manufacturer warranty from the product's default cover. This is how "the AC you sold" lands in the installed base without anyone re-typing it.</li>
-    <li><strong>From an order line.</strong> On a sales order, a line's <strong>⋮</strong> menu offers <strong>Register a warranty</strong> (or <em>Edit the warranty</em>): pick the warranty <strong>type</strong>, the <strong>cover in months</strong> (which fills the end date) or explicit start/end dates. It registers the unit the line represents — or updates the one it already created — so the sale, the unit and its cover stay tied together. The line's own detail then reads <em>“Under warranty until …”</em>. (Purchases have no customer to register against, so this is sales-only.)</li>
-    <li><strong>Manually,</strong> with <strong>Add unit</strong> — for a unit you didn't sell them, or one delivered before you started tracking. You fill in name, brand, model, serial, install date, location and notes, and can point it at the <strong>sale it came off</strong> (lines already registered are shown and disabled).</li>
+    <li><strong>On quotes</strong>: every quote with a matching product carries the warranty terms. You do nothing.</li>
+    <li><strong>After the sale</strong>: open the unit and press <strong>Issue Certificate</strong>. The PDF is stored on the unit and the customer finds it in their <a href="customer-account.html">account</a>. It is not emailed.</li>
+    <li><strong>If you change the text later</strong>, certificates already issued stay as they were.</li>
   </ul>
-  <p>Each unit carries a <strong>status</strong> — <em>Active</em>, <em>Removed</em>, <em>Replaced</em> or <em>Decommissioned</em> — and can be tied to a <a href="projects.html">project</a> and room (e.g. "the AC in the second-floor bedroom of the Kolonaki renovation").</p>
-  <div class="callout warn"><p><strong>You retire a unit, you don't delete it.</strong> Once a unit has any service history, deleting it is <strong>blocked</strong> — erasing the unit would erase the record of what you did to it. Instead, set its status to <em>Removed</em> / <em>Replaced</em> / <em>Decommissioned</em>: the unit stops appearing as live, but its history stays intact.</p></div>
+  <p>To keep a manufacturer's own certificate, use <strong>Attach</strong> on the warranty row.</p>
 
-  <h2>Warranties &amp; certificates</h2>
-  <p>Each unit can carry one or more <strong>warranties</strong> — <em>manufacturer</em>, <em>extended</em>, <em>installer</em> or <em>insurance</em> — with the provider, policy number, start/end dates, coverage notes and reminder offsets. A product's default warranty length is copied onto the manufacturer warranty at registration, counted from the install date, so you don't set it each time; you can also add or edit cover straight from a <a href="finance-doc-orders.html">sales order line</a> (above). The register shows each warranty's state — <strong>active</strong>, <strong>expiring</strong> (within 60 days of its end), or <strong>expired</strong> — and when a unit has both a lapsed year and a live extended cover, it reports the <strong>live one</strong>.</p>
-  <div class="callout"><p><strong>The “certificate” is the document you attach.</strong> A warranty certificate here is the <strong>scan you upload</strong> (PDF or image, up to 5&nbsp;MB) — the platform doesn't generate one. It's stored <strong>privately</strong> and opened through a short-lived signed link, so the URL can't leak or rot. Attach it with the paperclip on the warranty row; view or detach it there too.</p></div>
+  <h2>Service that repeats</h2>
+  <ol>
+    <li>Open the unit. Under <strong>Service schedule</strong> fill in <strong>What needs doing</strong>, <strong>Every (Months)</strong>, <strong>Remind (days)</strong> and, if you charge, the <strong>Net Price</strong>. Tick <strong>Email the customer too</strong> if they should be reminded.</li>
+    <li>When it is near, it appears under <strong>Service Coming Up</strong> and you are notified.</li>
+    <li>After the visit press <strong>Done</strong> and enter the date, who did it and <strong>Our Cost</strong>. Use skip if it did not happen.</li>
+  </ol>
+  <p>Closing a visit is what books the next one, counted from the day the work was done. A late visit moves the next one later.</p>
 
-  <h2>The service schedule — one thing due at a time</h2>
-  <p>A unit's <strong>service schedule</strong> is what makes this more than a list. You set, per unit: <strong>what needs doing</strong> (“Clean the filters”), <strong>how often</strong> (every N months), how many <strong>days before</strong> to remind you, and whether to <strong>email the customer too</strong>.</p>
-  <p><strong>The key idea:</strong> a schedule always has <strong>exactly one open occurrence</strong> — the next service. There's no separate “next due” field being calculated; the next date <em>is</em> that one open row. When you mark a service <strong>Done</strong> (or <strong>Skip</strong>), the platform closes it and <strong>opens the next one in the same step</strong>, anchored on <em>when the work actually happened</em> — so a service done late pushes the whole cycle along rather than silently drifting. That's why completing a service is the only thing that schedules the next: the worklist can never show two of the same job, and it can never run dry while a unit is still in service.</p>
-  <div class="callout"><p><strong>History outlives the schedule.</strong> If you remove a schedule, the visits it already produced stay in the service history (tagged so you can see the schedule was removed). You lose the future occurrences, never the past record.</p></div>
+  <h2>Charge for a visit</h2>
+  <p>Recording a visit never creates an invoice, and <strong>Our Cost</strong> is not what the customer pays. In <strong>Service history</strong> set the <strong>Customer Charge</strong>, then press <strong>Invoice Visit</strong>. Several visits of one customer can go on one invoice. It is made as a draft for you to check. A visit under a manufacturer, extended or installer warranty is free by default; an insurance is not.</p>
 
-  <h2>Reminders &amp; the customer email</h2>
-  <p>A daily job raises a <strong>service-due</strong> (and <strong>overdue</strong>) event as each occurrence enters its reminder window, and a <strong>warranty-expiring</strong> event ahead of a warranty's end. These flow through <a href="flows.html">Flows</a>, so <em>how</em> they're delivered is yours to edit — an in-app notification to the responsible person by default, and, when you tick <strong>“Email the customer too”</strong> on the schedule, an email to the customer as well (“your AC is due for a filter clean on …”). Because it's a Flow, an admin can retarget or add a channel without a deploy.</p>
-  <div class="callout tip"><p><strong>Note:</strong> the warranty-expiring reminder goes to <em>you</em> (a prompt to call about renewal), not to the customer — only the service-due reminder has a customer email branch, and only when you've asked for it.</p></div>
+  <h2 id="callbacks">Something failed: callbacks and claims</h2>
+  <p>Go to <strong>Work → Callbacks</strong> and press <strong>Raise a Claim</strong>. A customer can also report a problem from their account; it appears here as <strong>Reported by the Customer</strong> and you are notified.</p>
+  <p>Then decide the cause, because it decides who pays:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Cause</th><th>Who pays</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Our workmanship</strong></td><td>You. Enter the <strong>Rework Hours</strong>.</td></tr>
+      <tr><td><strong>The Product Failed</strong></td><td>The supplier can be charged. The claim needs the order line, the batch, and photos of the failure and of the goods when they arrived. It says what is still missing.</td></tr>
+      <tr><td><strong>The customer changed their mind</strong></td><td>The customer. Enter the amount.</td></tr>
+      <tr><td><strong>Undetermined</strong></td><td>You, until someone decides.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h2>Making a product serviceable — the defaults</h2>
-  <p><strong>What it is —</strong> on a product you own, a <strong>Warranty &amp; service defaults</strong> tab lets you mark it <em>serviceable</em> and set the defaults every installed unit should inherit: the default <strong>warranty months</strong> and a default <strong>service schedule</strong> (what/every-how-often/remind/email-the-customer). <strong>Why it matters —</strong> set it once on the product and every future sale of it registers a unit with the right warranty and service plan already attached. Editing this tab needs a management permission (pricing, warehouse or finance) — using a customer's equipment doesn't.</p>
-
-  <h2>What it connects to</h2>
-  <ul class="feat">
-    <li><strong>CRM</strong> — the whole feature is a tab on the customer record; reminders fall back to the customer's responsible sales users.</li>
-    <li><strong>Orders</strong> — delivering a serviceable product on a sale creates the unit and remembers the source order and supplier.</li>
-    <li><strong>Projects</strong> — a unit can be tied to a project and room.</li>
-    <li><strong>Flows</strong> — service-due, overdue and warranty-expiring events are delivered through editable flows.</li>
-  </ul>
-  <p>A completed service records a <strong>cost</strong>, but this feature doesn't auto-issue an invoice — bill a service the normal way in <a href="finance.html">Finance</a> if you charge for it.</p>
-
-  <div class="callout tip"><p><strong>Worked example — the AC you installed.</strong> Mark your AC product <em>serviceable</em> with a 24-month warranty and a “Clean filters, every 6 months” schedule. Sell and deliver one to a customer → a unit appears on their <strong>Equipment</strong> tab with the warranty and the first service already scheduled. Six months on it shows in <strong>Service coming up</strong>; you (and, if you asked, the customer) are reminded; you click <strong>Done</strong> and the next one is booked automatically. Attach the manufacturer's warranty PDF to the unit so it's on file if a claim comes up.</p></div>
+  <h2>When something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Why, and what to do</th></tr></thead>
+    <tbody>
+      <tr><td>A sold unit is not in the list</td><td>The order line is not delivered yet, or the product is not marked serviceable.</td></tr>
+      <tr><td>You cannot delete a unit</td><td>It has service history. Set its status to <strong>Removed</strong>, <strong>Replaced</strong> or <strong>Decommissioned</strong> instead.</td></tr>
+      <tr><td>No service is due</td><td>The unit has no schedule. Add one.</td></tr>
+      <tr><td>The customer was not reminded</td><td><strong>Email the customer too</strong> was off, or there is no email on their record. The warning that a warranty is ending goes to you, not to them.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

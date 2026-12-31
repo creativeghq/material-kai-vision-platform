@@ -10,189 +10,125 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-documents.html">Documents</a> / Invoices</div>
   <h1>Documents · Invoices</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge route">/finance/invoices/:id</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">An invoice is a sales document you raise to bill a customer. The Invoices tab is the list of every sales invoice you've raised — where you start a new one, check what's still owed, re-open a past invoice, and (when enabled) transmit each document to the tax authority. This guide covers the list view, the full step-by-step of creating an invoice in the editor, the issue-time options, and what an issued invoice changes elsewhere on the platform.</p>
+  <div class="routes"><span class="badge route">/finance?tab=doc_invoices</span> <span class="badge route">/finance/invoices/:id</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">An <strong>invoice</strong> is the legal document you give a business for a sale. Here you write one, issue it, send it to AADE, and follow it until it is paid. If the sale has a quote or an order, start from there, because the customer and the lines are then already filled in.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/create-invoice.jpg" aria-label="Έκδοση τιμολογίου"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/create-invoice.mp4" type="video/mp4"></video><figcaption>Issue an invoice, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
 
-  <h2>Where it is</h2>
-  <p>Top navigation → <strong>Finance</strong> → the <strong>Invoices</strong> tab. Click <strong>New</strong> to start one, or click any row to open its detail page at <span class="badge route">/finance/invoices/:id</span>.</p>
+  <div class="callout tip"><p><strong>Not sure what draft, issued or MARK mean?</strong> Read <a href="finance-document-lifecycle.html">From quote to invoice to myDATA</a>. It also explains which document type is chosen and how to correct a mistake.</p></div>
 
-  <div class="callout tip"><p><strong>Before you issue your first invoice,</strong> set up <a href="finance-settings.html">Finance Settings</a> — your business identity, a numbering series, your income categories, and (if you transmit to the tax authority) <a href="finance-einvoicing.html">e-invoicing</a>. Those settings supply the issuer details, the legal sequential number, and the category pickers you'll use here.</p></div>
-
-  <h2>The Invoices list</h2>
-  <p><strong>What it is —</strong> the list of every sales invoice you've raised. <strong>When you'd use it —</strong> to bill a customer, to check what's still owed, or to find and re-open a past invoice. The toolbar and columns are built so you can read the state of each invoice at a glance.</p>
-
-  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/finance-invoices.png" alt="Invoices tab"><figcaption>The Invoices tab.</figcaption></figure>
-
-  <h3>Toolbar</h3>
+  <h2>Where invoices come from</h2>
   <ul class="feat">
-    <li><strong>New</strong> — start a new invoice in the editor (detailed below).</li>
-    <li><strong>Sync from myDATA</strong> — pulls the documents the tax authority already has on file for your business, so your own already-filed invoices appear and reconcile <em>without re-keying them</em>. Clicking it asks <strong>which period to fetch</strong> first — a preset or your own <em>From</em>/<em>To</em> dates — so the pull stays bounded to the months you care about. It only works once you've entered your myDATA inbox credentials in <a href="finance-settings.html">Finance Settings → Documents</a>.</li>
-    <li><strong>Income category</strong> — opens the manager for the income category list used across the document lists, filters and reports. These same categories are also editable inline on a document header, so you can keep your books consistent without leaving the document you're working on. See <a href="finance-settings.html">Finance settings</a>.</li>
-    <li><strong>Filters</strong> — narrow the list, for example to one income category.</li>
-    <li><strong>Search</strong> — by invoice number or customer when the history gets long.</li>
-  </ul>
-  <p>The list is newest first — by issue day, then by legal number — and pages through long histories.</p>
-
-  <h3>Columns</h3>
-  <p>The columns let you read the state of each invoice at a glance — note the <strong>Due</strong> column (what's still outstanding) and <strong>mD</strong> (whether it has reached the tax authority):</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Column</th><th>What it shows</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Number</strong></td><td>The invoice number.</td></tr>
-      <tr><td><strong>Customer</strong></td><td>Who the invoice is to.</td></tr>
-      <tr><td><strong>Date</strong></td><td>The issue date.</td></tr>
-      <tr><td><strong>Category</strong></td><td>The income category assigned.</td></tr>
-      <tr><td><strong>Total</strong></td><td>The gross document total.</td></tr>
-      <tr><td><strong>Due</strong></td><td>The amount still outstanding.</td></tr>
-      <tr><td><strong>Status</strong></td><td>The document status. A <strong>Not in P&amp;L</strong> tag marks an invoice excluded from profit totals.</td></tr>
-      <tr><td><strong>mD</strong></td><td>The myDATA transmission status — whether the document has been transmitted to the tax authority (ΑΑΔΕ).</td></tr>
-      <tr><td><strong>Sent</strong></td><td>Whether the document email reached the customer.</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <div class="callout"><p>For what the <strong>mD</strong> column means and how to fix a failed send, see <a href="finance-einvoicing.html">e-invoicing</a>.</p></div>
-
-  <h2>The invoice detail page</h2>
-  <div class="routes"><span class="badge route">/finance/invoices/:id</span></div>
-  <p><strong>What it is —</strong> the record page of a single invoice, reached by clicking any row in the Invoices tab. The list shows you the summary; the detail page is where you act on the document. The back arrow returns to <strong>Finance → Invoices</strong>.</p>
-  <h3>Header actions</h3>
-  <ul class="feat">
-    <li><strong>Preview</strong> — the invoice as printed, on a paper-width sheet that scales down on a narrow screen.</li>
-    <li><strong>Mark Issued</strong> — on a draft: assigns the legal number and issue date and, unless automatic sending is off, transmits it to AADE.</li>
-    <li><strong>Record payment</strong> — on an issued invoice: allocate money received against it.</li>
-    <li><strong>More actions (⋮)</strong> — the same menu as the list row: <em>Edit invoice</em> (while allowed, see below), Open customer view, Copy customer link, Send via WhatsApp, Send email, Download PDF, Download EN 16931 XML, Submit to myDATA, myDATA details, Copy MARK, Card payment on terminal, Issue credit note, Link to a project, Change category, Change description, Exclude from / include in P&amp;L, Duplicate as draft, Save as template and History.</li>
-  </ul>
-  <h3>What the page shows</h3>
-  <ul class="feat">
-    <li><strong>Details</strong> — status (with a <em>With shipping</em> tag when the invoice is also the delivery note), the customer and their VAT number, document type, series, issue and due dates, establishment, payment method and note, links to the source order or quote, the <strong>Project</strong> the invoice belongs to, and the <strong>Exclude from P&amp;L</strong> switch.</li>
-    <li><strong>Fiscal record</strong> — the MARK, UID and authentication code once AADE has accepted the document, with a send button while it has none.</li>
-    <li><strong>Customer link</strong> — copy, open or send on WhatsApp the page the customer sees without an account. It is shown on drafts too, since a draft is the shareable pre-invoice.</li>
-    <li><strong>Line Items</strong> — with cost and margin where the product cost is known, and a Net / VAT / Withholding / Total footer; then <strong>Payments</strong>, <strong>Credit Notes</strong> and the <strong>Linked records</strong> panel.</li>
-  </ul>
-  <div class="callout warn"><p><strong>When AADE refuses an invoice</strong> a banner above the content gives AADE's reason. The invoice has no MARK, so fix the cause with <strong>Edit invoice</strong> and send it again under the same number. A banner also warns when a document has been awaiting transmission for more than 24 hours.</p></div>
-  <h3>Editing an issued invoice</h3>
-  <p>An invoice stays editable until myDATA returns a MARK — so a rejected or never-sent invoice can be corrected rather than voided. Editing keeps the legal number, type, series and issue date, and re-takes the stock the old lines moved. Edit is no longer offered once the invoice has a MARK, is awaiting a transmission, or has payments or credit notes against it; from then on a correction is a <a href="finance-doc-credit-notes.html">credit note</a>.</p>
-  <h3>Exclude from P&amp;L</h3>
-  <p>An invoice marked <strong>Exclude from P&amp;L</strong> stays on record and still counts for VAT, myDATA, what the customer owes and cash — it is only left out of profit, revenue and expense totals (the P&amp;L, sales reports and project P&amp;L). The flag can be set after a MARK. The same switch exists on expenses, orders, quotes and other records that reach a P&amp;L; credit notes follow the document they correct.</p>
-  <h3>Payments and other actions</h3>
-  <ul class="feat">
-    <li><strong>Card payment on terminal</strong> — in the actions menu of a transmitted invoice: sign for one of your registered terminals, charge the amount still due (Card or IRIS), enter the transaction id, and <strong>Terminal approved — file it</strong>.</li>
-    <li><strong>Issue the 8.4</strong> — on a wholesale invoice settled on a terminal, the detail page flags the missing <strong>8.4 card receipt</strong> and issues it, linked to the invoice.</li>
-    <li><strong>The QR code</strong> on the PDF opens the provider's filed copy of the document; the in-app verify links go to AADE.</li>
-    <li><strong>The customer link</strong> opens the <a href="finance-einvoicing.html">public invoice page</a>, which shows the full invoice, its filed facts (MARK, UID, authentication code) and <strong>Download PDF</strong> — even after it is paid, cancelled or credited.</li>
-    <li><strong>Download EN 16931 XML</strong> — the invoice as a European-standard UBL 2.1 e-invoice file, for a buyer whose system imports one.</li>
+    <li><strong>An accepted quote</strong> makes a draft for you. Open it and issue it.</li>
+    <li><strong>An order</strong>, with <strong>Create Invoice</strong>.</li>
+    <li><strong>One or more delivery notes</strong> of the same customer, with <strong>Create Invoice</strong>.</li>
+    <li><strong>New</strong> on this page, for a sale that has none of these.</li>
   </ul>
 
-  <h2>How to create an invoice</h2>
-  <p><strong>How to open it:</strong> from <strong>Finance → Invoices</strong>, click <strong>New</strong>. The editor is one form laid out in rows, with a <strong>Live Preview</strong> of the printed document beside it on wide screens. You only need a handful of fields for a basic invoice (customer, a line, category); the rest cover the compliance and delivery options Greek invoicing requires. The sections below walk down the form in order.</p>
-
-  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/new-invoice.png" alt="New invoice editor"><figcaption>The New Invoice editor — a full myDATA-compliant document form.</figcaption></figure>
-
-  <h3>Billed To</h3>
-  <p>Search your companies and contacts, or use <strong>+ Add new client</strong> (or the <em>Add “…” as a new client</em> suggestion under what you typed) to create one on the spot. On an invoice (1.x / 2.x) the search offers only businesses — companies, and contacts with a VAT number — because AADE rejects an invoice to a buyer with no VAT number; a private individual gets a <a href="finance-doc-receipts.html">receipt</a>, where the search is unrestricted. A business customer's VAT can be checked with <strong>Validate via VIES</strong>.</p>
-  <p>In <strong>New client</strong>, a VAT number typed with a country prefix (GB…, DE…, US…) switches the country. For a country no registry covers, or when the ΑΑΔΕ / VIES lookup finds nothing, the billing address fields open so you can enter the client by hand.</p>
-
-  <h3>Document</h3>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Field</th><th>What it does</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Type</strong></td><td>The common document types as a choice — Sales Invoice (1.1), Service Invoice (2.1), Receipt (11.1), Delivery Note (9.3); for a consumer, Receipt, Service Receipt (11.2) and Delivery Note — with <strong>More Document Types</strong> for the rest of the myDATA list. For a foreign business it proposes <strong>1.2 / 2.2</strong> (EU, intra-community) or <strong>1.3 / 2.3</strong> (outside the EU, export) and explains the choice. See <a href="finance-einvoicing.html">Selling abroad</a>.</td></tr>
-      <tr><td><strong>Numbering Series</strong></td><td><em>Automatic</em> or a specific series; the next number is shown beneath. A type that is enabled but has no series yet is still offered — its series is created on the first document.</td></tr>
-      <tr><td><strong>Date Issued</strong></td><td>The issue date of the document.</td></tr>
-      <tr><td><strong>Related Document</strong></td><td>Optional myDATA MARK or related invoice number.</td></tr>
-      <tr><td><strong>Activity (KAD) Printed on the Document</strong></td><td>Which of your business activities prints on this invoice. Your primary KAD is the default; the list comes from <a href="finance-settings-business-identity.html">Business Identity</a>.</td></tr>
-      <tr><td><strong>Establishment</strong></td><td>The branch the document is issued from, when you have more than one.</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <div class="callout"><p><strong>Foreign buyers are invoiced at 0% VAT.</strong> When the buyer is abroad, every line is set to 0% with the regime's exemption cause (art. 29 for an export of goods, art. 33 for an intra-community supply of goods); on a service line you pick the cause. Intra-community treatment needs the buyer's VAT number. A rate you set by hand is kept.</p></div>
-
-  <h3>Terms</h3>
-  <p><strong>Payment Terms (Days)</strong>, <strong>Currency</strong> (with an <strong>Exchange Rate → EUR</strong> for a foreign currency), <strong>Default VAT %</strong>, the income <strong>Category</strong>, and <strong>Paid Upfront (Cash)</strong> — which takes the cash discount set in <a href="finance-settings-pricing.html">Settings → Pricing</a> off every line and sets the terms to 0 days.</p>
-
-  <h3>Shipping</h3>
-  <p>Turn on <strong>Invoice with shipping</strong> when the invoice is also the delivery note (Τιμολόγιο – Δελτίο Αποστολής); it is filed with myDATA as one. Fill the <strong>Loading Place</strong> (<em>Use HQ details</em>) and <strong>Delivery Place</strong> (<em>Customer delivery address</em>) as street, number, postal code and city — an incomplete address is refused — plus the transport date and time, vehicle, responsible person and <strong>Purpose</strong>.</p>
-
-  <h3>Items / Services</h3>
-  <p>Each row has <strong>Description, Qty, Unit, Price, Discount €, VAT</strong>, and shows <strong>Net</strong> and <strong>Total incl. VAT</strong>. Type three or more letters in the description to find a product or service from your catalogue, with its image; picking one fills the price, the unit and the cost. For a product with variants, choose the colour and size on the row itself — changing the variant re-prices the line (unless you typed a price) and the row shows the free stock for that variant. A line discount larger than quantity × price is refused.</p>
+  <h2>The list</h2>
+  <p><strong>Finance → Documents → Invoices</strong>.</p>
+  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/finance-invoices.png" alt="Invoices tab"><figcaption>The Invoices section: the filters, Sync from myDATA, Income Category and New above the list.</figcaption></figure>
   <ul class="feat">
-    <li><strong>Prices include VAT</strong> — whether the prices you enter are VAT-inclusive.</li>
-    <li><strong>Row defaults</strong> — a unit, VAT category, income type and income category applied to every row.</li>
-    <li><strong>Add row</strong> — add a blank line.</li>
-    <li>Each line's details show its <strong>income classification</strong> — your choice, else the product's own codes, else the document type's default — so you see what will be filed.</li>
-  </ul>
-  <div class="callout tip"><p>A catalogue line's sell price comes from the <a href="finance-settings-pricing.html">resale pricing engine</a> — the category markup, then the customer's pricing level discount — so a catalogue cost becomes the customer's sell price automatically.</p></div>
-  <div class="callout"><p><strong>Cash (paid-upfront) discount.</strong> When an invoice is created from an accepted <a href="quotes-build.html">quote</a> that carried a <em>paid-upfront (cash)</em> discount, the invoice <strong>inherits that cash-discount line</strong> — it shows as its own line in the totals so the customer sees the upfront-payment saving on the invoice too.</p></div>
-
-  <h3>Withholding &amp; Fees, Charges &amp; Levies</h3>
-  <p><strong>Withholding Tax</strong> (offered on sales invoices) and the <strong>Digital Transaction Fee</strong>; then <strong>Charges &amp; Levies (Document Level)</strong> for taxes stated once on the document rather than per line. Leave these blank unless they apply.</p>
-
-  <h3>Payment</h3>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Field</th><th>What it does</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Payment Method (myDATA)</strong></td><td>The myDATA payment method; a new invoice starts at <em>On credit</em>.</td></tr>
-      <tr><td><strong>VAT payment suspension</strong></td><td>Toggle for VAT payment suspension.</td></tr>
-      <tr><td><strong>Self-billed (αυτοτιμολόγηση)</strong></td><td>The document is issued in a supplier's name, with your business as the counterpart, and booked as a purchase. Only suppliers whose self-billing agreement and ΑΦΜ authorization are recorded under <a href="finance-settings-einvoicing.html">Settings → e-Invoicing</a> are offered.</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <h3>Printed on the Document</h3>
-  <p><strong>Notes</strong>, an <strong>Info Box</strong> (up to 250 characters, e.g. warranty or delivery terms), <strong>Logo</strong> (Business Logo / No Logo), <strong>Print Online Code / QR</strong> and <strong>Print Terms &amp; Comments</strong>.</p>
-
-  <h3>When Issued</h3>
-  <ul class="feat">
-    <li><strong>Send to AADE on Issue</strong> — on by default, following the workspace setting <em>Send to AADE automatically when an invoice is created</em> in <a href="finance-settings-einvoicing.html">Settings → e-Invoicing</a>. A failed send raises a notification.</li>
-    <li><strong>Send by Email on Create</strong>.</li>
-    <li><strong>Include in MYF Report</strong>.</li>
-    <li><strong>Move Stock on Issue</strong> — decrement the warehouse.</li>
-    <li><strong>Exclude from P&amp;L</strong> — see above.</li>
+    <li><strong>New</strong> opens the invoice form.</li>
+    <li><strong>Sync from myDATA</strong> brings in sales you issued in another program.</li>
+    <li><strong>Income Category</strong> opens the list of categories.</li>
+    <li><strong>Columns:</strong> Number, Customer, Date, Category, Total, Due, Status, <strong>mD</strong> (whether AADE has it), <strong>Sent</strong> (whether the email arrived) and Actions. If you have custom fields, the <strong>Columns</strong> button shows them too.</li>
   </ul>
 
-  <h3>Public Sector (B2G)</h3>
-  <p>For sales to a public body (not shown on retail documents): Contract Reference (ΑΔΑΜ), Buyer Reference, Buyer Legal Registration Id, Buyer Identifier (ΚΗΜΔΗΣ/KAE), Budget Identifier, Payment Due Date, a <strong>CPV code</strong> (used for lines whose product has none) and an optional <strong>Purchase Order Reference</strong>. Your IBAN and the delivery details are sent with it.</p>
+  <h2>Write an invoice</h2>
+  <p>The form has four tabs, <strong>Details</strong>, <strong>Items</strong>, <strong>Taxes</strong> and <strong>Options</strong>, and a live preview of the paper beside them. Most invoices need only the first two.</p>
+  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/new-invoice.png" alt="New invoice editor"><figcaption>The New Invoice form: the tabs on one side and the live preview on the other.</figcaption></figure>
+  <div class="callout"><p><strong>Have the text already?</strong> <strong>Load PDF</strong> reads an invoice, quote or offer (up to 10 MB) and copies its rows into the form. It costs 2 credits. Check the rows before you issue.</p></div>
 
-  <p>When everything's right, click <strong>Preview</strong> to check the PDF, then <strong>Create invoice</strong> — or <strong>Save draft</strong> to keep it without a legal number and issue it later from its page.</p>
-
-  <div class="callout"><p><strong>The legal number.</strong> Each document type has its own numbering range, created automatically on the first document if you haven't set one up, and an invoice from a channel with its own range (e.g. a Skroutz order) uses that range. The number printed on the PDF is the one sent to myDATA. Set ranges in <a href="finance-settings-documents.html">Settings → Documents</a>; see <a href="finance-einvoicing.html">Greek e-invoicing</a>.</p></div>
-
-  <h2>Draft vs. issued</h2>
-  <div class="callout warn"><p><strong>Save draft</strong> keeps the invoice without a legal number — it can be edited freely and shared as a pre-invoice. <strong>Create invoice</strong> (or <strong>Mark Issued</strong> on a draft) assigns the legal number and date and, by default, sends it to AADE. An issued invoice can still be corrected until AADE returns a MARK; after that it is a legal record.</p></div>
-
-  <h2>Every issued document is emailed</h2>
-  <p>An issued invoice or receipt is emailed to the customer automatically, carrying its online link. Credit notes and delivery notes are emailed once AADE assigns the MARK (so the PDF carries it), and sales and purchase orders when they are confirmed. Each document is sent once; a party with no email address is skipped. The <strong>Sent</strong> column on the list shows whether it arrived.</p>
-
-  <h2>Payment details on the document — IBAN, @revtag &amp; the RF code</h2>
-  <p>An issued invoice (and a proforma) carries a <strong>payment block</strong> so the customer can pay by bank transfer even if they never open the online pay link. What appears there fills itself from your <a href="finance-settings-payments.html">payment setup</a>:</p>
-  <ul class="feat">
-    <li><strong>IBAN</strong> — any bank account you've marked <em>show on invoice</em> prints here. An account added from <a href="banking.html">Revolut Business</a> prints only once you switch on <em>show on invoice</em> for it.</li>
-    <li><strong>Revolut @revtag</strong> — if set, a “Revolut · @tag — instant in-app payment” line appears next to the IBANs — only while a Revolut-linked account has <em>Show on invoice</em> on.</li>
-    <li><strong>RF bank-transfer code</strong> — if you use <a href="finance-settings-payments.html">Viva</a> with the RF method, a structured <strong>RF reference</strong> is printed next to the IBANs.</li>
-  </ul>
-  <div class="callout"><p><strong>Why the RF code matters — it reconciles itself.</strong> The RF reference is minted <em>per invoice</em> for the amount due, and it's the <strong>same code</strong> on the PDF, the email and the online pay page. When the customer's bank transfer arrives quoting it, the invoice is <strong>settled automatically</strong> — no manual matching. It's amount-aware (if you edit a proforma's total before issuing, the code refreshes) and it only appears when there's a balance to collect and Viva is connected for EUR; otherwise the document simply omits it. See <a href="finance-settings-payments.html">Settings → Payments</a> to enable it.</p></div>
-
-  <h2>Worked example: create &amp; issue an invoice</h2>
-  <p>The full happy path, end to end, from opening the tab to handing the customer a way to pay:</p>
+  <h3>1. Details: who, what kind, when</h3>
   <ol>
-    <li>Open <strong>Finance</strong> from the top navigation, then select the <strong>Invoices</strong> tab.</li>
-    <li>Click <strong>New</strong>.</li>
-    <li>Pick the customer. The VAT number is validated; for Greek customers the details can be enriched automatically from ΑΑΔΕ — this also helps avoid a rejected submission later.</li>
-    <li>Add line items — type three letters to pick a catalogue product or service, or write a custom line — each with a quantity, unit, price and VAT rate.</li>
-    <li>Assign an <strong>income category</strong> from the document header (categories are editable and can be managed inline) so the invoice lands in the right report bucket.</li>
-    <li>Review the totals (net, VAT and gross) to confirm the figures.</li>
-    <li>Click <strong>Create invoice</strong>. On issue it is transmitted to <a href="finance-einvoicing.html">ΑΑΔΕ / myDATA</a> and appears in <a href="finance-receivables-payables.html">Receivables</a>.</li>
-    <li>The customer receives it by email with its online link; you can also copy the customer link from the invoice page.</li>
+    <li><strong>Billed To.</strong> Search for the business by name or VAT number. If it is new, press <strong>+ Add New Client</strong>. For an EU business press <strong>Validate via VIES</strong>.</li>
+    <li>If the customer already has an open draft or order, the form says so. Use that one, so you do not bill twice.</li>
+    <li><strong>Document type.</strong> It is chosen from the customer. The usual ones are buttons, and the rest are under <strong>More types…</strong>. The form shows the number the document will take.</li>
+    <li><strong>Terms.</strong> Choose <strong>Payment Terms</strong> with a number of days, or <strong>Pay Upfront</strong> with a discount. Then the currency, the <strong>Default VAT %</strong> and the income <strong>Category</strong>.</li>
+    <li>If the goods leave with this invoice, turn on <strong>Invoice with shipping</strong>. Give the loading and delivery places, the date, the vehicle and the purpose. You then need no separate <a href="finance-doc-delivery-notes.html">delivery note</a>.</li>
   </ol>
 
-  <h2>What it affects elsewhere</h2>
-  <div class="callout"><p>Issued invoices flow into <a href="finance-receivables-payables.html">Receivables</a> and the <a href="finance.html">Dashboard</a> automatically, and (when enabled) transmit to <a href="finance-einvoicing.html">ΑΑΔΕ / myDATA</a> on issue. Nothing here is a dead end — every issued invoice moves a balance or a report.</p></div>
+  <h3>2. Items: the lines</h3>
+  <ul class="feat">
+    <li>Press <strong>Add Row</strong> and start typing the description. From three letters it suggests your products.</li>
+    <li>Give the quantity, the unit and the price. A blank price is refused. Type 0 if the item is free.</li>
+    <li><strong>Prices include VAT</strong> tells the form whether the price you type has VAT inside.</li>
+    <li><strong>Line Discount</strong> is a percentage. You can switch it to an amount. The first time, the form asks if the discount is for all lines.</li>
+    <li>A line at 0% VAT needs a <strong>Reason for 0% VAT</strong>. The form suggests the usual one.</li>
+    <li>Open a line's details for <strong>Your Cost / Unit</strong> (used for your margin and never printed), color, size, comments and extra taxes.</li>
+  </ul>
 
-  <p>See also: <a href="finance-einvoicing.html">e-invoicing</a> and <a href="finance-settings.html">Finance settings</a>.</p>
+  <h3>3. Taxes: only when needed</h3>
+  <p>Set the <strong>Payment Method (myDATA)</strong> here. If the sale has a withholding tax, a digital transaction fee, or a levy, add it here or on the line. Never in both places, because it would then be declared twice. A foreign-currency invoice also needs the exchange rate to the euro.</p>
+
+  <h3>4. Options: what prints and what happens when you issue</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Option</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Notes</strong>, <strong>Info Box</strong></td><td>Text on the paper. The info box holds up to 250 characters.</td></tr>
+      <tr><td><strong>Send to AADE on Issue</strong></td><td>Files the invoice at the moment you issue it.</td></tr>
+      <tr><td><strong>Send by Email on Create</strong></td><td>Emails it to the customer.</td></tr>
+      <tr><td><strong>Move Stock on Issue</strong></td><td>Takes the goods out of the warehouse. Turn it off if they left on a delivery note.</td></tr>
+      <tr><td><strong>Exclude from P&amp;L</strong></td><td>Keeps the invoice out of your profit figures.</td></tr>
+      <tr><td><strong>Public-Sector Invoice</strong></td><td>Opens the extra fields a public body asks for, such as the CPV code and the purchase order reference.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Issue it</h3>
+  <ul class="feat">
+    <li><strong>Save Draft</strong> keeps it with a temporary number. Nothing is sent and nothing is owed.</li>
+    <li><strong>Create Invoice</strong> issues it: it takes the final number and today's or your chosen date. On a draft that you reopened, the button reads <strong>Save &amp; Issue</strong>.</li>
+  </ul>
+
+  <h2>What happens when you issue</h2>
+  <ul class="feat">
+    <li>The amount appears in <a href="finance-rp-receivables.html">Receivables</a>, with the due date from your terms.</li>
+    <li>AADE receives it and answers with a MARK.</li>
+    <li>The customer gets the email, and the invoice appears in their <a href="client-portal.html">Client Portal</a>.</li>
+    <li>Stock goes down, if the option is on.</li>
+    <li>The order it came from shows as billed.</li>
+  </ul>
+
+  <h2>The page of one invoice</h2>
+  <p>Click a number to open it. The tiles show <strong>Total</strong>, <strong>Paid</strong>, <strong>Due</strong> and <strong>Margin</strong>. Below are the lines, the payments, the credit notes, the shipping details, the AADE record and the customer link.</p>
+  <ul class="feat">
+    <li><strong>Mark Issued</strong> issues a draft.</li>
+    <li><strong>Record Payment</strong> records money you received. A paid-by-card or online payment records itself.</li>
+    <li><strong>Add cost</strong> on a line completes your margin. You can do it at any time, even after the invoice is at AADE.</li>
+    <li><strong>The customer link</strong> opens the invoice online, where the customer can also pay. Send it by email or WhatsApp, or copy it. <strong>New Link</strong> makes a new one and stops the old one.</li>
+  </ul>
+
+  <h3>The ⋮ menu</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Action</th><th>Use it to</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Edit Invoice</strong></td><td>Fix a draft, or an issued invoice that has no MARK yet.</td></tr>
+      <tr><td><strong>Download PDF</strong>, <strong>Download EN 16931 XML</strong></td><td>Get the paper, or the European e-invoice file.</td></tr>
+      <tr><td><strong>Submit to myDATA</strong></td><td>Send an issued invoice that did not go out.</td></tr>
+      <tr><td><strong>Card Payment on Terminal</strong></td><td>Take a card payment on your card machine for this invoice.</td></tr>
+      <tr><td><strong>myDATA Details</strong>, <strong>Copy MARK</strong></td><td>See AADE's answer.</td></tr>
+      <tr><td><strong>Change Category</strong>, <strong>Link to a Project</strong></td><td>File the income where it belongs. Allowed at any time.</td></tr>
+      <tr><td><strong>Issue Credit Note</strong></td><td>Take back all or part of it.</td></tr>
+      <tr><td><strong>Duplicate as Draft</strong>, <strong>Save as Template</strong></td><td>Start the next invoice from this one.</td></tr>
+      <tr><td><strong>Email Reminder</strong></td><td>Ask for the money: the balance, the due date, the PDF and the ways to pay.</td></tr>
+      <tr><td><strong>Delete Draft</strong></td><td>Remove a draft that was never issued, paid or sent.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout tip"><p><strong>Example: bill a business for goods it takes today.</strong> Finance → Documents → Invoices → <strong>New</strong> → pick the customer → turn on <strong>Invoice with shipping</strong> and fill the vehicle and places → <strong>Items</strong>: add the lines → <strong>Create Invoice</strong>. Print the PDF for the driver.</p></div>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><em>AADE refused this invoice</em></td><td>Read the reason in the banner, press <strong>Edit Invoice</strong>, fix it and press <strong>Save &amp; Send to AADE</strong>.</td></tr>
+      <tr><td>You cannot find the customer</td><td>Only businesses are listed on an invoice. For a private person issue a <a href="finance-doc-receipts.html">receipt</a>.</td></tr>
+      <tr><td>It will not issue because of the address</td><td>The city or postal code is missing. Press <strong>Edit customer</strong>.</td></tr>
+      <tr><td><strong>Edit Invoice</strong> is missing</td><td>It has a MARK, a payment or a credit note. Use a <a href="finance-doc-credit-notes.html">credit note</a>.</td></tr>
+      <tr><td>The margin is empty</td><td>A line has no cost. Press <strong>Add cost</strong>.</td></tr>
+      <tr><td>The document type you need is off</td><td>Turn it on in the form, or in <a href="finance-settings-documents.html">Settings → Documents</a>.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance: From Document to Payment | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / From document to payment</div>
+  <h1>How it works: from document to payment</h1>
+  <div class="routes"><span class="badge route">/finance?tab=ap</span> <span class="badge route">/finance?tab=ar</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">This page explains the rules behind <a href="finance-rp-payables.html">Payables</a> and <a href="finance-rp-receivables.html">Receivables</a>: what puts something on the list, what takes it off, and why something you expected is not there. Read it once and the rest of Finance is easier to follow. Each heading is a question; go straight to yours.</p>
+
+  <h2>The short version</h2>
+  <ul class="feat">
+    <li><strong>Payables</strong> lists supplier bills with money still due, and purchase orders that have no bill yet.</li>
+    <li><strong>Receivables</strong> lists issued invoices with money still due, sales orders that have no invoice yet, and customer opening balances.</li>
+    <li><strong>A payment</strong> lowers what is due on the document it is tied to. When nothing is left, the row leaves the list. The document itself stays.</li>
+    <li><strong>A document from myDATA</strong> is information until you book it. It is not a debt in Payables before that.</li>
+  </ul>
+
+  <h2>What you owe: Payables</h2>
+  <h3>What puts something in Payables?</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you did</th><th>What appears</th></tr></thead>
+    <tbody>
+      <tr><td>Added an expense with <strong>Paid Now</strong> switched off</td><td>The bill, for its full amount</td></tr>
+      <tr><td>Pressed <strong>Add to Expenses</strong> on a received document</td><td>The supplier bill it creates, for what is still unpaid</td></tr>
+      <tr><td>Created a purchase order and confirmed it</td><td>The order, marked <em>Order, not invoiced</em>, until a bill is attached to it</td></tr>
+      <tr><td>Paid a deposit on a purchase order that is still a draft</td><td>The order, for the rest of its value</td></tr>
+      <tr><td>A repeating expense reached its next date</td><td>A new bill for that period, unless it pays itself</td></tr>
+    </tbody>
+  </table></div>
+  <h3>What removes it?</h3>
+  <ul class="feat">
+    <li><strong>A payment tied to it</strong>, for the full amount: recorded by you, sent through Revolut, or matched from the <a href="banking-reconciliation.html">bank feed</a>.</li>
+    <li><strong>A supplier credit note</strong> that covers what is left.</li>
+    <li><strong>Cancelling</strong> the order.</li>
+    <li><strong>Excluding it from P&amp;L</strong>. The row disappears even if it is unpaid. See <a href="#exclude">below</a>.</li>
+    <li><strong>Attaching the bill to its order</strong>. The order row goes and the bill row takes its place, so the purchase is never counted twice.</li>
+  </ul>
+
+  <h3>Why is the expense I just added not in Payables?</h3>
+  <p>Almost always because <strong>Paid Now</strong> was on. It is on by default when you open <strong>Add Expense</strong>.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Paid Now</th><th>The button reads</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td><strong>On</strong></td><td><strong>Record &amp; Pay</strong></td><td>The cost is recorded and the money leaves the account you chose, in one step. Nothing is owed, so nothing appears in Payables. The payment is in <a href="finance-rp-payments.html">Payments</a>.</td></tr>
+      <tr><td><strong>Off</strong></td><td><strong>Record Payable</strong></td><td>The cost is recorded and stays unpaid. It appears in Payables with its due date until you pay it.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout tip"><p><strong>Rule of thumb:</strong> paid at the counter or by card, leave it on. An invoice you will pay later, switch it off and set the <strong>Due Date</strong>.</p></div>
+
+  <h3>A supplier invoice arrived from myDATA. Why is it not in Payables?</h3>
+  <p>It is waiting in <a href="finance-doc-expenses.html">Expenses</a>. A received document tells you what a supplier filed against your ΑΦΜ; you decide whether it is yours and what it was for. Until you book it, it is not in Payables and not in your profit. Open its row menu and choose one of these:</p>
+  <ul class="feat">
+    <li><strong>Add to Expenses</strong>: raises the purchase and its bill.</li>
+    <li><strong>Bill an Existing Order…</strong>: you already have the purchase order, so attach the bill to that one.</li>
+    <li><strong>Mark as Paid…</strong>: it is already paid. With an account it is booked and paid together. Without an account it is settled outside your books, and stays out of profit.</li>
+  </ul>
+  <p>Do not type the same invoice again with <strong>Add Expense</strong>, or the cost is in your books twice.</p>
+
+  <h3>What is the difference between a received document and a purchase order?</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>Purchase order</th><th>Received document</th><th>Supplier bill</th></tr></thead>
+    <tbody>
+      <tr><td><strong>What it is</strong></td><td>What you asked for</td><td>What the supplier filed with ΑΑΔΕ</td><td>What you have accepted that you owe</td></tr>
+      <tr><td><strong>Who makes it</strong></td><td>You</td><td>The supplier</td><td>You, by booking a document or adding an expense</td></tr>
+      <tr><td><strong>In Payables?</strong></td><td>Yes, until it has a bill</td><td>No</td><td>Yes, until it is paid</td></tr>
+      <tr><td><strong>Where to find it</strong></td><td><a href="finance-doc-orders.html">Orders</a></td><td><a href="finance-doc-expenses.html">Expenses</a></td><td><a href="finance-rp-payables.html">Payables</a>, while unpaid</td></tr>
+    </tbody>
+  </table></div>
+  <p>If you ordered first, use <strong>Bill an Existing Order…</strong> when the invoice arrives. <strong>Add to Expenses</strong> would create a second purchase for the same goods.</p>
+
+  <h3>I paid the supplier before the invoice came. What happens?</h3>
+  <p>Record the payment on the purchase order. The order shows only what is left. When the invoice arrives, attach it to that order and what you already paid carries over to the bill. For a supplier proforma on a customer's order, use <strong>Add Supplier Proforma</strong> on the sales order: it makes the purchase order for you.</p>
+
+  <h2>What customers owe you: Receivables</h2>
+  <h3>What puts something in Receivables?</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you did</th><th>What appears</th></tr></thead>
+    <tbody>
+      <tr><td>Issued an invoice</td><td>The invoice, for what is still due</td></tr>
+      <tr><td>Confirmed a sales order</td><td>The order, marked <em>Order, not invoiced</em>, delivered or not</td></tr>
+      <tr><td>Took a deposit on an order that is still a draft</td><td>The order, for the rest of its value</td></tr>
+      <tr><td>Set an opening balance for a customer</td><td>The opening balance</td></tr>
+    </tbody>
+  </table></div>
+  <h3>What removes it?</h3>
+  <ul class="feat">
+    <li><strong>A payment</strong>: recorded by you, made on the public payment page, or matched from the bank feed.</li>
+    <li><strong>A credit note</strong> for the amount.</li>
+    <li><strong>Voiding</strong> the invoice or <strong>cancelling</strong> the order.</li>
+    <li><strong>Excluding it from P&amp;L</strong>.</li>
+    <li><strong>Creating the invoice of an order</strong>. The order row goes at once. The invoice row appears when you <em>issue</em> it, so between the two the amount is on neither line.</li>
+  </ul>
+  <div class="callout warn"><p><strong>Check your draft invoices.</strong> An order with a draft invoice is not in Receivables, and neither is the draft. If a customer owes you money you cannot see, open <a href="finance-doc-invoices.html">Invoices</a>, find the draft and issue it.</p></div>
+
+  <h3>Why is a draft order there?</h3>
+  <p>A draft order is only a plan, so it is not on either list. It joins once money has moved on it, because a deposit makes it real. A cancelled order is never listed.</p>
+
+  <h3>When is something overdue?</h3>
+  <p>The day after its due date. An order uses its expected payment date. If it has none, it uses the order date plus your default payment terms (30 days unless you changed them) and the row says <em>terms</em>. Click the date on an order row to set the real one.</p>
+
+  <h2>Payments</h2>
+  <h3>What does a part payment do?</h3>
+  <p><strong>Paid</strong> goes up, <strong>Due</strong> goes down, and the row stays until <strong>Due</strong> is zero. You can record as many part payments as you need. A <a href="finance-rp-payments.html">payment</a> names one invoice or order. If a customer pays for several at once, leave it on account and it clears their oldest items first.</p>
+
+  <h3 id="credit">What is customer credit?</h3>
+  <p>Money you hold for a customer beyond everything they owe: an overpayment, or a deposit with no order. A payment <em>on account</em> clears the customer's oldest open items first. Only what is left over is credit. It has its own row and its own total, and it is never taken off what other customers owe you.</p>
+
+  <h3>I paid a supplier on account. Why is the bill still in Payables?</h3>
+  <p>Payables counts what is tied to each bill. Click the bill's number, and in <strong>Payments on This Expense</strong> attach the payment you already recorded. Do not record it again.</p>
+
+  <h3>I sent the payment through Revolut. Why is the bill still open?</h3>
+  <p>A draft waits for your approval in the Revolut app. The bill closes when the transfer has left your account and appears in the bank feed. Until then it is correct that it is still due.</p>
+
+  <h2 id="exclude">What does Exclude from P&amp;L really do?</h2>
+  <p>It keeps a record out of your profit figures. It also takes it <strong>out of Payables and Receivables</strong>, and off the customer's or supplier's statement. VAT and myDATA still count it.</p>
+  <div class="callout warn"><p><strong>Do not use it to tidy the list.</strong> If you exclude a bill you still have to pay, nothing in Finance will remind you to pay it.</p></div>
+
+  <h2>Something looks wrong: where to look</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check this first</th></tr></thead>
+    <tbody>
+      <tr><td>An unpaid bill is missing</td><td>Was <strong>Paid Now</strong> on? Is it still a received document in Expenses? Is it excluded from P&amp;L?</td></tr>
+      <tr><td>A paid bill is still listed</td><td>Is the payment tied to it? Click the bill number.</td></tr>
+      <tr><td>The same purchase is listed twice</td><td>A purchase order without its bill, and a separate bill for the same goods. Attach the bill to the order.</td></tr>
+      <tr><td>A customer paid but is still listed</td><td>Look in the <a href="banking-reconciliation.html">bank feed</a> under <strong>Needs Review</strong> and <strong>Unmatched</strong>.</td></tr>
+      <tr><td>An order vanished from Receivables</td><td>It has a draft invoice. Issue it.</td></tr>
+      <tr><td>The total does not match the statement</td><td>A supplier statement also counts the opening balance and received documents you have not booked. Payables does not.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Related pages</h2>
+  <ul class="feat">
+    <li><a href="finance-rp-payables.html">Payables</a> and <a href="finance-rp-receivables.html">Receivables</a>: the two lists, button by button.</li>
+    <li><a href="finance-doc-expenses.html">Expenses</a>: booking what suppliers filed.</li>
+    <li><a href="finance-rp-payments.html">Payments</a>: recording and sending money.</li>
+  </ul>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "title": "Η ιστοσελίδα σας στη Google",
+  "sample": "web",
+  "scenes": [
+    {
+      "goto": "/profile?tab=websites",
+      "focus": "button:has-text(\"Add Website\")",
+      "say": "Στις συνδέσεις του προφίλ σας, στην καρτέλα Websites, προσθέτετε την ιστοσελίδα σας."
+    },
+    {
+      "goto": "/websites/00000000-0000-4000-8000-0000000000a1",
+      "say": "Ανοίξτε τη, για να δείτε πώς πηγαίνει."
+    },
+    {
+      "scroll": "text=\"The Pages That Brought Them In\"",
+      "focus": "text=\"The Pages That Brought Them In\" >> xpath=ancestor::*[.//*[contains(text(),\"/slate\")]][1]",
+      "say": "Εδώ φαίνονται οι σελίδες που σας έφεραν επισκέπτες."
+    },
+    {
+      "scroll": "text=\"What to Do Next\"",
+      "focus": "text=\"What to Do Next\" >> xpath=ancestor::*[.//*[contains(text(),\"/oak-planks\")]][1]",
+      "say": "Στο What to Do Next βρίσκετε τα επόμενα βήματα, με σειρά."
+    },
+    {
+      "say": "Ορισμένες ενέργειες χρεώνουν μονάδες. Αφήστε τον δείκτη πάνω στο κουμπί, για να το δείτε πριν το πατήσετε."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "title": "Άδειες προσωπικού",
+  "sample": "hr",
+  "scenes": [
+    {
+      "goto": "/hr?tab=overview",
+      "say": "Στο HR βλέπετε ποιοι δουλεύουν σήμερα, και τι περιμένει την έγκρισή σας."
+    },
+    {
+      "scroll": "text=\"Waiting for you\"",
+      "focus": "main button:has-text(\"Approve\")",
+      "say": "Όταν ένας εργαζόμενος ζητήσει άδεια, το αίτημα εμφανίζεται στο Waiting for you."
+    },
+    {
+      "focus": "main button:has-text(\"Reject\")",
+      "say": "Πατήστε Approve για έγκριση, ή Reject για απόρριψη."
+    },
+    {
+      "goto": "/hr?tab=timeoff",
+      "say": "Στην καρτέλα Time Off είναι όλες οι άδειες."
+    },
+    {
+      "click": "button:has-text(\"Log Time Off\")",
+      "say": "Για να καταχωρίσετε εσείς μια άδεια, πατήστε Log Time Off."
+    }
+  ]
+}

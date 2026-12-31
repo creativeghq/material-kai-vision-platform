@@ -23,6 +23,20 @@ https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/
 
 Folder layout in the bucket mirrors the docs (e.g. `dashboard/`, `finance/`, `tools/`).
 
+## Training videos
+
+`training.html` and the video at the top of each guide page are written by
+`python scripts/training-videos/page.py`; do not edit those parts by hand. The voice and the
+captions are Greek, the rest of the guide is English. To add or change a video:
+
+1. Write its steps in `scripts/training-videos/videos/<name>.json`.
+2. `node scripts/training-videos/record.cjs <name> <folder>` plays the steps in the live app with
+   sample data (never a real account) and saves the screens.
+3. `compose.py` runs on the MIVAA server (`/var/tmp/training`), adds the voice and makes the MP4
+   and its cover picture. Speech is paid once per sentence and reused after that.
+4. Upload both to the `documentation` bucket under `training/`, add the video to `SECTIONS` in
+   `page.py`, and run it.
+
 ## Adding or editing a page
 
 1. Copy any existing page (e.g. `dashboard.html`) as a template.
@@ -47,4 +61,4 @@ git log <last-synced>..HEAD --no-merges --format="%h %s" | grep -E " (feat|fix)"
 Read each change against the page that describes its area, correct what moved or was renamed,
 add what is new, then update the marker below in the same commit as the page edits.
 
-**Last synced through:** `49a07d93e` (2026-11-27)
+**Last synced through:** `4b7887701` (2026-12-31)

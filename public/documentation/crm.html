@@ -10,10 +10,10 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / CRM</div>
   <h1>CRM</h1>
-  <div class="routes"><span class="badge route">/crm</span> <span class="badge route">/crm/leads/:id</span> <span class="badge route">/crm/contacts/:id</span> <span class="badge route">/crm/companies/:id</span> <span class="badge gated">crm.view</span></div>
-  <p class="lead">CRM is your relationship hub — the people and companies you do business with, the deals you are working, and the lists you file them under. It's organised into tabs, and each is documented in full (every column, every form field, how to add and edit records, and how it feeds invoicing and outreach) on its own page below.</p>
+  <div class="routes"><span class="badge route">/crm</span> <span class="badge route">/crm/leads/:id</span> <span class="badge route">/crm/contacts/:id</span> <span class="badge route">/crm/companies/:id</span> <span class="badge gated">CRM access</span></div>
+  <p class="lead">CRM holds everyone you do business with: enquiries, people, companies, and the deals you are working on. The record you keep here is the one used on every quote, order and invoice, so a correct VAT number or email here means a correct document later.</p>
 
-  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>CRM</strong>. Switch between the <strong>Pipeline</strong>, <strong>Leads</strong>, <strong>Users</strong>, <strong>Contacts</strong>, <strong>Companies</strong> and <strong>Categories</strong> tabs. A summary strip across the top shows <strong>Total Contacts</strong> and <strong>Total Companies</strong>.</p></div>
+  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>CRM</strong>. The tabs are <strong>Pipeline</strong>, <strong>Leads</strong>, <strong>Users</strong>, <strong>Contacts</strong>, <strong>Companies</strong>, <strong>Merchandise</strong> and <strong>Categories</strong>. Owners and admins also have <strong>Settings</strong>, which holds the <a href="crm-custom-fields.html">custom fields</a>. The number of contacts and companies is on the title row.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/crm/crm.png" alt="CRM Management with the four tabs and summary counts">
@@ -27,11 +27,13 @@
     <a class="card" href="crm-contacts.html"><div class="ico">📇</div><h3>Contacts</h3><p>Individual people — lead info, pricing, invoicing &amp; VAT, linked login, what they deal in.</p></a>
     <a class="card" href="crm-companies.html"><div class="ico">🏢</div><h3>Companies</h3><p>Organisations, suppliers &amp; customers — ΑΑΔΕ/ΓΕΜΗ, VIES and Peppol checks, bank accounts, agencies &amp; the factories they represent.</p></a>
     <a class="card" href="crm-categories.html"><div class="ico">🗂️</div><h3>Categories</h3><p>Your own colour-coded categories and the shared Industry / lead lists, in one table.</p></a>
+    <a class="card" href="#merchandise"><div class="ico">🎁</div><h3>Merchandise</h3><p>Stands, boards and catalogues that factories sent you, and who has each one now.</p></a>
+    <a class="card" href="crm-custom-fields.html"><div class="ico">🧩</div><h3>Custom Fields</h3><p>Your own fields on leads, contacts, companies and deals (Pro add-on).</p></a>
     <a class="card" href="crm-users.html"><div class="ico">🧑‍💻</div><h3>Users</h3><p>Your workspace's members, roles and invitations. Platform operators also see every platform account.</p></a>
   </div>
 
   <h2>Adding a person or a business — one question first</h2>
-  <p><strong>What it is —</strong> every <strong>Add contact</strong> / <strong>Add company</strong> button (and the App Launcher's <em>New Contact</em> chip) opens the same dialog, <strong>“What Are You Adding?”</strong>, before any form. <strong>Why it matters —</strong> the answer decides which side of the trade the party is on and whether they are invoiced against a VAT number or given a retail receipt — a contact nobody classified is treated as a private consumer by every fiscal path. The cards are grouped:</p>
+  <p>Every <strong>Add Contact</strong> / <strong>Add Company</strong> button (and the App Launcher's <em>New Contact</em> chip) opens the same dialog, <strong>“What Are You Adding?”</strong>, before any form. The answer decides which side of the trade the party is on and whether they are invoiced against a VAT number or given a retail receipt — a contact nobody classified is treated as a private consumer by every fiscal path. The cards are grouped:</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Group</th><th>Card</th><th>What happens</th></tr></thead>
     <tbody>
@@ -42,25 +44,45 @@
     </tbody>
   </table></div>
   <p>A <strong>business</strong> card goes to a second step: enter the name and VAT number and research it (for a Greek ΑΦΜ, ΑΑΔΕ then ΓΕΜΗ), check the identity it found, and press <strong>Continue</strong> to open the company form already filled in. If the ΑΦΜ turns out to belong to a sole trader, <strong>“This is a sole trader — add as a person instead”</strong> opens the contact form with the VAT number, country and trading name carried over.</p>
-  <div class="callout tip"><p><strong>“New” fills in where you are.</strong> When a list is filtered to one value — a single category, status, lifecycle stage, company, industry or profession — or you start from a record page, the new party opens with that value already set (a filtered category is joined on first save). From a customers-only or suppliers-only place, only the matching cards are offered, with <strong>Show all types</strong> for the rest. Nothing is locked; change any pre-filled value.</p></div>
+  <div class="callout tip"><p><strong>“New” fills in where you are.</strong> When a list is filtered to one value — a single category, status, lifecycle stage, company, industry or profession — or you start from a record page, the new party opens with that value already set (a filtered category is joined on first save). From a customers-only or suppliers-only place, only the matching cards are offered, with <strong>Show All Types</strong> for the rest. Nothing is locked; change any pre-filled value.</p></div>
 
   <h2>Finding people — search reaches your notes too</h2>
   <p>The search boxes on the Contacts and Companies lists, and the global <strong>Spotlight</strong> search (⌘K / Ctrl+K), match a party's name and trading name <em>and also</em> the text of the <strong>notes</strong> written on it — so “the one who wanted the oak samples” finds the company whose note says so.</p>
+
+  <h2>Which record do I need?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Situation</th><th>Create</th></tr></thead>
+    <tbody>
+      <tr><td>Someone asked a question or a price for the first time</td><td>A <a href="crm-leads.html">lead</a>. It stays out of your contacts until it goes somewhere.</td></tr>
+      <tr><td>A private person buys from you</td><td>A <a href="crm-contacts.html">contact</a>. They get retail receipts.</td></tr>
+      <tr><td>A business buys from you or sells to you</td><td>A <a href="crm-companies.html">company</a>, with its people linked as contacts.</td></tr>
+      <tr><td>You want to follow the money and the next step</td><td>A <a href="crm-deals.html">deal</a> on the contact or company.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="merchandise">Merchandise</h2>
+  <p>A register of promotional material: what a factory sent, how many pieces, what it cost and who has it. Use it so you can ask for a display stand back, or see what a factory has put into your showroom.</p>
+  <ol>
+    <li>Press <strong>Add Merchandise</strong> and fill in the <strong>Item</strong>, <strong>Type</strong>, <strong>Quantity</strong> and, if you know it, the <strong>Total Cost</strong> for all pieces together.</li>
+    <li>Choose <strong>Sent by Factory</strong> and <strong>Who Has It</strong>. Empty means it is with you.</li>
+    <li>When it comes back, use <strong>Returned</strong> on its row; when it is lost or used up, <strong>Gone</strong>. Do not delete it, or you lose the history.</li>
+  </ol>
+  <p><strong>View</strong> switches between <strong>Items</strong> and <strong>By Company</strong>. The same list shows on the company's own record.</p>
 
   <h2>Inviting people into the picture — members, customers &amp; guests</h2>
   <p>From a CRM <a href="crm-contacts.html">contact</a> or <a href="crm-companies.html">company</a>, the <strong>Invite</strong> button sends a sign-up link — <em>“Nobody has an account created for them.”</em> The kind of access you pick matters, because a workspace <strong>member</strong> can read your CRM, costs and pipeline, while an outsider sees only what's theirs:</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Invite as</th><th>What they get</th></tr></thead>
     <tbody>
-      <tr><td><strong>Customer account</strong></td><td>A login onto <em>their own</em> orders, invoices, receipts and balance — the <a href="client-portal.html">Client Portal</a>. Not a member; they see nothing else.</td></tr>
-      <tr><td><strong>Trade portal</strong></td><td>A company-level B2B account (reorder, approvals, spend caps) — the <a href="client-portal.html">Trade Portal</a>, opened from the company's <em>Trade portal</em> tab.</td></tr>
+      <tr><td><strong>Customer account</strong></td><td>A login onto <em>their own</em> orders, invoices, receipts and balance. Not a member; they see nothing else. An invitation is optional: any customer can already sign in with their email. See <a href="customer-account.html">Customer Account</a>.</td></tr>
+      <tr><td><strong>Trade Portal</strong></td><td>A company-level B2B account (reorder, approvals, spend caps) — the <a href="client-portal.html">Trade Portal</a>, opened from <strong>Trade Portal</strong> on the company's record.</td></tr>
       <tr><td><strong>Join your team</strong></td><td>A real workspace <strong>member</strong> with a role. The dialog warns you off this for a buyer — <em>“pick Customer account unless they actually work for you.”</em></td></tr>
       <tr><td><strong>Run their own workspace</strong></td><td>Mints a workspace they own (for a partner business you deal with).</td></tr>
       <tr><td><strong>Specific projects or properties</strong></td><td>A <strong>guest</strong> grant to named records only — see below.</td></tr>
     </tbody>
   </table></div>
   <ul class="feat">
-    <li><strong>A guest is “the outsider”.</strong> A guest has their own account and sees only <strong>Dashboard</strong> and <strong>“Shared with me”</strong> (<span class="badge route">/shared</span>) — the projects, properties and moodboards someone granted them, nothing else.</li>
+    <li><strong>A guest is “the outsider”.</strong> A guest has their own account and sees only <strong>Dashboard</strong> and <strong>“Shared with Me”</strong> (<span class="badge route">/shared</span>) — the projects, properties and moodboards someone granted them, nothing else.</li>
     <li><strong>One invitation, several records.</strong> A single guest invite can tick <em>many</em> records; one sign-up attaches them all (and links the CRM contact), and access ends when you revoke it.</li>
     <li><strong>Every invite is actually sent</strong> — and the dialog also shows a copyable link to hand over if the email doesn't arrive.</li>
   </ul>
@@ -69,11 +91,11 @@
   <ul class="feat">
     <li>Customers and suppliers you create here are who you pick when raising <a href="quotes.html">quotes</a> and <a href="finance-documents.html">invoices/bills</a>.</li>
     <li>The billing details, VAT number, credit limit and segment on a record drive validation and limits at invoice time (see <a href="finance-settings-general.html">Finance → Settings → General</a>).</li>
-    <li>Suppliers must be marked <em>is_supplier</em> here to appear in <a href="finance-receivables-payables.html">Payables</a>.</li>
+    <li>A company must be marked as a supplier here to appear in <a href="finance-receivables-payables.html">Payables</a>.</li>
     <li>Categories power targeted email outreach such as "Send to Customers" on catalogs.</li>
   </ul>
 
-  <div class="callout"><p>CRM is gated by the <code>crm.view</code> capability. On the <strong>Users</strong> tab every workspace sees its own team; platform user administration (account tiers, subscriptions, credits, <em>Add user</em>) appears below it only for the platform operator.</p></div>
+  <div class="callout"><p>The CRM needs a role that may see customers. If a person cannot open it, check their role in <a href="finance-settings-team.html">Team</a>.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

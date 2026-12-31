@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roles &amp; Access | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / Roles &amp; Access</div>
+  <h1>Roles &amp; Access</h1>
+  <div class="routes"><span class="badge route">/profile?tab=team</span> <span class="badge gated">Owner or admin</span></div>
+  <p class="lead">A role decides which parts of the platform a person can open and what they can change. Give each person the smallest role that covers their job. You can change it at any time.</p>
+  <figure class="video"><video controls preload="none" playsinline poster="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/invite-team.jpg" aria-label="Πρόσκληση συνεργάτη"><source src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/training/invite-team.mp4" type="video/mp4"></video><figcaption>Invite a teammate, in Greek. <a href="training.html">All training videos</a></figcaption></figure>
+
+  <h2>The two things that decide access</h2>
+  <ul class="feat">
+    <li><strong>The role</strong> a person has in the workspace. It belongs to that workspace only: the same person can be an owner in one and a sales rep in another.</li>
+    <li><strong>The modules</strong> the workspace has turned on. Nobody can open HR if the HR module is off, whatever their role.</li>
+  </ul>
+  <p>Both must say yes. This is the first thing to check when somebody cannot find a page. An accountant, a sales role, an estate agent and a client also get a short menu with only the pages they need every day.</p>
+
+  <h2>The roles</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Role</th><th>Opens on</th><th>What they can do</th><th>Module needed</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Owner</strong></td><td>Full workspace</td><td>Everything: every module, all settings, billing and the team.</td><td>—</td></tr>
+      <tr><td><strong>Admin</strong></td><td>Full workspace</td><td>Runs the workspace beside the owner. Cannot buy or cancel modules, and cannot appoint another admin.</td><td>—</td></tr>
+      <tr><td><strong>Member</strong></td><td>Full workspace, no administration</td><td>Standard staff: finance work, CRM, quotes, stock, projects, Inbox. No network, pricing or team management.</td><td>—</td></tr>
+      <tr><td><strong>Accountant</strong></td><td>Finance</td><td>Sees invoices, bills and reports, records payments and submits to myDATA. No settings, pricing, CRM or new documents.</td><td>Finance</td></tr>
+      <tr><td><strong>Sales Rep</strong></td><td>Sales</td><td>Quotes and orders for their own customers. Sees only their own work.</td><td>Quotes</td></tr>
+      <tr><td><strong>Sales Manager</strong></td><td>Sales, whole team</td><td>The same across the whole team's quotes. Cost and margin stay with the person who built the quote and the owner.</td><td>Quotes</td></tr>
+      <tr><td><strong>HR Officer</strong></td><td>HR, reading only</td><td>Reads the roster, absences and documents. No edits, payroll or salary changes.</td><td>HR</td></tr>
+      <tr><td><strong>HR Manager</strong></td><td>HR</td><td>Runs HR in full: employees, absences, onboarding, payroll, documents.</td><td>HR</td></tr>
+      <tr><td><strong>Warehouse Team</strong></td><td>Warehouse</td><td>Inventory, dispatch, movements and stocktakes. No finance, pricing, CRM or settings.</td><td>Warehouse</td></tr>
+      <tr><td><strong>Marketing Team</strong></td><td>Email Marketing</td><td>Designs templates and sends campaigns. No finance, pricing, CRM or settings.</td><td>Email Marketing</td></tr>
+      <tr><td><strong>Employee</strong></td><td>HR self-service</td><td>Their own HR record only: profile, onboarding, time off, documents, clock in and out.</td><td>HR</td></tr>
+      <tr><td><strong>Estate Agent</strong></td><td>Real Estate</td><td>Their own listings and leads, plus any listing marked “open for all”.</td><td>Real Estate</td></tr>
+      <tr><td><strong>Support</strong></td><td>Full workspace, for a set time</td><td>The same as a Member, until the time runs out. For outside help.</td><td>—</td></tr>
+      <tr><td><strong>Client</strong></td><td>Client view</td><td>Their own projects, quotes and moodboards, and nothing else.</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Who can open what</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Area</th><th>Roles</th></tr></thead>
+    <tbody>
+      <tr><td>Team, modules, automations, pricing rules, network</td><td>Owner, Admin</td></tr>
+      <tr><td>Buying or cancelling a module</td><td>Owner</td></tr>
+      <tr><td>Finance: see it and issue invoices</td><td>Owner, Admin, Member, Support. An accountant sees it but does not create new documents.</td></tr>
+      <tr><td>Finance: bank balance, profit, payments and other money work</td><td>Owner, Admin, Accountant</td></tr>
+      <tr><td>CRM</td><td>Owner, Admin, Member, Support, Sales Rep, Sales Manager, Estate Agent</td></tr>
+      <tr><td>Quotes</td><td>Owner, Admin, Member, Support, Sales Rep, Sales Manager</td></tr>
+      <tr><td>Inbox</td><td>Owner, Admin, Member, Support, Sales Rep, Sales Manager</td></tr>
+      <tr><td>Projects, moodboards</td><td>Owner, Admin, Member, Support</td></tr>
+      <tr><td>Warehouse</td><td>Owner, Admin, Member, Support, Warehouse Team</td></tr>
+      <tr><td>HR records of others</td><td>Owner, Admin, HR Manager. An HR Officer can only read.</td></tr>
+      <tr><td>Email Marketing</td><td>Owner, Admin, Marketing Team</td></tr>
+      <tr><td>Agent Hub</td><td>Everyone except Accountant and Client. The assistant can only do what the person's role allows.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><p><strong>Bank details are protected.</strong> A customer's or supplier's IBAN is shown only to people with CRM or Finance access.</p></div>
+
+  <h2>Invite a teammate</h2>
+  <ol>
+    <li>Click your profile photo → <strong>My Profile</strong> → <strong>Workspace</strong> → <strong>Team</strong>, then open <strong>Invitations</strong>. Only an owner or admin sees <strong>Team</strong>.</li>
+    <li>Choose the <strong>Role &amp; portal</strong>. The list leaves out a role whose module is off, so turn the module on first if you miss one.</li>
+    <li>Enter their <strong>Email</strong> and press <strong>Send Invitation</strong>. Without an email, press <strong>Generate Link Instead</strong> and send the link yourself.</li>
+    <li>They open the link, sign in or create an account, and join with that role.</li>
+  </ol>
+  <p><strong>What happens next:</strong> the invitation waits under <strong>Awaiting Acceptance</strong>, where you can copy the link again or revoke it. A link works for 30 days and for one person. Once accepted, the person appears under <strong>Members</strong>.</p>
+  <div class="callout"><p><strong>Making somebody an admin.</strong> You cannot invite an admin directly. Invite the person in another role. Once they have joined, the owner changes the role to Admin under <strong>Members</strong>.</p></div>
+
+  <h2>Change a role or remove a person</h2>
+  <ul class="feat">
+    <li><strong>Change:</strong> in <strong>Team → Members</strong> pick another role. The person sees the new menu the next time a page loads.</li>
+    <li><strong>Remove:</strong> press <strong>Remove from workspace</strong>. They lose access immediately. Everything they created stays.</li>
+    <li>The owner's own role is locked.</li>
+  </ul>
+
+  <h2>Client logins</h2>
+  <p>A client is not invited from <strong>Team</strong>. They join through the project you share with them, or through a referral.</p>
+  <ul class="feat">
+    <li>They see their own projects, quotes and moodboards. The menu is only <strong>Dashboard</strong> and <strong>Shared with Me</strong>.</li>
+    <li>They never see your CRM, finance, stock, other clients, or the Agent Hub.</li>
+    <li>What a client sees of a project is described in <a href="projects-client-view.html">Client View</a>.</li>
+    <li>A customer who only wants their invoices and balance does not need a role at all. See <a href="customer-account.html">Customer Account</a>.</li>
+  </ul>
+
+  <h2>Warehouse logins</h2>
+  <p>Give people in the warehouse the <strong>Warehouse Team</strong> role, not Member.</p>
+  <ul class="feat">
+    <li>They get the Warehouse module: inventory, dispatch, movements and stocktakes, and they can record goods coming in and going out.</li>
+    <li>They open an order from the dispatch list, where they prepare and ship it. They do not get its finance page.</li>
+    <li>They do not see customers in CRM, pricing rules, finance or settings.</li>
+    <li>The assistant works for them on stock questions, within the same limits.</li>
+  </ul>
+
+  <h2>Give outside help for a set time</h2>
+  <p>Use the <strong>Support</strong> role for an accountant's technician, a consultant or our own team, when they need to look inside for a short time.</p>
+  <ol>
+    <li>In <strong>Team → Invitations</strong> choose <strong>Support</strong> and set <strong>Access Lasts</strong>: from 1 hour to 7 days. The time starts when they accept.</li>
+    <li>When it ends, they see “Your access has ended” and can press <strong>Request Approval to Enter Workspace</strong>.</li>
+    <li>You see the request in <strong>Team → Support Access</strong>. Press <strong>Approve</strong> and choose how long the new access and the PIN last, then <strong>Create PIN</strong>. Or press <strong>Deny</strong>.</li>
+    <li>Give them the 6-digit PIN yourself. It is shown once. They type it and press <strong>Enter Workspace</strong>.</li>
+  </ol>
+  <p><strong>End Access</strong> stops it early. A support person cannot manage the team or extend their own time.</p>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Problem</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>A colleague cannot find a page</td><td>Their role in the tables above, then the module in <a href="account-modules.html">Modules</a>. Ask them to reload after a change.</td></tr>
+      <tr><td>A role is not in the invitation list</td><td>Its module is off in this workspace.</td></tr>
+      <tr><td>You cannot see <strong>Team</strong></td><td>You are not an owner or admin in this workspace.</td></tr>
+      <tr><td>The invitation link does not work</td><td>It is older than 30 days, was used once already, or was revoked. Send a new one.</td></tr>
+      <tr><td>A colleague sees another business's records</td><td>They are in another workspace. Profile photo → <strong>Workspaces</strong>.</td></tr>
+      <tr><td>A sales rep misses a colleague's quote</td><td>A rep sees only their own. Use Sales Manager for a team-wide view.</td></tr>
+    </tbody>
+  </table></div>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

@@ -10,68 +10,62 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-settings.html">Settings</a> / General</div>
   <h1>Settings · General</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">The General section is where you set the defaults that every new document inherits — the payment terms, the VAT rate and the catalogue markup — how often you file your VAT return, plus a handful of safety rules that decide what happens at the moment you issue a document. Set these once and you stop re-typing them on every invoice; the toggles then act as guardrails so risky documents are caught before they go out.</p>
+  <div class="routes"><span class="badge route">/finance?tab=settings&amp;section=general</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">General holds the starting values of new documents and the rules that stop a bad sale: a buyer with a closed VAT number, a price below cost, an order from someone who has not paid. Set it up once, and change it when your policy changes.</p>
 
   <h2>Where it is</h2>
-  <p>Top navigation → <strong>Finance</strong> → <strong>Settings</strong> tab → <strong>General</strong> (in the row of settings sub-tabs).</p>
-
-  <h2>What's on the screen</h2>
-  <p>Two areas, top to bottom:</p>
-  <ul class="feat">
-    <li><strong>Default fields</strong> — inline fields for payment terms, VAT %, the VAT return (Φ.2) filing frequency and catalogue markup %. (The statement email subject and body moved to <a href="finance-settings-accounts-payments.html">Accounts &amp; Payments → Statements</a>.)</li>
-    <li><strong>Order &amp; credit rules</strong> — buyer-VAT and credit-limit switches <em>plus</em> a default credit/balance hold and a minimum order value. These are the <strong>defaults</strong>; each customer can override them in CRM.</li>
-  </ul>
-  <p>Everything is edited in place; a single <strong>Save settings</strong> button at the bottom commits your changes.</p>
+  <p><strong>Finance → Tools → Settings → General</strong>. Press <strong>Save Settings</strong> at the bottom after any change.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/settings-general.png" alt="Finance Settings — General">
-    <figcaption>The General settings section.</figcaption>
+    <figcaption>The General section of Finance settings.</figcaption>
   </figure>
 
-  <h2>The default fields, explained</h2>
-  <p>Payment terms, VAT % and markup pre-fill on every new document so you don't have to type them each time; you can still override them on an individual document. The filing frequency drives the VAT Return page.</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Field</th><th>What it does</th></tr></thead>
+  <h2>Defaults</h2>
+  <p>What a new document starts with. You can still change each one on the document.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td><strong>Default payment terms (days)</strong></td><td>The number of days used to calculate a new document's due date. Sets the payment window applied by default to invoices.</td></tr>
-      <tr><td><strong>Default VAT %</strong></td><td>The VAT rate applied to new document lines by default.</td></tr>
-      <tr><td><strong>VAT return (Φ.2) filing</strong></td><td><em>Monthly</em> (default) or <em>Quarterly</em> — how often this business files its VAT return. The <a href="finance-op-vat-return.html">VAT Return</a> page opens on your last finished period of that kind, and the “VAT return ready” reminder is sent once per period.</td></tr>
-      <tr><td><strong>Default catalog markup %</strong></td><td>The markup applied when converting a catalogue product's cost into a sell price on a document. This is the platform-wide default — per-category rules set in <a href="finance-settings-pricing.html">Settings → Pricing</a> override it.</td></tr>
+      <tr><td><strong>Default Payment Terms (Days)</strong></td><td>Gives the due date: issue date plus this number of days.</td></tr>
+      <tr><td><strong>Default VAT %</strong></td><td>The VAT a new line starts with.</td></tr>
+      <tr><td><strong>New Quotes</strong></td><td><em>Final Prices, VAT Included</em> or <em>Net Prices, VAT Added On Top</em>.</td></tr>
+      <tr><td><strong>VAT Return (Φ.2) Filing</strong></td><td>Monthly or quarterly. It decides which period the <a href="finance-op-vat-return.html">VAT Return</a> opens on and when you are reminded.</td></tr>
+      <tr><td><strong>Default Catalog Markup %</strong></td><td>Added over your cost when a product goes on a quote and no other <a href="finance-settings-pricing.html">markup rule</a> applies.</td></tr>
     </tbody>
-  </table>
-  </div>
+  </table></div>
 
-  <h2>Order &amp; credit rules (defaults — overridable per customer)</h2>
-  <p>These are safety rules that fire at <em>Issue</em> time. They're the <strong>workspace defaults</strong>; <em>each customer can override them in CRM</em>. The VAT switches are off by default; the credit/minimum-order limits are off (“No limit” / “No minimum”) until you set a number.</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Setting</th><th>What to set / when to turn it on</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Block issuance when the buyer VAT number is ΑΑΔΕ-inactive</strong></td><td>Stops you issuing to a buyer whose VAT number is flagged inactive by ΑΑΔΕ. Turn on to be certain you never bill a deregistered VAT number.</td></tr>
-      <tr><td><strong>Block issuance when the buyer VAT was never validated (stricter)</strong></td><td>Blocks issuance unless the buyer's VAT has actually been validated. Turn on when an unverified VAT number is unacceptable on any document.</td></tr>
-      <tr><td><strong>Default credit / balance hold (€)</strong></td><td>The default credit limit checked when you issue against a CRM customer (blank = “No limit”). The amount a customer may owe before the credit check trips.</td></tr>
-      <tr><td><strong>Block (instead of warn) when over the credit limit</strong></td><td>Upgrades the credit-limit check from a warning into a hard block. Turn on when going over a buyer's limit should never be allowed.</td></tr>
-      <tr><td><strong>Minimum order value (€)</strong></td><td>The smallest order you'll accept (blank = “No minimum”).</td></tr>
-      <tr><td><strong>Block issuance when the order is below the minimum value</strong></td><td>Stops (rather than just flags) orders under the minimum.</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <div class="callout"><p><strong>What a block does:</strong> a blocked issuance isn't a dead end — it <strong>raises an approval request and notifies the responsible sales team</strong> (via the platform's notification/Flows engine), and an approver can release it. So the guardrail protects you without permanently stopping a legitimate deal.</p></div>
-  <p>The credit limit, minimum order and these rules can each be <strong>overridden per customer</strong> on their CRM record (the “Payment Rules” card) — see <a href="crm.html">CRM</a>. The defaults here apply to any customer without an override.</p>
+  <h2>Buyer Risk Checks</h2>
+  <p>These run when you issue an invoice to a customer from the CRM.</p>
+  <ul class="feat">
+    <li><strong>Block When the Buyer VAT Number Is AADE-Inactive</strong>: stops an invoice to a business that has closed.</li>
+    <li><strong>Block When the Buyer VAT Was Never Validated</strong>: the stricter check. Every business must be verified first.</li>
+    <li><strong>Warn When the Buyer Goes Over Their Credit Limit</strong>: tells you, and lets you continue.</li>
+    <li><strong>Block Instead of Warn Over the Credit Limit</strong>: stops you.</li>
+  </ul>
 
-  <h2>How to change a default — step by step</h2>
-  <ol>
-    <li>Go to <strong>Finance → Settings → General</strong>.</li>
-    <li>Edit the field you want to change inline (for example, set <strong>Default payment terms (days)</strong> to a new value), or flip one of the issuance / credit-limit toggles.</li>
-    <li>Repeat for any other fields or toggles you want to adjust.</li>
-    <li>Click <strong>Save settings</strong> to commit your changes.</li>
-  </ol>
+  <h2>Quote Governance</h2>
+  <ul class="feat">
+    <li><strong>Block Selling Below Cost.</strong> On: a price below what you pay is refused, and no discount can take a price under it. Off: you only see the margin.</li>
+    <li><strong>Sales Reps See Cost and Margin.</strong> Off hides your cost from people with a sales login.</li>
+  </ul>
 
-  <div class="callout tip"><p><strong>Worked example — standard 30-day net invoices with a VAT guardrail.</strong> Open General → set <strong>Default payment terms (days)</strong> to <em>30</em> → set <strong>Default VAT %</strong> to your standard rate → turn on <strong>Block issuance when the buyer VAT number is ΑΑΔΕ-inactive</strong> → click <strong>Save settings</strong>. From now on every new invoice is dated 30 days out with the right VAT pre-filled, and if you ever try to issue one to a buyer whose VAT has gone inactive, issuance is stopped before the document goes out.</p></div>
+  <h2>Order Rules</h2>
+  <p>The defaults for every customer. You can set different values on a customer's CRM record.</p>
+  <ul class="feat">
+    <li><strong>Default Credit / Balance Hold (€)</strong>: the most a customer may owe. Empty means no limit.</li>
+    <li><strong>Minimum Order Value (€)</strong>, with <strong>Block Below the Minimum Order Value</strong>.</li>
+    <li><strong>Block While the Buyer Has an Unpaid or Overdue Invoice</strong>.</li>
+  </ul>
+  <p>When a rule stops an invoice, an approval request goes to the people responsible. If one of them approves, it can be issued. Requests are answered in <a href="finance-settings-team.html">Settings → Team</a>.</p>
 
-  <h2>What it affects</h2>
-  <p>Payment terms, VAT % and markup pre-fill <strong>every new document</strong> you create — so the values flow through to each invoice, receipt and other document at creation time (see <a href="finance-documents.html">Finance → Documents</a>). The four toggles don't change a document's content; they run as <strong>checks at the moment you issue</strong>, either warning you or blocking the issue when the buyer's VAT or credit limit fails the rule you enabled. Catalogue markup feeds the cost-to-sell-price conversion, which per-category rules in <a href="finance-settings-pricing.html">Settings → Pricing</a> can override, and the credit limit each check measures against lives on the customer in the <a href="crm.html">CRM</a>.</p>
+  <h2>Team Expense Cards</h2>
+  <p><strong>Create a Reimbursement Payable on Approval.</strong> On: an approved <a href="finance-op-expense-cards.html">expense card</a> shows in Payables and Planning, and you mark it paid there. Off: the card is only approved, and you pay the person outside the platform.</p>
+
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>A new invoice ignores the default days.</strong> The customer has their own payment terms on their CRM record.</li>
+    <li><strong>An invoice is blocked and you do not know why.</strong> The message names the rule. Find it in the lists above.</li>
+    <li><strong>A setting went back.</strong> You left without pressing <strong>Save Settings</strong>.</li>
+  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

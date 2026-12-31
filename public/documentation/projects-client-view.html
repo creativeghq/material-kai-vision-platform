@@ -9,70 +9,55 @@
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="projects.html">Projects</a> / Client View</div>
-  <h1>Projects · Client View</h1>
-  <div class="routes"><span class="badge route">/projects/:id</span> <span class="badge gated">owner &amp; project team</span></div>
-  <p class="lead">The Client View is the project-level deliverable — the thing you actually send to the client. It bundles selected presentation sheets, drawn from <em>any</em> of the project's boards, into one client-ready package: a PDF plus a revocable online page. This guide covers the full builder (every field), what the client experiences at the online page, and exactly how to assemble and deliver one.</p>
+  <h1>Projects: Client View</h1>
+  <div class="routes"><span class="badge route">/projects/:id?tab=client-view</span> <span class="badge route">/cv/:token</span> <span class="badge">Projects module</span> <span class="badge gated">Owner &amp; project team</span></div>
+  <p class="lead">A client view is the presentation you send to the client. It puts the sheets you choose, from any of the project's moodboards, into one PDF and one online page where the client can approve or comment.</p>
 
-  <h2>Where it is</h2>
-  <p>Apps menu → <strong>Projects Hub</strong> → <strong>Projects</strong> → open a project to reach its detail page (<span class="badge route">/projects/:id</span>) → the <strong>Client</strong> stage → <strong>Client View</strong> (owner and <a href="projects-overview.html#team">project team</a>; never shown to an invited client) → <strong>New Client View</strong>.</p>
+  <h2>When to use it</h2>
+  <p>When the design is ready to be shown as one thing. For a single moodboard, its own deck is enough: see <a href="moodboards-sheets.html">sheets</a>. The client view needs at least one sheet to exist first.</p>
 
-  <h2>What a Client View is, and why it matters</h2>
-  <p><strong>What it is —</strong> a project-level deliverable that bundles selected <a href="moodboards.html">presentation sheets</a> — drawn from <em>any</em> of the project's boards — into one client-ready package: a <strong>PDF</strong> plus a revocable <strong>online page</strong>.</p>
-  <p><strong>Why it matters —</strong> by the end of a project your best work is scattered across several boards as individual sheets. The client shouldn't have to receive five separate boards and stitch the story together themselves. A Client View bundles the sheets <em>you choose</em>, in the <em>order you choose</em>, into a single coherent presentation — so the client gets one polished thing instead of a pile of parts. It sits one level above a single board's deck: a board's deck is the lightweight, single-board PDF; the Client View combines sheets from <em>several</em> boards and adds an interactive online surface on top of the PDF.</p>
-
-  <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/projects/project-client-view.png" alt="A project's Client View tab">
-    <figcaption>A project's Client View tab — the client-ready deliverable.</figcaption>
-  </figure>
-
-  <h2>What's on the screen — the builder (every field)</h2>
-  <p>Open the <strong>Client View</strong> tab and click <strong>New Client View</strong>. The builder offers these fields:</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Field</th><th>Notes</th></tr></thead>
-    <tbody>
-      <tr><td>Title</td><td>The deliverable's title (e.g. <em>Modern Bathroom Design</em>).</td></tr>
-      <tr><td>Subtitle</td><td>A secondary line under the title.</td></tr>
-      <tr><td>Client name</td><td>Shown as "Prepared for…".</td></tr>
-      <tr><td>Date</td><td>The date for the deliverable.</td></tr>
-      <tr><td>Sheets to include</td><td>Pick and order the presentation sheets — drawn from any board in the project.</td></tr>
-      <tr><td>FF&amp;E source quote</td><td>Choose a <a href="quotes.html">quote</a> to render its live FF&amp;E table.</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p>When you're done, <strong>Save &amp; generate PDF</strong> — or <strong>Save draft</strong> to come back later.</p>
-
+  <h2>Make one and send it</h2>
+  <ol>
+    <li>Open the project, then <strong>Design → Presentations</strong>, and switch to <strong>Client Views</strong>.</li>
+    <li>Press <strong>New Client View</strong> and fill in the <strong>Title</strong>, <strong>Subtitle</strong>, <strong>Client Name</strong> (printed after “Prepared for”) and <strong>Date</strong>.</li>
+    <li>Under <strong>Sheets to include</strong> pick the sheets and put them in order.</li>
+    <li>Switch on the extras you have ready (below).</li>
+    <li>Press <strong>Save &amp; Generate PDF</strong>, or <strong>Save Draft</strong> to finish later.</li>
+    <li>Press <strong>Send by Email</strong>, or <strong>Copy Link</strong> and send it yourself.</li>
+  </ol>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/projects/client-view-builder.png" alt="The New Client View builder">
     <figcaption>The New Client View builder.</figcaption>
   </figure>
 
-  <h2>What the client experiences at /cv/:token</h2>
-  <p>When you share a Client View, the client opens a public page at <span class="badge route">/cv/:token</span> — no login required, just the link. They see the bundled deck (the PDF you generated) plus whichever interactive extras you switched on:</p>
-  <ul class="feat">
-    <li><strong>Lighting moods</strong> — switch the hero render between lighting presets so the client sees the space in different light.</li>
-    <li><strong>Live FF&amp;E table</strong> — a furniture, fixtures &amp; equipment list pulled live from a linked <a href="quotes.html">quote</a>, so it stays accurate.</li>
-    <li><strong>Inline approve / comment</strong> — the client can sign off or leave feedback directly on the page.</li>
-  </ul>
-  <p>Because access is tied to that token, you can <strong>revoke the share link at any time</strong> to cut off access — useful once a project is closed or if a link was sent in error. For more on how the public-facing page behaves, see <a href="public-pages.html">Public pages &amp; sharing</a>.</p>
+  <h2>The extras on the online page</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Switch</th><th>What the client gets</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Lighting Moods</strong></td><td>The render in different light.</td></tr>
+      <tr><td><strong>Live FF&amp;E Pricing</strong></td><td>The products and prices of the quote you choose under <strong>FF&amp;E source quote</strong>. It follows the quote as it changes.</td></tr>
+      <tr><td><strong>Client Feedback</strong></td><td>Approve and comment on the page.</td></tr>
+      <tr><td><strong>Scroll Walkthrough</strong></td><td>A walk through the <a href="3d-rooms.html">3D room</a> you choose. Prices are never shown in it.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h2>How to deliver a Client View — step by step</h2>
-  <ol>
-    <li>Open the project → <strong>Client View</strong> → <strong>New Client View</strong>.</li>
-    <li>Set the <strong>Title</strong>, <strong>Subtitle</strong>, <strong>Client name</strong> and <strong>Date</strong>.</li>
-    <li><strong>Select and order</strong> the sheets to include — you can draw them from any of the project's <a href="moodboards.html">boards</a>.</li>
-    <li>Optionally pick an <strong>FF&amp;E source quote</strong> (to render its live FF&amp;E table) and switch on <strong>Scroll Walkthrough</strong> with a <strong>3D Room</strong> — the client scrolls through the home room by room, each room ending on its render or Photo Mode picture, and can walk freely at any point. See <a href="3d-rooms.html">3D Rooms</a>.</li>
-    <li><strong>Save &amp; generate PDF</strong> to produce the downloadable version of the package — or <strong>Save draft</strong> to come back later.</li>
-    <li><strong>Copy the share link</strong> and send it to the client; revoke it at any time to cut off access. See <a href="public-pages.html">Public pages &amp; sharing</a> for how the public page behaves.</li>
-    <li>Read the client's inline <strong>approvals and comments</strong> back in the project.</li>
-  </ol>
+  <h2>What the client sees, and what comes back</h2>
+  <p>The client opens the link without a login. Approvals and comments appear on the client view in your project, under <strong>Feedback</strong>.</p>
+  <div class="callout warn"><p><strong>The link is live.</strong> If you change the 3D room or the quote, the client sees the change at once. The PDF does not change until you press <strong>Regenerate PDF</strong>. To close access use <strong>Disable Link</strong>.</p></div>
+  <figure>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/projects/project-client-view.png" alt="A project's Client View tab">
+    <figcaption>A project's Client View tab — the client-ready deliverable.</figcaption>
+  </figure>
 
-  <div class="callout tip"><p><strong>Worked example — handing over a bathroom design.</strong> Open the project → <strong>Client View</strong> → <strong>New Client View</strong> → set the <strong>Title</strong> to <em>Modern Bathroom Design</em>, add a subtitle, the client's name and a date → pick the strongest sheets from across the project's boards and order them → choose the FF&amp;E source quote so the page shows a live FF&amp;E table, and the bathroom's 3D room for the scroll walkthrough → <strong>Save &amp; generate PDF</strong> → copy the share link and email it. The client opens <span class="badge route">/cv/:token</span>, scrolls through the room, tries the lighting moods, and approves inline — and that approval comes back into the project.</p></div>
-
-  <h2>What it affects</h2>
-  <p>Anything the client does on the online page — an approval or a comment — comes <strong>back into the project</strong>, so you read their feedback in one place rather than chasing it across email. Switch on only the embeds you actually have ready — there's no point enabling the scroll walkthrough or lighting moods if you haven't built the 3D room or rendered its rooms yet.</p>
-
-  <div class="callout"><p><strong>In short:</strong> assemble the chosen sheets into a Client View, generate the PDF, and send the revocable share link. The client opens it at <span class="badge route">/cv/:token</span>, explores the interactive extras, and approves or comments — and their feedback returns to the project.</p></div>
+  <h2>When something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Why, and what to do</th></tr></thead>
+    <tbody>
+      <tr><td>There are no sheets to choose</td><td>Make a <a href="projects-technical-plans.html">technical plan</a> or a <a href="moodboards-sheets.html">moodboard sheet</a> first. The moodboard must belong to this project.</td></tr>
+      <tr><td>The client says the link does not open</td><td>It was disabled or the client view was deleted. Copy a new link.</td></tr>
+      <tr><td>The PDF shows old sheets</td><td>Press <strong>Regenerate PDF</strong>.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

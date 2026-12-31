@@ -10,279 +10,215 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Inbox</div>
   <h1>Inbox</h1>
-  <div class="routes"><span class="badge route">/inbox</span> <span class="badge gated">inbox.use</span></div>
-  <p class="lead">The Inbox is one place for every conversation your team relies on — team chats, customer threads, <strong>WhatsApp</strong>, <strong>email</strong>, <strong>social DMs and comments</strong> and <strong>lead-form</strong> submissions — organised, searchable, and assigned to the right person. Every member gets their <strong>own email address</strong> that files straight into the Inbox, each conversation can have an <strong>owner</strong>, and you can <strong>follow up</strong> automatically when nobody answers. An order that arrives as a message becomes a <strong>real order</strong> without re-typing, a supplier's PDF becomes a <strong>bill</strong> in two clicks, and an <strong>AI assistant</strong> can draft or send replies and hand the thread to your team when it should. This guide walks every part of it: what each control is, why it matters, how to use it, and what it changes elsewhere in the platform.</p>
+  <div class="routes"><span class="badge route">/inbox</span> <span class="badge gated">Inbox access · Inbox module</span></div>
+  <p class="lead">The Inbox keeps every conversation of your business in one place: email, WhatsApp, social messages, lead forms and team chats. You see who answers each one, you reply with the customer's history in view, and a message can become an order, a task or a supplier bill.</p>
 
-  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>Inbox</strong>.</p></div>
-
-  <div class="callout tip"><p><strong>Recommended reading order</strong>: <strong>the top bar &amp; list</strong> → <strong>replying</strong> (the reply box, signature, Insert menu) → <strong>assigning &amp; labels</strong> → <strong>Follow up</strong> → <strong>WhatsApp</strong> → <strong>the AI assistant</strong>. The first parts work the moment you have access; WhatsApp needs a connected number (see <a href="account-social.html">Profile → Social Accounts</a>).</p></div>
+  <div class="callout"><p><strong>How to open it:</strong> <strong>Inbox</strong> in the top menu, or in the bottom bar on a phone. You see the conversations of the workspace you are in.</p></div>
 
   <figure>
     <img src="assets/inbox/inbox.png" alt="The Inbox with the folder menu and filters on top, the conversation list, an open conversation and the customer's details">
     <figcaption>The Inbox: channels, search and filters on top; below them the list, the open conversation and the customer's details.</figcaption>
   </figure>
 
-  <h2>What this page is for</h2>
-  <p><strong>What it is —</strong> a single view that brings together the conversations your team relies on so they don't end up scattered across separate apps. <strong>Why it matters —</strong> when conversations live in one searchable, assigned place, nothing falls through the cracks and the right person always picks up the right thread. By default it shows the conversations of the workspace you're working in.</p>
+  <h2>A normal day in the Inbox</h2>
+  <ol>
+    <li>Open the Inbox and set <strong>Assigned</strong> to <strong>Mine</strong>. Then look at <strong>Unassigned</strong>.</li>
+    <li>Open a conversation. The newest message is at the bottom. Press <strong>Profile</strong> to see the customer's orders, quotes and open invoices.</li>
+    <li>Reply. Finished? Use <strong>Send and Mark Done</strong>. If they write again, it comes back by itself.</li>
+    <li>Waiting for an answer? Set a <a href="#followup"><strong>Follow Up</strong></a>, so you do not have to remember.</li>
+    <li>If a number shows beside <strong>To Approve</strong>, check what your <a href="#rules">email rules</a> prepared.</li>
+  </ol>
 
-  <h2>Layout — top bar, list, conversation, details</h2>
-  <p><strong>What it is —</strong> two lines on top (where to look and what to show), then one panel with the <strong>conversation list</strong>, the <strong>open conversation</strong> and, on a wide screen, the <strong>customer's details</strong> beside it. The <strong>Profile</strong> button shows or hides the details; on a smaller screen they slide over the conversation. On a phone it's one column at a time, the folders are in the menu at the top left, and a conversation opens full screen.</p>
+  <h2>What arrives here</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Kind</th><th>Where it comes from</th><th>Good to know</th></tr></thead>
+    <tbody>
+      <tr><td>Email</td><td>Your own Inbox address</td><td>See <a href="#email">Email</a>.</td></tr>
+      <tr><td>WhatsApp</td><td>A number you connected or bought</td><td>See <a href="#whatsapp">WhatsApp</a>.</td></tr>
+      <tr><td>Social messages and comments</td><td>Your <a href="account-social.html">connected social accounts</a></td><td>A reply to a comment is <strong>public</strong>. You can answer the person privately instead.</td></tr>
+      <tr><td>Lead form</td><td>A form in a Facebook or Instagram ad</td><td>You cannot reply inside it. Use the contact details they gave, or add them to CRM.</td></tr>
+      <tr><td>Team</td><td>Your colleagues</td><td>Only the people in it can see it.</td></tr>
+      <tr><td>Customer chat</td><td>A private link you send</td><td>The customer needs no account. See <a href="#share">Share a conversation</a>.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h3>The top bar</h3>
+  <h2>Find a conversation</h2>
   <ul class="feat">
-    <li><strong>Channels — All / Platform / WhatsApp</strong> — beside the title. <em>Platform</em> is your email, team chats, social messages and customer threads; <em>WhatsApp</em> is only WhatsApp.</li>
-    <li><strong>Search conversations</strong> and <strong>Compose</strong> (see below), with <strong>Settings</strong> between them.</li>
-    <li><strong>The ⋯ menu</strong> — <strong>Search messages</strong>, <strong>Scheduled</strong> (messages waiting to go out), <strong>Message templates</strong> and <strong>Copy your address</strong>, your own Inbox email address.</li>
-    <li><strong>Folder menu</strong> — the first button under the channels. Pick <strong>Inbox</strong>, <strong>Unread</strong> (with a count), <strong>Follow Up</strong>, <strong>Done</strong>, <strong>Starred</strong>, <strong>Drafts</strong>, <strong>Sent</strong> or <strong>Archived</strong>. Done is not one-way: a new message from the customer brings the conversation back to the Inbox. A count reading <em>“98+”</em> means more pages exist.</li>
-    <li><strong>Assigned</strong> — <em>Mine</em>, <em>Unassigned</em> or one teammate.</li>
-    <li><strong>Labels</strong> — pick one or several; each shows the number of <em>open</em> conversations carrying it (see <a href="#labels">Labels</a>).</li>
-    <li><strong>Every Number</strong> — on the WhatsApp tab, when your workspace has more than one WhatsApp number.</li>
+    <li><strong>All / Platform / WhatsApp</strong> chooses the channel. Platform is everything except WhatsApp.</li>
+    <li><strong>The folder menu</strong> has <strong>Inbox</strong>, <strong>Unread</strong>, <strong>Follow Up</strong>, <strong>Done</strong>, <strong>Starred</strong>, <strong>Drafts</strong>, <strong>Sent</strong> and <strong>Archived</strong>.</li>
+    <li><strong>Assigned</strong> and <strong>Labels</strong> narrow the list. <strong>Filter conversations</strong> adds source, dates and orders waiting for approval.</li>
+    <li><strong>Search conversations</strong> looks through all of them, not only those on the screen.</li>
+    <li><strong>⋯ → Search Messages</strong> finds single messages by words, channel, date, sent or received, labels and files. Press <strong>Export</strong> to download the results.</li>
   </ul>
+  <p>Filters change only what you see. Your colleagues' lists stay the same.</p>
+  <h3>On a phone</h3>
+  <p>Swipe left to delete and right to mark as done. Each has an <strong>Undo</strong>. Tap a face to start selecting several conversations. Pull down to refresh.</p>
 
-  <h3>The list</h3>
+  <h2>Start a conversation</h2>
+  <p>Press <strong>Compose</strong> and choose a tab:</p>
   <ul class="feat">
-    <li><strong>Grouped by day</strong> — each day shows how many conversations it holds; click it to fold it away.</li>
-    <li><strong>Search conversations</strong> — searches every conversation on the server (subject, preview, sender, phone and message text — never private notes), not just the page you've loaded. <em>Look inside every message</em>, above the results, opens the same words in Search messages.</li>
-    <li><strong>Filter conversations</strong> — narrow by <em>Source</em> (only the sources your mailbox actually has), <em>Order</em> (<em>Waiting for approval</em> / <em>Approved</em> / <em>Dismissed</em>), <em>Type</em>, dates and more. The filters in force show above the list, each with an ✕.</li>
-    <li><strong>Each row</strong> shows the channel on the picture, the owner when there is one, how long they have been <strong>waiting</strong> for an answer, a subject line on email, a <strong>Files</strong> chip when it holds attachments, an <strong>AI</strong> tag when the assistant is on, and when a follow-up is due. The list loads more as you scroll (or <strong>Load older conversations</strong>).</li>
-    <li><strong>Faces</strong> — an email sender's avatar is their photo when known, else their Gravatar, else their company's logo (never for personal mail domains such as Gmail or Outlook), else a generated face.</li>
+    <li><strong>Team</strong>: a topic and the colleagues in it.</li>
+    <li><strong>Customer Chat</strong>: a CRM contact. You send them a private link.</li>
+    <li><strong>Email</strong>: goes out from your own Inbox address, with Cc, Bcc and files.</li>
+    <li><strong>WhatsApp</strong>: a phone number. The first message must be an approved template.</li>
   </ul>
-  <h3>On a phone — gestures</h3>
-  <ul class="feat">
-    <li><strong>Swipe left</strong> on a conversation to delete it (it goes to Archived, where it can be restored); <strong>swipe right</strong> to mark it Done. The toast's <strong>Undo</strong> puts it back exactly as it was.</li>
-    <li><strong>Tap an avatar</strong> (or long-press a row) to start selecting. The top bar becomes a selection bar: the count, <em>Mark read</em>, <em>Done</em>/<em>Reopen</em>, <em>Delete</em>, <em>Follow up</em>, and a menu with <em>Select all</em>, <em>Assign to me</em> and labels.</li>
-    <li><strong>Pull down</strong> from the top of the list to refresh.</li>
-  </ul>
-  <p><strong>What it affects:</strong> views, tabs, filters and search only change what <em>you</em> see — they don't move or hide anything for teammates.</p>
-  <div class="callout"><p><strong>All workspaces</strong> (in the ⋯ menu) is a <strong>platform-operator</strong> control that shows conversations across every workspace. Regular members always see the active workspace only — switch workspace to see another one's conversations.</p></div>
-
-  <h2>Acting on several conversations at once</h2>
-  <p><strong>What it is —</strong> tick the checkbox on rows (or the header box to select everything shown) and a bar appears: <strong>Mark read</strong>, <strong>Done</strong> (or <strong>Reopen</strong> on the Done tab), <strong>Label</strong>, <strong>Assign to me</strong>, <strong>Follow up</strong> and <strong>Delete</strong>. In <strong>Archived</strong> the bar offers <strong>Restore</strong> and, for owners and admins, <strong>Delete forever</strong>. <strong>Why it matters —</strong> tidying fifty threads after a campaign is one action, not fifty. If some fail, the bar says how many (e.g. <em>“10 of 12 — 2 failed”</em>) and keeps the failed ones selected.</p>
-  <div class="callout warn"><p><strong>Delete vs Delete forever.</strong> <strong>Delete</strong> moves a conversation to <strong>Archived</strong> for 30 days, then it's removed. <strong>Delete forever</strong> (owners/admins, from Archived only, behind a confirmation) removes every message, note and attachment now. It only leaves <em>this</em> Inbox — the other person still has their copy.</p></div>
-
-  <h2>The conversation channels</h2>
-  <div class="cards">
-    <div class="card"><div class="ico">👥</div><h3>Team</h3><p>Private discussions between members of your team — visible only to the people in them.</p></div>
-    <div class="card"><div class="ico">💬</div><h3>WhatsApp</h3><p>Messages on a connected WhatsApp number, read and answered here.</p></div>
-    <div class="card"><div class="ico">✉️</div><h3>Email</h3><p>Mail sent to your personal workspace address lands here as a thread you reply to.</p></div>
-    <div class="card"><div class="ico">📣</div><h3>Social DM &amp; comments</h3><p>DMs and comments under your own posts on connected social accounts. A comment reply is <strong>public</strong>; the message's DM button answers the person privately instead.</p></div>
-    <div class="card"><div class="ico">📋</div><h3>Lead form</h3><p>A Meta Instant Form submission arrives as a thread holding the answers. There's no conversation to reply into, so contact them with the details they gave or <strong>Add to CRM</strong>.</p></div>
-    <div class="card"><div class="ico">🔗</div><h3>Customer / shared</h3><p>Threads opened to an outside party through a link, so they can take part without an account.</p></div>
-  </div>
-
-  <h2>Starting a conversation — Compose</h2>
-  <p><strong>Compose</strong> opens <em>New Conversation</em> with four tabs:</p>
-  <ul class="feat">
-    <li><strong>Team</strong> — a <em>Topic</em> and the teammates in it.</li>
-    <li><strong>Customer</strong> — pick a CRM contact, an optional subject and first message. You can copy a private share link for them afterwards.</li>
-    <li><strong>Email</strong> — sent <em>from your own Inbox address</em>: To (with contact suggestions), Cc / Bcc, Subject, the message (with formatting) and several attachments.</li>
-    <li><strong>WhatsApp</strong> — a <em>Phone number</em> and optional name (plus a <strong>From</strong> picker when you have more than one number). This opens the conversation without sending anything; the first message must be an approved template.</li>
-  </ul>
-  <p><strong>Email from a record.</strong> The <strong>Email</strong> button on a CRM lead, contact, company or deal, on a project's Overview, in Finance → Parties and in Appointments opens this same composer here in the Inbox, addressed to that person and linked to the record — instead of your computer's mail app. Nothing is sent until you press Send.</p>
   <figure><img src="assets/inbox/new-conversation.png" alt="Starting a conversation from the Inbox"><figcaption>Starting a conversation from <strong>Compose</strong>.</figcaption></figure>
+  <p>The <strong>Email</strong> button on a lead, contact, company, deal or project opens this same window, already addressed and connected to that record.</p>
 
-  <h2>Reading a conversation</h2>
+  <h2>Reply</h2>
+  <p>The reply box is at the bottom. Its colour and text always tell you whether you write to the customer or to your team.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Control</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Reply, Reply All, Private Note</td><td>A private note is amber. Only your team sees it.</td></tr>
+      <tr><td><strong>Suggest Reply</strong></td><td>The assistant writes a draft. You edit and send it. Costs 1 credit.</td></tr>
+      <tr><td><strong>Improve</strong></td><td><strong>Rewrite Clearly</strong>, <strong>Make It Shorter</strong> or <strong>Make It Formal</strong>. Facts, prices and dates stay.</td></tr>
+      <tr><td><strong>Insert</strong></td><td><strong>My Booking Link</strong>, <strong>Propose Meeting Times</strong> (three free slots from your <a href="account-schedule.html">Schedule</a>) or <strong>A Project Task</strong>.</td></tr>
+      <tr><td><strong>Templates</strong></td><td>Ready answers. See below.</td></tr>
+      <tr><td>Cart</td><td>Adds up to 10 products or services, with this customer's prices.</td></tr>
+      <tr><td>Paperclip</td><td>Up to 10 files, 20&nbsp;MB per message.</td></tr>
+      <tr><td><strong>Send</strong></td><td>Its arrow has <strong>Send and Mark Done</strong> and <strong>Send Later</strong>: tomorrow morning, tomorrow afternoon, Monday morning, or a date you pick.</td></tr>
+    </tbody>
+  </table></div>
   <ul class="feat">
-    <li><strong>It opens on the newest messages</strong>, at the bottom, 20 at a time. Scroll up (or <strong>Load earlier messages</strong>) for older ones.</li>
-    <li><strong>Email reads like mail.</strong> The subject sits on top, earlier emails fold to one line you open on click, and the latest shows the sender, To and Cc as people chips, the body as the sender formatted it, and <strong>Attachments</strong> as cards. Images load by default, including logos embedded in the message itself (how Outlook sends signatures). A wide newsletter is scaled to fit the screen rather than cut off. WhatsApp, social and team chats stay as chat bubbles.</li>
-    <li><strong>Timeline events</strong> — assignment, Done / reopen, labels and the assistant switching on or off appear as small event cards in the thread. When the assistant hands a conversation to the team, the card says so and why, and an unowned thread offers <strong>Assign to me</strong>.</li>
-    <li><strong>The message menu</strong> — <strong>Reply</strong>, <strong>React</strong>, <strong>Copy text</strong> and, under <strong>More</strong>: <strong>Forward</strong> (into another conversation you can write to), <strong>Pin to top</strong>, <strong>Star</strong>, <strong>Add text to note</strong> and <strong>Remove from this inbox</strong> (removes our copy; WhatsApp has no unsend).</li>
-    <li><strong>Links are links</strong> — a pasted URL is clickable and shows a preview of the page.</li>
+    <li><strong>Drafts save themselves</strong> and wait for you on any device.</li>
+    <li><strong>Scheduled</strong>, in the ⋯ menu, lists what waits to go out. You can cancel it there.</li>
+    <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd>) sends. In a chat, <kbd>Enter</kbd> alone sends too. In an email it starts a new line.</li>
+    <li>Your <strong>signature</strong> goes under every email. Design it in <a href="account-profile.html#signature">Profile</a>. You can leave it off one email with its tick.</li>
   </ul>
 
-  <h2>Replying — the reply box</h2>
-  <p><strong>What it is —</strong> one card at the bottom of the conversation. On email on a desktop it is collapsed to a single line so the message gets the whole pane; clicking it — or <em>Reply all</em>, <em>Forward</em>, <em>Note</em>, <em>Suggest reply</em>, or a message's own Reply — opens a large reply window with the message you're answering on top and the full reply box below. Closing the window keeps the draft; sending closes it. Chats and phones keep the reply box inline. <strong>Why it matters —</strong> everything you need to answer well (the right recipients, a signature, a ready-made answer, a later send time, a follow-up) is in the same place, and the box says in words whether you're writing to the customer or to your team.</p>
+  <h3 id="templates">Templates: answers you use often</h3>
+  <ol>
+    <li>Write the answer once in the reply box.</li>
+    <li>Press <strong>Templates</strong> and save the current text. Choose if it is private or shared with your team.</li>
+    <li>Next time, press <strong>Templates</strong>, search and click it.</li>
+  </ol>
+  <p>Write <code>{first_name}</code>, <code>{name}</code> or <code>{email}</code> in the text and it is filled in for each person. Only the person who made a template can change it.</p>
+
+  <h3 id="tracking">See if an email was opened</h3>
+  <p>Turn on <strong>Track opens</strong> before you send. Your copy then shows how many times it was opened and when. The customer does not see this. The number is approximate, because some mail apps open images by themselves and others block them.</p>
+
+  <h2>Organise the work</h2>
+  <h3 id="assign">Give each conversation an owner</h3>
+  <p>Press <strong>Assign</strong> in the conversation and choose a colleague or yourself. They get access to it and it appears under their <strong>Mine</strong>. Email sent to a person's own address is assigned to them automatically.</p>
+  <h3 id="labels">Labels</h3>
+  <p>Labels group conversations, for example “Complaint” or “New shop”. Owners and admins create them in <strong>Settings → Labels</strong>. A label can apply itself with <strong>Auto-apply</strong> (the lightning icon):</p>
   <ul class="feat">
-    <li><strong>Reply / Reply all / Private note</strong> — the menu at the top-left. <em>Reply all</em> appears on email when others were copied in. A <strong>Private note</strong> turns the box amber and is seen only by your team.</li>
-    <li><strong>Cc / Bcc</strong> and <strong>Track opens</strong> — on email replies (see <a href="#tracking">Open tracking</a>).</li>
-    <li><strong>The toolbar</strong> — <strong>Suggest reply</strong> (the assistant drafts one for you to edit; 1 credit; you can tell it what the reply should do), <strong>Improve</strong> (<em>Rewrite clearly</em> / <em>Make it shorter</em> / <em>Make it formal</em>, keeping every fact, price and date), <strong>Insert</strong>, formatting, emoji, attach, and the product/service cart.</li>
-    <li><strong>Formatting</strong> — email takes bold, italic, links, lists and quotes, with a preview; it's sent as HTML only when you use formatting.</li>
-    <li><strong>Files</strong> — up to 10 files (20&nbsp;MB) per message by the paperclip, drag-and-drop or paste. Social replies are text only.</li>
-    <li><strong>Send</strong> is a split button: <strong>Send</strong>, <strong>Send and mark done</strong> (<kbd>Ctrl/⌘</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd>), and <strong>Send later</strong> — <em>Tomorrow morning</em>, <em>Tomorrow afternoon</em>, <em>Monday morning</em> or <em>Pick a date and time…</em>. Scheduled messages are listed under <strong>Scheduled</strong> in the ⋯ menu, where a waiting one can be cancelled.</li>
-    <li><strong>Keyboard</strong> — <kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> sends everywhere. On chat channels <kbd>Enter</kbd> sends; on email <kbd>Enter</kbd> is a new line.</li>
-    <li><strong>Drafts</strong> — an unsent reply is saved as you type and comes back when you return (on any device); it's listed under <strong>Drafts</strong>. The discard button (with the bin icon) throws it away.</li>
-    <li><strong>Writing score</strong> — on email, a score beside Send says how likely the message is to get a reply (length, questions, sentence length, a short subject) and what to change.</li>
-    <li><strong>Follow up</strong> — the alarm-clock button beside Send sets a follow-up that starts once this message has gone (see <a href="#followup">Follow up</a>).</li>
+    <li><strong>by keywords</strong>, which is free, or</li>
+    <li><strong>by a description</strong> that the AI checks, which uses credits.</li>
+  </ul>
+  <p>It works on new messages only. A label can also start an <a href="flows.html">automation</a> or choose who gets a WhatsApp campaign.</p>
+  <h3>Several at once</h3>
+  <p>Tick the rows you want. A bar offers <strong>Mark Read</strong>, <strong>Done</strong>, <strong>Label</strong>, <strong>Assign to Me</strong>, <strong>Follow Up</strong> and <strong>Delete</strong>.</p>
+  <div class="callout warn"><p><strong>Delete</strong> moves a conversation to <strong>Archived</strong> for 30 days, and <strong>Restore</strong> brings it back. <strong>Delete Forever</strong> (owners and admins) removes it at once. In both cases the other person keeps their copy.</p></div>
+
+  <h2 id="followup">Follow up when nobody answers</h2>
+  <p>Press <strong>Follow Up</strong> in the conversation, or the clock beside <strong>Send</strong>.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>Boomerang</th><th>Automatic outreach</th></tr></thead>
+    <tbody>
+      <tr><td>What it does</td><td>Hides the conversation and brings it back on top, unread, on the day you choose.</td><td>Sends up to 5 messages for you, on the days you set.</td></tr>
+      <tr><td>Use it when</td><td>You want to decide yourself.</td><td>You would only write “did you see my email?”.</td></tr>
+      <tr><td>It stops when</td><td>You press <strong>Bring Back Now</strong>.</td><td>They answer. An out-of-office reply does not count.</td></tr>
+    </tbody>
+  </table></div>
+  <p>The <strong>Follow Up</strong> folder lists everything that waits, and how many were answered in the last 90 days. If a follow-up cannot be sent, the conversation returns to the top and says why.</p>
+
+  <h2 id="rules">Email rules: let emails sort themselves <span class="badge gated">Owner / admin</span></h2>
+  <p>A rule does something with every email of a certain kind that arrives, for example “When an invoice arrives from outside Greece, email a copy to my accountant”.</p>
+  <ol>
+    <li>Press <strong>Settings</strong> at the top of the Inbox and open <strong>Email Rules</strong>.</li>
+    <li>Under <strong>New Rule</strong>, write what you want in your own words and press <strong>Make the Rule</strong>.</li>
+    <li>Check what it understood: which emails, and what happens. A rule can send a copy to up to 10 addresses, add a label or file a supplier document.</li>
+    <li>Turn on <strong>Ask me first</strong> if you want to approve each one.</li>
+    <li>Press <strong>Turn It On</strong>.</li>
+  </ol>
+  <p><strong>What happens next:</strong> the rule works on emails that arrive from then on, never on old ones. With <strong>Ask me first</strong>, each match waits under <strong>To Approve</strong>, where you press <strong>Approve</strong> or <strong>Dismiss</strong>. Each email it acts on costs 20 credits. The rule shows how many emails matched in the last 30 days, and it is listed in <a href="flows.html">Automations</a> too.</p>
+
+  <h2 id="documents">Invoices and other documents in an email</h2>
+  <p>When a PDF or photo of a document arrives, the Inbox reads it and shows a card: what it is, dates, who it is billed to, VAT, amount and the last digits of the IBAN. Badges tell you <strong>Overdue</strong>, <strong>Not Paid</strong>, <strong>Check the details</strong> or <strong>In Your Expenses</strong>.</p>
+  <ol>
+    <li>Compare the card with the file. Press <strong>Open File</strong> to see it.</li>
+    <li>Press <strong>Add as Expense</strong> to book it, or <strong>Pay</strong> to prepare the payment. For a customer's order press <strong>Create Order</strong>.</li>
+    <li>The ⋯ menu also has <strong>Create a Purchase Order</strong>, <strong>Create a Sales Order</strong>, <strong>Create a Quote</strong>, <strong>Pay This Invoice</strong> and <strong>File in Supplier Documents</strong>.</li>
+  </ol>
+  <p><strong>What happens next:</strong> a form opens, already filled in, with the file attached. Nothing is booked until you save it. An invoice that also came through myDATA says so and is not booked twice. The buttons for money need Finance access.</p>
+  <p>Voice messages get a written transcript under the player.</p>
+
+  <h2>Orders that arrive as a message</h2>
+  <p>If order reading is on in your workspace, a message that is really an order gets an <strong>Order</strong> badge and a proposal. The products are matched to your catalogue and priced with your rules.</p>
+  <ol>
+    <li>Open <strong>Order</strong> in the conversation.</li>
+    <li>Fix the lines with <strong>Edit</strong> and <strong>Save Lines</strong>. Anything it could not match or price is marked for you. It does not guess.</li>
+    <li>Press <strong>Approve as Pre-Order</strong>, or <strong>Dismiss</strong>.</li>
+  </ol>
+  <p><strong>What happens next:</strong> approving creates a draft sales order in <a href="finance-doc-orders.html">Orders</a>. Owners, admins and the two sales roles can approve.</p>
+
+  <h2>The customer beside the conversation</h2>
+  <p>Press <strong>Profile</strong> or the person's name.</p>
+  <ul class="feat">
+    <li><strong>Profile</strong>: contact, company, what they bought, open invoices, orders, quotes, projects, deals and coming meetings.</li>
+    <li><strong>New Order</strong>, <strong>Meeting</strong> and <strong>Task</strong> create the record with this customer already set. A meeting can also send them a calendar invitation.</li>
+    <li>If the person is not in your CRM, add them here. An existing contact with the same address is used first.</li>
+    <li><strong>Find the Business</strong> looks up which company is behind a number or address. Nothing is saved until you agree.</li>
+    <li><strong>Mood</strong>: <strong>Analyse Conversation</strong> suggests the right tone.</li>
+    <li><strong>JARVIS</strong>: a summary, the action items, or an answer to your question about this conversation.</li>
   </ul>
 
-  <h3>Reply settings — signature &amp; AI autocomplete</h3>
-  <p>The settings icon in the reply box opens <strong>Reply settings</strong>:</p>
+  <h2 id="email">Email: your own address</h2>
+  <p>Every member gets a personal address. It is made from your name when you open the Inbox. Copy it with <strong>⋯ → Copy Your Address</strong>. If the name is taken, you choose another.</p>
+  <p>Do customers already write to another address? Set that mailbox to forward to this one. When you answer, the email leaves from your Inbox address.</p>
+
+  <h2 id="whatsapp">WhatsApp</h2>
+  <div class="callout warn"><p><strong>The 24-hour rule.</strong> For 24 hours after a customer's last message, you can write anything. After that, WhatsApp accepts only a template Meta approved. The reply box tells you and offers <strong>Send a Template</strong>. This is WhatsApp's rule, and it applies to follow-ups and to the assistant too.</p></div>
   <ul class="feat">
-    <li><strong>Email signature</strong> — shows who you're signing as and links to <strong>Profile → Profile → Email signature</strong> to design or edit it. Under an email reply the signature is previewed with an <em>Include my signature</em> tick, so you can leave it off one message.</li>
-    <li><strong>AI autocomplete</strong> — off by default. When on, it suggests how to finish your sentence when you pause; press <kbd>Tab</kbd> to accept. Each suggestion uses a small amount of credits.</li>
+    <li>With labels, WhatsApp can show as <strong>Folders</strong>, one for each label, or as a <strong>List</strong>.</li>
+    <li>With more than one number, the <strong>Every Number</strong> menu separates them.</li>
+    <li>You can send a WhatsApp <strong>form</strong>. The answers come back as a message.</li>
+    <li>Missed and finished calls appear in the conversation.</li>
   </ul>
-  <div class="callout tip"><p><strong>Designing your signature.</strong> In <strong>Profile → Profile</strong>, the <strong>Email signature</strong> card → <strong>Design your signature</strong>: Name, Job title, Company, Phone, Email, Website, Location, Tagline, a Logo image URL (https) and an optional confidentiality note, with a live preview. It's added under every email you send from the Inbox — replies, new emails, scheduled emails and follow-ups. <strong>Copy for Gmail / Outlook</strong> copies the same design for your mail app. Inbox emails go out as a plain personal email with your signature, not wrapped in a branded newsletter layout.</p></div>
+  <p>Connect a number, write templates and build forms in <a href="account-social.html">Social Accounts</a>.</p>
 
-  <h3>The Insert menu</h3>
-  <ul class="feat">
-    <li><strong>My booking link</strong> — your public profile's booking page. If online booking is off it tells you to turn it on in <em>Profile → Availability</em>.</li>
-    <li><strong>Propose meeting times</strong> — three free slots in the next two weeks, inside the hours you set in Availability and clear of your bookings and CRM meetings.</li>
-    <li><strong>A project task</strong> — pick an open task; its title, due date and link go into the message.</li>
-    <li><strong>Snippets</strong> — reusable replies with <code>{first_name}</code>, <code>{name}</code> and <code>{email}</code> filled in for the recipient. <strong>Save this message as a snippet</strong> creates one; tick <em>Share with my team</em> to make it shared. Most-used come first.</li>
-  </ul>
-
-  <h2 id="tracking">Open tracking (opt-in)</h2>
-  <p><strong>What it is —</strong> a <strong>Track opens</strong> toggle on every email composer. A tracked email shows <em>“Opened 3× · last …”</em> or <em>“No open recorded yet”</em> on your copy — visible to your team only, never to the customer. Your choice is remembered in your browser. <strong>Why it matters —</strong> you know whether a quote was looked at before you chase it.</p>
-  <div class="callout warn"><p>The count is <strong>approximate</strong>: some mail apps load images automatically (counting an open nobody made), others block them (hiding a real one).</p></div>
-
-  <h2 id="assign">Owners — assigning a conversation</h2>
-  <p><strong>What it is —</strong> each conversation can have <strong>one owner</strong>. The <strong>Assign</strong> button in the conversation header lists your team; pick someone, yourself, or <strong>Unassign</strong>. <strong>Why it matters —</strong> “who's answering this?” has one answer. The owner shows on the list row, <strong>Mine</strong> / <strong>Unassigned</strong> filter on it, and new mail to a person's own address is assigned to them automatically. Assigning someone gives them access to the conversation and is recorded in the timeline.</p>
-
-  <h2 id="labels">Labels</h2>
-  <p><strong>What it is —</strong> colour-coded tags for conversations, created per workspace by owners and admins. Tag a conversation from the <strong>Labels</strong> button in its header (or several at once from the bulk bar). <strong>Why it matters —</strong> labels filter the list, show live counts in the Labels menu, can <strong>drive a <a href="flows.html">Flow</a></strong> (a label added fires an automation), can target a <strong>WhatsApp campaign</strong>, and the <a href="agent-hub.html">assistant</a> can read and set them.</p>
-  <ul class="feat">
-    <li><strong>Manage them in the Labels menu.</strong> Hover a label for <strong>Rename</strong>, <strong>Colour</strong> and <strong>Delete</strong> (the label comes off every conversation; the conversations and messages stay). <strong>New label</strong> at the bottom creates one.</li>
-    <li><strong>Auto-apply.</strong> The ⚡ on a label opens <em>Auto-apply</em>: <strong>Keywords</strong> (comma-separated, matched anywhere in the customer's message ignoring case and accents — free) and/or <strong>Describe when it applies (AI)</strong> (a sentence the AI checks new messages against; uses credits), limited to chosen <strong>Channels</strong> or all. It only labels <em>new</em> incoming messages — nothing already in the Inbox is relabelled — and it only ever adds a label.</li>
-  </ul>
-
-  <h2>Search messages &amp; export</h2>
-  <p><strong>What it is —</strong> <strong>Search messages</strong> in the ⋯ menu turns the list into a message search: every matching <em>message</em> across the workspace, newest first, by words, channel (WhatsApp / Email / Social / Team), <strong>Received</strong> or <strong>Sent</strong>, date range (From / To), labels and <em>With files</em>. Click a row to jump to its conversation. <strong>Export CSV</strong> downloads the results (very large exports are capped — narrow the filters for the rest). <strong>Why it matters —</strong> “which customer asked about the oak decking last spring?” is one search, not an afternoon of scrolling.</p>
-
-  <h2 id="followup">Follow up — Boomerang and Automatic outreach</h2>
-  <p><strong>What it is —</strong> the alarm-clock button in the conversation header (and beside Send, and in the bulk bar) offers two kinds of follow-up. <strong>Why it matters —</strong> a quote you sent and never heard back about comes back to you, or gets chased for you, without a reminder in someone's head.</p>
-  <div class="cards">
-    <div class="card"><div class="ico">🪃</div><h3>Boomerang</h3><p>Takes the conversation out of the list and brings it back <strong>to the top, unread</strong> on the day you pick — <em>Tomorrow</em>, <em>In 3 days</em>, <em>In a week</em>, <em>In 2 weeks</em> or a date and time — with an optional note to yourself. <strong>Bring back now</strong> cancels it.</p></div>
-    <div class="card"><div class="ico">📨</div><h3>Automatic outreach</h3><p>Up to <strong>5</strong> follow-up messages sent as replies on the days you set (<em>If no reply in…</em>, then <em>Sends N days after the one before</em>). The moment they write back, the rest is cancelled — an <strong>out-of-office reply does not count</strong>. Each step can be written for you from the conversation.</p></div>
-  </div>
-  <ul class="feat">
-    <li><strong>Timing</strong> — tick <em>Only on working days, 09:00–18:00</em>, and <em>Send at their best time</em> (when this person usually writes to you) when there's enough history.</li>
-    <li><strong>While sending</strong> — the Follow up button beside Send: <em>Back on top if no reply in…</em> (a Boomerang) or <em>Send follow-ups if no reply…</em>; it starts after the message goes out. Not available with Send later.</li>
-    <li><strong>In bulk</strong> — select conversations → <strong>Follow up</strong> → a Boomerang day, or <em>Send a follow-up to each…</em>; each conversation stops on its own when that person answers.</li>
-    <li><strong>The Follow Up folder</strong> lists everything waiting, split into <strong>Boomerang</strong> and <strong>Automatic outreach</strong>, ordered by when each fires, under a results line: <em>sent · got a reply · answered before the nudge</em> over the last 90 days. The same follow-ups show on the CRM contact and deal.</li>
-    <li><strong>A follow-up that fails</strong> is reported in the conversation and brings it back on top — never silently dropped.</li>
-  </ul>
-  <div class="callout warn"><p><strong>On WhatsApp</strong> a follow-up usually lands outside the 24-hour window, where free text is refused. Pick an approved template under <em>“If WhatsApp's 24-hour window has closed, send this approved template instead”</em> and it goes out as that template (billed like any template); otherwise the Inbox warns you when you schedule it.</p></div>
-
-  <h2>WhatsApp conversations</h2>
-  <p><strong>What it is —</strong> customer messages on your connected WhatsApp numbers, read and answered here. <strong>Why it matters —</strong> customers expect to reach a business on WhatsApp, and handling those threads beside everything else means fast replies and nothing missed.</p>
-  <ul class="feat">
-    <li><strong>Folders or List.</strong> Once you label WhatsApp conversations, the WhatsApp tab opens in <strong>Folders</strong> — one folder per label plus <em>No label</em> (a conversation with two labels is in both). The folder with the newest message is on top, and one holding unread conversations turns green with the count and a preview. Switch to <strong>List</strong> for the plain list; your choice is remembered.</li>
-    <li><strong>Several numbers.</strong> When the workspace has more than one number, the <strong>Every Number</strong> menu separates them, and New conversation asks which number to send <strong>From</strong>. One customer writing to two of your numbers is two conversations.</li>
-    <li><strong>Assigned on reply.</strong> When a customer messages, the conversation is created (or updated) and lands with the right owner.</li>
-    <li><strong>Calls</strong> — a WhatsApp call that ended, was missed or failed, and a call-permission request, appear as events in that customer's conversation.</li>
-    <li><strong>Send a WhatsApp form</strong> — the form button in the reply box sends one of your published <a href="account-social.html">WhatsApp forms</a>. The customer fills in fields inside WhatsApp, and the answers arrive as a message in the conversation — an order form is read by order intake exactly like a typed order.</li>
-  </ul>
-
-  <h3>Templates and the 24-hour window</h3>
-  <p>WhatsApp draws a line between <em>answering a customer who contacted you</em> and <em>reaching out first</em>:</p>
-  <ul class="feat">
-    <li><strong>Inside 24 hours</strong> of the customer's last message you can reply <strong>free-form</strong>.</li>
-    <li><strong>Outside it</strong> (or before they've ever written), only a template <strong>approved in advance</strong> by Meta can be sent. The reply box says the window is closed and offers <strong>Send a template</strong>: pick an approved template, fill its variables, preview, send. Private notes are always allowed, and you can still message them from the WhatsApp Business app on your phone — it syncs back into the thread.</li>
-  </ul>
-  <div class="callout warn"><p>The <strong>24-hour window</strong> is WhatsApp's rule, not ours. The Inbox follows it for you — and so does the AI assistant, which won't try to answer a conversation whose window has closed.</p></div>
-
-  <h2>Email — your own address, in the Inbox</h2>
-  <p><strong>What it is —</strong> every member gets a <strong>personal email address</strong> that delivers straight into the Inbox. <strong>Why it matters —</strong> customer email is threaded, searchable and assignable beside your WhatsApp and team chats.</p>
-  <ul class="feat">
-    <li><strong>You get it by opening the Inbox</strong> — in the form <code>firstname.lastname@mail.materialshub.gr</code>, from your profile name (Greek names are transliterated). Copy it from the ⋯ menu beside Compose (<em>Copy your address</em>).</li>
-    <li><strong>If your name's taken, you pick your own</strong> — the platform never appends a number.</li>
-    <li><strong>Already have an address customers use?</strong> Forward that mailbox here.</li>
-    <li><strong>Replying</strong> — goes to the customer's Reply-To if they set one; <em>Reply all</em> copies everyone else on their email. Cc/Bcc and attachments are sent as you'd expect, and a send that fails says so rather than silently dropping.</li>
-  </ul>
-  <div class="callout"><p><strong>One-time operator setup.</strong> Receiving mail on <code>mail.materialshub.gr</code> relies on a mail worker your operator sets up once. After that every member's address just works.</p></div>
-
-  <h2>The customer's details — Profile, Mood and JARVIS</h2>
-  <p><strong>What it is —</strong> the <strong>Profile</strong> button (or the contact's name) in the conversation header shows <em>Customer profile</em>, beside the conversation on a wide screen. <strong>Why it matters —</strong> you answer with the customer's history in view, and act on it without leaving the conversation.</p>
-  <ul class="feat">
-    <li><strong>Profile tab</strong> — the contact and company (with copy buttons on email and phone), <strong>Customer value</strong>, <strong>Open invoices</strong>, <strong>Orders</strong> (with <em>“owes …”</em> when something's outstanding), <strong>Quotes</strong>, <strong>Projects</strong>, <strong>Deals</strong>, <strong>Coming up</strong> (meetings and appointments), <strong>Recent conversations</strong> with the same person, and participants.</li>
-    <li><strong>Quick actions</strong> — <strong>New order</strong> (prefilled with this customer), <strong>Meeting</strong> (puts it on the calendar with a reminder, and can email the customer a calendar invite) and <strong>Task</strong>. <strong>Update a project</strong> changes a project's status in place, shows its open tasks, and adds a task linked back to this conversation.</li>
-    <li><strong>Not in your CRM</strong> — an email sender you don't know can be added in one step (an existing contact with that address is reused first).</li>
-    <li><strong>WhatsApp / Social tab</strong> — the service-window state, the WhatsApp profile, and adding them to the CRM.</li>
-    <li><strong>Mood tab</strong> — <strong>Analyse conversation</strong> reads the conversation's sentiment and suggests a tone.</li>
-    <li><strong>JARVIS tab</strong> — <strong>Summarise</strong>, <strong>Action items</strong> (owner and deadline per line), and a free question about the conversation. Billed to the person asking.</li>
-  </ul>
-  <p><strong>Ask JARVIS about this conversation</strong>, in the conversation's ⋯ menu, opens the <a href="agent-hub.html">Agent Hub</a> about this conversation instead.</p>
-
-  <h2>Files in a conversation — orders, bills and payments</h2>
-  <p><strong>What it is —</strong> hover an attachment for its actions menu: <strong>Create an order</strong> (the New Order dialog, prefilled with the customer), <strong>Book as a supplier bill</strong> and <strong>Pay this invoice</strong> (the expense form opens with the file read and attached as the receipt; an unpaid bill then offers <strong>Pay via Revolut</strong> or <strong>Pay later</strong>), <strong>File in supplier documents</strong>, and <strong>Download</strong>. Members only. <strong>Why it matters —</strong> a supplier's emailed invoice becomes a booked bill — and a payment ready for approval — without downloading and re-uploading it.</p>
-
-  <h2>Reading what customers send in — voice notes, documents &amp; spreadsheets</h2>
-  <p>On inbound WhatsApp and email the Inbox understands attachments on the way in (files land in a private bucket):</p>
-  <ul class="feat">
-    <li><strong>A voice note is transcribed.</strong> A <strong>Transcript</strong> block sits under the audio player; <strong>Transcribe</strong> runs it on demand if it hasn't.</li>
-    <li><strong>A document is read and tagged.</strong> A PDF or photo gets a badge naming what it is (e.g. <em>supplier invoice</em>, <em>“· unsure”</em> when low-confidence), the facts printed on it, and a masked <em>“bank details printed · IBAN ending NNNN”</em> chip. A supplier invoice or receipt offers <strong>Add as expense</strong>; <strong>Read it</strong> covers anything not yet processed.</li>
-    <li><strong>A spreadsheet can be asked a question</strong> through the <a href="agent-hub.html">assistant</a> (metered; the person who asks pays).</li>
-  </ul>
-
-  <h2>Orders that arrive as a message → real orders</h2>
-  <p><strong>What it is —</strong> when a customer emails or WhatsApps what is effectively an order (or fills in a WhatsApp order form), the platform reads it into a <strong>proposed order</strong> on the thread, which a member turns into a real <a href="finance-doc-orders.html">order</a>. <strong>Why it matters —</strong> it takes the retyping out of turning an enquiry into a sale, with a human in charge.</p>
-  <ul class="feat">
-    <li><strong>A proposal, not an order yet.</strong> Nothing is written to your orders and no number is used until someone approves it. Threads with a proposal show an <strong>Order</strong> badge and match the <em>Order</em> filter.</li>
-    <li><strong>Matched and priced from your catalogue</strong> (by text, and by a photo the customer sent), with <em>your</em> pricing rules. An item that can't be matched or priced is <strong>flagged for review</strong>, never guessed.</li>
-    <li><strong>Review it.</strong> The <strong>Order</strong> panel shows the lines, a customer picker and needs-review markers; <strong>Edit lines</strong> changes quantities, repoints a line to another product, sets a price, removes or adds lines. <strong>Approve as pre-order</strong> creates a draft sales order (and can confirm to the customer on whichever channel is open); <strong>Dismiss</strong> drops it.</li>
-  </ul>
-  <div class="callout"><p><strong>Who can approve &amp; turning it on.</strong> Order intake is a <strong>workspace opt-in</strong> (it spends credits reading each message). <strong>Approve</strong> is limited to <strong>owner / admin / sales / sales-manager</strong>.</p></div>
-
-  <h2>Find the business behind a conversation</h2>
-  <p>When a thread isn't tied to a <a href="crm-companies.html">company</a>, <strong>Find the business</strong> identifies who's behind it: a known number first (free), otherwise research that returns a verdict — <em>a business</em> / <em>looks like an individual</em> / <em>not enough to tell</em> / <em>could not check</em> — with a pre-filled draft. <strong>Nothing is filed until you say so</strong>; you create the business or link an existing match, and the number is remembered for next time.</p>
-
-  <h2>Suggesting products &amp; services — the /product and /service cards</h2>
-  <ul class="feat">
-    <li><strong>Type <code>/</code> at the start of a line</strong> for <strong>/product</strong> or <strong>/service</strong>, or use the <strong>cart button</strong>. Queue up to <strong>10</strong> cards; you can send cards with no text.</li>
-    <li><strong>Priced for this customer on send</strong> — the same engine as a <a href="quotes-build.html">quote</a> line: net for a VAT-registered business, gross for a consumer, or <em>“Price on request”</em>.</li>
-    <li><strong>Each channel gets its own shape</strong> — an interactive card per item on WhatsApp, an HTML table by email, text lines on social. The link goes to your <a href="finance-settings-online-store.html">online store</a> when the item is published there, otherwise your public profile. Cards can't be scheduled with Send later.</li>
-  </ul>
-
-  <h2>The AI assistant in the Inbox</h2>
-  <p><strong>What it is —</strong> an AI assistant that can draft or send replies, grounded in <em>that customer's own data</em> (their statement, invoices, quotes and orders). <strong>Why it matters —</strong> it covers first response when nobody's at the desk, and steps aside the moment a human steps in.</p>
-
-  <h3>Per conversation — the assistant button</h3>
-  <p>The <strong>AI</strong> menu in the conversation header has three settings:</p>
+  <h2 id="assistant">Let the assistant answer</h2>
+  <p>In each conversation, the <strong>AI</strong> menu has three settings:</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Setting</th><th>What happens</th></tr></thead>
     <tbody>
-      <tr><td><strong>Off</strong></td><td>The assistant does nothing in this conversation.</td></tr>
-      <tr><td><strong>Drafts replies</strong></td><td>It writes a reply for you to edit and send — you'll find it waiting in the reply box. <strong>Nothing goes out without you.</strong> A draft that answered an earlier message (because they wrote again) is set aside, not loaded.</td></tr>
-      <tr><td><strong>Answers directly</strong></td><td>Replies are sent to the customer without review.</td></tr>
+      <tr><td><strong>Off</strong></td><td>You write every reply.</td></tr>
+      <tr><td><strong>Drafts Replies</strong></td><td>A draft waits in the reply box. Nothing is sent without you. Start with this one.</td></tr>
+      <tr><td><strong>Answers Directly</strong></td><td>Its reply goes to the customer without review.</td></tr>
     </tbody>
   </table></div>
   <ul class="feat">
-    <li><strong>A staff reply pauses it.</strong> When a team member sends a reply on a conversation the assistant was answering, it stops so it won't talk over them. Private notes don't pause it. Pick a setting again to bring it back.</li>
-    <li><strong>It hands off for real.</strong> When a question needs a person, the assistant pauses the conversation, records why, and notifies the team — shown as an event card with <strong>Assign to me</strong>.</li>
-    <li><strong>It never sends a failure.</strong> If it can't answer (credits, a provider problem, a closed WhatsApp window), the customer gets nothing and your team gets a note in the thread.</li>
-    <li><strong>It knows who it's talking to</strong> — supplier or customer, and who started the conversation — so it won't offer a supplier their “account balance”.</li>
-    <li><strong>Public comments are never auto-answered</strong>, and account details are never shared under a public post.</li>
-    <li><strong>Charged per turn</strong>, only when it actually replies.</li>
+    <li>When a colleague replies, the assistant stops in that conversation.</li>
+    <li>When a question needs a person, it stops, tells your team and says why.</li>
+    <li>If it cannot answer, the customer gets nothing and your team gets a note.</li>
+    <li>It never answers public comments by itself.</li>
+    <li>You pay credits only for a reply it writes.</li>
+  </ul>
+  <p>For all new conversations, open <strong>Settings → Assistant</strong> (owners and admins change it):</p>
+  <ul class="feat">
+    <li><strong>Auto-Respond to New Chats</strong> lets it answer first in every new customer conversation. It is off until you turn it on. For email, each person also turns on “Assistant answers email” for their own address.</li>
+    <li><strong>Answer account &amp; billing</strong> lets it share the customer's own statement, open invoices and payment links. On WhatsApp it knows the customer only by phone number, so think before you turn this on.</li>
   </ul>
 
-  <h3>Workspace settings <span class="badge gated">owner / admin</span></h3>
-  <p><strong>Assistant settings</strong>, at the bottom of that menu (any member can read; owners/admins change):</p>
+  <h2 id="share">Share a conversation with somebody outside</h2>
+  <p>Open the conversation's ⋯ menu and choose <strong>Copy a Private Share Link</strong>. The person can read that one conversation without an account. To write in it, they confirm a code sent to their email, so a forwarded link cannot be used to write as them. See <a href="public-pages.html">Public &amp; Shared Pages</a>.</p>
+
+  <h2>If something looks wrong</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
     <tbody>
-      <tr><td><strong>Auto-respond to new chats</strong></td><td>The assistant answers first on every new customer conversation — WhatsApp, social DMs, and email to addresses that have <em>Assistant answers email</em> on. <strong>Off unless you turn it on.</strong></td></tr>
-      <tr><td><strong>Answer account &amp; billing</strong></td><td>Lets it share the customer's own statement, open invoices and pay links. On WhatsApp the customer is identified by phone number — decide accordingly.</td></tr>
+      <tr><td>There is no Inbox in the menu</td><td>Your role does not include it, or the module is off.</td></tr>
+      <tr><td>A conversation disappeared</td><td>Look in <strong>Done</strong>, <strong>Follow Up</strong> and <strong>Archived</strong>, and clear your filters.</td></tr>
+      <tr><td>You cannot write on WhatsApp</td><td>24 hours have passed. Send a template.</td></tr>
+      <tr><td>No WhatsApp messages arrive</td><td>The number is not connected, or needs attention in Social Accounts.</td></tr>
+      <tr><td>The assistant went quiet</td><td>A colleague replied, it passed the conversation to your team, or the credits ran out. Choose the setting again in the <strong>AI</strong> menu.</td></tr>
+      <tr><td>A rule did nothing</td><td>The email came before the rule, did not match, or waits under <strong>To Approve</strong>.</td></tr>
+      <tr><td>A template is there but you cannot edit it</td><td>Somebody else made it.</td></tr>
     </tbody>
   </table></div>
-  <div class="callout"><p><strong>“Assistant answers email” is per person.</strong> In the same popover, under <em>Your email address</em>, it answers new mail sent to <em>your</em> address without waiting for you, when the workspace's auto-respond is on. Off by default. Any single conversation can also be handed to it with the assistant button.</p></div>
-
-  <h2>Sharing a customer / public thread</h2>
-  <p><strong>What it is —</strong> a private <strong>share link</strong> (<span class="badge route">/i/:token</span> <span class="badge public">Public</span>) that lets an outside party read and reply in one thread without an account. Copy it from the conversation's ⋯ menu. To <em>write</em>, the recipient confirms a one-time code sent to the address the link was issued for, so a forwarded link can read but not post as them.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Surface</th><th>Who uses it</th><th>Access</th></tr></thead>
-    <tbody>
-      <tr><td><span class="badge route">/inbox</span></td><td>Your team (signed in)</td><td><span class="badge gated">inbox.use</span></td></tr>
-      <tr><td><span class="badge route">/i/:token</span></td><td>An outside party you've shared a thread with</td><td><span class="badge public">Public link</span></td></tr>
-    </tbody>
-  </table></div>
-  <p>See <a href="public-pages.html">Public &amp; Shared Pages</a> for how these links are shared and revoked.</p>
-
-  <h2>Gmail <span class="badge gated">platform operator only</span></h2>
-  <p>A <strong>Gmail</strong> source tab lets a connected Gmail account be worked live inside the Inbox — folders and labels, search, read, reply, compose, Boomerang, Automatic outreach, reminders, shared mailboxes with assignees, scheduled send, JARVIS summaries and drafts. It is currently shown only to the platform operator while Google's verification for Gmail access completes; it will open to workspaces after that.</p>
-
-  <h2>A typical workflow</h2>
-  <ol>
-    <li>Open <span class="badge route">/inbox</span>, check <strong>Mine</strong> and <strong>Follow up</strong>, and use sources, labels or search to find what you need.</li>
-    <li>Open a thread — the newest messages are at the bottom; open <strong>Profile</strong> for the customer's history.</li>
-    <li>Reply (with a snippet, a product card or your booking link), <strong>Send and mark done</strong>, or send later.</li>
-    <li>Waiting on them? Set a <strong>Boomerang</strong> or <strong>Automatic outreach</strong>.</li>
-    <li>Book an emailed supplier invoice from its file menu; approve an order proposal from the Order panel.</li>
-  </ol>
-
-  <h2>Access &amp; availability</h2>
-  <div class="callout"><p>The Inbox requires the <code>inbox.use</code> capability and the <strong>messaging module</strong>. WhatsApp conversations appear once a WhatsApp number is connected or bought (<a href="account-social.html">Profile → Social Accounts</a>). If you don't see the Inbox, ask your workspace administrator.</p></div>
-
-  <div class="callout tip"><p>Looking for the assistant instead of person-to-person chat? The AI workspace lives in the <a href="agent-hub.html">Agent Hub</a> — which can also search, read and reply to your Inbox mail and book an emailed invoice as a bill, asking you to approve before it sends or books.</p></div>
+  <p>To ask about your messages in your own words, use the <a href="agent-tools.html">assistant</a>.</p>
 </main>
 <script src="assets/nav.js"></script>
 </body>

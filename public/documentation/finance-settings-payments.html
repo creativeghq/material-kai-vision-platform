@@ -8,52 +8,58 @@
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-settings.html">Settings</a> / <a href="finance-settings-accounts-payments.html">Accounts &amp; Payments</a> / Payment providers</div>
-  <h1>Settings · Payment providers</h1>
-  <div class="routes"><span class="badge route">/finance → Settings → Accounts &amp; Payments</span> <span class="badge gated">finance.manage · owner to activate</span></div>
-  <p class="lead">The Payments section is where you connect the <strong>payment providers</strong> that let your customers settle invoices online — and where you see your <strong>bank connections</strong>. Each provider is a separate <strong>bring-your-own-account</strong> add-on: you connect <em>your own</em> Stripe, Viva or Revolut merchant account, and the methods you enable here are what a customer is offered on the public pay page. Set it up once and every invoice you send gives the recipient a way to pay.</p>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-settings.html">Settings</a> / <a href="finance-settings-accounts-payments.html">Accounts</a> / Payment Providers</div>
+  <h1>Settings · Payment Providers</h1>
+  <div class="routes"><span class="badge route">/finance?tab=settings&amp;section=banks&amp;pane=providers</span> <span class="badge gated">Finance access · owner to turn on a paid one</span></div>
+  <p class="lead">Connect a payment provider and every invoice you send has a page where the customer pays by card or another online method. The payment is recorded on the invoice by itself. You use your own merchant account, so the money goes to you.</p>
 
-  <div class="callout"><p><strong>Where:</strong> <strong>Finance → Settings</strong> → <a href="finance-settings-accounts-payments.html"><strong>Accounts &amp; Payments</strong></a>. This one section now holds what used to be three: an underline strip switches between <strong>Bank accounts · Money out · Payment providers · Statements · Digest</strong>, one pane at a time (old links to the Payments or Digest sections land on their pane). The providers below are on the <strong>Payment providers</strong> pane, with <strong>Payout Routing</strong> (Stripe Connect) under them. Only a workspace <strong>owner</strong> can activate a paid provider; other finance managers can request one.</p></div>
-
+  <h2>Where it is</h2>
+  <p><strong>Finance → Tools → Settings → Accounts → Payment Providers</strong>.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/settings-payments.png" alt="The Payments settings — providers and bank connections">
-    <figcaption>Payment providers — <strong>Revolut Checkout</strong>, <strong>Stripe</strong> and <strong>Viva.com</strong>, each a separate add-on you enable and configure with your own merchant account. A <strong>Bank connections</strong> section below lists <a href="banking.html">Revolut Business</a> (your bank account, not a checkout method).</figcaption>
+    <figcaption>Payment providers, each with its own button to enable or configure it, and the bank connections below.</figcaption>
   </figure>
 
-  <h2>Payment providers — how customers pay you</h2>
-  <p>These providers power the public pay page at <span class="badge route">/pay/:token</span> that a customer reaches from an emailed invoice. Enable the ones you want and connect your own account; the customer never needs a MaterialsHub login.</p>
+  <h2>Which one do I choose?</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Provider</th><th>What it offers</th></tr></thead>
+    <thead><tr><th>Provider</th><th>What the customer can use</th><th>How you connect it</th></tr></thead>
     <tbody>
-      <tr><td><strong><a href="payments-stripe.html">Stripe</a></strong></td><td>Card checkout for invoices (worldwide), plus the platform's subscription &amp; credit purchases. You connect via <strong>Stripe Connect</strong> — a click-through, not key-pasting. <a href="payments-stripe.html">Full guide →</a></td></tr>
-      <tr><td><strong><a href="payments-viva.html">Viva.com</a></strong></td><td>A per-workspace BYOK merchant account — <strong>Smart Checkout</strong> card payments and the Greek <strong>RF bank-transfer</strong> method (a structured reference that auto-reconciles a bank transfer — see below). <a href="payments-viva.html">Full guide →</a></td></tr>
-      <tr><td><strong><a href="banking.html">Revolut Checkout</a></strong></td><td>One hosted checkout that accepts <strong>cards, Revolut Pay, Apple Pay / Google Pay and Pay by Bank</strong>, via your own Revolut Merchant account. (Distinct from <a href="banking.html">Revolut Business</a> below.)</td></tr>
+      <tr><td><a href="payments-stripe.html">Stripe</a></td><td>Cards, worldwide</td><td>You click through Stripe's own setup. No keys to paste.</td></tr>
+      <tr><td><a href="payments-viva.html">Viva.com</a></td><td>Cards, and a Greek bank transfer with an RF code</td><td>Your Viva merchant details</td></tr>
+      <tr><td><a href="banking.html">Revolut Checkout</a></td><td>Cards, Revolut Pay, Apple Pay, Google Pay and pay by bank</td><td>Your Revolut merchant details</td></tr>
+      <tr><td>None: a plain bank transfer</td><td>Your IBAN, copied from the pay page</td><td>Tick <strong>Show on invoice</strong> on a <a href="finance-settings-accounts-payments.html">bank account</a></td></tr>
     </tbody>
   </table></div>
-  <p>Each provider is enabled/configured in its own dialog. Setup differs by provider — <a href="payments-stripe.html">Stripe</a> uses Connect onboarding, while <a href="payments-viva.html">Viva</a> and <a href="banking.html">Revolut</a> take your own credentials plus a verified webhook. A provider is only offered to customers once it's both connected <em>and</em> its webhook is active, so a half-configured provider never shows a broken pay button. For the deep per-provider setup, see the <a href="payments.html">Payment Providers</a> pages.</p>
+  <p>You can have more than one. The customer sees every method that is ready.</p>
 
-  <h3>The Greek RF bank-transfer method</h3>
-  <p>Via <strong>Viva</strong>, you can offer a <strong>bank-transfer with an RF reference</strong> — a structured payment code. Its power is <strong>automatic reconciliation</strong>: because the code is minted per invoice, when the customer's transfer arrives it's recognised and the invoice is <strong>settled without anyone matching it by hand</strong>. The RF code also <strong>prints on the invoice/proforma PDF and email</strong>, so a customer who never opens the pay link can still pay by transfer with the right reference — see <a href="finance-doc-invoices.html">Invoices</a> for how it appears on the document.</p>
+  <h2>Connect one</h2>
+  <ol>
+    <li>Press <strong>Enable</strong> on the provider. If you are not the owner, the button is <strong>Request</strong>, and the owner decides.</li>
+    <li>Press <strong>Configure</strong> and follow the steps. Each provider has its own guide, linked in the table.</li>
+    <li>For Stripe, press <strong>Set up Stripe Payouts</strong> under <strong>Payout Routing</strong>, so that the money reaches your bank.</li>
+    <li>Test it: open the customer link of a small invoice and check that the method appears.</li>
+  </ol>
+  <p>A provider that is only half connected is not offered to customers, so nobody meets a broken button.</p>
 
-  <h2>Direct bank transfer — your bank accounts</h2>
-  <p><strong>What it is —</strong> on the <strong>Bank accounts</strong> pane, an account marked <strong>Show on invoice</strong> prints its name and IBAN in the payment details on your invoices — and, for an active account in the document's currency, makes the pay page offer <strong>Direct bank transfer</strong> with no provider at all. The account form now has a <strong>BIC / SWIFT</strong> field, shown to the customer next to the IBAN. <strong>Why it matters —</strong> the customer copies your beneficiary, IBAN, BIC, the order number as reference and the amount, then uploads their transfer receipt, which is checked automatically against the order. Confirming and booking it is covered on <a href="payments.html">Payment Providers → Direct bank transfer</a>.</p>
+  <h2>The RF code</h2>
+  <p>With Viva you can offer a bank transfer with an <strong>RF code</strong>. The code belongs to one invoice, so when the money arrives the invoice is marked paid without anyone matching it. The code also prints on the invoice, for customers who never open the link.</p>
+
+  <h2>What happens when a customer pays</h2>
+  <ul class="feat">
+    <li>The payment is recorded on the invoice, and the balance goes down.</li>
+    <li>If the invoice was still a draft and it is paid <strong>in full</strong>, it is issued and sent to AADE. See <a href="finance-document-lifecycle.html">How it works</a>.</li>
+    <li>A plain bank transfer is recorded after you confirm it.</li>
+  </ul>
 
   <h2>Bank connections</h2>
-  <p>Below the checkout providers, the <strong>Bank connections</strong> section lists <a href="banking.html">Revolut Business</a> — your <em>own</em> bank account. It uses the same enable/configure mechanics but is labelled “not a checkout method”, because it isn't about customers paying you: it's the bank feed, reconciliation, money-out and team cards documented under <a href="banking.html">Banking</a>. Enabling it here is the same as enabling the Banking add-on.</p>
+  <p>The part below lists <a href="banking.html">Revolut Business</a>. It is your own bank account, for the bank feed and for paying out. It is not a way for customers to pay.</p>
 
-  <h2>How to set up online payments — step by step</h2>
-  <ol>
-    <li>Go to <strong>Finance → Settings → Accounts &amp; Payments → Payment providers</strong>.</li>
-    <li>Pick a provider (<a href="payments-stripe.html">Stripe</a>, <a href="payments-viva.html">Viva</a> or <a href="banking.html">Revolut Checkout</a>), click <strong>Configure</strong>, and complete its setup — Connect onboarding for Stripe, or your own credentials + a verified webhook for Viva and Revolut.</li>
-    <li>For Viva, enable the <strong>RF bank-transfer</strong> method if you want auto-reconciling transfers and the RF code on your documents.</li>
-    <li>To offer plain bank transfer as well, on <strong>Bank accounts</strong> mark an active account <strong>Show on invoice</strong> and fill in its BIC / SWIFT.</li>
-    <li>Email an invoice to a customer, then open its <span class="badge route">/pay/:token</span> link yourself to confirm the methods appear.</li>
-  </ol>
-
-  <div class="callout tip"><p><strong>Worked example.</strong> Configure <strong>Viva</strong> with your merchant account and turn on <strong>RF bank-transfer</strong> → email an invoice. The PDF now carries an RF code next to your IBAN; the customer either pays online at <span class="badge route">/pay/:token</span> or makes a bank transfer quoting the RF — and either way the invoice reconciles itself.</p></div>
-
-  <h2>What it affects</h2>
-  <p>The checkout providers drive the public pay page at <span class="badge route">/pay/:token</span> and (for Viva RF) the payment block on your documents; <a href="banking.html">Revolut Business</a> under Bank connections drives your <a href="banking-reconciliation.html">bank feed and reconciliation</a>. For the broader set of customer-facing surfaces, see <a href="public-pages.html">Public Pages</a>.</p>
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>The method is missing from the pay page.</strong> The setup is not finished. Press <strong>Configure</strong> and look for the step that is still open.</li>
+    <li><strong>Stripe says payouts are not active.</strong> Finish Stripe's own questions, then press <strong>Refresh Status</strong>.</li>
+    <li><strong>The customer paid and the invoice still shows a balance.</strong> Look in <a href="finance-rp-payments.html">Payments</a>. The amount may have been smaller than the total.</li>
+  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

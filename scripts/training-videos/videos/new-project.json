@@ -1,0 +1,37 @@
+{
+  "title": "Νέο έργο",
+  "sample": "prj",
+  "scenes": [
+    {
+      "goto": "/projects",
+      "say": "Κάθε δουλειά με πολλά βήματα είναι ένα έργο. Τα βρίσκετε στη σελίδα Projects."
+    },
+    {
+      "click": "button:has-text(\"New Project\")",
+      "say": "Πατήστε New Project."
+    },
+    {
+      "focus": "role=dialog >> role=radiogroup",
+      "say": "Επιλέξτε το είδος του έργου. Από αυτό εξαρτάται ποιες ενότητες θα έχει."
+    },
+    {
+      "type": [
+        "input[placeholder^=\"e.g., Kavouri\"]",
+        "Lobby and Bar"
+      ],
+      "say": "Δώστε ένα όνομα."
+    },
+    {
+      "focus": "role=dialog >> button:has-text(\"Create Project\")",
+      "say": "Συνδέστε τον πελάτη, αν τον γνωρίζετε, και πατήστε Create Project."
+    },
+    {
+      "goto": "/projects/p1?tab=overview",
+      "say": "Στην επισκόπηση βλέπετε μαζί τα χρήματα, τις επισκέψεις, τις εργασίες και την ομάδα."
+    },
+    {
+      "focus": "button:has-text(\"Invite Client\")",
+      "say": "Με το Invite Client, ο πελάτης μπορεί να παρακολουθεί το έργο του."
+    }
+  ]
+}

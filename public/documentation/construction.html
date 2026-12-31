@@ -11,9 +11,9 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / Construction &amp; Contracting</div>
   <h1>Construction &amp; Contracting</h1>
   <div class="routes"><span class="badge route">/projects/:id</span></div>
-  <p class="lead">A <a href="projects.html">project</a> can run a full <strong>construction / main-contracting</strong> workflow — drawing takeoff, drawings and RFIs, a programme with a real critical path, tenders that become subcontracts, valuations and retention, cost-value reconciliation, site diaries and snags. Choose <strong>Construction Contract</strong> as the project's kind and these tools appear in its sections; a fit-out job gets the site tools without the contract ones. This page is the map — what lives where, and where each deep guide is.</p>
+  <p class="lead">A <a href="projects.html">project</a> can run a whole construction contract: quantities from the drawings, tenders that become subcontracts, staged billing with retention, a programme, site records and requests for information. Choose <strong>Construction Contract</strong> as the project's kind and these tools appear in its sections. A fit-out job gets the site tools without the contract ones. This page shows what lives where.</p>
 
-  <div class="callout"><p><strong>Where:</strong> everything is inside a <a href="projects.html">project</a> at <span class="badge route">/projects/:id</span>, in its six stages (<a href="projects-tabs.html#stages">Overview · Design · Specification · Commercial · Delivery · Client</a>). <strong>Start from drawings</strong> on the Projects list creates a Construction Contract project and opens the takeoff.</p></div>
+  <div class="callout"><p><strong>Where:</strong> everything is inside a <a href="projects.html">project</a> at <span class="badge route">/projects/:id</span>, in its six stages (<a href="projects-tabs.html#stages">Overview · Design · Specification · Commercial · Delivery · Client</a>). <strong>Start from Drawings</strong> on the Projects list creates a Construction Contract project and opens the takeoff.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/construction/stages.png" alt="A project's detail page">
@@ -26,7 +26,7 @@
     <li><strong>Renovation &amp; Fit-Out</strong> — Estimate, Changes, Site and Equipment &amp; Warranties, on top of the design and commercial sections.</li>
     <li><strong>Construction Contract</strong> — all of that plus four construction features: <strong>Drawing Takeoff</strong> (in Estimate), <strong>Tender Packages</strong> (in Purchases), <strong>Valuations &amp; Retention</strong> (in Invoicing) and <strong>Cost-Value Reconciliation</strong> (the Value and Margin columns in Costs).</li>
   </ul>
-  <p>Any of these can be switched on or off for one project under <strong>⋯ → Sections</strong>; a section that already holds records always stays on.</p>
+  <p>Any of these can be switched on or off for one project from the project page under <strong>More actions → Sections</strong>; a section that already holds records always stays on.</p>
 
   <h2>The construction toolset — where each lives</h2>
 
@@ -37,32 +37,51 @@
   </ul>
 
   <h3>Commercial</h3>
-  <p>See <a href="construction-commercial.html">Commercial &amp; cost control</a>. Invoicing and Costs need the owner or a manager plus finance access.</p>
+  <p>See <a href="construction-commercial.html">Commercial &amp; cost control</a>. <strong>Invoicing</strong> and <strong>Costs</strong> need the project owner or a manager who also has finance access.</p>
   <ul class="feat">
-    <li><strong>Quotes</strong> — what we charge, with a warning when a newer drawing revision changed a quoted quantity.</li>
-    <li><strong>Changes</strong> — the variations register, client and subcontractor, never netted.</li>
-    <li><strong>Invoicing</strong> — invoices, sales orders and <strong>applications for payment</strong> with <strong>retention</strong>.</li>
-    <li><strong>Purchases</strong> — made-to-order items, purchase orders, <a href="construction-tenders.html">tenders → subcontracts</a>, supplier bills and expenses.</li>
-    <li><strong>Costs</strong> — job cost with labour, cost codes with budget, forecast and CVR, and stock held for the job.</li>
+    <li><strong>Quotes</strong> — what we charge, with a warning when a newer drawing changed a quoted quantity.</li>
+    <li><strong>Changes</strong> — the list of agreed extras and omissions, client and subcontractor kept apart.</li>
+    <li><strong>Invoicing</strong> — invoices, sales orders and <strong>Applications for Payment</strong> with <strong>retention</strong> (money the client holds back until the job is finished).</li>
+    <li><strong>Purchases</strong> — purchase orders, items to buy, <a href="construction-tenders.html">tenders</a>, supplier bills and expenses.</li>
+    <li><strong>Costs</strong> — what the job earns and costs, by cost code, and the stock held for it.</li>
   </ul>
 
   <h3>Delivery</h3>
   <ul class="feat">
-    <li><a href="construction-programme.html">Programme</a> — a Gantt with a real critical path, float and a baseline (the <em>Schedule</em> view of Tasks).</li>
+    <li><a href="construction-programme.html">Programme</a> — the <strong>Schedule</strong> view of Tasks: what depends on what, which tasks decide the finish date, and how late you are against the plan.</li>
     <li><a href="construction-site.html">Site</a> — the site diary, inspection checklists and the snag/defect list (with a dictate-a-walk shortcut).</li>
-    <li><a href="construction-drawings.html">Documents</a> — a controlled drawing register with revisions, and markup → RFI.</li>
+    <li><a href="construction-drawings.html">Documents</a> — a numbered drawing list with revisions, and marking up a drawing to raise a question.</li>
     <li><strong>Equipment &amp; Warranties</strong> — what was installed and its <a href="crm-installed-base.html">warranties and service plans</a>.</li>
   </ul>
 
   <h3>Client</h3>
   <ul class="feat">
-    <li><a href="construction-requests.html">Requests</a> — the RFI &amp; submittal register (numbered, due-dated, de-duplicated, tied to a drawing). An invited <strong>architect</strong> or <strong>subcontractor</strong> sees only the requests they raise or are assigned, never prices (see <a href="projects-tabs.html#client">inviting guests</a>).</li>
+    <li><a href="construction-requests.html">Requests</a> — numbered questions (RFIs) and submittals with an answer date, tied to a drawing. An invited <strong>architect</strong> or <strong>subcontractor</strong> sees only the requests they raise or are assigned, never prices (see <a href="projects-tabs.html#client">inviting guests</a>).</li>
   </ul>
 
-  <h2>What the assistant can do</h2>
-  <p>The <a href="agent-hub.html">assistant</a> can <em>read</em> the commercial picture from chat — the <strong>CVR</strong>, <strong>applications</strong> (claimed / certified / retention), <strong>variations</strong>, <strong>tender status</strong> and a <strong>bid analysis</strong> that ranks bids fairly (on a comparable total, flagging unpriced lines). These are <strong>read-only</strong>: raising a variation, certifying a valuation or awarding a tender stays a human decision. It can also run the <a href="construction-drawings.html#takeoff">drawing takeoff</a> (status and analysis; confirming printed rows behind Approve). The other on-site tools (drawing register, RFIs, snags, programme) are UI-only.</p>
+  <h2>A job from start to finish</h2>
+  <ol>
+    <li>On <strong>Projects</strong>, press <strong>Start from Drawings</strong> (or create a project and choose <strong>Construction Contract</strong>).</li>
+    <li><a href="construction-drawings.html#takeoff">Confirm the quantities</a> and add them to a <a href="quotes.html">quote</a>. The client accepts it.</li>
+    <li>Send the trades you will not do yourself out to <a href="construction-tenders.html">tender</a> and award them. Each award becomes a purchase order.</li>
+    <li>Plan the work in the <a href="construction-programme.html">programme</a> and set the baseline.</li>
+    <li>Bill in stages with <a href="construction-commercial.html#applications">applications for payment</a>.</li>
+    <li>Record the site: <a href="construction-site.html">diary, inspections and snags</a>. Close the snags, then release the retention.</li>
+  </ol>
 
-  <div class="callout"><p><strong>Gating in one line:</strong> the construction tools come with the project kind in the Projects module; Invoicing and Costs additionally need the Sales &amp; Finance module and <code>finance.manage</code>; <a href="ai-assessment.html">AI Assessment</a> is its own Pro add-on. There is no separate “construction” add-on to buy.</p></div>
+  <h2>What the assistant can do</h2>
+  <p>Ask the <a href="agent-hub.html">assistant</a> for a project's cost report, applications for payment, variations, inspections or tender status, or to compare the bids on a package. It can also start a <a href="construction-drawings.html#takeoff">drawing takeoff</a> and confirm printed rows after you press Approve. It does not approve a variation, certify a valuation, release retention or award a tender: a person does that on the project.</p>
+
+  <h2>When something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>A section or card described here is not on your project</td><td>The project is another kind. Open <strong>More actions → Sections</strong> and switch it on.</td></tr>
+      <tr><td><strong>Invoicing</strong> or <strong>Costs</strong> is missing</td><td>You need to be the project owner or a manager, with finance access and the Sales &amp; Finance module.</td></tr>
+      <tr><td>You cannot edit a section</td><td>Only the project team can. See <a href="projects-overview.html#team">the team</a>.</td></tr>
+    </tbody>
+  </table></div>
+  <p>There is no separate construction module to buy: the tools come with Projects. <a href="ai-assessment.html">AI Assessment</a> is its own module.</p>
 </main>
 <script src="assets/nav.js"></script>
 </body>

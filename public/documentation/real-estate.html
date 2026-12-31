@@ -8,61 +8,80 @@
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / Real Estate</div>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / Real Estate</div>
   <h1>Real Estate <span class="badge gated">Pro add-on</span></h1>
-  <div class="routes"><span class="badge route">/properties</span></div>
-  <p class="lead">Real Estate turns MaterialsHub into a full property agency platform: <strong>list, manage and publish properties</strong>, enriched with the platform's AI (listing copy, photo tagging, instant valuations); run the sales funnel end to end — <strong>leads, buyer matching, viewings, offers and completions</strong>; and <strong>syndicate</strong> your listings to external portals. Two sibling add-ons extend it — <strong>Property Management</strong> (lettings) and <strong>Investments</strong> (analysis). It's a purchasable add-on on the <a href="apps.html">module framework</a>, and it plugs into the parts of the platform you already use — <a href="crm.html">CRM</a>, <a href="finance.html">Finance</a>, <a href="contracts.html">Contracts</a>, <a href="discover.html">Discovery</a> and the <a href="agent-hub.html">assistant</a>.</p>
+  <div class="routes"><span class="badge route">/properties</span> <span class="badge route">/properties/:id</span> <span class="badge route">/p/:token</span> <span class="badge public">public listing</span> <span class="badge route">/my-properties</span></div>
+  <p class="lead">Real Estate runs a property agency: list and publish properties, answer enquiries, match buyers, book viewings, take offers, complete the sale and invoice your commission. Two add-ons extend it: <strong>Property Management</strong> for rentals and <strong>Investments</strong> for judging a purchase.</p>
 
-  <div class="callout"><p><strong>Where:</strong> enable <strong>Real Estate</strong> from the <a href="apps.html">App Launcher</a> (Pro add-on), then open it at <span class="badge route">/properties</span>. It's the agent workspace; individual properties, leads and viewings also surface on the relevant <a href="crm.html">CRM</a> records. The two sub-add-ons (<a href="real-estate-lettings.html">Property Management</a>, <a href="real-estate-investments.html">Investments</a>) appear as extra tabs once enabled.</p></div>
+  <div class="callout"><p><strong>Where:</strong> the Apps menu → <strong>Real Estate</strong> (<span class="badge route">/properties</span>). An owner or admin switches the module on under <a href="account-modules.html">Modules</a>. Each property opens on its own page.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/real-estate/overview.png" alt="The Real Estate workspace">
-    <figcaption>Real Estate at <span class="badge route">/properties</span> — the section tabs run the whole agency: <strong>Overview</strong>, <strong>Listings</strong>, <strong>Pipeline</strong>, <strong>Leads</strong>, <strong>Buyers</strong>, <strong>Sellers</strong>, <strong>Viewings</strong>, <strong>Sales</strong>, <strong>Property Mgmt</strong>, <strong>Investments</strong> and <strong>Syndication</strong>. <strong>New listing</strong> is top-right.</figcaption>
+    <figcaption>Real Estate at <span class="badge route">/properties</span>, with its sections in one row and <strong>New Listing</strong> at the top right.</figcaption>
   </figure>
 
-  <h2>How it's organised</h2>
-  <p>The Real Estate workspace is a set of tabs — <strong>Overview</strong> (the agent dashboard), <strong>Listings</strong>, a deal <strong>Pipeline</strong>, <strong>Leads</strong>, <strong>Buyers</strong>, <strong>Sellers</strong>, <strong>Viewings</strong>, <strong>Sales</strong>, and the <strong>Syndication</strong> feed; with <strong>Property Mgmt</strong> (lettings) and <strong>Investments</strong> added by the sibling add-ons. There's also a public side: your published properties appear in <a href="discover.html">Discovery</a> and on your agency profile, each with its own public page and inquiry form.</p>
+  <h2>The sections</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Section</th><th>What you do there</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Overview</strong></td><td>See what waits for you: new leads, drafts buyers cannot see and sales with no commission invoice. Also this year's commission, the viewings of the next seven days and the latest enquiries.</td></tr>
+      <tr><td><strong>Listings</strong></td><td>All your properties. Add, import, filter and open them. See <a href="real-estate-listings.html">Listings</a>.</td></tr>
+      <tr><td><strong>Pipeline</strong></td><td>Property <a href="crm-deals.html">deals</a> by stage, with the weighted value of what is open.</td></tr>
+      <tr><td><strong>Leads</strong></td><td>Enquiries about a property, and the rule that says which agent gets them. See <a href="real-estate-leads.html">Leads and buyers</a>.</td></tr>
+      <tr><td><strong>Buyers</strong></td><td>What each buyer is looking for.</td></tr>
+      <tr><td><strong>Sellers</strong></td><td>People who may give you their property to sell.</td></tr>
+      <tr><td><strong>Viewings</strong></td><td>All appointments. See <a href="real-estate-sales.html">Viewings, offers and sales</a>.</td></tr>
+      <tr><td><strong>Sales</strong></td><td>Completed sales, commission and its invoices.</td></tr>
+      <tr><td><strong>Property Mgmt</strong></td><td>Rentals, with the <a href="real-estate-lettings.html">Property Management</a> add-on.</td></tr>
+      <tr><td><strong>Investments</strong></td><td>Returns, with the <a href="real-estate-investments.html">Investments</a> add-on.</td></tr>
+      <tr><td><strong>Syndication</strong></td><td>The <a href="real-estate-syndication.html">feed to property portals</a>, leads coming back from them, and your AML policy.</td></tr>
+      <tr><td><strong>Settings</strong></td><td>Your own <a href="crm-custom-fields.html">custom fields</a> on a property. Workspace owners and admins only.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h2>The areas</h2>
-  <div class="cards">
-    <a class="card" href="real-estate-listings.html"><div class="ico">🏠</div><h3>Listings &amp; workbench</h3><p>The multi-step property editor, AI listing copy &amp; photo tagging, brochure PDF, and publishing to Discovery.</p></a>
-    <a class="card" href="real-estate-leads.html"><div class="ico">🎯</div><h3>Leads, buyers &amp; matching</h3><p>Inquiries → CRM leads, buyer requirements + auto-match, AI lead scoring, and GDPR-gated new-listing alerts.</p></a>
-    <a class="card" href="real-estate-sales.html"><div class="ico">🤝</div><h3>Viewings, offers &amp; sales</h3><p>Viewing scheduler (→ calendar), the per-property offer ledger, and sale completion → a Finance commission invoice. Plus instant AVM valuations.</p></a>
-    <a class="card" href="real-estate-lettings.html"><div class="ico">🔑</div><h3>Property Management (lettings) <span style="font-size:12px">· add-on</span></h3><p>Tenancies, a rent ledger, maintenance work orders and landlord statements.</p></a>
-    <a class="card" href="real-estate-investments.html"><div class="ico">📈</div><h3>Investments <span style="font-size:12px">· add-on</span></h3><p>Yield, cap rate, cash-on-cash and cash-flow analysis, with a portfolio roll-up.</p></a>
-    <a class="card" href="real-estate-syndication.html"><div class="ico">🔗</div><h3>Portal syndication</h3><p>Publish to external portals — OpenImmo (DACH), Kyero and a generic XML feed, push and pull.</p></a>
-  </div>
+  <h2>From listing to commission</h2>
+  <ol>
+    <li>Press <strong>New Listing</strong> and fill in the property. Link its owner.</li>
+    <li>Press <strong>Publish</strong>. The property gets a public page with an enquiry form.</li>
+    <li>An enquiry lands in <strong>Leads</strong>. Press <strong>Convert</strong> to make the person a contact.</li>
+    <li>Book a viewing. It appears in your calendar.</li>
+    <li>Record the offers and <strong>Accept</strong> one. The listing moves to under offer.</li>
+    <li><strong>Mark Sold &amp; Calculate</strong>. The sale and its commission appear in <strong>Sales</strong>.</li>
+    <li><strong>Issue Commission Invoice</strong>. It opens an invoice to the owner in <a href="finance-doc-invoices.html">Finance</a>.</li>
+  </ol>
 
-  <h2>Opening a listing</h2>
-  <p><strong>What it is —</strong> a listing opens in the <a href="real-estate-listings.html">Property Workbench</a> under a <strong>hero</strong>: the cover photo with the <strong>price</strong> (or <em>Price on request</em>), status tags (<em>Live</em> or <em>Not published</em>), the description and the key facts — area, bedrooms, bathrooms, energy class, location and leads — laid over the picture. <strong>Why it matters —</strong> you see what the property is and where it stands before you scroll into the form.</p>
+  <h2 id="roles">Who sees what</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Role</th><th>Listings and leads</th></tr></thead>
+    <tbody>
+      <tr><td>Owner, admin</td><td>Every listing and every lead. Commission shares, lead routing, the portal feed and the AML policy.</td></tr>
+      <tr><td><strong>Estate Agent</strong></td><td>Their own listings and leads, including leads assigned to them. A colleague's listing only if it is ticked <strong>Open for all agents</strong>, and then to read, not to change. They do not see Finance, pricing or the rest of the workspace.</td></tr>
+      <tr><td>Other members</td><td>They can read the listings but change nothing.</td></tr>
+    </tbody>
+  </table></div>
+  <p>An owner or admin gives the role under <a href="account.html">Profile → Team</a>.</p>
+
+  <h2 id="owner">What the property's owner receives</h2>
+  <p>Link the owner under <strong>Basics → Vendor / Owner (CRM)</strong> on the listing. Then:</p>
   <ul class="feat">
-    <li>The workbench's steps are the <strong>section tabs</strong> above the form.</li>
-    <li><strong>Brochure</strong>, <strong>CMA report</strong>, <strong>Save as template</strong> and <strong>Delete listing</strong> are in the <strong>More actions</strong> (⋯) menu.</li>
-    <li>Linked orders and linked projects sit side by side.</li>
+    <li>Every Monday, while the listing is active, they get an email with its views, enquiries, viewings, what viewers said and how the price compares with similar listings. Check it or send it yourself on the listing's <strong>Performance</strong> tab with <strong>Send Now</strong>. The owner's contact needs an email address.</li>
+    <li>An owner who has been given access to their property sees it at <span class="badge route">/my-properties</span>: viewings, enquiries, days on market, asking price, offers and viewers' comments. For a rental, also the rent, the work done and the inspections.</li>
   </ul>
+  <div class="callout"><p><strong>What an owner never sees:</strong> who made an offer, your lowest acceptable price, your commission, or the contractor and what a repair cost you.</p></div>
 
-  <h2>How the pieces connect</h2>
-  <ul class="feat">
-    <li><strong>Leads live in CRM.</strong> A public property inquiry converts to a <a href="crm.html">CRM</a> lead; a person's <strong>properties and buyer requirements</strong> show on their CRM contact record, and lead scoring is the shared CRM/sales scoring.</li>
-    <li><strong>Sales post to Finance.</strong> Completing a sale raises the <strong>commission</strong> as a <a href="finance.html">Finance</a> invoice, so agency income flows into your books.</li>
-    <li><strong>Contracts do the paperwork.</strong> Transaction documents are signed through the <a href="contracts.html">Contracts</a> module (public e-sign + audit trail).</li>
-    <li><strong>Viewings hit your calendar.</strong> Scheduled viewings sync into the platform calendar.</li>
-    <li><strong>The assistant can run it.</strong> A dedicated property-advisor agent, <strong>Baxter</strong>, and the <code>manage_real_estate</code> toolkit let you list, match and update from chat — see <a href="agent-agents.html">AI Agents</a>.</li>
-    <li><strong>AI is credit-metered.</strong> Listing-copy generation, photo tagging and valuations consume workspace <a href="account-credits.html">credits</a>.</li>
-  </ul>
+  <h2>When something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>Real Estate is not in the menu</td><td>The module is off, or your role has no access to it. Ask an owner or admin.</td></tr>
+      <tr><td>An agent does not see a listing</td><td>It belongs to a colleague. Tick <strong>Open for all agents</strong> on it, or change the agent.</td></tr>
+      <tr><td><strong>Property Mgmt</strong> or <strong>Investments</strong> asks you to enable something</td><td>Each is a separate add-on. An owner or admin switches it on.</td></tr>
+      <tr><td>The owner gets no weekly email</td><td>No owner is linked, the contact has no email, or the listing is not active.</td></tr>
+      <tr><td>A list says it did not load</td><td>Press <strong>Try Again</strong>. It does not mean you have none.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h2>The owner's side — the weekly report &amp; the owner portal</h2>
-  <p><strong>What it is —</strong> a way to keep a property's <strong>owner (vendor)</strong> informed — <em>what has happened, not what it cost you</em>. A listing carries an <strong>Owner</strong> field (search the CRM for them); set it, and two things follow.</p>
-  <ul class="feat">
-    <li><strong>The weekly performance report</strong> — the owner's contact receives an emailed summary of their property: <strong>viewings, enquiries, offers</strong> and <em>“what viewers said”</em>. Without an owner set, the report has nobody to go to (the field says so).</li>
-    <li><strong>The owner portal</strong> (<span class="badge route">/my-properties</span>) — <em>“How your property is doing, and what has been happening on it.”</em> An owner you've given access sees the same picture live: viewings, enquiries, days on market, the asking price, <strong>offers</strong> (count, highest, status — never the buyer or the terms) and <strong>viewing feedback</strong>; if you also run <a href="real-estate-lettings.html">lettings</a>, rent received/outstanding, work done and inspections.</li>
-  </ul>
-  <div class="callout"><p><strong>What the owner never sees.</strong> The portal and report are deliberately <em>“what happened, not what it cost”</em> — your cost basis, minimum offer, commission, and who is behind each offer are stripped. Maintenance shows the work, not the contractor or the price; <em>“anything chargeable reaches you as a quote or on your statement.”</em> A viewing note you mark private, and a viewing hidden from the vendor, never reach them.</p></div>
-
-  <h2>Roles &amp; visibility</h2>
-  <p>There's a dedicated <strong>Estate Agent</strong> role for the people running listings. Each listing has visibility controls — an <strong>“Open for all”</strong> toggle and a public-listings switch — so you choose what's shown on your public agency page and Discovery versus kept internal.</p>
-
-  <div class="callout tip"><p><strong>Getting started:</strong> enable Real Estate → add a listing in the <a href="real-estate-listings.html">workbench</a> (let the AI draft the copy) → publish it → capture <a href="real-estate-leads.html">leads</a> and match buyers → schedule <a href="real-estate-sales.html">viewings</a>, take offers, and complete the sale. Add <a href="real-estate-lettings.html">Property Management</a> if you also let, and <a href="real-estate-syndication.html">syndication</a> to push to portals.</p></div>
+  <div class="callout tip"><p><strong>From chat:</strong> ask the <a href="agent-hub.html">assistant</a> to create, describe or publish a listing, book a viewing, find leads, log a repair or complete a sale. It works with your own access. See <a href="agent-agents.html">AI Agents</a>.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

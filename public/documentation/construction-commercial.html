@@ -11,9 +11,9 @@
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="construction.html">Construction</a> / Commercial &amp; cost control</div>
   <h1>Construction · Commercial &amp; Cost Control</h1>
   <div class="routes"><span class="badge route">/projects/:id?tab=quotes</span> <span class="badge route">?tab=changes</span> <span class="badge route">?tab=billing</span> <span class="badge route">?tab=purchases</span> <span class="badge route">?tab=finance</span></div>
-  <p class="lead">The <strong>Commercial</strong> stage of a project answers one money question per section: what we charge (<strong>Quotes</strong>), what changed (<strong>Changes</strong>), what is coming in (<strong>Invoicing</strong>), what is going out (<strong>Purchases</strong>) and whether the job makes money (<strong>Costs</strong>). Every figure is derived by the platform from your real records — the cards format and total, they never re-multiply — so the sections cannot disagree with each other or with the <a href="projects-overview.html#money">Money</a> card on the Overview. <a href="contracts.html">Contracts</a> sit in the same stage.</p>
+  <p class="lead">The <strong>Commercial</strong> stage of a project answers one money question per section: what we charge (<strong>Quotes</strong>), what changed (<strong>Changes</strong>), what is coming in (<strong>Invoicing</strong>), what is going out (<strong>Purchases</strong>) and whether the job makes money (<strong>Costs</strong>). The figures come from the project's own quotes, invoices, orders, bills and timesheets, the same ones behind the <a href="projects-overview.html#money">Money</a> card on the Overview. <a href="contracts.html">Contracts</a> sit in the same stage.</p>
 
-  <div class="callout"><p><strong>Where:</strong> a <a href="projects.html">project</a> → the <strong>Commercial</strong> stage. <strong>Invoicing</strong> and <strong>Costs</strong> need the project owner or a manager plus <strong>finance access</strong> (the Sales &amp; Finance module and <code>finance.manage</code>). In Purchases, only a finance viewer sees the amounts. The construction features — valuations &amp; retention, tender packages and CVR columns — appear on <strong>Construction Contract</strong> projects, or wherever they are switched on under <a href="projects-tabs.html#sections">Sections</a>.</p></div>
+  <div class="callout"><p><strong>Where:</strong> a <a href="projects.html">project</a> → the <strong>Commercial</strong> stage. <strong>Invoicing</strong> and <strong>Costs</strong> need the project owner or a manager plus <strong>finance access</strong> and the Sales &amp; Finance module. In Purchases, only a finance viewer sees the amounts. The construction features — valuations and retention, tender packages, and the Value and Margin columns — appear on <strong>Construction Contract</strong> projects, or wherever they are switched on under <a href="projects-tabs.html#sections">Sections</a>.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/construction/commercial.png" alt="A project's Commercial stage">
@@ -23,43 +23,76 @@
   <h2 id="quotes">Quotes — what we charge</h2>
   <p>The project's <a href="quotes.html">quotes</a>, grouped by revision. A quote made here is filed under the project, so its budget tracks against actual. A drawing takeoff reaches the customer through a quote line (see <a href="construction-drawings.html#takeoff">Takeoff</a>): when a newer drawing revision changes an area a line was measured from, the Quotes section warns <em>“A quote still uses an older drawing revision”</em> and offers <strong>Review in Takeoff</strong>. A person chooses to update the quantity, and only on a draft quote — nothing changes a quoted figure by itself.</p>
 
-  <h2 id="changes">Changes — the one variations register</h2>
-  <p><strong>Variations</strong> are scope changes, kept in one register — whether typed in or recorded by a change order on the <a href="projects-plan.html">estimate</a> — and <strong>never netted</strong>: a <strong>client</strong> variation is money in, a <strong>subcontractor</strong> variation is money out, and the value is <strong>signed</strong> (a negative is an omission). Each has a title, origin, value, extra days, a raised-on date and a cost code, and can be <strong>Approved</strong>, <strong>Rejected</strong> or <strong>Withdrawn</strong>. Only approved variations reach the contract value and the CVR.</p>
+  <h2 id="changes">Changes: extras and omissions</h2>
+  <p>A <strong>variation</strong> is work added to or taken out of the contract after it was agreed. Record it when the change is agreed on site, before anyone bills it.</p>
+  <ol>
+    <li>Press <strong>Add a Variation</strong> and choose <strong>Client</strong> (it changes what the client pays) or <strong>Subcontractor</strong> (it changes what you pay).</li>
+    <li>Fill in the title, the detail, the <strong>Value</strong> (negative for work left out), any <strong>Extra Days</strong>, why, the date raised and the cost code.</li>
+    <li>When it is agreed, press <strong>Approve</strong>. Or <strong>Reject</strong> or <strong>Withdraw</strong> it.</li>
+  </ol>
+  <p><strong>What happens next:</strong> only an <em>approved</em> variation changes the contract value and the cost report. Client and subcontractor variations are never set against each other, because one is money in and the other money out. A change order made on the <a href="projects-plan.html">estimate</a> lands in the same list.</p>
 
-  <h2 id="invoicing">Invoicing — money coming in</h2>
-  <p>The project's invoices, its sales orders and — on construction projects — <strong>Applications for Payment</strong>. An invoice raised elsewhere can be linked to the project, or detached from it.</p>
-  <h3 id="applications">Applications for payment &amp; retention</h3>
-  <p><strong>Applications</strong> are interim <strong>valuations</strong>: each states the <strong>gross value to date</strong>, and what is due is the difference from what was certified before. Raise one with <strong>New application</strong> (a <em>Valued To</em> date, the cumulative figure and a <em>Payment Due By</em> date), then record what was certified (the payer's answer — any difference is recorded, not hidden), issue an invoice for the valuation, and mark it paid. A certified amount counts as outstanding, not settled.</p>
-  <ul class="feat">
-    <li><strong>Retention</strong> — the percentage and its cap are frozen when an application is raised; what is held is derived from the latest application.</li>
-    <li><strong>Retention release</strong> — the two standard tranches, half at practical completion and half at the end of the defects period, each released when due.</li>
-  </ul>
-  <div class="callout"><p><strong>One fiscal boundary.</strong> An application is a commercial claim; a myDATA document is a fiscal act. They meet at one explicit point — issuing the invoice for a valuation — so the contract ledger and the tax ledger stay separate.</p></div>
+  <h2 id="invoicing">Invoicing: money coming in</h2>
+  <p>Two figures open the section, <strong>Customers Owe</strong> and <strong>Invoiced</strong>. Below them you see one list at a time: <strong>Invoices</strong>, <strong>Applications for Payment</strong> (construction projects) or <strong>Sales Orders</strong>.</p>
+  <h3 id="stages">Bill the job in stages</h3>
+  <ol>
+    <li>Press <strong>New Invoice</strong> and pick an <strong>Accepted Quote</strong>.</li>
+    <li>Under <strong>How much</strong>, choose <strong>Full amount</strong>, <strong>Progress (%)</strong>, <strong>Milestone (%)</strong> or <strong>Final (%)</strong> and type the percentage. Every line of the quote is billed at that percentage, and the dialog tells you how much is still left on the quote.</li>
+    <li>Press <strong>Create Draft</strong>, then check and issue the draft in <a href="finance-doc-invoices.html">Finance</a>.</li>
+  </ol>
+  <p>You cannot bill more than what is left on the quote, and once a stage has been billed you can no longer make a full invoice for the same quote. An invoice made somewhere else is added with <strong>Attach an Invoice</strong>, and one added by mistake is detached; the invoice itself is kept.</p>
+  <div class="callout warn"><p><strong>Choose one way to bill.</strong> Accepting a quote can leave a draft invoice for the whole amount. If you bill by application or in stages, delete that draft first, or the work is billed twice. The section warns you when such a draft is waiting.</p></div>
+  <h3 id="applications">Applications for payment and retention</h3>
+  <p>Use these when the contract is paid against work done so far. Each application states the total value of the work <strong>to date</strong>, and what is due is that total less retention and less what was certified before.</p>
+  <ol>
+    <li>Set the <strong>Retention Terms</strong> once: the percentage, the cap as a share of the contract, the defects period in months and the practical completion date.</li>
+    <li>Press <strong>Application</strong> (or <strong>Raise One</strong> when there are none). Give the <strong>Valued To</strong> date, the cumulative value of work done and <strong>Payment Due By</strong>, then <strong>Raise</strong>.</li>
+    <li>When the client answers, record what they <strong>certified</strong>. If it is less than you claimed, both figures stay on the row.</li>
+    <li>Issue an invoice for the valuation. This works for a private client too.</li>
+    <li>Mark it paid when the money arrives.</li>
+  </ol>
+  <p>The retention percentage is fixed on each application when you raise it, so changing the terms later does not rewrite older ones. <strong>Set up the Two Standard Releases</strong> splits what is held in two: half at practical completion, half at the end of the defects period. Press <strong>Release</strong> when each falls due.</p>
+  <div class="callout"><p>An application is a claim, not a tax document. Nothing goes to the tax office until you issue the invoice for it.</p></div>
 
-  <h2 id="purchases">Purchases — money going out</h2>
-  <p>Everything going out on the job, from what still needs ordering to what is owed:</p>
+  <h2 id="purchases">Purchases: money going out</h2>
+  <p>Four figures say where you stand: <strong>To Pay</strong>, <strong>To Order</strong>, <strong>On Order</strong> and <strong>Delivered, Not Billed</strong>. Below them, one list at a time:</p>
   <ul class="feat">
-    <li><strong>Made-to-order items</strong> — joinery, doors and windows still to be ordered, with the supplier sheet.</li>
-    <li><strong>Purchase orders</strong> — with separate <em>delivered</em> and <em>billed</em> columns, so a delivery that has not been invoiced yet is visible.</li>
-    <li><a href="construction-tenders.html">Tender packages</a> on construction projects — send a package out, compare bids, award.</li>
-    <li><strong>Supplier bills</strong> and <strong>expenses</strong> charged to the project; a bill linked by mistake can be detached.</li>
+    <li><strong>Purchase Orders</strong>: what you ordered for this job, with what was delivered and what was billed side by side.</li>
+    <li><strong>Items to Buy</strong>: doors, windows, joinery and other made-to-order items. <strong>Add Item</strong>, tick the ones to order and press <strong>Raise PO</strong>. <strong>Generate Sheet</strong> makes the PDF for the supplier: an elevation schedule, spec sheets, both, or an order sheet per item.</li>
+    <li><strong>Tenders</strong>: <a href="construction-tenders.html">packages sent to subcontractors</a> (construction projects).</li>
+    <li><strong>Supplier Bills</strong>: a bill made from one of these purchase orders arrives here by itself. Use <strong>Attach a Bill</strong> for any other. Detaching a bill keeps the bill and only removes it from the job.</li>
+    <li><strong>Expenses</strong>: expenses charged to this project.</li>
   </ul>
 
   <h2 id="approvals">Signed approvals</h2>
-  <p>If your workspace has an approval rule for <strong>Project Variation</strong>, <strong>Project Application</strong> or <strong>Project Purchase Order</strong>, approving a variation, certifying an application or confirming a project purchase order is refused until the approval is signed. The dialog raises the approval request for you — once; pressing again does not raise a duplicate.</p>
+  <p>If your workspace has an approval rule for <strong>Project Variation</strong>, <strong>Project Application</strong> or <strong>Project Purchase Order</strong>, approving a variation, certifying an application or confirming a project purchase order is refused until the approval is signed. The dialog sends the approval request for you, once. The approver signs it under <strong>Finance → Approvals</strong>; then come back and press the same button again.</p>
 
-  <h2 id="costs">Costs — is the job making money</h2>
-  <p>A read-only cost report with three cards:</p>
+  <h2 id="costs">Costs: is the job making money</h2>
+  <p>A report you read, not a form. Three views: <strong>Job Cost</strong>, <strong>By Cost Code</strong> and <strong>Stock</strong>.</p>
   <ul class="feat">
-    <li><strong>Job cost</strong> — margin on what was sold and the forecast against what the client agreed: Contracted, Revenue, Supplier Bills, Cost of Goods on Orders, Labour, Expenses (Pending Claims are listed but not counted yet), On Order and Forecast Margin. Its labour part compares hours <strong>At the Typed Rate</strong> with the <strong>Payroll Actual</strong> and shows the <strong>Variance</strong>; a worker who cannot be costed reads <em>“Not comparable”</em>, never zero.</li>
-    <li><strong>Cost codes</strong> — per code: Budget, Spent, On Order, Draft Orders (when any), To Complete, Forecast and Budget Variance; on a construction project also <strong>Value</strong> and <strong>Margin</strong> (the cost-value reconciliation). Set a budget with <strong>Set budget</strong>; costs with no code show as <em>Not coded</em> rather than disappearing. <em>Behind the numbers</em> lists the records each figure comes from.</li>
-    <li><strong>Stock held for this job</strong> — material reserved for the job, derived from its quote and sales order.</li>
+    <li><strong>Job Cost</strong>: what was contracted and earned against supplier bills, goods, labour, expenses and what is still on order, with the forecast margin. Expense claims waiting for approval are listed but not counted. Labour compares hours <strong>At the Typed Rate</strong> with the <strong>Payroll Actual</strong>. A worker with no cost on record reads <em>“Not comparable”</em>, not zero.</li>
+    <li><strong>By Cost Code</strong>: for each trade the budget, what is spent, on order, still to complete, the forecast and the difference from budget. On a construction project also <strong>Value</strong> and <strong>Margin</strong>. Set the budget with <strong>Set Budget</strong>, net of VAT. Costs with no code show as <em>Not coded</em>.</li>
+    <li><strong>Stock</strong>: material reserved for this job.</li>
   </ul>
 
-  <h2>Cost codes — the trade classification</h2>
-  <p><strong>Cost codes</strong> are the workspace's trade taxonomy that every cost and priced line hangs off. There's <strong>no platform default</strong> — you seed yours with <strong>Install starter library</strong> or type your own; codes form a hierarchy and are <strong>archived, not deleted</strong> (so history holds). A code is attached on tender items, variations, supplier bills, expenses and timesheets — and the project's <strong>Cost by code</strong> report (and the CVR below) group by it. Manage them in <strong>Finance → Settings → Cost Codes</strong> (workspace-level, owner/admin).</p>
+  <h2 id="cost-codes">Cost codes: your list of trades</h2>
+  <p>A cost code says which trade a cost belongs to, so the report can compare it with the budget. Your workspace starts with none. An owner or admin opens <strong>Finance → Settings → Cost Codes</strong> and presses <strong>Install Starter Library</strong>, or types their own. Codes can sit under other codes, and an old one is archived, not deleted, so past jobs still read correctly. You pick a code on tender items, variations, supplier bills, expenses and timesheets.</p>
 
-  <div class="callout"><p><strong>From chat:</strong> the assistant can <em>read</em> this cost picture — the <a href="construction-tenders.html">CVR, applications and variations</a> — but it never raises a variation, certifies a valuation or releases retention. Those stay human decisions.</p></div>
+
+  <h2>When something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>A cost is missing from the report</td><td>The bill, expense or timesheet is not linked to this project, or an expense claim is still waiting for approval.</td></tr>
+      <tr><td>A cost shows as <em>Not coded</em></td><td>Open it and choose a cost code.</td></tr>
+      <tr><td>The contract value did not change after a variation</td><td>The variation is still waiting. Only an approved one counts.</td></tr>
+      <tr><td>You cannot approve, certify or confirm</td><td>Your workspace needs a signature first. See <a href="#approvals">Signed approvals</a>.</td></tr>
+      <tr><td>A figure is unknown instead of a number</td><td>It could not be read just now, or bills are in different currencies and cannot be added. It does not mean zero.</td></tr>
+      <tr><td>The full amount cannot be invoiced</td><td>Part of the quote is already billed in stages. Use <strong>Final (%)</strong> for the rest.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout"><p><strong>From chat:</strong> the <a href="agent-hub.html">assistant</a> can read the cost report, the applications and the variations. It does not approve a variation, certify a valuation or release retention.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

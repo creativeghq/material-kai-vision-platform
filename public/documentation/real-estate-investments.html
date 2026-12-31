@@ -8,63 +8,51 @@
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / <a href="real-estate.html">Real Estate</a> / Investments</div>
-  <h1>Real Estate · Investments <span class="badge gated">Pro add-on</span></h1>
-  <div class="routes"><span class="badge route">/properties</span></div>
-  <p class="lead">Investments is an investment-analysis tool for property: you describe a deal — what you'd pay for it, what it costs to get in, how it's financed and what rent it earns — and it works out whether the numbers stack up. It computes the standard property-investment returns (yields, cap rate, cash-on-cash and monthly cash flow) for each property, then rolls every property you've modelled into a single <strong>portfolio</strong> view. It answers "is this a good buy, and how is my whole portfolio doing?" without a spreadsheet.</p>
-
-  <div class="callout"><p><strong>Where:</strong> Investments is a <strong>sibling paid add-on</strong> to <a href="real-estate.html">Real Estate</a> — a separate Pro-tier module (manifest name "Investments", parent "real-estate"). Enable it from the <a href="apps.html">App Launcher</a>; it then surfaces as an extra <strong>Investments</strong> tab inside the Real Estate workspace at <span class="badge route">/properties</span>. It <strong>requires the Real Estate module</strong> — it extends that workspace rather than standing alone.</p></div>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="real-estate.html">Real Estate</a> / Investments</div>
+  <h1>Real Estate: Investments <span class="badge gated">Pro add-on</span></h1>
+  <div class="routes"><span class="badge route">/properties?tab=investments</span> <span class="badge route">/properties/:id?tab=investment</span></div>
+  <p class="lead">Use this before you buy a property to rent it out. You enter the price, the costs, the loan and the rent, and it works out the return. Every property you analyse adds up to one portfolio. It needs <a href="real-estate.html">Real Estate</a>.</p>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/real-estate/investments.png" alt="Real Estate — Investments tab">
-    <figcaption>The <strong>Investments</strong> tab (the analysis add-on) — yield, cap rate, cash-on-cash and monthly cash flow per property, rolled up into a single portfolio view.</figcaption>
+    <figcaption><strong>Investments</strong>: your analysed properties and the totals for all of them.</figcaption>
   </figure>
 
-  <h2>How it fits</h2>
-  <p>Real Estate ships with two sibling add-ons. <a href="real-estate-lettings.html">Property Management</a> handles lettings — the <em>actual</em> rent you collect, tenancies and statements. <strong>Investments</strong> is the other one, and it works the other way round: it's forward-looking <em>analysis</em>, modelling the expected returns of a deal before (or while) you hold it. Enabling either one adds its own tab to the same Real Estate workspace; you can run both together, use the modelled rent in Investments alongside the real rent tracked in Property Management, and feed real outcomes into your books through <a href="finance.html">Finance</a>.</p>
+  <h2>Analyse a property</h2>
+  <ol>
+    <li>On <strong>Real Estate → Investments</strong>, press <strong>Add investment</strong> and choose the property. Or open the property's <strong>Investment</strong> tab.</li>
+    <li>Fill in <strong>Deal inputs</strong>: purchase price, acquisition costs, renovation, loan amount, interest rate and term, monthly rent and other income, operating costs per month and the share of time it stands empty (<strong>Vacancy %</strong>).</li>
+    <li>Press <strong>Save &amp; Recalculate</strong>.</li>
+  </ol>
 
-  <h2>The inputs you provide</h2>
-  <p>For each property you model, you fill in a set of investment inputs. These are the assumptions the whole analysis is built on — change any of them and every metric below recalculates.</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Input</th><th>What it is</th></tr></thead>
+  <h2>What the results mean</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Result</th><th>How it is worked out</th></tr></thead>
     <tbody>
-      <tr><td><strong>Purchase price</strong></td><td>What you pay for the property — the headline acquisition figure the returns are measured against.</td></tr>
-      <tr><td><strong>Costs</strong></td><td>The extra money needed to acquire and ready the property — for example acquisition costs and renovation costs — on top of the purchase price.</td></tr>
-      <tr><td><strong>Financing</strong></td><td>How the deal is funded — the loan / mortgage terms (the borrowed amount and its cost), which determine how much cash you actually put in and the loan repayments that eat into cash flow.</td></tr>
-      <tr><td><strong>Rent</strong></td><td>The expected rental income the property generates — the return side of the equation.</td></tr>
+      <tr><td><strong>Total In</strong></td><td>Price plus acquisition and renovation costs. The loan is not taken off.</td></tr>
+      <tr><td><strong>Gross Yield</strong></td><td>A year of income divided by the purchase price, before costs and empty months.</td></tr>
+      <tr><td><strong>Net Yield</strong></td><td>A year of income after empty months and operating costs, divided by Total In.</td></tr>
+      <tr><td><strong>Cap Rate</strong></td><td>The same income, divided by the purchase price alone. Use it to compare properties.</td></tr>
+      <tr><td><strong>Cash-on-cash</strong></td><td>What is left each year after the loan, divided by your own money.</td></tr>
+      <tr><td><strong>Cash Flow /Mo</strong></td><td>What is left each month after costs and the loan payment. Below zero, you pay to keep it.</td></tr>
     </tbody>
-  </table>
-  </div>
+  </table></div>
+  <p>Loan payments count only in the last two. A property can have a good cap rate and still lose money every month because of the loan, so read them together.</p>
 
-  <h2>The metrics it computes</h2>
-  <p>From those inputs, Investments derives the standard property-investment return measures. Each looks at the deal from a slightly different angle, which is why it computes several rather than one — a property can look strong on one and weak on another.</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Metric</th><th>What it tells you</th></tr></thead>
+  <h2>The portfolio</h2>
+  <p>The section adds up everything you have analysed: how many properties, the money invested, your own cash in, the yearly income before loans, the monthly cash flow and the net yield overall. Properties in different currencies are not added together. Removing an analysis does not touch the listing.</p>
+
+  <div class="callout warn"><p><strong>These are estimates.</strong> They are only as good as what you type. For rent you actually collect, use <a href="real-estate-lettings.html">Property Management</a>.</p></div>
+
+  <h2>When something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check</th></tr></thead>
     <tbody>
-      <tr><td><strong>Gross yield</strong></td><td>Annual rent as a percentage of the purchase price, before any costs — the quick, headline return.</td></tr>
-      <tr><td><strong>Net yield</strong></td><td>Annual rent as a percentage of the total invested, <em>after</em> costs are taken into account — a truer picture than gross yield.</td></tr>
-      <tr><td><strong>Cap rate</strong></td><td>The capitalisation rate — the property's income return relative to its value, the standard way to compare one property's earning power against another.</td></tr>
-      <tr><td><strong>Cash-on-cash return</strong></td><td>The return measured against the actual cash you put in (after financing), so a leveraged deal reads differently from an all-cash one.</td></tr>
-      <tr><td><strong>Monthly cash flow</strong></td><td>What's left each month once rent has covered the loan repayments and running costs — positive means the property pays you, negative means it costs you to hold.</td></tr>
+      <tr><td>There is no <strong>Investment</strong> tab</td><td>The add-on is off, or you can only read listings.</td></tr>
+      <tr><td>A result is 0%</td><td>The purchase price or the rent is empty.</td></tr>
+      <tr><td>A property is missing from the totals</td><td>It is in another currency. Change the <strong>Currency</strong> filter.</td></tr>
     </tbody>
-  </table>
-  </div>
-
-  <div class="callout tip"><p><strong>Why several metrics?</strong> Gross yield flatters a deal because it ignores costs; net yield corrects for them. Cap rate lets you compare properties like-for-like. Cash-on-cash tells you how hard your <em>own</em> money is working once the mortgage is factored in. And monthly cash flow is the reality check — a property with a great cap rate can still bleed cash each month if the financing is heavy. Reading them together is the point.</p></div>
-
-  <h2>The portfolio roll-up</h2>
-  <p>Modelling one property answers "is this a good buy?". The <strong>portfolio</strong> (InvestmentPortfolio) answers the bigger question — "how is my whole property portfolio performing?" — by aggregating every property you've modelled into one portfolio-level view. Instead of checking each deal in isolation, you see your holdings together, so you can judge overall performance and spot which properties are pulling their weight and which aren't.</p>
-
-  <div class="callout warn"><p><strong>Modelled, not actual.</strong> Investments works from the assumptions you enter — expected rent and estimated costs — so its returns are projections, only as accurate as the numbers you feed it. For the rent you <em>actually</em> collect, tenancies and the rent ledger, use the <a href="real-estate-lettings.html">Property Management</a> add-on; for money that has genuinely moved through your books, use <a href="finance.html">Finance</a>.</p></div>
-
-  <h2>Related</h2>
-  <ul class="feat">
-    <li><a href="real-estate.html">Real Estate</a> — the parent module and workspace this tab lives in.</li>
-    <li><a href="real-estate-lettings.html">Property Management (lettings)</a> — the other sibling add-on: real rent collected, tenancies and landlord statements.</li>
-    <li><a href="finance.html">Finance</a> — where actual income and costs are recorded in your books.</li>
-  </ul>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

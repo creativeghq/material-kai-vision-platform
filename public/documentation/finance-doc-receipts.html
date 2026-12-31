@@ -10,64 +10,62 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-documents.html">Documents</a> / Receipts</div>
   <h1>Documents · Receipts</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">Receipts are your proof-of-payment documents — the record that money has actually changed hands. They sit on their own tab alongside Invoices, Credit notes and Expenses, and they're the document type behind every sale rung up at the till. This guide covers where the tab lives, how to read the list, how to create a receipt step by step, a worked example, and what a receipt affects elsewhere in the platform.</p>
+  <div class="routes"><span class="badge route">/finance?tab=doc_receipts</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">A <strong>receipt</strong> is the document you give a private customer, someone who buys without a VAT number. Every sale at the <a href="pos.html">POS</a> makes one. You also use this section to find an old receipt, to see what is still unpaid, and to check that AADE has it.</p>
+
+  <h2>Receipt or invoice?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>The buyer is…</th><th>Issue</th></tr></thead>
+    <tbody>
+      <tr><td>A private person buying goods</td><td>A retail receipt (11.1)</td></tr>
+      <tr><td>A private person buying a service</td><td>A service receipt (11.2)</td></tr>
+      <tr><td>A business with a VAT number</td><td>An <a href="finance-doc-invoices.html">invoice</a>. A business cannot deduct a receipt.</td></tr>
+      <tr><td>A business that pays its invoice by card on your terminal</td><td>The invoice, plus an 8.4 card receipt linked to it. The invoice page offers <strong>Issue the 8.4</strong>.</td></tr>
+    </tbody>
+  </table></div>
+  <p>A <strong>payment receipt</strong> is something else. It only proves that you took money, and it is not sent to myDATA. You make it from an <a href="finance-doc-orders.html">order</a>.</p>
 
   <h2>Where it is</h2>
-  <p>Top navigation → <strong>Finance</strong> → the <strong>Receipts</strong> tab (in the row of document tabs alongside Invoices, Credit notes, Payments, Expenses and Delivery notes). Each tab is one document type; they share the same look and toolbar concepts, so once you know one you know them all.</p>
-
-  <div class="callout tip"><p><strong>Before you issue your first document,</strong> set up <a href="finance-settings.html">Finance Settings</a> — your business identity, a numbering series per document type, and your categories. Those settings supply the issuer details, the legal sequential number, and the income category picker you'll use here.</p></div>
-
-  <h2>The list view</h2>
-  <p><strong>What it is —</strong> the list of every receipt you've issued. <strong>When you'd use it —</strong> when money has actually changed hands, including every sale rung up at the till; or to find and re-open a past receipt. <strong>How —</strong> click <strong>New</strong> to create one in the editor, or <strong>Open POS</strong> to ring up a sale that produces a receipt directly. The rest of the toolbar mirrors Invoices — manage the <strong>Income category</strong> list, filter by category, and search by number or customer when the history gets long.</p>
-
-  <p><strong>Toolbar:</strong> New · Open POS · Income category (manage list) · All categories filter · search by number / customer.</p>
-
+  <p><strong>Finance → Documents → Receipts</strong>.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/finance-receipts.png" alt="Receipts tab: toolbar with New, Open POS and Income category, and the receipts column table">
-    <figcaption>The Receipts tab — toolbar (New · Open POS · Income category · filter · search) above the column list.</figcaption>
+    <figcaption>The Receipts section: New, Open POS and the filters above the list.</figcaption>
   </figure>
+  <ul class="feat">
+    <li><strong>New</strong> opens the same form as an invoice. <strong>Open POS</strong> takes you to the till, which is faster for a walk-in sale.</li>
+    <li><strong>Income Category</strong> opens the list of categories. You can also filter by category and search by number or customer.</li>
+    <li>The list has the same columns as Invoices: number, customer, date, category, total, <strong>Due</strong> (what is still unpaid), status, <strong>mD</strong> (whether AADE has it) and <strong>Sent</strong> (whether the email arrived).</li>
+  </ul>
 
-  <p>The columns let you read the state of each receipt at a glance — note the <strong>Due</strong> column (what's still outstanding) and <strong>mD</strong> (whether it has reached the tax authority):</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Column</th><th>What it shows</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Number</strong></td><td>The receipt number.</td></tr>
-      <tr><td><strong>Date</strong></td><td>The issue date.</td></tr>
-      <tr><td><strong>Category</strong></td><td>The income category assigned.</td></tr>
-      <tr><td><strong>Total</strong></td><td>The gross document total.</td></tr>
-      <tr><td><strong>Due</strong></td><td>The amount still outstanding.</td></tr>
-      <tr><td><strong>Status</strong></td><td>The document status.</td></tr>
-      <tr><td><strong>mD</strong></td><td>The myDATA transmission status — whether the document has been transmitted to the tax authority (ΑΑΔΕ).</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <div class="callout"><p><strong>Receipts from the POS:</strong> a receipt doesn't have to be typed into the editor — every sale rung up at the till produces one directly. Use <strong>Open POS</strong> on the toolbar to ring up a sale, and the resulting receipt appears in this list like any other. See the <a href="pos.html">POS</a> guide for the till flow.</p></div>
-
-  <div class="callout"><p><strong>Numbering and the QR.</strong> Retail receipts have their own numbering range (mnemonic ΑΛΠ), so a receipt never takes a number out of your invoice sequence; it is created automatically on the first receipt. If you want the till or a webshop numbered apart, add a range for <em>Register (POS)</em>, <em>Own online store</em>, <em>Skroutz</em> and so on in <a href="finance-settings-documents.html">Settings → Documents</a>. The QR printed on a POS receipt opens the provider's filed copy of it.</p></div>
-
-  <h2>How to create a receipt — step by step</h2>
+  <h2>Issue a receipt by hand</h2>
   <ol>
-    <li>Open <strong>Finance</strong> from the top navigation, then select the <strong>Receipts</strong> tab.</li>
-    <li>Click <strong>New</strong> to start a receipt in the editor (or click <strong>Open POS</strong> to ring up a sale that produces a receipt directly).</li>
-    <li>Pick the customer and add the line items (products/services with quantity, price and VAT).</li>
-    <li>Assign an <strong>income category</strong> from the document header so the receipt lands in the right report bucket.</li>
-    <li>Review the totals (net, VAT and gross) to confirm the figures.</li>
-    <li>Save; issue the receipt when ready.</li>
+    <li>Click <strong>New</strong>.</li>
+    <li>Pick the customer. For a private individual the form offers <strong>Receipt</strong>, <strong>Service Receipt</strong> and <strong>Delivery Note</strong>.</li>
+    <li>Add the lines. Most shops type prices with VAT inside, so check the switch <strong>Prices include VAT</strong>.</li>
+    <li>Choose the <strong>Payment Method (myDATA)</strong> on the <strong>Taxes</strong> tab, and the income <strong>Category</strong> under Details.</li>
+    <li>Press <strong>Create Invoice</strong> to issue it, or <strong>Save Draft</strong> to finish it later.</li>
   </ol>
+  <p>The form is explained in full on the <a href="finance-doc-invoices.html">Invoices</a> page.</p>
 
-  <div class="callout tip"><p>Receipts and invoices both count as income, so both carry an <strong>Income category</strong>. The difference is intent: an invoice is a demand for payment (it can sit unpaid in Receivables), a receipt records that payment was made.</p></div>
+  <h2>Rules to know</h2>
+  <ul class="feat">
+    <li><strong>Its own numbers.</strong> Receipts count apart from invoices. If you want the till, the online store or a marketplace numbered apart from each other, add a series for each in <a href="finance-settings-documents.html">Settings → Documents</a>.</li>
+    <li><strong>A receipt is not a transport document.</strong> If you deliver the goods, they travel on their own <a href="finance-doc-delivery-notes.html">delivery note</a>.</li>
+    <li><strong>A return</strong> is a <a href="finance-doc-credit-notes.html">credit note</a> of type 11.4. The type is chosen for you.</li>
+    <li><strong>The QR</strong> on the receipt opens the copy that was filed.</li>
+  </ul>
 
-  <div class="callout tip"><p><strong>Worked example — a walk-in sale at the counter.</strong> Open <strong>Finance → Receipts</strong> → click <strong>Open POS</strong> → ring up the items the customer is buying → take payment. The till produces a receipt and it drops straight into the Receipts list, already carrying its number, date and total — no re-keying.</p></div>
+  <h2>What happens next</h2>
+  <p>The receipt counts as income in the reports. If it is not paid it also appears in <a href="finance-rp-receivables.html">Receivables</a>. It is sent to AADE when it is issued, and emailed to the customer if they have an email address.</p>
 
-  <div class="callout tip"><p><strong>Wholesale paid by card?</strong> A business customer's invoice settled on a terminal needs an <strong>8.4 card receipt</strong> linked to the invoice, not a retail receipt — the invoice detail page offers <strong>Issue the 8.4</strong>. See <a href="finance-compliance.html">Compliance → POS interconnection</a>.</p></div>
+  <div class="callout tip"><p><strong>Example: a walk-in sale.</strong> Finance → Documents → Receipts → <strong>Open POS</strong> → add the items → take the payment. The receipt appears here with its number, and the sale appears in Orders as completed and paid.</p></div>
 
-  <h2>What it affects elsewhere</h2>
-  <p>Receipts you issue here count as income: they feed <a href="finance-receivables-payables.html">Receivables</a> and the <a href="finance.html">Dashboard</a> automatically, and (when enabled) transmit to <a href="finance-einvoicing.html">ΑΑΔΕ / myDATA</a> on issue — that's what the <strong>mD</strong> column reflects. Nothing here is a dead end; every issued document moves a balance or a report.</p>
-
-  <p>See also: <a href="finance-documents.html">Financial Documents</a>, <a href="pos.html">POS</a>, <a href="finance-einvoicing.html">e-invoicing</a> and <a href="finance-settings.html">Finance settings</a>.</p>
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>The sale is not in the list.</strong> Clear the filters. A business sale is under Invoices.</li>
+    <li><strong>The mD column is empty or red.</strong> Open <a href="finance-einvoicing.html">myDATA Transmissions</a> to read the reason.</li>
+    <li><strong>The customer now wants an invoice.</strong> Credit the receipt, then issue an invoice with their VAT number.</li>
+  </ul>
 </main>
 <script src="assets/nav.js"></script>
 </body>

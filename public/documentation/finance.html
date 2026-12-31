@@ -10,7 +10,7 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Finance &amp; Invoicing</div>
   <h1>Finance &amp; Invoicing</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge route">/finance/invoices/:id</span> <span class="badge gated">finance.manage</span></div>
+  <div class="routes"><span class="badge route">/finance</span> <span class="badge route">/finance/invoices/:id</span> <span class="badge gated">Finance access</span></div>
   <p class="lead">Finance is the complete back-office of your workspace: revenue and profit, what you're owed and what you owe, the full set of financial documents, Greek e-invoicing, expenses and VAT, planning and reporting — all in one place. This page is your orientation: it teaches you how to <em>read</em> the Dashboard at a glance, then points you to the focused sub-pages for everything deeper.</p>
 
   <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>Finance</strong>. The <strong>Dashboard</strong> tab opens first; use the section tabs across the top for everything else: <strong>Documents</strong> and <strong>Tools</strong> each open their own sections beneath.</p></div>
@@ -27,7 +27,7 @@
   <p>Most of your business decisions come down to two questions: <em>how much money is the business actually making</em>, and <em>is cash coming in fast enough to cover what's going out</em>. The Dashboard answers both without you opening a spreadsheet. Once you can read it, you'll spot an overdue customer, a thin-margin month, or a slow-collection problem the moment you log in — instead of finding out at the end of the quarter.</p>
 
   <h2>How to read the Dashboard</h2>
-  <p>The Dashboard has two halves. The top answers <em>“where is my cash, and where is it going?”</em>; <strong>the books</strong> underneath hold the detail, and you can hide them with the handle between the two.</p>
+  <p>The Dashboard has two halves. The top answers <em>“where is my cash, and where is it going?”</em>; <strong>the books</strong> underneath hold the detail, which you open and close with <strong>Show the books</strong> and <strong>Hide the books</strong>.</p>
 
   <h3>Cash today and the next thirteen weeks</h3>
   <ul class="feat">
@@ -47,13 +47,14 @@
   <p>Below those come the <strong>headline figures</strong>, one <strong>period selector</strong> that governs everything under it, and four <strong>views</strong> — <strong>Position</strong>, <strong>Flow</strong>, <strong>Spend</strong> and <strong>Activity</strong> — each answering one question. Switch views with the tabs under the period selector; only one view is on screen at a time.</p>
 
   <h3>The headline figures</h3>
-  <p>Five figures, read left to right as a quick health check:</p>
+  <p>Six figures, read left to right as a quick health check:</p>
   <ul class="feat">
-    <li><strong>Cash in Bank</strong> — your actual cash position: <strong>all payments in minus all payments out</strong>. Where AR/AP show what's <em>promised</em>, this shows what you <em>have</em>. Its subtext flags any cash <em>“not yet invoiced”</em> — see deposits below.</li>
+    <li><strong>Cash in Bank</strong> — the opening balance of your accounts, plus every payment recorded in, minus every payment recorded out. It is worked out from your books, so it can differ from your bank's own balance until every line is booked. Its subtext flags any cash <em>“not yet invoiced”</em> — see deposits below.</li>
     <li><strong>AR Outstanding</strong> — what customers currently owe you, with the overdue part underneath (or <em>"All on schedule"</em>). Customer credit you hold is stated separately and never netted into this figure.</li>
     <li><strong>AP Outstanding</strong> — what you currently owe suppliers, with a count of open bills.</li>
-    <li><strong>This Month Revenue (Net)</strong> — net revenue for the current month, with its margin and margin %.</li>
-    <li><strong>DSO</strong> — <em>Days Sales Outstanding</em>: roughly how many days it takes to collect what you're owed. Lower is better. It also shows how many quotes need follow-up.</li>
+    <li><strong>This Month Revenue (Net)</strong> — invoices issued this month, plus sales orders created this month that are not invoiced yet, before VAT.</li>
+    <li><strong>DSO</strong> — <em>Days Sales Outstanding</em>: roughly how many days it takes to collect what you're owed. Lower is better. </li>
+    <li><strong>Next Tax Payment</strong> — the next tax or contribution due. Click it to open <a href="finance-op-planning.html">Planning</a> on <strong>Taxes &amp; Contributions</strong>.</li>
   </ul>
 
   <h3>The period selector</h3>
@@ -62,10 +63,12 @@
   <h3>Position — how am I doing?</h3>
   <ul class="feat">
     <li><strong>Nightly checks strip</strong> — the integrity checks that run every night on your finance data. When one finds something, the strip says how many things need a look; a clean night says so in one quiet line, and a strip that could not load says that instead of implying all is well.</li>
-    <li><strong>Profit &amp; loss</strong> — income less expenses for the period, from your own documents: <em>Income</em>, <em>Expenses</em>, <em>Net</em>, and VAT (VAT on sales minus VAT on purchases, labelled with its direction — payable or refundable — once the period has closed; while it is still running it reads <em>VAT return</em> with <em>so far</em>). A second row shows <strong>Paid to owners</strong> (owner pay, profit split and partner withdrawals — already included in Expenses) and <strong>Profit before owner payments</strong> (Net with those added back). A third, shaded row shows <strong>ΑΑΔΕ's figures</strong> for the same months from the myDATA book, with how many months were read — these count documents filed against your ΑΦΜ, paid or not, so they are not money received or paid. The two sides are <em>never merged</em> — ΑΑΔΕ confirms your books, it is never added to them. Links take you to the ΑΑΔΕ book and the <a href="finance-op-vat-return.html">VAT return</a>.</li>
-    <li><strong>What the expenses are made of</strong> — inside the P&amp;L card: how VAT was treated (<em>VAT charged</em>, <em>Reverse charge</em>, <em>No VAT charged</em>, <em>Outside VAT</em>) with document counts, and where the money went — <strong>Greece</strong>, <strong>the EU</strong>, <strong>outside the EU</strong>, <strong>not stated</strong> — with <strong>All expenses</strong> summed beside them. This is where rent and payroll show up without you needing to know their ΑΑΔΕ codes.</li>
-    <li><strong>Gap and exclusions</strong> — when ΑΑΔΕ holds more expense than your books, an amber line states the difference and how many received documents are still not booked, with <strong>Book them →</strong> (to <a href="finance-doc-expenses.html">By Supplier</a>). Costs you marked <em>settled outside the books</em> are stated in their own line as NOT in the figures. Underneath, <em>Billed to us</em>, <em>Paid</em>, <em>Still owed on those</em> and <em>Owed right now — all time</em> show the supplier-bill side.</li>
-    <li><strong>Pipeline</strong> — revenue not yet in the P&amp;L: <em>Open Pipeline</em> (open quotes and deals, net of VAT), <em>Expected Revenue</em> (deals weighted by stage), <em>Profit On Open Quotes</em> (or <em>No buy prices yet — profit unknown</em>), and what was <em>Won</em> and <em>Lost</em> in the period. A deal with a quote counts once, through the quote. A link opens the Lost Revenue reports.</li>
+    <li><strong>Profit &amp; loss</strong> — a table with one row each for <strong>Income</strong>, <strong>Expenses</strong>, <strong>Profit</strong> and <strong>VAT</strong>. The <strong>Your Books</strong> column comes from your own documents, the <strong>ΑΑΔΕ</strong> column from what is filed under your ΑΦΜ, and <strong>What It Means</strong> explains the difference in words. ΑΑΔΕ's figures check your books; they are never added to them. Under the table, <strong>Paid to Owners</strong> (already inside Expenses) and <strong>Profit Before Owner Payments</strong>.</li>
+
+  <li><strong>What the Expenses Are Made Of</strong> — inside the P&amp;L card: how VAT was treated (<em>VAT charged</em>, <em>Reverse charge</em>, <em>No VAT charged</em>, <em>Outside VAT</em>) with document counts, and where the money went — <strong>Greece</strong>, <strong>the EU</strong>, <strong>outside the EU</strong>, <strong>not stated</strong> — with <strong>All Expenses</strong> summed beside them. This is where rent and payroll show up without you needing to know their ΑΑΔΕ codes.</li>
+    <li><strong>Missing documents</strong> — when ΑΑΔΕ holds more expenses than your books, a line says so and <strong>Book them →</strong> opens <a href="finance-doc-expenses.html#by-supplier">By Supplier</a>. Costs settled outside the books are stated separately. <strong>Supplier Bills in Your Books</strong> shows what you were billed, what you paid, what is still owed on those bills, and what you owe suppliers today.</li>
+
+  <li><strong>Pipeline</strong> — revenue not yet in the P&amp;L: <em>Open Pipeline</em> (open quotes and deals, net of VAT), <em>Expected Revenue</em> (deals weighted by stage), <em>Profit On Open Quotes</em> (or <em>No buy prices yet — profit unknown</em>), and what was <em>Won</em> and <em>Lost</em> in the period. A deal with a quote counts once, through the quote. A link opens the Lost Revenue reports.</li>
     <li><strong>P&amp;L chart and Monthly P&amp;L</strong> — the chart plots income and expenses by day for a short period (every 3 days or weekly for longer ones), switchable between <strong>Your books</strong> and the <strong>ΑΑΔΕ book</strong>; ΑΑΔΕ publishes income only as a month total, so on the ΑΑΔΕ side the chart draws expenses and the table carries income. The month table below shows income, expenses and net month by month; its <em>To Book</em> column counts received documents that have not become an expense yet.</li>
     <li><strong>Revenue trend</strong> — the revenue line with its period-over-period growth.</li>
   </ul>
@@ -73,30 +76,31 @@
 
   <h3>Flow — where is the money?</h3>
   <ul class="feat">
-    <li><strong>Cash by account</strong> — the live balance of each bank and cash account, with a link to manage them in <a href="finance-settings.html">Settings → Accounts &amp; Payments</a>.</li>
+    <li><strong>Cash by account</strong> — the live balance of each bank and cash account, with a link to manage them in <a href="finance-settings.html">Settings → Accounts</a>.</li>
     <li><strong>Receivables by age</strong> and <strong>Payables by age</strong> — side-by-side ageing buckets.</li>
-    <li><strong>Received, not yet invoiced — deposits / on-account</strong> (shown only when there's a balance) — cash you took before raising a document. It is in the bank but <strong>isn't revenue yet</strong>. Each row offers <strong>Issue document</strong>, turning the order the deposit was taken on into a receipt/invoice so the money becomes revenue.</li>
+    <li><strong>Received, not yet invoiced — deposits / on-account</strong> (shown only when there's a balance) — cash you took before raising a document. It is in the bank but <strong>isn't revenue yet</strong>. Each row offers <strong>Issue Document</strong>, turning the order the deposit was taken on into a receipt/invoice so the money becomes revenue.</li>
     <li><strong>Cash flow (next 90 days)</strong> — expected <em>In</em>, <em>Out</em> and <em>Net</em> per month from dated invoices and bills.</li>
     <li><strong>Gross margin (last 12 months)</strong> — <em>Revenue</em>, <em>COGS</em>, <em>Margin</em> and <em>%</em> per month: what you made on what you sold. This is not the P&amp;L — it has no operating expenses in it.</li>
   </ul>
 
   <h3>Spend — what are the expenses?</h3>
-  <p>An overview of the period's costs: <strong>Total spend</strong> against the period before it (with the change in %), the <strong>VAT on it</strong>, the number of <strong>documents</strong> and <strong>suppliers</strong>; what share of the money is <strong>filed under a real category</strong>; <strong>Where it goes</strong> (by category), <strong>What kind of spend</strong> (purchases, rent, contracts, your own entries, from outside Greece…), <strong>Where it comes from</strong> (Greece / EU / outside the EU / not stated); and supplier concentration — what share the five largest suppliers, and the single largest, account for. Documents still sitting in the inlet they arrived through (for example the built-in <em>myAADE</em> category) are not a real category; <strong>Suggest categories</strong> takes you to <a href="finance-doc-expenses.html#by-supplier">By Supplier</a> to file them.</p>
+  <p>An overview of the period's costs: <strong>Total spend</strong> against the period before it (with the change in %), the <strong>VAT on it</strong>, the number of <strong>documents</strong> and <strong>suppliers</strong>; what share of the money is <strong>filed under a real category</strong>; <strong>Where It Goes</strong> (by category), <strong>What Kind of Spend</strong> (purchases, rent, contracts, your own entries, from outside Greece…), <strong>Where It Comes From</strong> (Greece / EU / outside the EU / not stated); and supplier concentration — what share the five largest suppliers, and the single largest, account for. Documents still sitting in the inlet they arrived through (for example the built-in <em>myAADE</em> category) are not a real category; <strong>Suggest Categories</strong> takes you to <a href="finance-doc-expenses.html#by-supplier">By Supplier</a> to file them.</p>
 
   <h3>Activity — what happened?</h3>
-  <p><strong>Next follow-ups</strong> (with <strong>View all</strong>), <strong>Recent invoices</strong> (with <strong>New</strong> to create one and each row's actions menu), and <strong>Sales insights</strong> for the period: top customers, best-selling products, recent orders and top outstanding customers.</p>
+  <p><strong>Next follow-ups</strong> (with <strong>View All</strong>), <strong>Recent invoices</strong> (with <strong>New</strong> to create one and each row's actions menu), and <strong>Sales insights</strong> for the period: top customers, best-selling products, recent orders and top outstanding customers.</p>
 
   <h2>Where to go next — the sub-pages</h2>
-  <div class="callout"><p><strong>Exclude from P&amp;L.</strong> Invoices, expenses, orders, quotes, time entries and other records carry an <strong>Exclude from P&amp;L</strong> switch. An excluded record still counts for VAT, myDATA, balances and cash; it is only left out of profit, revenue and expense totals, and is tagged <em>Not in P&amp;L</em> in the lists.</p></div>
+  <div class="callout"><p><strong>Exclude from P&amp;L.</strong> Invoices, expenses, orders, quotes, time entries and other records carry an <strong>Exclude from P&amp;L</strong> switch. An excluded record still counts for VAT and myDATA. It is left out of profit, revenue and expense totals, and also out of Receivables, Payables and the party's statement. Do not exclude something that still has to be paid. See <a href="finance-how-money-moves.html#exclude">From document to payment</a>.</p></div>
 
   <p>Finance is deep, so the detail lives on focused sub-pages. Use these cards (or the sidebar) to dive into each area:</p>
   <div class="cards">
+    <a class="card" href="finance-how-money-moves.html"><div class="ico">🧭</div><h3>From document to payment</h3><p>The rules: what puts an item in Receivables or Payables, and what takes it off.</p></a>
     <a class="card" href="finance-receivables-payables.html"><div class="ico">📈</div><h3>Receivables &amp; Payables</h3><p>What you're owed and what you owe, follow-ups, payments and cheques.</p></a>
     <a class="card" href="finance-documents.html"><div class="ico">🧾</div><h3>Documents</h3><p>Invoices, receipts, credit notes, expenses, delivery notes and categories.</p></a>
     <a class="card" href="finance-einvoicing.html"><div class="ico">🏛️</div><h3>Greek e-invoicing</h3><p>myDATA / ΑΑΔΕ transmission and VAT validation.</p></a>
     <a class="card" href="finance-operations.html"><div class="ico">🚚</div><h3>Operations &amp; Reports</h3><p>Planning, expense cards, customers &amp; suppliers, time &amp; billing, reports.</p></a>
     <a class="card" href="finance-op-vat-return.html"><div class="ico">⚖️</div><h3>VAT Return</h3><p>Prepare the Φ.2 for a month or quarter, check it against ΑΑΔΕ and record the filing.</p></a>
-    <a class="card" href="finance-settings.html"><div class="ico">⚙️</div><h3>Settings — 12 sections</h3><p>General, Business Identity, Documents, e-Invoicing, Compliance, Pricing, Categories, Cost Codes, Services, Team (with Approvals), Store, Accounts.</p></a>
+    <a class="card" href="finance-settings.html"><div class="ico">⚙️</div><h3>Settings</h3><p>General, Business Identity, Documents, e-Invoicing, Compliance, Pricing, Catalogue, Team, Store and Accounts.</p></a>
     <a class="card" href="pos.html"><div class="ico">🧮</div><h3>Point of Sale</h3><p>Issue receipts and invoices at the counter.</p></a>
   </div>
 
@@ -112,7 +116,7 @@
     </tbody>
   </table>
   </div>
-  <p>The dispatch board and stock now live in the separate <a href="finance-op-warehouse.html">Warehouse</a> module; old Finance links to them show a pointer there. An invited accountant does not see Supplier Portal, Time &amp; Billing, Sourcing or Settings.</p>
+  <p>Stock and the dispatch board are in the separate <a href="finance-op-warehouse.html">Warehouse</a> module. The <strong>Point of Sale</strong> and <strong>Warehouse</strong> buttons sit beside the tabs. An invited accountant does not see Supplier Portal, Time &amp; Billing, Sourcing or Settings.</p>
 
   <h2>Finance that reaches you</h2>
   <p>Besides the scheduled <a href="finance-settings-finance-digest.html">Finance Digest</a> email, five finance events notify the workspace owners and admins through a default <a href="flows.html">flow</a>, so you don't have to go and look:</p>
@@ -128,7 +132,7 @@
   </table></div>
 
   <h2>Access &amp; what it affects</h2>
-  <p>Finance is gated by the <code>finance.manage</code> capability and module entitlement, so only authorised members reach it. Note that <span class="badge route">/settings</span> redirects here — workspace settings live <em>under</em> Finance, not separately. An <strong>Admin</strong> sub-view is available to operators for configuration.</p>
+  <p>Only members with finance access see Finance. Workspace settings for invoicing, tax and bank accounts are in <strong>Finance → Tools → Settings</strong>.</p>
   <div class="callout"><p>Everything you do across the sub-pages feeds back into this Dashboard: an issued invoice raises Revenue and AR, a recorded payment moves cash to <em>In</em>, an expense increases AP. The Dashboard is the live mirror of all the work happening in the tabs below it.</p></div>
 </main>
 <script src="assets/nav.js"></script>

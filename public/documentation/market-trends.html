@@ -8,99 +8,79 @@
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / Market Trends</div>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="discover.html">Discover</a> / Market Trends</div>
   <h1>Market Trends</h1>
-  <div class="routes"><span class="badge route">/market-trends</span> <span class="badge gated">Workspace admins</span></div>
-  <div class="callout"><p><strong>Moved:</strong> this page was <strong>Supplier Analytics</strong> at <span class="badge route">/factory-analytics</span>. What remains here is the <em>platform-wide</em> market read. Analytics for <em>one specific supplier</em> — their catalogue’s demand, pricing position, competitors and financial relationship — now live on that company’s record in the CRM, under its <strong>Market</strong> tab.</p></div>
-  <p class="lead">Supplier Analytics turns real platform activity into market-demand intelligence for suppliers/brands — what professionals are searching for, saving and specifying across catalogues, and which way the market is heading week over week. This guide explains every part of the dashboard: what each demand signal means, why it matters, how to read the momentum and rising/declining views, and — most importantly — what to <em>do</em> with each finding. It also covers the filters, CSV export, the sample-data state before you have activity, and which insights unlock on higher tiers.</p>
-  <div class="callout"><p><strong>How to open it:</strong> top navigation → <strong>Market Trends</strong> (workspace admins) — or open <span class="badge route">/market-trends</span>. For one supplier’s own numbers, open that company in the CRM and choose its <strong>Market</strong> tab.</p></div>
+  <div class="routes"><span class="badge route">/market-trends</span> <span class="badge route">/market-trends?tab=demand</span> <span class="badge gated">Workspace admins</span></div>
+<p class="lead">Market Trends shows what professionals across the platform save, search for and put in quotes, and what visitors looked for in <em>your</em> catalogue and did not find. Use it to decide what to add, what to promote and what to stop.</p>
+
+  <div class="callout"><p><strong>Where:</strong> <a href="apps.html">App Launcher</a> → <strong>Sales Hub</strong> → <strong>Market Trends</strong>. For the numbers of one supplier, open that company in the CRM → <strong>Market</strong>.</p></div>
 
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/factory-analytics/factory-analytics.png" alt="Market Trends dashboard showing demand signals, market momentum and rising materials">
-    <figcaption>Market Trends — the headline demand figures across the top, the <strong>Demand</strong> / <strong>Discovery</strong> / <strong>Buyers</strong> / <strong>Activity</strong> tabs below them, and the <strong>“What people looked for in your catalogue”</strong> card.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/factory-analytics/factory-analytics.png" alt="Market Trends">
+    <figcaption>Market Trends: the figures at the top, the four tabs and the panel about searches in your own catalogue.</figcaption>
   </figure>
 
-  <!-- What it is -->
-  <h2>1. What this page is for</h2>
-  <p><strong>What it is —</strong> a market-intelligence dashboard built for factory and manufacturer accounts. <strong>Why it matters —</strong> as designers, architects and other professionals <a href="discover.html">discover</a> products, save them to moodboards and add them to quotes, those actions become demand signals. This page aggregates and trends them so you can answer real commercial questions: <em>which materials and categories are in demand right now? who is doing the buying? what is gaining momentum, and what is fading?</em></p>
-  <p><strong>How it's sourced —</strong> the intelligence is drawn from across the platform, not just from your own catalogue, giving you a true read on the market you compete in. <strong>What you can narrow to —</strong> you can also focus the view on your own products where higher-tier comparisons are available.</p>
-  <div class="callout tip"><p><strong>How to read it as a whole:</strong> start with the headline cards for the current state, drop to <em>Where the market is going</em> for direction, then use <em>Rising &amp; declining</em> to decide concrete actions — promote, stock, or expand. Set the filters first so every section reflects the scope you care about.</p></div>
+  <h2>Two different sources</h2>
+  <ul class="feat">
+    <li><strong>What people looked for in your catalogue</strong> — only your workspace, the last 30 days.</li>
+    <li><strong>Everything else</strong> — activity across the platform, with nobody named. It does not tell you what your own customers did.</li>
+  </ul>
 
-  <!-- Headline signals -->
-  <h2>2. Headline demand signals</h2>
-  <p><strong>What it is —</strong> a row of summary cards at the top of the page. <strong>Why it matters —</strong> they give you the state of demand at a glance for the selected scope, category and time window — the dashboard's "is the market hot or cool, and where" summary before you dig deeper.</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Signal</th><th>What it tells you</th><th>How to act on it</th></tr></thead>
+  <h2>What people looked for in your catalogue</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Part</th><th>What to do with it</th></tr></thead>
     <tbody>
-      <tr><td><strong>Active Demand Signals</strong></td><td>How many distinct materials are currently generating measurable interest — your overall measure of market activity.</td><td>A rising count means the market is broadening; a falling one means attention is narrowing onto fewer items. Use it as the baseline you read the other cards against.</td></tr>
-      <tr><td><strong>Top Demanded Material</strong></td><td>The single material attracting the most attention across the platform this period.</td><td>Make sure you can supply or substitute it — this is the item buyers are most actively looking at right now.</td></tr>
-      <tr><td><strong>Most Saved Category</strong></td><td>The product category accruing the most moodboard saves — where buyers are concentrating.</td><td>Prioritise range depth and availability in this category; it's where collecting intent is highest.</td></tr>
-      <tr><td><strong>Total Category Saves</strong></td><td>The total volume of saves in the current view, a measure of how much the market is actively collecting.</td><td>Read it as overall buying-intent temperature for the scope you've filtered to.</td></tr>
-      <tr><td><strong>Top Buyer Type</strong></td><td>The professional segment driving the most demand (for example interior designers, architects, sourcing agents).</td><td>Design and price for this audience — it tells you who to tailor your catalogue and messaging to.</td></tr>
+      <tr><td><strong>Searches</strong> and <strong>Found Something</strong></td><td>If few searches find something, products are missing, or their names and details are too thin.</td></tr>
+      <tr><td><strong>Asked for, and you have none</strong></td><td>A shopping list written by your visitors. Consider adding the ones that repeat.</td></tr>
+      <tr><td><strong>Words your catalogue does not carry</strong></td><td>Add these words to product names and descriptions if you do sell the thing.</td></tr>
+      <tr><td><strong>Most engaged products</strong></td><td>What drew the most interest. Keep these in stock and well described.</td></tr>
     </tbody>
-  </table>
-  </div>
-  <div class="callout tip"><p>The figures shown in the screenshot are illustrative. Your dashboard reflects live platform activity for the scope and filters you choose.</p></div>
+  </table></div>
+  <p>If the page says it could not load search activity, the figure is unknown. It does not mean that nobody searched.</p>
 
-  <!-- Market direction -->
-  <h2>3. Where the market is going (momentum)</h2>
-  <p><strong>What it is —</strong> a dedicated section that reads the <strong>direction</strong> of the market by comparing recent activity with the period before it. <strong>Why it matters —</strong> the headline cards are a snapshot of <em>now</em>; this section is the <em>trend</em> — it tells you where demand is heading next so you can get ahead of it rather than react to it. It surfaces:</p>
+  <h2>Filters and export</h2>
+  <p>Choose a category, or <strong>All Categories</strong>, and a period: <strong>4W</strong>, <strong>8W</strong>, <strong>12W</strong> or <strong>6M</strong>. <strong>Export CSV</strong> downloads the material table with saves in this and the earlier period, growth and a four-week forecast.</p>
+
+  <h2>The figures at the top</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Figure</th><th>What it tells you</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Total Category Saves</strong></td><td>How much people are collecting in this period.</td></tr>
+      <tr><td><strong>Most Saved Category</strong></td><td>Where interest is highest now.</td></tr>
+      <tr><td><strong>Top Buyer Type</strong></td><td>Which kind of professional is most active.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>The four tabs</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tab</th><th>The question it answers</th><th>What you find there</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Demand</strong></td><td>What is going up, and what is going down?</td><td>Rising and declining materials (the last 4 weeks against the 4 before), popular attributes, and a 4-week forecast.</td></tr>
+      <tr><td><strong>Discovery</strong></td><td>What do people want that nobody offers?</td><td>Searches that found nothing, with their number and urgency: High, Medium or Low.</td></tr>
+      <tr><td><strong>Buyers</strong></td><td>Who is interested, and do they buy?</td><td>Activity by profession, the days from save to quote, and how many views become saves, quoted lines and accepted quotes.</td></tr>
+      <tr><td><strong>Activity</strong></td><td>Which products are used in real work?</td><td>Top products saved to moodboards and added to quotes, how buyers found them, and what is quoted together.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Turning it into a decision</h2>
   <ul class="feat">
-    <li><strong>Emerging materials</strong> — items whose interest is accelerating, including materials the market is starting to ask for that may not yet be widely catalogued. <em>How to act:</em> a chance to be early — consider adding or promoting these before competitors saturate them.</li>
-    <li><strong>Shifting design contexts</strong> — which room types and project settings are growing or cooling. <em>How to act:</em> shows where your materials will be needed next, so you can position products for the contexts that are heating up.</li>
-    <li><strong>Growing buyer segments</strong> — which professional types are increasing their activity fastest. <em>How to act:</em> highlights audiences worth courting while their attention is rising.</li>
+    <li><strong>Rising and you sell it:</strong> check stock, then promote it with a <a href="creative-studio.html">campaign</a>.</li>
+    <li><strong>Rising and you do not:</strong> look at suppliers, or <a href="signals.html">watch the market</a> for it.</li>
+    <li><strong>Declining:</strong> order less before you order again.</li>
+    <li><strong>Saved but not quoted:</strong> check its price and details against other shops with <a href="price-monitoring.html">Price Monitoring</a>.</li>
   </ul>
+  <div class="callout warn"><p><strong>A forecast is a direction, not an order.</strong> It continues recent change and limits it to 40% a week. With little activity behind it, one busy week can move it a lot.</p></div>
 
-  <!-- Rising & declining -->
-  <h2>4. Rising &amp; declining materials</h2>
-  <p><strong>What it is —</strong> a ranked view of materials by <strong>save-velocity change</strong> — comparing saves over the most recent four weeks against the four weeks before. <strong>Why it matters —</strong> velocity (the <em>change</em> in saves, not the total) is what separates a material on the way up from one quietly fading, which is the single most actionable view for stocking and promotion decisions.</p>
-  <h3>How to read it</h3>
+  <h2>One supplier: the Market tab</h2>
+  <p>A company marked as a supplier in the <a href="crm-companies.html">CRM</a> has a <strong>Market</strong> tab, with demand for its products, prices, competitors and your finances with it. A product counts for a supplier when it is linked to that company, either at import or on the company's <strong>Details</strong> tab.</p>
+
+  <h2>If something looks wrong</h2>
   <ul class="feat">
-    <li>Materials trending upward are flagged as <strong>rising</strong>; those losing ground are flagged as <strong>declining</strong>.</li>
-    <li>Fast-accelerating items carry an <strong>“Emerging”</strong> badge to call out genuinely new demand.</li>
+    <li><strong>A panel is empty:</strong> there was no such activity in this category and period. Choose a longer one.</li>
+    <li><strong>A supplier's Market tab is missing:</strong> mark the company as a supplier.</li>
+    <li><strong>The page is not in your menu:</strong> only workspace admins see it.</li>
   </ul>
-  <h3>How to act on it</h3>
-  <p>Read this alongside the headline signals to decide <strong>what to promote</strong> (rising items already getting attention), <strong>what to keep in stock</strong> (steady risers you don't want to run out of), and <strong>where to expand your range</strong> (Emerging items signalling demand you don't yet serve). Declining flags are your cue to wind down stock or refresh a tired line.</p>
-
-  <!-- Filters & export -->
-  <h2>5. Filters &amp; export</h2>
-  <p><strong>What it is —</strong> the controls above the dashboard. <strong>Why it matters —</strong> every signal and trend on the page is computed for whatever scope, category and window you set here, so the filters are how you turn a broad market read into one that's relevant to your business.</p>
-  <h3>How to focus the analysis</h3>
-  <ul class="feat">
-    <li><strong>Category</strong> — limit the view to a single product category (tiles, wood, lighting, sanitary and so on) or see all categories together.</li>
-    <li><strong>Time window</strong> — choose how far back to look (for example the last 12 weeks).</li>
-    <li><strong>Export CSV</strong> — download the current material-trend table, including growth and a short forward projection, to work with the numbers in your own tools.</li>
-  </ul>
-  <p><strong>What it affects:</strong> changing any filter recomputes the headline cards, the momentum section and the rising/declining table together — so the whole page stays consistent with the scope you've chosen.</p>
-
-  <!-- Sample data -->
-  <h2>6. Sample data before you have activity</h2>
-  <p><strong>What it is —</strong> a clearly-labelled preview state. <strong>Why it matters —</strong> until enough real activity has been recorded for your scope and filters, you'd otherwise see an empty page — so the dashboard shows representative sample figures instead, letting you understand the layout before your own data arrives.</p>
-  <div class="callout warn"><p>Until enough real activity has been recorded for your scope and filters, the page displays clearly-labelled <strong>sample data</strong> so you can see what the dashboard will look like. A visible badge marks this state. As genuine activity accrues, the sample figures are replaced with your live numbers automatically — no action needed.</p></div>
-
-  <!-- Tiers -->
-  <h2>7. What people searched your catalogue for</h2>
-  <p><strong>What it is —</strong> a panel at the top of this page (for <strong>workspace admins</strong>) that reports what visitors typed when searching <em>your</em> catalogue over the last 30 days — and, crucially, what they searched for and <strong>didn't find</strong>. <strong>Why it matters —</strong> the gaps are a product plan written by your customers: the things they came looking for and you don't carry.</p>
-  <ul class="feat">
-    <li><strong>Coverage</strong> — how many searches happened, how many found something, and a plain verdict (from <em>“most searches find something”</em> to <em>“nothing found, ever”</em>).</li>
-    <li><strong>“Asked for, and you have none”</strong> — the queries that returned nothing, with how often each was asked.</li>
-    <li><strong>“Words your catalogue does not carry”</strong> — the individual terms that never match, as a list with counts.</li>
-    <li><strong>Most engaged products</strong> — what drew the most interest.</li>
-  </ul>
-  <p>Each state is honest: <em>“Nobody searched your catalogue in the last 30 days”</em> and <em>“Could not load search activity — this is not a statement that nobody searched”</em> are kept distinct, so a quiet week and a broken read never look the same.</p>
-
-  <h2>8. Per-supplier analytics</h2>
-  <p><strong>What it is —</strong> the analyses that answer “how is <em>this one supplier</em> doing” rather than “what is the market doing”. <strong>Where they live —</strong> not on this page. Open the supplier in the CRM and choose its <strong>Market</strong> tab, which covers:</p>
-  <ul class="feat">
-    <li><strong>Demand</strong> — views, saves and quote adds on that supplier’s catalogue, plus where the interest comes from geographically.</li>
-    <li><strong>Pricing</strong> — what you pay against the live market spread, with per-product price monitoring.</li>
-    <li><strong>Competitors</strong> — businesses in the same market, matched from your CRM by activity code (ΚΑΔ) and discovered live.</li>
-    <li><strong>Financial</strong> — what they have billed you, what you have paid, and invoices from them still sitting unbooked in your myDATA inbox.</li>
-  </ul>
-  <p>These are keyed to the supplier’s company record, so a product counts towards them once it is attributed to that company — on import, or via the <strong>Factory Link</strong> pin on the company’s Details tab.</p>
-
-  <div class="callout"><p>Demand here originates from how the rest of the platform interacts with products — see <a href="discover.html">Discover</a> for the buyer-side experience that generates these signals.</p></div>
+  <p>Reading this page uses no credits.</p>
 </main>
 <script src="assets/nav.js"></script>
 </body>

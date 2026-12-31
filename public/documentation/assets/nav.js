@@ -11,12 +11,16 @@
     { title: "Overview", items: [
       { file: "index.html", title: "Introduction", icon: "📘" },
       { file: "getting-started.html", title: "Getting Started", icon: "🚀" },
+      { file: "training.html", title: "Training", icon: "🎬" },
+      { file: "roles-and-access.html", title: "Roles & Access", icon: "🔑" },
     ]},
     { title: "Core", items: [
       { file: "dashboard.html", title: "Dashboard", icon: "🏠" },
+      { file: "search.html", title: "Search", icon: "🔍" },
       { file: "agent-hub.html", title: "Agent Hub", icon: "🤖", children: [
         { file: "agent-agents.html", title: "AI Agents" },
         { file: "agent-tools.html", title: "Tools & Capabilities" },
+        { file: "background-agents.html", title: "Work That Runs by Itself" },
       ]},
       { file: "knowledge-base.html", title: "Knowledge Base", icon: "📚" },
       { file: "ai-assessment.html", title: "AI Assessment", icon: "📈" },
@@ -29,6 +33,9 @@
       { file: "3d-rooms.html", title: "3D Rooms", icon: "🏠", children: [
         { file: "3d-technical.html", title: "How it works (technical)" },
       ]},
+      { file: "image-studio.html", title: "Image Studio", icon: "🖼️" },
+      { file: "showroom-scenes.html", title: "Showroom Scenes", icon: "🛋️" },
+      { file: "presentation-catalogs.html", title: "Presentation Catalogs", icon: "📖" },
       { file: "product-3d.html", title: "Product 3D Models", icon: "🧊" },
       { file: "projects.html", title: "Projects", icon: "📁", children: [
         { file: "projects-overview.html", title: "Overview, money, visits & team" },
@@ -43,6 +50,7 @@
         { file: "installation-guides.html", title: "Installation Guides" },
       ]},
       { file: "quotes.html", title: "Quotes & Requests", icon: "🧾", children: [
+        { file: "quotes-how-it-works.html", title: "How it works: from quote to order" },
         { file: "quotes-build.html", title: "Build & send a quote" },
         { file: "quotes-requests.html", title: "Requests" },
       ]},
@@ -54,8 +62,10 @@
         { file: "crm-deals.html", title: "Deals & Pipeline" },
         { file: "crm-installed-base.html", title: "Warranties & Service" },
         { file: "crm-categories.html", title: "Categories" },
+        { file: "crm-custom-fields.html", title: "Custom Fields" },
       ]},
       { file: "finance.html", title: "Finance & Invoicing", icon: "💶", children: [
+        { file: "finance-how-money-moves.html", title: "How it works: from document to payment" },
         { file: "finance-receivables-payables.html", title: "Receivables & Payables", children: [
           { file: "finance-rp-receivables.html", title: "Receivables" },
           { file: "finance-rp-payables.html", title: "Payables" },
@@ -64,6 +74,7 @@
           { file: "finance-rp-followups.html", title: "Follow-ups" },
         ]},
         { file: "finance-documents.html", title: "Documents", children: [
+          { file: "finance-document-lifecycle.html", title: "How it works: from quote to invoice to myDATA" },
           { file: "finance-doc-orders.html", title: "Orders" },
           { file: "finance-doc-invoices.html", title: "Invoices" },
           { file: "finance-doc-receipts.html", title: "Receipts" },
@@ -82,8 +93,11 @@
           { file: "finance-op-time-billing.html", title: "Time & billing" },
           { file: "finance-op-reports.html", title: "Reports" },
           { file: "finance-op-vat-return.html", title: "VAT Return" },
-          { file: "finance-op-marketplace.html", title: "Marketplace (moved)" },
+          { file: "finance-op-marketplace.html", title: "Marketplace" },
           { file: "finance-op-expense-cards.html", title: "Expense cards" },
+          { file: "finance-travel.html", title: "Travel" },
+          { file: "finance-supplier-portal.html", title: "Supplier Portal" },
+          { file: "finance-sourcing.html", title: "Sourcing" },
         ]},
         { file: "finance-settings.html", title: "Settings", children: [
           { file: "finance-settings-general.html", title: "General" },
@@ -94,17 +108,18 @@
           { file: "finance-settings-categories.html", title: "Categories" },
           { file: "finance-settings-services.html", title: "Services" },
           { file: "finance-settings-team.html", title: "Team" },
-          { file: "finance-settings-online-store.html", title: "Online Store" },
-          { file: "finance-settings-accounts-payments.html", title: "Accounts & Payments" },
-          { file: "finance-settings-statement-pdf.html", title: "Accounts & Payments · Statement PDF" },
-          { file: "finance-settings-finance-digest.html", title: "Accounts & Payments · Finance Digest" },
-          { file: "finance-settings-payments.html", title: "Accounts & Payments · Payment providers" },
+          { file: "finance-settings-online-store.html", title: "Store" },
+          { file: "finance-settings-accounts-payments.html", title: "Accounts" },
+          { file: "finance-settings-statement-pdf.html", title: "Statements" },
+          { file: "finance-settings-finance-digest.html", title: "Finance Digest" },
+          { file: "finance-settings-payments.html", title: "Payment Providers" },
           { file: "finance-compliance.html", title: "Compliance (CBAM · EPR · ΨΔΑ)" },
         ]},
       ]},
       { file: "sales-channels.html", title: "Sales Channels", icon: "🛒" },
       { file: "pos.html", title: "Point of Sale", icon: "🧮" },
       { file: "client-portal.html", title: "Client Portal", icon: "🪪" },
+      { file: "customer-account.html", title: "Customer Account", icon: "🙋" },
       { file: "inbox.html", title: "Inbox", icon: "✉️" },
     ]},
     { title: "Construction", items: [
@@ -138,10 +153,10 @@
         { file: "hr-attendance.html", title: "Attendance & clock-in" },
         { file: "hr-timeoff.html", title: "Time-off & absences" },
         { file: "hr-payroll.html", title: "Payroll & payslips" },
-        { file: "hr-recruitment.html", title: "Recruitment & careers" },
+        { file: "hr-recruitment.html", title: "Recruiting & onboarding" },
         { file: "hr-documents.html", title: "Documents (AI OCR)" },
         { file: "hr-ergani.html", title: "Ergani filing (BYOK)" },
-        { file: "hr-self-service.html", title: "Employee self-service" },
+        { file: "hr-self-service.html", title: "My HR" },
       ]},
       { file: "real-estate.html", title: "Real Estate", icon: "🏢", children: [
         { file: "real-estate-listings.html", title: "Listings & workbench" },
@@ -155,7 +170,14 @@
       { file: "company-assets.html", title: "Company Assets", icon: "🚗" },
       { file: "contracts.html", title: "Contracts & e-Signature", icon: "✍️" },
       { file: "email-marketing.html", title: "Email Marketing (BYOK)", icon: "📣" },
+      { file: "social-publishing.html", title: "Writing & Publishing Posts", icon: "📝", children: [
+        { file: "social-research.html", title: "Social Research" },
+      ]},
+      { file: "creative-studio.html", title: "Creative Studio", icon: "🎬" },
       { file: "signals.html", title: "Signals", icon: "📡" },
+      { file: "price-monitoring.html", title: "Price Monitoring", icon: "🏷️" },
+      { file: "mention-monitoring.html", title: "Mention Monitoring", icon: "🗣️" },
+      { file: "job-research.html", title: "Job Research", icon: "🧭" },
       { file: "page-monitoring.html", title: "Page Monitoring", icon: "👁️" },
       { file: "seo.html", title: "SEO & Content", icon: "📈", children: [
         { file: "seo-websites.html", title: "Connected Websites & GSC" },
@@ -163,8 +185,9 @@
         { file: "seo-ai-citations.html", title: "AI Citations" },
         { file: "seo-toolkit.html", title: "The SEO Toolkit (Edith)" },
         { file: "seo-articles.html", title: "SEO Article Writer" },
+        { file: "google-ads.html", title: "Google Ads" },
       ]},
-      { file: "flows.html", title: "Flows (Automations)", icon: "🔀" },
+      { file: "flows.html", title: "Automations", icon: "🔀" },
       { file: "team-docs.html", title: "Team Docs", icon: "📓" },
     ]},
     { title: "Payment Providers", items: [
@@ -332,7 +355,7 @@
         '<a href="api-mivaa.html">MIVAA API</a> · ' +
         '<a href="api-supabase.html">Supabase API</a>' +
       "</div>" +
-      '<div class="docfoot-tag">MaterialsHub — User Documentation · Screenshots captured from the live application at app.materialshub.gr.</div>';
+      '<div class="docfoot-tag">MaterialsHub — User Documentation · Pictures and videos show the live application with sample data.</div>';
     content.appendChild(foot);
 
     layout.appendChild(sidebar);

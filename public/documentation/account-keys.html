@@ -10,53 +10,71 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="account.html">Account &amp; Billing</a> / Keys &amp; Connections</div>
   <h1>Account · Keys &amp; Connections</h1>
-  <div class="routes"><span class="badge route">/profile</span></div>
-  <p class="lead">The <strong>Keys</strong> tab is the one place to connect a workspace to the outside services it uses — your <strong>social accounts</strong>, your <strong>WhatsApp</strong> number, your own <strong>Stripe</strong> payout account, and your own provider API keys (<strong>bring-your-own-key</strong>). It consolidates connections that used to be scattered across different settings screens, so everything a workspace plugs into is managed and visible together.</p>
+  <div class="routes"><span class="badge route">/profile?tab=keys</span> <span class="badge gated">Owner or admin</span></div>
+  <p class="lead">Keys is where your workspace connects to the services it works with: your email, ΑΑΔΕ, your payment provider, your bank, your website. Each one is your own account, so emails go out in your name and payments arrive in your bank.</p>
 
-  <div class="callout"><p><strong>Where:</strong> open your <strong>Profile</strong> menu (top-right) → the <strong>Keys</strong> tab. Connections are <strong>per workspace</strong> — if you belong to several, pick the workspace whose keys you're managing (<em>“Select a workspace to manage its keys.”</em>).</p></div>
-
+  <h2>Where it is</h2>
+  <p>Profile photo → <strong>My Profile → Connections → Keys</strong>. Connections belong to the workspace you are in. Members who are not an owner or admin see only <strong>Quick Fill</strong>.</p>
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/keys.png" alt="Profile → Keys — Connections and bring-your-own-key, per workspace">
-    <figcaption>Profile → Keys — connect social, WhatsApp, Stripe payouts and your own provider keys, per workspace.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/account/keys.png" alt="The Keys section">
+    <figcaption>Keys: one tab for each kind of connection.</figcaption>
   </figure>
-
-  <h2>The sections</h2>
-  <p>The Keys tab is split into sections shown as small tabs at the top of the page's content: <strong>Finance &amp; Tax</strong>, <strong>Email</strong>, <strong>Documents</strong>, <strong>HR &amp; Payroll</strong> (when the HR module is on), <strong>Shipping</strong> (when Stock Management is on), <strong>Social &amp; Messaging</strong>, <strong>Publishing</strong> and <strong>Website Embed</strong>. When they don't all fit, the tabs scroll sideways, with a fade at the edge showing there's more.</p>
 
   <h2>What you can connect</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>Connection</th><th>What it's for</th></tr></thead>
+    <thead><tr><th>Tab</th><th>What it is for</th><th>Without it</th></tr></thead>
     <tbody>
-      <tr><td><strong>Email (send.io) — required to send</strong></td><td>Connect your own <strong>send.io</strong> account (API key + verified sender). <strong>This is now required for <em>all</em> tenant business email</strong> — invoice &amp; quote emails, account statements, <a href="email-marketing.html">campaigns</a> and <a href="flows.html">flow</a> emails all send from your own domain. See the connect-email note below.</td></tr>
-      <tr><td><strong>Social accounts</strong></td><td>Connect Instagram, Facebook, LinkedIn, TikTok and more (via Zernio) for publishing — see <a href="account-social.html">Social Accounts</a>.</td></tr>
-      <tr><td><strong>WhatsApp</strong></td><td>Connect a WhatsApp number (via Zernio) to send &amp; receive messages in the <a href="inbox.html">Inbox</a>.</td></tr>
-      <tr><td><strong>Stripe payouts</strong></td><td>Connect (onboard) your own <strong>Stripe</strong> account to <em>receive store payments into it</em> — for selling through the platform.</td></tr>
-      <tr><td><strong>Bring your own key</strong></td><td>Supply your own provider API key(s) so the workspace runs on your account where you'd rather use your own credentials.</td></tr>
-      <tr><td><strong>Website Embed</strong></td><td>Keys that let <em>your own website</em> show your published products in 3D and AR — see <a href="api-embed.html">Website Embed</a>. Unlike everything else on this page these point <em>inward</em>: they're how an outside site reaches your catalog, not how your workspace reaches a provider.</td></tr>
+      <tr><td><strong>Finance &amp; Tax</strong></td><td>ΑΑΔΕ and myDATA, online payments (Viva, Revolut, Stripe), and your Revolut Business bank account.</td><td>No filing, no company lookup, no online payment.</td></tr>
+      <tr><td><strong>Email</strong></td><td>Your own sending account and address.</td><td>You cannot email invoices, quotes, statements or campaigns.</td></tr>
+      <tr><td><strong>Documents</strong></td><td>Cover, background and back cover for your PDFs.</td><td>Documents use the plain design.</td></tr>
+      <tr><td><strong>HR &amp; Payroll</strong></td><td>Your ΕΡΓΑΝΗ login. Needs the HR module.</td><td>You file by hand.</td></tr>
+      <tr><td><strong>Shipping</strong></td><td>Shipment tracking. Needs the Warehouse module.</td><td>No tracking.</td></tr>
+      <tr><td><strong>Social &amp; Messaging</strong></td><td>Social accounts, WhatsApp and Social Research.</td><td>No publishing and no WhatsApp in the Inbox.</td></tr>
+      <tr><td><strong>Publishing</strong></td><td>Your WordPress site, for articles.</td><td>You copy articles by hand.</td></tr>
+      <tr><td><strong>Data &amp; Research</strong></td><td>Flight data. Needs the Travel module.</td><td>No flight search.</td></tr>
+      <tr><td><strong>Website Embed</strong></td><td>Shows your published products on your own website. See <a href="api-embed.html">Website Embed</a>.</td><td>—</td></tr>
+      <tr><td><strong>Quick Fill</strong></td><td>Puts your saved texts into any website. For every member.</td><td>—</td></tr>
     </tbody>
   </table></div>
-  <p>Each connection shows a clear <strong>Connected</strong> / <strong>Not connected</strong> state, with an onboarding/connect action where it isn't set up yet.</p>
+  <div class="callout"><p><strong>Empty means off.</strong> If you leave a connection empty, that feature does not work. We never use our own account in its place.</p></div>
 
-  <div class="callout warn"><p><strong>Connect email before you can send.</strong> Every place that sends business mail — emailing an invoice or quote, sharing an account statement, an <a href="email-marketing.html">Email Marketing</a> campaign, or a <a href="flows.html">flow</a> email — is now <strong>gated on a connected sender</strong>. If you haven't connected send.io yet, you'll see a <em>“Connect your email to send”</em> prompt: add your <strong>send.io API key + a verified sender</strong> (and optional Reply-To / from-name defaults, with a <strong>test send</strong> to confirm) and sending unlocks. There's no shared platform sender for tenant business mail — it always goes out as <em>you</em>.</p></div>
-
-  <h2>How to connect something</h2>
+  <h2>Connect a service</h2>
   <ol>
-    <li>Open <strong>Profile → Keys</strong> and (if prompted) pick the <strong>workspace</strong>.</li>
-    <li>Find the connection you want — Social, WhatsApp, Stripe payouts, or Bring-your-own-key.</li>
-    <li>Click its <strong>connect / onboard</strong> action and complete the provider's flow (an OAuth sign-in for social/WhatsApp, Stripe onboarding for payouts, or pasting a key for BYOK).</li>
-    <li>The card flips to <strong>Connected</strong>; the capability it powers is now available to the workspace.</li>
+    <li>Open the tab and find the service.</li>
+    <li>Press its connect button and sign in there, or paste the key the service gave you.</li>
+    <li>Save, then check that it shows as connected.</li>
   </ol>
+  <h3>Do this one first: email</h3>
+  <p>Open <strong>Email</strong>, add your account key and your verified sender address, and send yourself the test. Until then, places that send business email show <strong>Connect your email to send</strong>. See <a href="email-marketing.html">Email Marketing</a>.</p>
 
-  <div class="callout"><p><strong>Three different “keys”, and they point in different directions.</strong> Most of this tab is <em>outbound</em> — services <strong>your workspace</strong> connects to. <strong>Website Embed</strong> keys are <em>inbound</em>: they let your own site read your published catalog, and they're meant to be public. Separate again are the <code>kai_*</code> <strong>partner API keys</strong> that let <em>other projects</em> call <em>your</em> price/mention/job tracking — those live on the <a href="account-subscription.html">Subscription</a> tab.</p></div>
+  <h2 id="quick-fill">Quick Fill: your texts on any website</h2>
+  <p>Quick Fill puts a line from your Knowledge Base or templates into a field on another website, such as a form or a portal.</p>
+  <ol>
+    <li>Open <strong>Keys → Quick Fill</strong>. Show your bookmarks bar with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on a Mac).</li>
+    <li>Drag the <strong>Quick Fill</strong> button to the bar. If you cannot drag, press <strong>Copy the Address Instead</strong> and make a bookmark with it.</li>
+    <li>On the other website, click the field you want to fill, then click <strong>Quick Fill</strong>.</li>
+    <li>Search, and click the line you want. It goes into the field.</li>
+  </ol>
+  <p>You must be signed in to the platform in the same browser. Some websites block this. Then the text is copied and you paste it.</p>
 
-  <h2>What it affects</h2>
+  <h2>Three kinds of key</h2>
   <ul class="feat">
-    <li>Connected <strong>social</strong> accounts enable publishing; <strong>WhatsApp</strong> enables Inbox conversations on that number.</li>
-    <li><strong>Stripe payouts</strong> is what lets store payments land in your own account.</li>
-    <li><strong>Bring-your-own-key</strong> routes the workspace's usage through your own provider credentials. (Operators may surface a platform-default credential where you haven't supplied your own.)</li>
+    <li><strong>Keys on this page</strong> let us use a service you pay for.</li>
+    <li><strong>Website Embed keys</strong> are public. They only let your site show products you published.</li>
+    <li><strong><a href="account-subscription.html#api-keys">API keys</a></strong> let other software act in your name. Keep them secret.</li>
   </ul>
 
-  <div class="callout"><p><strong>Wiring the platform into your own systems?</strong> Beyond connecting <em>inbound</em> credentials here, you can push events <em>out</em> to your own endpoints with <a href="account-webhooks.html">Outbound Webhooks</a> — signed POSTs when an invoice is paid, an order ships, a quote is approved, and more. See also the <a href="api.html">API</a>.</p></div>
+  <h2>If something does not work</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>“Only an owner or admin manages this workspace's connections”</td><td>Ask one of them.</td></tr>
+      <tr><td>A tab is missing</td><td>Its module is off.</td></tr>
+      <tr><td>Emails are not sent</td><td>The sender address may not be verified at your email provider.</td></tr>
+      <tr><td>It worked and stopped</td><td>The key expired or the password changed. Enter the new one.</td></tr>
+      <tr><td>It is connected but another business is not</td><td>Each workspace has its own connections. Repeat it there.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

@@ -10,58 +10,77 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Dashboard</div>
   <h1>Dashboard</h1>
-  <div class="routes"><span class="badge route">/</span></div>
-  <p class="lead">Your home screen: what needs a decision today, the material on its way to customers, and the money and back office underneath. It is the first page you see after signing in.</p>
-  <div class="callout"><p><strong>How to open it:</strong> click the <strong>logo</strong> or <strong>Dashboard</strong> in the top navigation.</p></div>
+  <div class="routes"><span class="badge route">/</span> <span class="badge gated">Blocks follow your role</span></div>
+  <p class="lead">Your home screen. The top answers “what needs me today?”. The bottom, the back office, shows the money, the week and what changed.</p>
+
+  <div class="callout"><p><strong>How to open it:</strong> click the logo or <strong>Dashboard</strong> in the menu. A client login opens on <strong>Shared with Me</strong> instead, and a sales login on <strong>Sales</strong>.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/dashboard/dashboard.png" alt="Dashboard">
-    <figcaption>The Dashboard — today's decisions on the left, Material on the Move on the right, the back office underneath.</figcaption>
+    <figcaption>The Dashboard: today's decisions on the left, Material on the Move on the right, the back office underneath.</figcaption>
   </figure>
 
-  <h2>1. The Dashboard as a whole</h2>
-  <p>The page has two halves. The <strong>top</strong> is today: the decisions waiting for you and the orders on the move. The <strong>back office</strong> underneath holds money, recent activity and the latest additions to your catalogue. The handle between them, <strong>Hide the back office</strong>, folds the lower half away, and the page remembers your choice.</p>
-  <p>The Dashboard itself changes nothing. Every card opens the record it is about, and you make the change there.</p>
+  <h2>When to use it</h2>
+  <p>Open it first thing in the morning and work through the decisions. Come back when you want a quick look at the bank balance, the coming week or an order's progress. The Dashboard itself changes nothing: every card opens the record, and you make the change there.</p>
 
-  <h2>2. Today's decisions</h2>
-  <p>The headline counts what is waiting for you, for example <em>“Three decisions, then the day is yours.”</em> Each decision comes from one of your open orders and names its next step: send an invoice, ask for a deposit, order the material.</p>
-  <ul class="feat">
-    <li><strong>The card</strong> shows the order number, how many days old it is, what to do and for whom, why, and what the order is worth.</li>
-    <li><strong>Open order</strong> takes you to the order, where you do the work.</li>
-    <li><strong>Show the next one</strong> puts the next decision on the card. The two after it are listed underneath; click either to bring it up, or <strong>See all</strong> to open the order list.</li>
-  </ul>
-  <p>A decision leaves the list by itself once the order no longer needs that step.</p>
+  <h2>1. Today's decisions</h2>
+  <p>The headline counts what waits for you, for example “Three decisions, then the day is yours.” Each decision is one of your open orders with its next step, such as sending an invoice or ordering the goods.</p>
+  <ol>
+    <li>Read the card: the order number, how many days old it is, the next step and for whom, the reason, and what the order is worth.</li>
+    <li>Press <strong>Open Order</strong> and do the step there.</li>
+    <li>Not now? Press <strong>Show the Next One</strong>. The next two are listed underneath, and <strong>See all</strong> opens the order list.</li>
+  </ol>
+  <p><strong>What happens next:</strong> a decision leaves the list by itself once that step is done on the order. There is nothing to tick off.</p>
 
   <h3>Start something</h3>
-  <p>Under the decisions are the jobs people most often come here to start: <strong>Prepare a quote</strong> (opens the <a href="agent-hub.html">Agent Hub</a>), <strong>Browse the catalogue</strong>, <strong>Compare products</strong>, <strong>Build a moodboard</strong>, <strong>Open the inbox</strong> and <strong>Read the knowledge base</strong>.</p>
+  <p>Under the decisions are the usual jobs: <strong>Prepare a Quote</strong>, <strong>Browse the Catalogue</strong>, <strong>Compare Products</strong>, <strong>Build a Moodboard</strong>, <strong>Open the Inbox</strong> and <strong>Read the Knowledge Base</strong>. You only see those your role allows.</p>
 
-  <h2>3. Material on the Move</h2>
-  <p>A wall of your open orders, each drawn as a slab of the material it is for. The more an order is worth, the bigger its slab. The big number is the value of all open orders together.</p>
-  <p>Click a slab and the panel under the wall shows that order:</p>
+  <h2>2. Material on the Move</h2>
+  <p>Your open orders as a wall of pictures. The more an order is worth, the bigger its picture. The large number is the value of all open orders together. It is left out when your orders are in different currencies, because they cannot be added up.</p>
+  <p>Click an order to see, under the wall:</p>
   <ul class="feat">
-    <li>the order number and customer, with <strong>Open order</strong>;</li>
-    <li><strong>Order Total</strong>, <strong>Paid</strong>, <strong>Still to Pay</strong>, <strong>Cost</strong>, <strong>Earnings</strong> and <strong>Next Delivery</strong>. Cost and earnings show a dash until the cost of the order is recorded;</li>
-    <li>how far it has come: <strong>Accepted → Ordered → Received → Shipped → Delivered → Paid</strong>.</li>
+    <li><strong>Order Total</strong> and <strong>Next Delivery</strong>.</li>
+    <li><strong>Paid</strong>, <strong>Still to Pay</strong>, <strong>Cost</strong> and <strong>Earnings</strong>, for people who work with money (owner, admin, accountant).</li>
+    <li>How far it has come: <strong>Accepted → Ordered → Received → Shipped → Delivered → Paid</strong>.</li>
   </ul>
-  <p>With no open orders, the panel offers <strong>Open quotes</strong> and <strong>Prepare a quote</strong> instead.</p>
+  <p><strong>Open Order</strong> opens the order in Finance. For a warehouse login it opens the dispatch list instead.</p>
+  <p>With no open orders you see “Nothing is on the move yet”. An order appears here when a customer accepts a quote.</p>
 
-  <h2>4. The back office</h2>
-  <div class="table-wrap">
-  <table>
+  <h2>3. The back office</h2>
+  <p>Press <strong>Hide the back office</strong> to fold the lower half away and <strong>Show the back office</strong> to bring it back. The page remembers your choice.</p>
+  <div class="table-wrap"><table>
     <thead><tr><th>Block</th><th>What it tells you</th></tr></thead>
     <tbody>
-      <tr><td><strong>In the Bank</strong></td><td>The balance of your accounts, with what customers owe you and what you owe suppliers.</td></tr>
-      <tr><td><strong>Next Seven Days</strong></td><td>What falls due or is planned this week.</td></tr>
-      <tr><td><strong>JARVIS Noticed</strong></td><td>Things the assistant thinks are worth your attention, each with somewhere to go. <strong>Look again</strong> asks it to check once more.</td></tr>
-      <tr><td><strong>Orders</strong>, <strong>Quotes</strong>, <strong>Finance</strong>, <strong>Customers</strong></td><td>Counts by state. Click a figure to open that list already filtered, for example draft quotes or overdue receivables.</td></tr>
-      <tr><td><strong>Recent Activity</strong></td><td>What changed lately, newest first.</td></tr>
-      <tr><td><strong>Latest Materials</strong>, <strong>Latest Knowledge</strong>, <strong>Latest Profiles</strong>, <strong>Latest Brands</strong></td><td>The newest additions. Most open in a pop-up when clicked; <strong>View all</strong> opens <a href="discover.html">Discover</a> or the <a href="knowledge-base.html">Knowledge Base</a>.</td></tr>
+      <tr><td><strong>Recent Activity</strong></td><td>New orders, quotes and companies, newest first.</td></tr>
+      <tr><td><strong>In the Bank</strong></td><td>The balance of your accounts, what customers owe you and what you owe suppliers. <strong>See What Is Coming</strong> opens cash planning.</td></tr>
+      <tr><td><strong>Next Seven Days</strong></td><td>Meetings, deliveries, and invoices and bills that fall due.</td></tr>
+      <tr><td><strong>Orders</strong>, <strong>Quotes</strong>, <strong>Finance</strong>, <strong>Customers</strong></td><td>Counts by state. Click a figure to open that list already filtered, for example draft quotes or overdue invoices.</td></tr>
+      <tr><td><strong>JARVIS Noticed</strong></td><td>Points the assistant thinks deserve your attention. Each has a button that asks the assistant about it and one that opens the right page. <strong>Refresh</strong> looks again.</td></tr>
+      <tr><td><strong>Latest Materials</strong>, <strong>Latest Knowledge</strong>, <strong>Latest Profiles</strong>, <strong>Latest Brands</strong></td><td>The newest additions to the platform.</td></tr>
     </tbody>
-  </table>
-  </div>
-  <div class="callout"><p><strong>A dash or a message is not a zero.</strong> When a figure cannot be read, the block says so instead of showing 0.</p></div>
+  </table></div>
+  <p>The money blocks show only to people who work with money. Counts show only for areas you can open.</p>
 
-  <div class="callout tip"><p><strong>Rather ask than click?</strong> Open the <a href="agent-hub.html">Agent Hub</a> and say what you need, for example “which orders need me today?”.</p></div>
+  <h2>How to read the figures</h2>
+  <ul class="feat">
+    <li><strong>A dash is not a zero.</strong> It means the figure could not be read or is not known yet. Earnings stay a dash until the cost of the order is recorded.</li>
+    <li><strong>Open Orders</strong> counts confirmed and partly fulfilled orders. Drafts, fulfilled and cancelled orders are left out.</li>
+    <li><strong>In Play</strong> counts quotes that are draft, submitted or quoted.</li>
+    <li>A company can be both customer and supplier, so those two rows can add up to more than the total.</li>
+    <li>If you have accounts in several currencies, <strong>In the Bank</strong> says which one it shows. The others are in Finance.</li>
+  </ul>
+
+  <h2>If something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>No bank block, no Paid or Cost</td><td>Your role does not work with money. See <a href="roles-and-access.html">Roles &amp; Access</a>.</td></tr>
+      <tr><td>The bank balance is wrong</td><td>Open Finance and check the accounts and the payments recorded in them.</td></tr>
+      <tr><td>A decision will not go away</td><td>Open the order. The step it names has not been completed there.</td></tr>
+      <tr><td>“Part of this week could not be loaded.”</td><td>Reload the page. Do not read the week as empty.</td></tr>
+      <tr><td>An order has no customer</td><td>No customer is set on it. Open the order and add one.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

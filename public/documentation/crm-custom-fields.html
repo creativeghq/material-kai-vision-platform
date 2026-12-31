@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM: Custom Fields | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="crm.html">CRM</a> / Custom Fields</div>
+  <h1>Custom Fields</h1>
+  <div class="routes"><span class="badge route">/crm?tab=settings</span> <span class="badge gated">Pro add-on</span> <span class="badge gated">Workspace admin</span></div>
+  <p class="lead">Add your own fields to the records you already use: a referral source on leads, a measured date on quotes, a parking note on orders. You choose who sees each field, where it shows, whether the customer can fill it in, and at which step it must not be empty.</p>
+
+  <h2>When to use it</h2>
+  <p>When your team keeps writing the same fact in the notes. A field can be filtered, shown as a column, printed and required. A note cannot. If the fact is only a label for grouping people, use a <a href="crm-categories.html">category</a> instead.</p>
+
+  <h2>Where fields are defined</h2>
+  <p>Each module has its own list, under its settings:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Records</th><th>Where to define the fields</th></tr></thead>
+    <tbody>
+      <tr><td>Leads, contacts, companies, deals</td><td>CRM → <strong>Settings</strong></td></tr>
+      <tr><td>Quotes</td><td>Quote Settings → <strong>Custom Fields</strong></td></tr>
+      <tr><td>Orders and invoices</td><td>Finance → Settings → <strong>Custom Fields</strong></td></tr>
+      <tr><td>Projects</td><td>Projects list → <strong>More actions</strong> → <strong>Custom Fields</strong></td></tr>
+      <tr><td>Employees</td><td>HR → <strong>Settings</strong></td></tr>
+      <tr><td>Properties</td><td>Real Estate → <strong>Settings</strong></td></tr>
+    </tbody>
+  </table></div>
+  <p>Defining fields needs the <strong>Custom Fields</strong> add-on and an owner or admin. Filling them in needs neither: anyone who can edit the record can. If the add-on ends, the values stay and can still be edited; you only cannot add new fields.</p>
+
+  <h2>Create a field</h2>
+  <ol>
+    <li>Open the module's settings and press <strong>New Field</strong>.</li>
+    <li>Give it a <strong>Label</strong> and a <strong>Type</strong>: short or long text, email, phone, link, number, currency, percentage, date, checkbox, dropdown, radio buttons, searchable dropdown, checkbox list, tags, or <strong>Record Search</strong>, which links to a contact, company, team member, product or project.</li>
+    <li>Tick the records under <strong>Appears On</strong>. One field can be on several records of the same module.</li>
+    <li>Under <strong>Where It Shows</strong>, tick the extra places. The record's own page and its create form always show it.</li>
+    <li>If it must be filled in, choose when, under <strong>Required</strong>.</li>
+    <li>Choose the access, then press <strong>Create Field</strong>.</li>
+  </ol>
+  <p><strong>New Group</strong> puts related fields under one title. A group can sit <strong>In The Custom Fields Tab</strong>, <strong>As Its Own Tab</strong> or <strong>Inside Details</strong>. Drag fields to reorder them or move them between groups.</p>
+
+  <h2>Where can a field show?</h2>
+  <ul class="feat">
+    <li><strong>In lists</strong>: as a column and as a filter. Each person picks their own columns with the <strong>Columns</strong> menu beside the filters.</li>
+    <li><strong>On documents</strong>: <strong>Quote PDF</strong>, <strong>Printed Invoice</strong>, <strong>Order Confirmation</strong> and <strong>Delivery Note</strong>.</li>
+    <li><strong>On pages the customer opens</strong>: <strong>Public Quote Page</strong>, <strong>Customer Portal Page</strong>, <strong>Customer Pay Page</strong> and <strong>Public Listing Page</strong>.</li>
+    <li><strong>On other records</strong>: <strong>On Related Contact</strong> shows a contact's or company's field as <strong>Customer Details</strong> on its deals, quotes, orders and invoices.</li>
+  </ul>
+  <p>An empty field is never printed. A <strong>Greek Label</strong> is used on documents and public pages in Greek.</p>
+
+  <h2>What does “required” do?</h2>
+  <p>It never stops you from saving. It stops the step you name:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Record</th><th>Steps you can choose</th></tr></thead>
+    <tbody>
+      <tr><td>Every record</td><td><strong>On Create</strong></td></tr>
+      <tr><td>Lead</td><td><strong>Before Converting</strong></td></tr>
+      <tr><td>Deal</td><td><strong>Before Marking Won</strong>, or before moving to a stage you pick</td></tr>
+      <tr><td>Quote</td><td><strong>Before Sending</strong> (both the status and the email)</td></tr>
+      <tr><td>Order</td><td><strong>Before Confirming</strong></td></tr>
+      <tr><td>Invoice</td><td><strong>Before Issuing</strong></td></tr>
+    </tbody>
+  </table></div>
+  <p>Automatic steps are not stopped. When a customer accepts a quote online or pays an invoice, the order or invoice is made anyway, and the record shows <strong>Missing required fields</strong> so someone can complete it.</p>
+
+  <h2>Can the customer fill it in?</h2>
+  <p>Yes, on leads and quotes. Tick <strong>Customers may fill it in</strong>. On a quote the customer sees <strong>Information We Need From You</strong> on the quote page, and each answer is saved as they finish it, until the quote is accepted, declined or expired. On leads the answers come from your WhatsApp and website lead forms.</p>
+
+  <h2>Who can see it?</h2>
+  <ul class="feat">
+    <li><strong>Everyone Who Sees The Record</strong>: this includes customer logins that can open the record.</li>
+    <li><strong>Restricted</strong>: only the group you choose, such as finance managers or owners and admins, with a separate choice for who can edit. A restricted field is never printed, never a column or filter, and never on a public page. Use it for margins, commissions and private notes.</li>
+  </ul>
+
+  <h2>What happens to the value later</h2>
+  <ul class="feat">
+    <li><strong>It travels.</strong> A value goes with the record when a lead becomes a contact or deal, a quote becomes an order, and an order becomes an invoice. This happens only if the field appears on both records, and never overwrites a value already there.</li>
+    <li><strong>It is logged.</strong> <strong>Change History</strong> on the record shows who changed what.</li>
+    <li><strong>It can be set in bulk.</strong> On the Contacts and Companies lists, tick rows and use <strong>Set Field</strong> or <strong>Export</strong>.</li>
+    <li><strong>It can start an automation</strong> in <a href="flows.html">Flows</a> when it changes, and it is found by the main search.</li>
+  </ul>
+
+  <h2>When something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Why, and what to do</th></tr></thead>
+    <tbody>
+      <tr><td>There is no <strong>New Field</strong> button</td><td>You are not an owner or admin, or the add-on is not active.</td></tr>
+      <tr><td>A field disappeared from a record</td><td>It has a <strong>Show Only When</strong> condition that no longer holds. Its value is kept. Or it was archived: tick <strong>Show archived</strong> and press <strong>Restore</strong>.</td></tr>
+      <tr><td>The customer does not see a field</td><td>The page is not ticked under <strong>Where It Shows</strong>, the field is empty, or it is restricted.</td></tr>
+      <tr><td>The value did not reach the invoice</td><td>The field does not appear on invoices. Quote fields and finance fields are defined in different lists; only fields set on both records travel.</td></tr>
+      <tr><td>You cannot change the type freely</td><td>Only types that store values in the same way are offered. Otherwise archive the field and create a new one.</td></tr>
+    </tbody>
+  </table></div>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

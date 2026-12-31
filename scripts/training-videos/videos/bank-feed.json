@@ -1,0 +1,26 @@
+{
+  "title": "Σύνδεση κινήσεων τράπεζας",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=bank_feed",
+      "say": "Στην καρτέλα Bank Feed βλέπετε τις κινήσεις του λογαριασμού σας."
+    },
+    {
+      "focus": "main button:has-text(\"Sync\")",
+      "say": "Με το Sync έρχονται οι νέες κινήσεις."
+    },
+    {
+      "focus": "button:has-text(\"Match Now\")",
+      "say": "Με το Match Now, η πλατφόρμα ταιριάζει τις κινήσεις με τιμολόγια και έξοδα."
+    },
+    {
+      "click": "main button:has-text(\"Needs Review\")",
+      "say": "Στο Needs Review μένουν όσες χρειάζονται τον δικό σας έλεγχο."
+    },
+    {
+      "click": "main button:has-text(\"Unmatched\")",
+      "say": "Στο Unmatched είναι μόνο όσες δεν ταίριαξαν με τίποτα."
+    }
+  ]
+}

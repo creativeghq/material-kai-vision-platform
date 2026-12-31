@@ -10,104 +10,64 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-settings.html">Settings</a> / Business Identity</div>
   <h1>Settings · Business Identity</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">Business Identity is where you enter your company's details once so they appear correctly everywhere — on every invoice and receipt, in what you send to the Greek tax authority (myDATA), on your public profile/storefront, and in the emails the platform sends. This page lists <strong>every field, where it lives, what to put, and why it matters</strong>, so you can fill it in confidently.</p>
+  <div class="routes"><span class="badge route">/finance?tab=settings&amp;section=identity</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">These are the details of your own company. They print at the top of every document and they are what AADE receives as the issuer. Fill them before anything else, because AADE refuses an invoice when one of the required ones is missing.</p>
 
-  <div class="callout"><p><strong>Where:</strong> top navigation → <strong>Finance</strong> → <strong>Settings</strong> tab → <strong>Business Identity</strong>. The section is split into five sub-tabs across the top: <strong>1. Billing</strong>, <strong>2. Customer Contact</strong>, <strong>3. Personal</strong>, <strong>4. My Company</strong> and <strong>Bank &amp; Logo</strong>. Click <strong>Save</strong> after editing.</p></div>
-
+  <h2>Where it is</h2>
+  <p><strong>Finance → Tools → Settings → Business Identity</strong>. Press <strong>Save</strong> when you finish.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/settings-business-identity.png" alt="Business Identity settings with the five sub-tabs and the field form">
-    <figcaption>Business Identity — the five sub-tabs, the EN/GR language toggle, and the <strong>Fetch from ΑΑΔΕ</strong> shortcut.</figcaption>
+    <figcaption>Business Identity: the sections of the form and the button that fetches your details from ΑΑΔΕ and ΓΕΜΗ.</figcaption>
   </figure>
 
-  <h2>Two things to know before you fill it in</h2>
-  <ul class="feat">
-    <li><strong>Every text field is bilingual.</strong> Each field shows an <strong>·en</strong> / <strong>·gr</strong> marker, and there's an <strong>EN / GR</strong> toggle at the top. Fill the Greek version for Greek documents/myDATA; add the English version if you also invoice international clients. The right language prints automatically per document.</li>
-    <li><strong>Don't type it all by hand.</strong> On the Billing tab, enter your <strong>VAT number</strong> and click <strong>Fetch from ΑΑΔΕ</strong> — the platform pulls your official company name, activity, tax office and registered address straight from the tax registry, so they exactly match what myDATA expects. Then just fill the gaps below.</li>
-  </ul>
-
-  <h2>1. Billing — your legal identity (prints on documents &amp; goes to myDATA)</h2>
-  <p>This is the mandatory, official part. <strong>Where:</strong> the <strong>1. Billing</strong> sub-tab. <strong>Why it matters:</strong> these exact details head every invoice/receipt and are transmitted to myDATA as the issuer — if any are wrong, your documents are legally wrong.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th><th>Why it's needed</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Company name</strong></td><td>Your registered legal name (e.g. <em>Acme S.A.</em>).</td><td>The legal issuer name on every document and in myDATA.</td></tr>
-      <tr><td><strong>Activity</strong></td><td>Your business activity (e.g. <em>Wholesale of building materials</em>).</td><td>Printed on documents; describes what you trade in.</td></tr>
-      <tr><td><strong>Activities (KAD)</strong></td><td>Every activity code (ΚΑΔ) your business is registered for — fetching your details from ΑΑΔΕ fills them all, and <strong>Add KAD</strong> adds one by hand. Mark one as primary.</td><td>The primary KAD prints by default; a different one can be picked per invoice (<em>Activity (KAD) Printed on the Document</em>).</td></tr>
-      <tr><td><strong>VAT number</strong></td><td>Your ΑΦΜ, e.g. <code>EL123456789</code>.</td><td>Your tax identifier — keys the ΑΑΔΕ lookup and every myDATA submission.</td></tr>
-      <tr><td><strong>GEMI number</strong></td><td>Your General Commercial Registry number.</td><td>Required on Greek commercial documents.</td></tr>
-      <tr><td><strong>Tax office</strong> (ΔΟΥ)</td><td>Your tax office, e.g. <em>FAE Athinon</em>.</td><td>Printed on invoices; identifies which authority you file under.</td></tr>
-      <tr><td><strong>Street · Number · Postal code · City · Country</strong></td><td>Your registered address.</td><td>The issuer's registered address on documents and in myDATA.</td></tr>
-      <tr><td><strong>Country code</strong></td><td>Two-letter code, e.g. <code>GR</code>.</td><td>Used for international documents/VAT handling.</td></tr>
-      <tr><td><strong>Phone · Fax · Email</strong></td><td>Your billing contact details.</td><td>Printed so customers can reach your billing desk.</td></tr>
-      <tr><td><strong>Other</strong></td><td>Free text — e.g. a branch label or note.</td><td>Optional extra line on the document header.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2>2. Customer Contact — what your customers see</h2>
-  <p><strong>Where:</strong> the <strong>2. Customer Contact</strong> sub-tab. <strong>Why it matters:</strong> these are the public-facing, friendly details shown on your storefront/profile and customer-facing material — separate from the strict legal block above.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th><th>Why it's needed</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Display name / brand</strong></td><td>Your trading name (e.g. <em>Acme</em>).</td><td>The brand customers see (may differ from the legal name).</td></tr>
-      <tr><td><strong>Contact email</strong></td><td>Your public enquiries email.</td><td>Where customers reach you.</td></tr>
-      <tr><td><strong>Company phone · Fax</strong></td><td>Public phone/fax.</td><td>Shown on customer-facing surfaces.</td></tr>
-      <tr><td><strong>Website</strong></td><td>Your site URL.</td><td>Linked from your profile/storefront.</td></tr>
-      <tr><td><strong>LinkedIn · Facebook</strong></td><td>Your social profile URLs.</td><td>Shown as social links.</td></tr>
-      <tr><td><strong>Opening hours</strong></td><td>e.g. <em>Mon–Fri 9:00–17:00</em>.</td><td>Displayed so customers know when you're open.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2>3. Personal — your internal/responsible contact</h2>
-  <p><strong>Where:</strong> the <strong>3. Personal</strong> sub-tab. <strong>Why it matters:</strong> this is the internal owner of the account — who the platform notifies and who's responsible — not shown to customers.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th><th>Why it's needed</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Responsible person</strong></td><td>The person accountable for the account (e.g. <em>Maria Papadopoulou</em>).</td><td>Internal owner of record.</td></tr>
-      <tr><td><strong>Landline · Mobile</strong></td><td>Direct numbers for that person.</td><td>Internal contact.</td></tr>
-      <tr><td><strong>Notifications email</strong></td><td>Where platform alerts should go.</td><td>The inbox for system notifications.</td></tr>
-      <tr><td><strong>Correspondence address</strong></td><td>A mailing address if different from the registered one.</td><td>For post/correspondence.</td></tr>
-      <tr><td><strong>Notes &amp; instructions</strong></td><td>Anything the team should know.</td><td>Free-text internal notes.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2>4. My Company — company classification</h2>
-  <p><strong>Where:</strong> the <strong>4. My Company</strong> sub-tab.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th><th>Why it's needed</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Company type</strong></td><td>Your legal form (e.g. S.A., Ltd, sole trader).</td><td>Classifies the business.</td></tr>
-      <tr><td><strong>Operating</strong></td><td>Whether the business is currently operating.</td><td>Status flag for the account.</td></tr>
-      <tr><td><strong>Main activity</strong></td><td>Your primary line of business.</td><td>Categorises what you do.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2>5. Bank &amp; Logo — payment details &amp; branding on documents</h2>
-  <p><strong>Where:</strong> the <strong>Bank &amp; Logo</strong> sub-tab. <strong>Why it matters:</strong> these are the two things customers most need on an invoice — how to pay you, and your branding.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th><th>Why it's needed</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Payment accounts</strong> (shown on invoices)</td><td>Your bank account(s) / IBAN(s).</td><td>Printed on invoices so customers know where to pay.</td></tr>
-      <tr><td><strong>Logo</strong> (printed on invoices)</td><td>Upload your company logo.</td><td>Brands every generated document PDF.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2>How to fill it in — recommended order</h2>
+  <h2>Fill it in the quick way</h2>
   <ol>
-    <li>On <strong>Billing</strong>, set the toggle to <strong>GR</strong>, type your <strong>VAT number</strong>, click <strong>Fetch from ΑΑΔΕ</strong>, then fill any gaps (GEMI, phone, email).</li>
-    <li>On <strong>Bank &amp; Logo</strong>, add your IBAN(s) and upload your logo.</li>
-    <li>On <strong>Customer Contact</strong>, add your brand name, website, socials and opening hours.</li>
-    <li>On <strong>Personal</strong>, set the responsible person and the notifications email.</li>
-    <li>On <strong>My Company</strong>, set the company type and main activity.</li>
-    <li>(Optional) switch to <strong>EN</strong> and add English versions if you invoice abroad. Click <strong>Save</strong>.</li>
+    <li>Set the field language to <strong>Greek</strong>. AADE needs the Greek details.</li>
+    <li>Type your <strong>VAT number</strong> and press <strong>Fetch from ΑΑΔΕ + ΓΕΜΗ</strong>. Your name, activity, tax office, address and activity codes are filled from the official registries.</li>
+    <li>Add what is missing, such as phone and email.</li>
+    <li>Go to <strong>Customer Contact</strong> and press <strong>Copy from Billing</strong>. Change only what is different.</li>
+    <li>Upload your logo under <strong>My Company</strong>.</li>
+    <li>If you invoice abroad, switch the field language to <strong>English</strong> and fill the names and address again. Each document prints in its own language.</li>
+    <li>Press <strong>Save</strong>.</li>
   </ol>
 
-  <h2>What this powers</h2>
+  <h2>1. Billing: your legal details</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Field</th><th>What to enter</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Company Name</strong></td><td>The registered name, not the brand. Required by AADE.</td></tr>
+      <tr><td><strong>Activity</strong></td><td>What the business does, as registered. Required.</td></tr>
+      <tr><td><strong>VAT number</strong></td><td>Your ΑΦΜ. Required.</td></tr>
+      <tr><td><strong>Tax Office</strong></td><td>Your ΔΟΥ. Required.</td></tr>
+      <tr><td><strong>Street</strong>, <strong>Number</strong>, <strong>Postal Code</strong>, <strong>City</strong>, <strong>Country</strong></td><td>The registered address. All required.</td></tr>
+      <tr><td><strong>GEMI number</strong></td><td>Your number in the business registry. It prints on your documents.</td></tr>
+      <tr><td>Packaging registration number (AMP)</td><td>Only if you have one. See <a href="finance-compliance.html#packaging">Packaging Declaration</a>.</td></tr>
+      <tr><td><strong>Phone</strong>, <strong>Fax</strong>, <strong>Email</strong>, <strong>Other</strong></td><td>Printed so that customers can reach your billing desk.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Customer Contact: what customers see</h2>
+  <p>Your brand name, public email and phone, website, social pages and opening hours. They show on your public <a href="account-profile.html">profile</a>, your <a href="finance-settings-online-store.html">store</a> and your emails.</p>
+
+  <h2>3. Responsible person</h2>
+  <p>Who answers for the account inside your business: name, phones, the email for notifications, a postal address if it is different, and notes. Customers do not see it.</p>
+
+  <h2>4. My Company</h2>
   <ul class="feat">
-    <li>The header/footer, payment details and logo on every <a href="finance-documents.html">document PDF</a>.</li>
-    <li>The issuer block sent to myDATA — a prerequisite for <a href="finance-einvoicing.html">Greek e-invoicing</a>.</li>
-    <li>Your public <a href="account-profile.html">profile</a> and <a href="finance-settings-online-store.html">online store</a> (brand, contact, hours).</li>
-    <li>Where the platform sends you notifications (the notifications email).</li>
+    <li><strong>Company Type</strong>, and whether you operate <em>All Year Round</em> or <em>Seasonal</em>.</li>
+    <li><strong>Activities (KAD)</strong>: all the activity codes you are registered for. The fetch fills them, and <strong>Add KAD</strong> adds one. The <strong>primary</strong> one prints on documents, and you can choose another on a single invoice.</li>
+    <li><strong>Logo (Printed on Invoices)</strong>: a PNG, JPG or WEBP file.</li>
+  </ul>
+
+  <h2>Bank details</h2>
+  <p>Your IBAN is not on this page. Add it under <a href="finance-settings-accounts-payments.html">Settings → Accounts</a> and tick <strong>Show on invoice</strong>.</p>
+
+  <h2>If something looks wrong</h2>
+  <ul class="feat">
+    <li><strong>The fetch returns nothing.</strong> Check the number. The lookup uses the ΑΑΔΕ Special Access Codes in <strong>Profile → Keys</strong>.</li>
+    <li><strong>AADE refuses an invoice for a missing issuer field.</strong> <a href="finance-settings-einvoicing.html">Settings → e-Invoicing</a> lists which one is empty.</li>
+    <li><strong>An English invoice prints Greek details.</strong> The English fields are empty.</li>
+    <li><strong>You moved.</strong> Change the address here. Documents already issued keep the old one, and that is correct.</li>
   </ul>
 </main>
 <script src="assets/nav.js"></script>

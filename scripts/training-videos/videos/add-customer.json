@@ -1,0 +1,40 @@
+{
+  "title": "Νέος πελάτης",
+  "sample": "crm",
+  "scenes": [
+    {
+      "goto": "/crm?tab=companies",
+      "say": "Οι πελάτες και οι προμηθευτές σας είναι στο CRM, στην καρτέλα Companies."
+    },
+    {
+      "click": "button:has-text(\"Add Company\")",
+      "say": "Για νέα εταιρεία, πατήστε Add Company."
+    },
+    {
+      "click": "button:has-text(\"Customer · Business\")",
+      "say": "Διαλέξτε τι προσθέτετε. Για μια επιχείρηση που τιμολογείτε, πατήστε Customer, Business."
+    },
+    {
+      "type": [
+        "input[placeholder=\"9-digit ΑΦΜ\"]",
+        "000000000"
+      ],
+      "say": "Αν έχετε το ΑΦΜ, γράψτε το εδώ."
+    },
+    {
+      "focus": "role=dialog >> role=button[name=\"ΑΑΔΕ\"]",
+      "say": "Με το κουμπί ΑΑΔΕ συμπληρώνονται τα στοιχεία από το μητρώο, χωρίς να τα πληκτρολογείτε."
+    },
+    {
+      "type": [
+        "input[placeholder=\"e.g. Acme LLC\"]",
+        "Northlight Studio"
+      ],
+      "say": "Αλλιώς, γράψτε την επωνυμία και συνεχίστε με το Continue."
+    },
+    {
+      "goto": "/crm/companies/c1",
+      "say": "Στην καρτέλα του πελάτη βρίσκετε μαζί τις προσφορές, τις παραγγελίες, τις επαφές και το ιστορικό του."
+    }
+  ]
+}

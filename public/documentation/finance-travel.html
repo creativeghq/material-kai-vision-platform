@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance: Travel | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-operations.html">Operations &amp; Reports</a> / Travel</div>
+  <h1>Operations · Travel</h1>
+  <div class="routes"><span class="badge route">/travel</span> <span class="badge route">/finance?tab=travel</span> <span class="badge gated">Travel module</span></div>
+  <p class="lead">Travel keeps every trip in one list: who is going, when, on which booking, and whether finance has approved it. It also searches flight fares. MaterialsHub never books or pays for a ticket: you book with the airline or the agent, then record it here.</p>
+
+  <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/travel.png" alt="Travel page with two trips"><figcaption>Your trips, with their flights and stays.</figcaption></figure>
+
+  <h2>When to use it</h2>
+  <ul class="feat">
+    <li>You need a price approved <em>before</em> you buy a ticket.</li>
+    <li>You have booked, and want the reference, the ticket file and the travellers in one place.</li>
+    <li>You want to see who on the team is away, and when.</li>
+  </ul>
+
+  <h2>Where it is</h2>
+  <p>Team members open <strong>Travel</strong> at <span class="badge route">/travel</span>. Finance users also have it in <strong>Finance → Tools → Travel</strong>. An invited accountant does not see it in Finance. There are two tabs: <strong>Trips</strong> and <strong>Find a Flight</strong>.</p>
+  <div class="callout"><p>A trip lives on an <a href="finance-op-expense-cards.html">expense card</a> of type <strong>Trip</strong>. Travel shows the bookings; the card holds the money and the receipts.</p></div>
+
+  <h2>The Trips tab</h2>
+  <p>Switch between <strong>Upcoming</strong> and <strong>Past</strong>, and, if you may see the team's trips, between <strong>Mine</strong> and <strong>Team</strong>. Each line shows what it is, the route, departure, arrival, the booking reference and the travellers. Times are the local times printed on the ticket.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Stage</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Awaiting Approval</strong></td><td>On the card, waiting for finance.</td></tr>
+      <tr><td><strong>Approved to Book</strong></td><td>Finance agreed to the price. Buy the ticket.</td></tr>
+      <tr><td><strong>Booked</strong></td><td>Bought and recorded.</td></tr>
+      <tr><td><strong>Travelled</strong></td><td>The trip is over.</td></tr>
+      <tr><td><strong>Rejected</strong></td><td>Finance did not approve it.</td></tr>
+    </tbody>
+  </table></div>
+  <p>A booking marked <em>No Booking Details</em> has a cost but no reference or times. Use <strong>Add Booking Details</strong> to complete it. <strong>Open Card</strong> takes you to the expense card.</p>
+
+  <h2>Find a flight and get it approved</h2>
+  <ol>
+    <li>Open <strong>Find a Flight</strong>.</li>
+    <li>Enter the <strong>From</strong> and <strong>To</strong> airport codes (for example ATH and FCO), the <strong>Depart</strong> date, <strong>Return</strong> if you need one, <strong>Passengers</strong> (1 to 9) and <strong>Cabin</strong>. Press <strong>Search Fares</strong>.</li>
+    <li>Compare airline, times, duration, stops and price. Press <strong>Add to Trip Card</strong> on the one you want, and choose one of your draft cards or <em>A new trip card</em>.</li>
+    <li>Open the card and press <strong>Submit</strong>.</li>
+  </ol>
+  <p><strong>What happens next:</strong> the fare is on the card as a <em>planned</em> line. It is not spending and cannot be reimbursed. Finance approves or rejects it, and the trip moves to <strong>Approved to Book</strong> or <strong>Rejected</strong>.</p>
+  <div class="callout"><p><strong>Search allowance.</strong> Each workspace has 2 free searches a month. A failed search does not count, and repeating the same search within 24 hours is free. With your own Bright Data key (<a href="account-keys.html">Profile → Keys</a>, in the Data group) there is no monthly limit.</p></div>
+
+  <h2>Record a booking</h2>
+  <ol>
+    <li>In <strong>Trips</strong>, press <strong>Record Booking</strong> on the approved line.</li>
+    <li>Enter the real <strong>Price Paid</strong>.</li>
+    <li>Under <strong>What Was Booked</strong>, choose the type (Flight, Hotel, Train, Car Rental or Other) and fill in the airline, flight number, from, to, times and booking reference. <strong>Add Leg</strong> adds a return or a connection, up to 12.</li>
+    <li>Under <strong>Travellers</strong>, name the people going. Each of them sees the booking in their own list.</li>
+    <li>Attach the ticket or confirmation file and press <strong>Record Booking</strong>.</li>
+  </ol>
+  <p><strong>What happens next:</strong> the planned line becomes a real cost and the trip shows <strong>Booked</strong>. Finance checks the price you paid before it is reimbursed.</p>
+  <p>To correct a time or a reference later, use <strong>Edit Details</strong>.</p>
+
+  <h2>If something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>No Travel in the menu</td><td>The Travel module is off. Ask a workspace owner to enable it from the <a href="apps.html">App Launcher</a>.</td></tr>
+      <tr><td>The trip is not under Upcoming</td><td>Look under <strong>Past</strong>. A line with no times may only need its booking details.</td></tr>
+      <tr><td>You cannot add a fare to your card</td><td>The card must be a draft, and in the same currency as the fare.</td></tr>
+      <tr><td>The search says the allowance is used</td><td>Wait for next month, or add your own key.</td></tr>
+      <tr><td>The cost is not being reimbursed</td><td>Planned lines are never paid. Press <strong>Record Booking</strong>, then finance reviews the real price.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Related pages</h2>
+  <ul class="feat">
+    <li><a href="finance-op-expense-cards.html">Expense cards</a>: the card behind each trip, and how finance reviews it.</li>
+    <li><a href="account-keys.html">Profile → Keys</a>: where your own search key goes.</li>
+  </ul>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

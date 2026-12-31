@@ -9,93 +9,74 @@
 <body>
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-settings.html">Settings</a> / Pricing</div>
-  <h1>Settings · Pricing (resale pricing engine)</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">Pricing is where you set up <strong>how a catalogue product's cost becomes the price a specific customer pays</strong> — automatically, every time you add it to a quote. It works in layers: a <strong>markup</strong> turns cost into a list price, a customer's <strong>pricing level</strong> gives them their standing discount, optional <strong>per-category</strong> tweaks fine-tune that, and <strong>custom rules</strong> add volume or cash discounts on top. This page explains every card on the screen — what each field does, where it is, and why you'd use it.</p>
+  <h1>Settings · Pricing</h1>
+  <div class="routes"><span class="badge route">/finance?tab=settings&amp;section=pricing</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">Pricing holds the rules that turn what you pay for a product into what a customer pays you. Once they are set, a product you add to a quote or an order gets the right price for that customer by itself. Use this page when you set up, when a supplier sends a new price list, and when you change a customer group's discount.</p>
 
-  <div class="callout"><p><strong>Where:</strong> top navigation → <strong>Finance</strong> → <strong>Settings</strong> tab → <strong>Pricing</strong>. The page stacks five cards top to bottom: <strong>Category Markup Rules</strong>, <strong>Customer Pricing Levels</strong>, <strong>Level Discounts by Category</strong>, <strong>Custom Pricing Rules</strong>, and (when there's anything waiting) <strong>Pending Discount Approvals</strong>.</p></div>
+  <h2>How a price is made</h2>
+  <ol>
+    <li><strong>Cost + markup = sell price.</strong> The most specific markup is used: the product's own, then the brand's, then the supplier's, then the category's, then the default.</li>
+    <li><strong>Less the customer's level.</strong> Each customer can belong to a pricing level with a standing discount. A category can have its own discount within the level.</li>
+    <li><strong>Less one automatic discount, if a rule applies.</strong> A first order, payment terms, goods bought together, a season, or payment in advance.</li>
+  </ol>
+  <p>All discounts are taken from the price without VAT. A price or discount that you type on the document always wins.</p>
+  <div class="callout tip"><p><strong>Example.</strong> You pay €10. The category markup is 50%, so the sell price is €15. The customer's level gives 10% off, so they pay €13.50 plus VAT.</p></div>
 
+  <h2>Where it is</h2>
+  <p><strong>Finance → Tools → Settings → Pricing</strong>.</p>
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/settings-pricing.png" alt="Pricing settings: Category Markup Rules, Customer Pricing Levels, Level Discounts by Category, Custom Pricing Rules">
-    <figcaption>Finance → Settings → Pricing — the resale pricing engine, card by card.</figcaption>
+    <figcaption>The Pricing section of Finance settings.</figcaption>
   </figure>
 
-  <h2>How the layers fit together</h2>
-  <p>When you add a catalogue product to a quote for a customer, the price is built in this order:</p>
-  <ol>
-    <li><strong>Cost → list price</strong> using the product category's <strong>markup</strong> (Card 1), falling back to the default markup.</li>
-    <li><strong>Apply the customer's pricing level</strong> discount (Card 2) — overridden for specific categories by Card 3.</li>
-    <li><strong>Apply any custom rules</strong> that match (Card 4) — e.g. a volume break or a paid-upfront cash discount, on top of the level discount.</li>
-  </ol>
-  <p>All discounts are calculated <strong>ex-VAT</strong>. A customer's <strong>level</strong> is assigned on their <a href="crm.html">CRM</a> record; if they have none, they pay the list price.</p>
+  <h2>Pending Discount Approvals</h2>
+  <p>This card shows when a salesperson has proposed a different discount or level for a <strong>customer</strong>. Press <strong>Approve</strong> and it is written on the customer's record. Press <strong>Reject</strong> and nothing changes.</p>
 
-  <h2>Card 1 — Category Markup Rules <span style="color:var(--muted);font-size:15px">(cost → list price)</span></h2>
-  <p><strong>Why:</strong> so you never price by hand. Set a markup per category and every product in it is priced consistently the moment you add it.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th><th>Why</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Default markup (Markup %)</strong></td><td>A blanket percentage, e.g. <code>25</code>.</td><td>Applied to any category that doesn't have its own rule below — “Applied to any category without its own rule.”</td></tr>
-      <tr><td><strong>Per-category overrides</strong> — <strong>Category</strong> + <strong>Markup %</strong></td><td>Pick a category, set its own markup, add it.</td><td>Gives that category a different uplift from the default (e.g. tiles 25%, lighting 40%).</td></tr>
-    </tbody>
-  </table></div>
-  <p class="lead" style="font-size:15px">Empty state: <em>“No category rules — the default markup applies to everything.”</em> This default is the same value as <em>Default catalog markup %</em> in <a href="finance-settings-general.html">General</a>.</p>
+  <h2>Factory Price Lists</h2>
+  <p>One row for each supplier: how many lists and prices you hold, how new the latest list is, and the discount that supplier gives you. <em>Discount Missing</em> means the platform knows the supplier's list price and not what you really pay. Open the supplier and add the discount.</p>
 
-  <h2>Card 2 — Customer Pricing Levels <span style="color:var(--muted);font-size:15px">(who gets what discount)</span></h2>
-  <p><strong>Why:</strong> different customer tiers (retail, installer, importer…) buy at different prices. A level is a named tier with a standing discount off the list price; you then assign each customer a level in CRM.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field / control</th><th>What to do</th><th>Why</th></tr></thead>
-    <tbody>
-      <tr><td><strong>New level</strong> (name)</td><td>Type a tier name, e.g. <em>Importer</em>, and add it.</td><td>Creates the tier customers can be put in.</td></tr>
-      <tr><td><strong>% off</strong></td><td>The level's default discount off list, e.g. <code>15</code>.</td><td>The standing discount everyone on that level gets.</td></tr>
-      <tr><td><strong>Set default</strong></td><td>Mark one level as the default.</td><td>New customers fall into this level until you change them.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2>Card 3 — Level Discounts by Category <span style="color:var(--muted);font-size:15px">(fine-tuning per category)</span></h2>
-  <p><strong>Why:</strong> a tier might get a bigger discount on one category than another. This overrides a level's default % for a specific category only.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th><th>Why</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Level</strong></td><td>The pricing level to adjust.</td><td>Which tier this override applies to.</td></tr>
-      <tr><td><strong>Category</strong></td><td>The product category.</td><td>Which category gets the different discount.</td></tr>
-      <tr><td><strong>% off</strong></td><td>The category-specific discount for that level.</td><td>Replaces the level's default discount for that one category.</td></tr>
-    </tbody>
-  </table></div>
-  <p class="lead" style="font-size:15px">Empty state: <em>“No category overrides — each level's default discount applies everywhere.”</em></p>
-
-  <h2>Card 4 — Custom Pricing Rules <span style="color:var(--muted);font-size:15px">(automatic extra discounts)</span></h2>
-  <p><strong>Why:</strong> reward bulk orders or upfront payment without anyone remembering to apply it. <em>“Extra discounts applied automatically on quotes, on top of the customer's level discount (all ex-VAT).”</em></p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Field</th><th>What to enter</th><th>Why</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Type</strong></td><td><strong>Volume (per category)</strong> — a quantity break — or <strong>Paid upfront (cash)</strong>.</td><td>Chooses the trigger for the extra discount.</td></tr>
-      <tr><td><strong>Category</strong></td><td>The category the rule applies to.</td><td>Scopes the rule.</td></tr>
-      <tr><td><strong>Min qty</strong> (volume rules)</td><td>The quantity that unlocks the discount.</td><td>e.g. 100+ units of a category.</td></tr>
-      <tr><td><strong>Category extra (%)</strong></td><td>The additional discount to apply.</td><td>The bonus on top of the level discount.</td></tr>
-    </tbody>
-  </table></div>
-  <p class="lead" style="font-size:15px">Empty state: <em>“No custom rules yet.”</em> A <strong>Paid upfront (cash)</strong> rule is what produces the cash-discount line you see on <a href="quotes-build.html">quotes</a> and <a href="finance-doc-invoices.html">invoices</a>.</p>
-
-  <h2>Card 5 — Pending Discount Approvals</h2>
-  <p><strong>Why:</strong> when a quote's discount goes beyond what's allowed (or a line would sell below cost), it isn't applied silently — it's raised for approval. This card lists those requests for a finance approver to <strong>release or decline</strong>. The salesperson is told it's pending; once released, the discount takes effect. (See the sales side on <a href="quotes-build.html">building a quote</a>.)</p>
-
-  <h2>Who sees which price — per-viewer pricing &amp; the “Show Prices” toggle</h2>
-  <p>Because the same product costs different customers different amounts, the price shown is computed <strong>for the viewer</strong>, and you can hide prices entirely when you don't want them on screen.</p>
+  <h2>Markup rules</h2>
+  <p>There are three cards, for categories, brands and suppliers.</p>
   <ul class="feat">
-    <li><strong>Per-viewer price.</strong> Product cards, agent-chat results and the public catalogue show the price <em>for the current viewer/customer</em> — their level discount applied — rather than a single list price. A customer browsing sees their price; a guest sees the public price (if prices are shown at all).</li>
-    <li><strong>VAT-inclusive (gross) display.</strong> Where a customer should see gross figures, prices are shown <strong>VAT-inclusive</strong> for that customer, so the number on screen is what they'd actually pay.</li>
-    <li><strong>“Show Prices” toggle (in the header).</strong> A global <strong>Show Prices</strong> switch lets anyone hide every price across the browsing experience in one click — product cards, the public catalogue and agent-chat results all respect it. Use it for screen-sharing, showrooming, or presenting to a client without prices in view. The choice is remembered on your device.</li>
-    <li><strong>Public catalogue gating.</strong> A published catalogue only shows prices when the toggle allows it — so you can publish a catalogue as a visual showcase with prices off, or with per-viewer prices on.</li>
+    <li><strong>Category Markup Rules</strong>: set the <strong>Default markup</strong> first. It is used wherever no other rule exists. Then add the categories that differ.</li>
+    <li><strong>Brand Markup Rules</strong>: for a brand you sell at a different margin.</li>
+    <li><strong>Supplier Markup Rules</strong>: for everything from one supplier.</li>
   </ul>
 
-  <div class="callout"><p><strong>Category tree &amp; rule inheritance.</strong> Markup and level discounts follow the <strong>material-category tree</strong>: a rule set on a parent category is <em>inherited</em> by its sub-categories unless a sub-category has its own rule. Material categories (their sub-category tree and name <strong>aliases</strong> used to match imported data) are maintained by admins in the Materials area; the inheritance is what lets you set broad rules once and override only where needed.</p></div>
+  <h2>Customer Pricing Levels</h2>
+  <ol>
+    <li>Type a name under <strong>New level</strong>, for example "Installers", and its <strong>% off</strong>.</li>
+    <li>Press <strong>Set Default</strong> on the level that new customers should start with.</li>
+    <li>Open a customer in the <a href="crm-companies.html">CRM</a> and choose their level.</li>
+  </ol>
+  <p>If a level should have a different discount in one category, add it under <strong>Level Discounts by Category</strong>. It takes the place of the level's normal discount for that category.</p>
 
-  <h2>What this powers</h2>
+  <h2>Custom Pricing Rules</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Type</th><th>When it applies</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Category Extra</strong></td><td>An extra discount in one category</td></tr>
+      <tr><td><strong>Seasonal Window</strong></td><td>Between two dates</td></tr>
+      <tr><td><strong>Payment Terms</strong></td><td>When the customer pays within the days you set</td></tr>
+      <tr><td><strong>First Order</strong></td><td>On a customer's first order</td></tr>
+      <tr><td><strong>Bought Together</strong></td><td>When the order has goods from at least two categories that you name</td></tr>
+      <tr><td><strong>Paid Upfront (Cash)</strong></td><td>When the customer pays in advance. It prints as its own line in the totals.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Choose the type, fill the percentage, and press <strong>Add Rule</strong>.</p>
+
+  <h2>Protect your margin</h2>
+  <p>To refuse prices below cost, and to hide the cost from salespeople, use the two switches under <strong>Quote Governance</strong> in <a href="finance-settings-general.html">Settings → General</a>.</p>
+
+  <h2>Hide all prices on your screen</h2>
+  <p>When you show products to a customer on your own screen, open the menu under your picture and click <strong>Prices</strong>. It changes between <em>Shown</em> and <em>Hidden</em>, on product cards and in agent answers. It changes only what you see. It does not change any price.</p>
+
+  <h2>If a price looks wrong</h2>
   <ul class="feat">
-    <li>Every catalogue line you add to a <a href="quotes-build.html">quote</a> is priced through these layers automatically.</li>
-    <li>A customer's <strong>level</strong> and any per-customer overrides live on their <a href="crm.html">CRM</a> record.</li>
-    <li>The <em>Paid upfront (cash)</em> rule drives the cash-discount line that flows from quote to <a href="finance-doc-invoices.html">invoice</a>.</li>
-    <li>Over-limit discounts and below-cost lines route to <strong>Pending Discount Approvals</strong> (and the order/credit guardrails in <a href="finance-settings-general.html">General</a>).</li>
+    <li><strong>It is too low.</strong> Look for a brand or supplier rule. Both come before the category.</li>
+    <li><strong>The customer gets no discount.</strong> They have no level on their CRM record.</li>
+    <li><strong>There is no price.</strong> The product has no cost, so there is nothing to add a markup to.</li>
+    <li><strong>An old quote did not change.</strong> A quote keeps the prices it was made with.</li>
   </ul>
 </main>
 <script src="assets/nav.js"></script>

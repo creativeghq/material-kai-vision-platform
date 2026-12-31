@@ -10,7 +10,7 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="crm.html">CRM</a> / Categories</div>
   <h1>CRM · Categories</h1>
-  <div class="routes"><span class="badge route">/crm?tab=categories</span> <span class="badge gated">crm.view</span></div>
+  <div class="routes"><span class="badge route">/crm?tab=categories</span> <span class="badge gated">CRM access</span></div>
   <p class="lead">Categories are the labels you use to group the <strong>contacts</strong> and <strong>companies</strong> you work with into lists. They aren't just tidy tags: those lists are what the rest of the platform targets — the <strong>"Send to Customers"</strong> action on catalogs, email and WhatsApp campaigns and workflows all send to a <em>category</em> rather than to individuals — and they're a filter on the CRM lists. Your workspace's own <strong>Custom</strong> categories sit in the same table as the <strong>shared</strong> lists every workspace uses (industries and the lead vocabularies), each tagged with its type.</p>
 
   <h2>Where it is</h2>
@@ -26,10 +26,10 @@
     <thead><tr><th>Type</th><th>Who sees it</th><th>Who can change it</th></tr></thead>
     <tbody>
       <tr><td><strong>Custom</strong></td><td>Only the members of <em>your</em> workspace — another workspace never sees your custom categories or who is in them.</td><td>The workspace <strong>owner</strong> or an <strong>admin</strong> creates, edits and deletes them.</td></tr>
-      <tr><td><strong>Industry</strong>, <strong>Lead status</strong>, <strong>Lead source</strong> <span class="badge">shared</span></td><td>Every workspace — they're the common vocabulary behind the Industry field and the Lead Status / Lead Source dropdowns.</td><td>The platform operator only.</td></tr>
+      <tr><td><strong>Industry</strong>, <strong>Lead status</strong>, <strong>Lead Source</strong> <span class="badge">shared</span></td><td>Every workspace — they're the common vocabulary behind the Industry field and the Lead Status / Lead Source dropdowns.</td><td>The platform operator only.</td></tr>
     </tbody>
   </table></div>
-  <p>The platform operator also sees <em>derived</em> lists (Access role, Employment, Professional type) marked <strong>auto</strong> — their members are worked out from other records, never typed by hand. Ordinary members don't see them.</p>
+  <p>Who someone <em>is</em> is not a category you type. Employees and roles come from HR and Team.</p>
 
   <h2>What's on the screen</h2>
   <p>One card with a filter bar and one table — your own categories first, then the shared lists.</p>
@@ -43,34 +43,33 @@
       <tr><td>Edit / Delete</td><td>The pencil and bin, on the rows you're allowed to change.</td></tr>
     </tbody>
   </table></div>
-  <p>Above the table: the <strong>filter bar</strong> (with a <em>Search categories</em> box) and <strong>New category</strong>. If your workspace has no custom category yet, a one-line nudge offers <strong>Create your first</strong>.</p>
+  <p>Above the table: the <strong>filter bar</strong> (with a <em>Search categories</em> box) and <strong>New Category</strong>. If your workspace has no custom category yet, a one-line nudge offers <strong>Create Your First</strong>.</p>
 
   <h2>How to create a category — step by step</h2>
   <ol>
-    <li>Open <strong>CRM → Categories</strong> and click <strong>New category</strong>.</li>
+    <li>Open <strong>CRM → Categories</strong> and click <strong>New Category</strong>.</li>
     <li>Enter a <strong>Name</strong> (for example <em>VIP customers</em> or <em>Architects in Athens</em>).</li>
     <li>Pick a <strong>Colour</strong> from the swatches — a preview chip shows how it will look.</li>
     <li>Optionally add a <strong>Description</strong>.</li>
     <li>Click <strong>Create</strong>. It's a <em>Custom</em> category, private to your workspace.</li>
   </ol>
-  <p>Editing adds an <strong>Active</strong> checkbox — untick it to retire a category without deleting it.</p>
+  <p><strong>Part of Industry (optional)</strong> files your tag under a shared industry, so everyone with the tag is also found when you filter by that industry. Editing adds an <strong>Active</strong> checkbox — untick it to retire a category without deleting it.</p>
   <div class="callout tip"><p><strong>Create it where you need it.</strong> You don't have to come to this tab first: the category picker on a contact or company has a <strong>Create “…”</strong> option at the bottom — type a name that doesn't exist yet, pick a colour, and it's created and assigned in one go (owners and admins).</p></div>
-  <div class="callout"><p><strong>New pre-fills the filter.</strong> If you've filtered this table to one Type before clicking <strong>New category</strong>, the dialog opens with that type already chosen.</p></div>
+  <div class="callout"><p><strong>New pre-fills the filter.</strong> If you've filtered this table to one Type before clicking <strong>New Category</strong>, the dialog opens with that type already chosen.</p></div>
 
   <h2>Adding people to a category</h2>
   <ul class="feat">
     <li><strong>From the record</strong> — open a contact or company → <strong>Details</strong> → <strong>Categories</strong>. The <em>Categories</em> card is a searchable, colour-coded multi-select (<em>“Add categories…”</em>): tick the ones that apply.</li>
     <li><strong>From the category</strong> — click a row in this table to open its members. Search contacts and companies by name or email and press <strong>Add</strong>; the list underneath shows who's already in.</li>
-    <li><strong>In bulk</strong> — select rows on the Contacts or Companies list and use <strong>Add to category</strong>.</li>
+    <li><strong>In bulk</strong> — select rows on the Contacts or Companies list and use <strong>Add to Category</strong>.</li>
     <li><strong>From a filtered list</strong> — when the Contacts or Companies list is filtered to one category, a party you add there joins that category on first save.</li>
   </ul>
 
   <h2>Industries are the product-import categories</h2>
-  <p><strong>What it is —</strong> “what a supplier deals in” and “what a product is filed under when it's imported” are one vocabulary. Each shared <strong>Industry</strong> is matched to one of the catalogue's product categories (Tiles, Sanitary, Electrical, Plumbing &amp; Pipework…), so tagging a supplier with <em>Tiles</em> and importing their tile catalogue use the same word. <strong>Why it matters —</strong> a hand-typed list next to the catalogue drifts (misspelt twins like “Sanity” split “who supplies sanitaryware” in half). An industry with no product category — haulage, scaffolding hire — is still legitimate and stays pickable under <strong>Other</strong>.</p>
+  <p>“What a supplier deals in” and “what a product is filed under when it's imported” are one vocabulary. Each shared <strong>Industry</strong> is matched to one of the catalogue's product categories (Sanitary, Electrical, Plumbing &amp; Pipework…), so tagging a supplier with <em>Sanitary</em> and importing their catalogue use the same word. A hand-typed list next to the catalogue drifts (misspelt twins like “Sanity” split “who supplies sanitaryware” in half). An industry with no product category — haulage, scaffolding hire — is still legitimate and stays pickable under <strong>Other</strong>.</p>
   <ul class="feat">
     <li><strong>On a record</strong> — the <strong>What they deal in</strong> card (contact or company → Details → Categories) shows <em>Product categories</em> and <em>Other</em> as chips. On a company it also marks (with a package icon) the categories they already have products filed under, and warns when they have products in a category they aren't tagged with.</li>
     <li><strong>The Industry field</strong> on a company's <strong>Company Details</strong> edits the same industry list as <em>What they deal in</em>.</li>
-    <li><strong>Operator tools</strong> — the operator sees which product category each industry matches, can change the match from <strong>Edit</strong>, and has <strong>Match product categories</strong> to bring new product categories in as Industry lists (an existing industry with the same meaning is adopted, keeping its members, rather than duplicated).</li>
   </ul>
 
   <h2>What categories affect</h2>
@@ -80,7 +79,7 @@
     <li><strong>Filtering</strong> — every category is a filter on the Contacts and Companies lists.</li>
   </ul>
 
-  <div class="callout tip"><p><strong>Worked example — an "Architects in Athens" list to email a catalog.</strong> Open <strong>CRM → Categories</strong> → <strong>New category</strong> → name it <em>Architects in Athens</em>, pick a colour → <strong>Create</strong>. Click the new row, search for each architect and press <strong>Add</strong> (or tag them from their own pages). When the list is built, run <strong>Send to Customers</strong> on the catalog and pick <em>Architects in Athens</em> — every member receives it, and nobody outside it does.</p></div>
+  <div class="callout tip"><p><strong>Worked example — an "Architects in Athens" list to email a catalog.</strong> Open <strong>CRM → Categories</strong> → <strong>New Category</strong> → name it <em>Architects in Athens</em>, pick a colour → <strong>Create</strong>. Click the new row, search for each architect and press <strong>Add</strong> (or tag them from their own pages). When the list is built, run <strong>Send to Customers</strong> on the catalog and pick <em>Architects in Athens</em> — every member receives it, and nobody outside it does.</p></div>
 
   <div class="callout"><p>Access is decided by a person's workspace <strong>role</strong>, not by category membership — categories are purely lists for outreach and filtering. For the records you file under them, see <a href="crm-contacts.html">Contacts</a> and <a href="crm-companies.html">Companies</a>.</p></div>
 </main>

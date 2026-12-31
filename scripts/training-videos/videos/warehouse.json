@@ -1,0 +1,32 @@
+{
+  "title": "Η αποθήκη με μια ματιά",
+  "sample": "sto",
+  "scenes": [
+    {
+      "goto": "/warehouse",
+      "say": "Στην αποθήκη βλέπετε τι έχετε, τι έρχεται και τι πρέπει να φύγει."
+    },
+    {
+      "focus": "h1",
+      "say": "Επάνω φαίνεται αν κάποιο υλικό έχει τελειώσει."
+    },
+    {
+      "scroll": "text=\"Low Stock\"",
+      "focus": "button:has-text(\"Reorder\")",
+      "say": "Στο Low Stock είναι όσα έπεσαν κάτω από το όριο που έχετε ορίσει. Με το Reorder ξεκινάτε νέα παραγγελία."
+    },
+    {
+      "goto": "/warehouse?tab=inbound",
+      "say": "Στην καρτέλα Inbound παρακολουθείτε τις αποστολές που περιμένετε."
+    },
+    {
+      "focus": "button:has-text(\"Supplier Movements\")",
+      "say": "Στο Supplier Movements είναι τα δελτία των προμηθευτών σας."
+    },
+    {
+      "goto": "/warehouse",
+      "click": "main button:has-text(\"Stock\") >> nth=0",
+      "say": "Και στην καρτέλα Stock, όλα τα είδη με την ποσότητά τους."
+    }
+  ]
+}

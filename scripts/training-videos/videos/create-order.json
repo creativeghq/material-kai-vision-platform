@@ -1,0 +1,35 @@
+{
+  "title": "Νέα παραγγελία",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=doc_orders",
+      "say": "Οι παραγγελίες είναι στα Finance, στην ομάδα Documents."
+    },
+    {
+      "focus": "main table",
+      "say": "Κάθε γραμμή δείχνει τον πελάτη ή τον προμηθευτή, την κατάσταση και την πληρωμή."
+    },
+    {
+      "goto": "/finance?tab=doc_orders&new=order",
+      "ready": "[role=dialog]",
+      "focus": "input[placeholder^=\"Search customers\"]",
+      "say": "Εδώ είναι η φόρμα για νέα παραγγελία πώλησης. Πρώτα επιλέγετε τον πελάτη."
+    },
+    {
+      "focus": "input[placeholder^=\"Search a product\"]",
+      "say": "Στις γραμμές, αναζητήστε ένα προϊόν ή γράψτε ένα καινούργιο."
+    },
+    {
+      "type": [
+        "textarea[placeholder^=\"e.g. Customer will\"]",
+        "Call before delivery."
+      ],
+      "say": "Μπορείτε να αφήσετε και μια σημείωση για την παράδοση."
+    },
+    {
+      "focus": "button:has-text(\"Create Order\")",
+      "say": "Πατήστε Create Order για να αποθηκευτεί."
+    }
+  ]
+}

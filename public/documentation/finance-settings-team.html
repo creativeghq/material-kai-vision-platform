@@ -10,20 +10,20 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-settings.html">Settings</a> / Team</div>
   <h1>Settings · Team</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
+  <div class="routes"><span class="badge route">/finance?tab=settings&amp;section=team</span> <span class="badge gated">Finance access</span></div>
   <p class="lead">The Team section shows everyone who has access to this workspace, lets you invite new people with a role, change a member's role or remove them, and — for a time-limited <strong>Support</strong> login — decide when they may come back in. The role decides which portal a person lands on and what they can do; there are no passwords to set and no seats to buy.</p>
 
   <h2>Where it is</h2>
   <p>The same Team panel appears in three places, so you can reach it from wherever you are:</p>
   <ul class="feat">
-    <li><strong>Finance → Settings → Team</strong> — here it sits above <strong>Approvals and Authority</strong> (the bands for credit holds, margin floors and till variances).</li>
+    <li><strong>Finance → Settings → Team</strong> — with <strong>Approvals and Authority</strong> and the <strong>Workspace Credit Pool</strong> below it. Both are explained further down.</li>
     <li><a href="crm-users.html">CRM → Users</a> — every workspace's own members, roles and invites.</li>
     <li><strong>Profile → Team</strong> — shown to the workspace owner and admins.</li>
   </ul>
 
   <h2>What's on the screen</h2>
   <ul class="feat">
-    <li><strong>Invite a Team Member</strong> — a <strong>Role &amp; portal</strong> dropdown (each option reads <em>Role — portal</em>, e.g. <em>Accountant — Finance portal</em>), an optional <strong>Email</strong>, the selected role's description, and two buttons: <strong>Send invitation</strong> and <strong>Generate link instead</strong>. Only people who can manage the team see this panel.</li>
+    <li><strong>Invite a Team Member</strong> — a <strong>Role &amp; portal</strong> dropdown (each option reads <em>Role — portal</em>, e.g. <em>Accountant — Finance portal</em>), an optional <strong>Email</strong>, the selected role's description, and two buttons: <strong>Send Invitation</strong> and <strong>Generate Link Instead</strong>. Only people who can manage the team see this panel.</li>
     <li><strong>Awaiting Acceptance (N)</strong> — invitations not yet claimed, each with its role and expiry date, a copy-link button and <strong>Revoke invitation</strong>. Revoking stops the link working.</li>
     <li><strong>Support Access (N)</strong> — Support logins, their remaining time and any request to come back in (see below).</li>
     <li><strong>Members (N)</strong> — each person with their photo, name and email (and their status when it is not active), a role dropdown to change it, and <strong>Remove from workspace</strong>. The owner's row is locked.</li>
@@ -43,7 +43,7 @@
       <tr><td><strong>Member</strong></td><td>Full workspace (no admin)</td><td>Standard staff access: finance ops, CRM, quotes, stock, projects. No network, pricing or team management.</td></tr>
       <tr><td><strong>Accountant</strong></td><td>Finance portal</td><td>Finance only: view invoices/bills/reports, record payments, submit to myDATA. No settings, pricing, CRM or new documents.</td></tr>
       <tr><td><strong>Sales Rep</strong></td><td>Sales portal</td><td>Builds quotes and orders for their own customers. Sees only their own book.</td></tr>
-      <tr><td><strong>Sales Manager</strong></td><td>Sales portal (team-wide)</td><td>Everything a rep can do, across the whole team's quote book. Still no finance settings, pricing rules or team management.</td></tr>
+      <tr><td><strong>Sales Manager</strong></td><td>Sales portal (team-wide)</td><td>Everything a rep can do, across the whole team's quote book. Still no finance settings, pricing rules or team management. Cost and margin stay with whoever built the quote, and the owner.</td></tr>
       <tr><td><strong>HR Officer</strong></td><td>HR module (read-only)</td><td>Reads the roster, absences and documents. No edits, payroll or salary changes.</td></tr>
       <tr><td><strong>HR Manager</strong></td><td>HR module (full)</td><td>Runs HR end to end: employees, absences, onboarding, payroll and documents.</td></tr>
       <tr><td><strong>Warehouse Team</strong></td><td>Warehouse module</td><td>Inventory, dispatch, movements and stocktake.</td></tr>
@@ -60,7 +60,7 @@
   <ol>
     <li>Open the Team panel (for example <strong>Finance → Settings → Team</strong>).</li>
     <li>Pick a role in <strong>Role &amp; portal</strong> and read the description beneath it.</li>
-    <li>Either type their <strong>Email</strong> and press <strong>Send invitation</strong> — the invitation is tied to that address, so a forwarded link cannot be claimed by anyone else — or press <strong>Generate link instead</strong> and send the link yourself. A link is valid for <strong>30 days</strong>.</li>
+    <li>Either type their <strong>Email</strong> and press <strong>Send Invitation</strong> — the invitation is tied to that address, so a forwarded link cannot be claimed by anyone else — or press <strong>Generate Link Instead</strong> and send the link yourself. A link is valid for <strong>30 days</strong>.</li>
     <li>They open it, sign up or sign in, and join <em>this</em> workspace with that role. Until then they are listed under <strong>Awaiting Acceptance</strong>.</li>
   </ol>
 
@@ -70,11 +70,26 @@
     <li>Choose <strong>Support</strong> when inviting and set <strong>Access Lasts</strong> (1 hour, 4 hours, 8 hours, 1 day, 3 days or 7 days). The time starts when they accept the invitation.</li>
     <li>When the time is up their membership is suspended and they see <strong>“Your access has ended”</strong> with a <strong>Request Approval to Enter Workspace</strong> button. Any API key they hold for the workspace is switched off too.</li>
     <li>Their request appears under <strong>Support Access</strong> for an owner or admin, who can <strong>Deny</strong> it or <strong>Approve</strong> it — choosing the new access time and how long the PIN stays valid (10 minutes, 30 minutes, 1 hour or 1 day).</li>
-    <li>Approving shows a <strong>6-digit PIN</strong>. Hand it to the person yourself; they type it on their screen and press <strong>Enter workspace</strong>. Too many wrong tries close the request, and they can ask again.</li>
+    <li>Approving shows a <strong>6-digit PIN</strong>. Hand it to the person yourself; they type it on their screen and press <strong>Enter Workspace</strong>. Too many wrong tries close the request, and they can ask again.</li>
   </ol>
-  <p><strong>End access</strong> on an active Support row stops it immediately. A Support member cannot approve themselves, invite anyone or extend their own time.</p>
+  <p><strong>End Access</strong> on an active Support row stops it immediately. A Support member cannot approve themselves, invite anyone or extend their own time.</p>
 
-  <div class="callout tip"><p><strong>Worked example — adding a part-time bookkeeper.</strong> Pick <em>Accountant — Finance portal</em>, type their email and press <strong>Send invitation</strong>. When they sign up they can open invoices, record payments and submit to myDATA — the CRM, Pricing and Settings areas simply don't appear for them.</p></div>
+  <div class="callout tip"><p><strong>Worked example — adding a part-time bookkeeper.</strong> Pick <em>Accountant — Finance portal</em>, type their email and press <strong>Send Invitation</strong>. When they sign up they can open invoices, record payments and submit to myDATA — the CRM, Pricing and Settings areas simply don't appear for them.</p></div>
+
+  <h2>Approvals and Authority: who has to say yes</h2>
+  <p>Here you decide when a person can act alone and when someone else must agree. Each rule is a <strong>band</strong>: up to one limit it is free, above it someone signs.</p>
+  <ol>
+    <li>Press <strong>New Band</strong>.</li>
+    <li>Choose the subject, the role it applies to and the role that approves.</li>
+    <li>Set the amounts it covers. For a price rule set the lowest margin or the highest discount.</li>
+    <li>Choose what happens: it only <em>informs</em>, it <em>refuses until signed</em>, or it <em>refuses outright</em>.</li>
+    <li>Press <strong>Save Band</strong>.</li>
+  </ol>
+  <p>When someone meets a limit, a request appears here. Press <strong>Approve</strong> or <strong>Decline</strong> and give a reason. The person is told, and with an approval they can continue.</p>
+  <div class="callout tip"><p><strong>Example.</strong> A sales rep may give up to 10%. Make a band for Sales Rep with a maximum discount of 10 and approver Sales Manager, and choose <em>refuses until signed</em>. A quote with 15% then waits for the manager.</p></div>
+
+  <h2>Workspace Credit Pool: shared credits</h2>
+  <p>Put <a href="account-credits.html">credits</a> in one pool that the team uses, instead of each person buying their own. Press <strong>Fund Pool</strong> to add to it. You can set a monthly limit for each member.</p>
 
   <h2>After they join</h2>
   <p>The new person appears under <strong>Members</strong> with their role. Change the role at any time from the dropdown on their row. For what each role reaches across the platform, see <a href="getting-started.html">Getting Started → Roles &amp; access</a>.</p>

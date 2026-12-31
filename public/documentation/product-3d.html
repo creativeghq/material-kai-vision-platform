@@ -10,24 +10,35 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / Product 3D Models</div>
   <h1>Product 3D models</h1>
-  <div class="routes"><span class="badge route">/agent-hub</span></div>
-  <p class="lead">A product can carry a <strong>3D model</strong> — a real mesh of the sofa, chair or lamp that <a href="3d-rooms.html">3D Rooms</a>, the public <em>Plan your room</em> page and the <a href="api-embed.html">website embed</a> can show. Models are now <strong>generated from a product photo</strong>; you no longer upload one by hand.</p>
+  <div class="routes"><span class="badge route">/agent-hub</span> <span class="badge gated">Scene Studio module</span></div>
+  <p class="lead">A product can carry a <strong>3D model</strong> — a real mesh of the sofa, chair or lamp that <a href="3d-rooms.html">3D Rooms</a>, the public <em>Plan your room</em> page and the <a href="api-embed.html">website embed</a> can show. Models are <strong>made from a product photo</strong>.</p>
 
   <h2>Making a model for a product</h2>
-  <p>Ask the assistant in the <a href="agent-hub.html">Agent Hub</a> (or call the API) to make a 3D model of a product. Two things decide how good it is:</p>
+  <p>Ask the assistant in the <a href="agent-hub.html">Agent Hub</a> to make a 3D model of a product. In a 3D room, select the product and press <strong>Make 3D</strong>. Two things decide how good it is:</p>
   <ul class="feat">
     <li><strong>What the object is</strong> — say "sofa", "bar stool", "pendant lamp". A product name alone does not tell the model which object in the photo to build, so this is required.</li>
     <li><strong>Its size (optional, recommended)</strong> — width, depth and height. The model always has the real proportions of the photo; a stated size is what makes it the real size too.</li>
   </ul>
-  <p>The model is built from the product's photo as a GLB mesh and stored on the product. It costs 10 credits, refunded if the generation fails.</p>
+  <p>The model is built from the product's photo as a GLB mesh and stored on the product. It costs 10 credits, refunded if it fails. It is made once and used in every room. <strong>Premium Generation</strong> costs 15 credits and is sharper up close; it needs a photo on a plain white background, and any other photo is refunded.</p>
 
   <div class="callout"><p><strong>Size in a 3D room.</strong> A product is placed at its <strong>true size only when a size was measured or stated</strong>. Without one it stands at an <strong>assumed 60 × 60 cm</strong>, and the screen says so, so you never mistake a default for a measurement.</p></div>
 
   <h2>Supplier models</h2>
-  <p>Models that suppliers already provided for their products still display wherever a 3D model is shown. There is no upload screen for new ones — generate them instead.</p>
+  <p>Models that suppliers already provided for their products still display wherever a 3D model is shown.</p>
 
   <h2>Furniture inside a 3D room</h2>
-  <p>Furniture in a 3D room is made 3D from your own renders, not from the catalogue photo — see <a href="3d-rooms.html#make-3d-photo-real-furniture">Make 3D</a> on the 3D Rooms page.</p>
+  <p>Furniture in a 3D room is made 3D from your own renders when it is not a catalogue product — see <a href="3d-rooms.html#make-3d-photo-real-furniture">Make 3D</a> on the 3D Rooms page.</p>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>The model could not be made</td><td>Use a photo that shows the whole piece alone. The credits come back when it fails.</td></tr>
+      <tr><td>The model is the wrong object</td><td>The photo shows several things. Use a photo of one piece and say what it is.</td></tr>
+      <tr><td>It looks too big or too small in a room</td><td>The size is assumed or wrong. Correct the size of the product.</td></tr>
+      <tr><td>Colours are dull</td><td>The photo has strong light or shadows. Use a neutral product photo.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

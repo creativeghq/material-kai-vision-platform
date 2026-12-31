@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showroom Scenes | MaterialsHub Documentation</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">Docs</a> / Showroom Scenes</div>
+  <h1>Showroom Scenes</h1>
+  <div class="routes"><span class="badge route">/showroom-scenes</span> <span class="badge gated">Showroom Scenes module</span> <span class="badge gated">Signed in</span></div>
+  <p class="lead">A showroom scene is one photo of a room in which visitors try your products. You mark the areas that can change, choose the products for each area, and publish. A visitor opens a public page, clicks an area, sees each finish in the same room, and sends you an enquiry with what they chose.</p>
+
+  <h2>When to use it</h2>
+  <ul class="feat">
+    <li><strong>For everyone:</strong> your website, an ad or a social post, where you do not know the visitor's room.</li>
+    <li><strong>For one customer's own room,</strong> use <a href="image-studio.html">Image Studio</a> or a <a href="3d-rooms.html">3D room</a>.</li>
+  </ul>
+
+  <h2>Where it is</h2>
+  <p><strong>Apps</strong> → the <strong>Showroom Scenes</strong> chip under the SEO tile. You can also ask the agent: the <strong>Showroom Scenes</strong> toolkit has <strong>My Scenes</strong>, which lists your scenes with their public links. The agent can publish and unpublish a scene after you approve it. Marking areas and making the pictures is done on the page.</p>
+
+  <h2>How to make a scene</h2>
+  <ol>
+    <li>Click <strong>New Scene</strong>. Give it a <strong>Name</strong>, a <strong>Category</strong> if you like, and a <strong>Photo</strong> (JPG, PNG or WebP). Click <strong>Create Scene</strong>.</li>
+    <li>Click <strong>Mark an Area</strong>, paint over one surface or object, name it and click <strong>Save area</strong>. Repeat for each thing a visitor can change.</li>
+    <li>On each area click <strong>Add Products</strong> and choose products from your catalogue.</li>
+    <li>Click <strong>Render</strong> on the area. You see how many pictures will be made and the total credits. Click <strong>Render Now</strong>.</li>
+    <li>Look at every picture. Use <strong>Remove</strong> on the ones you do not want.</li>
+    <li>Click <strong>Publish</strong>, then <strong>View Public Page</strong> to see it as a visitor.</li>
+  </ol>
+  <div class="callout tip"><p><strong>Choose the photo with care.</strong> Use one level, straight-on photo. Every variant is edited from this exact image, so a dark or tilted photo gives dark or tilted variants.</p></div>
+
+  <h2>The rules</h2>
+  <ul class="feat">
+    <li><strong>Price:</strong> 6 credits for each picture. Two areas with five products each is ten pictures, 60 credits.</li>
+    <li><strong>Only the painted area changes.</strong> The rest is your original photo.</li>
+    <li><strong>Pictures are made one after the other.</strong> If credits run out, it stops there and keeps what is done. A picture that fails gives its credits back and shows why.</li>
+    <li><strong>Publish needs at least one finished picture.</strong> Visitors see only finished ones.</li>
+    <li><strong>Unpublish</strong> closes the public page at once. The link then says "This scene is not available."</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Status of a product</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Not rendered</strong></td><td>Chosen, no picture yet.</td></tr>
+      <tr><td><strong>Rendering</strong></td><td>Being made now.</td></tr>
+      <tr><td><strong>Rendered</strong></td><td>Ready for visitors.</td></tr>
+      <tr><td><strong>Failed</strong></td><td>The reason is shown and the credits came back. Render it again.</td></tr>
+      <tr><td><strong>Not finished</strong></td><td>It stopped more than 10 minutes ago. Render it again.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>What the visitor sees</h2>
+  <p><span class="badge public">public</span> <span class="badge route">/showroom/…</span></p>
+  <p>No login is needed. The visitor clicks an area, then a product, and the room changes. They can choose one product per area and see all choices together. <strong>Your Selection</strong> lists the choices with the selling price, or "Price on request" when a product has none. Your cost and your supplier are never shown. <strong>Reset</strong> goes back to the original room.</p>
+  <p><strong>Enquire</strong> opens a short form: Name, Email, Phone (optional) and Message (optional), then <strong>Send Enquiry</strong>.</p>
+
+  <h2>What happens after an enquiry</h2>
+  <ul class="feat">
+    <li>A new <a href="crm-leads.html">lead</a> appears in <strong>CRM → Leads</strong>, titled "Showroom enquiry", with the scene, the chosen products and the message. It is a lead, not yet a contact.</li>
+    <li>If the same email sends again for the scene within 24 hours, no second lead is made.</li>
+    <li>One scene accepts up to 10 enquiries an hour, to keep out spam.</li>
+  </ul>
+  <p>From the lead you go on as with any other: call, then quote the products listed. See <a href="quotes.html">Quotes</a>.</p>
+
+  <h2>If something looks wrong</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Publish</strong> does not work</td><td>No picture is finished yet.</td></tr>
+      <tr><td>A product is missing on the public page</td><td>Its status is not <strong>Rendered</strong>.</td></tr>
+      <tr><td>The finish spills over an edge, or misses a corner</td><td>The area was painted loosely. Delete the area, mark it again and render again.</td></tr>
+      <tr><td>"Price on request" on a product that has a price</td><td>Check the selling price on the product. See <a href="finance-settings-pricing.html">Pricing</a>.</td></tr>
+      <tr><td>A visitor says they wrote and there is no lead</td><td>Look for an earlier lead from the same email in the last 24 hours.</td></tr>
+    </tbody>
+  </table></div>
+</main>
+<script src="assets/nav.js"></script>
+</body>
+</html>

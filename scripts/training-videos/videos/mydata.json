@@ -1,0 +1,31 @@
+{
+  "title": "Αποστολή στο myDATA",
+  "sample": "fin",
+  "scenes": [
+    {
+      "goto": "/finance?tab=mydata_transmissions",
+      "say": "Στα Finance, στα Tools, η καρτέλα myDATA Transmissions δείχνει τι έχει σταλεί στην ΑΑΔΕ."
+    },
+    {
+      "focus": "main table",
+      "say": "Κάθε γραμμή είναι μία προσπάθεια αποστολής, με το αποτέλεσμά της."
+    },
+    {
+      "focus": "button:has-text(\"Send Again\")",
+      "say": "Αν μια αποστολή απέτυχε, διαβάστε πρώτα τον λόγο. Αφού διορθώσετε το πρόβλημα, πατήστε Send Again."
+    },
+    {
+      "goto": "/finance?tab=doc_invoices",
+      "click": "button[aria-label=\"More actions\"]",
+      "say": "Για ένα τιμολόγιο που δεν έχει σταλεί ακόμη, πηγαίνετε στην καρτέλα Invoices και ανοίξτε το μενού του."
+    },
+    {
+      "focus": "role=menuitem[name=\"Submit to myDATA\"]",
+      "say": "Πατήστε Submit to myDATA."
+    },
+    {
+      "focus": "role=menuitem[name=\"myDATA Details\"]",
+      "say": "Στο myDATA Details βλέπετε τα στοιχεία της αποστολής."
+    }
+  ]
+}

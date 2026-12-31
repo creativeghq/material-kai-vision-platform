@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SEO & Content | MaterialsHub Documentation</title>
+<title>SEO &amp; Content | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -21,15 +21,17 @@
     <a class="card" href="seo-website-analytics.html"><div class="ico">👥</div><h3>Website Analytics</h3><p>Connect <strong>Google Analytics 4</strong>: pages, geography, devices and events, products and ads, a funnel derived from your own events, and weekly retention. Every table can be broken down further, live.</p></a>
     <a class="card" href="seo-ai-citations.html"><div class="ico">🤖</div><h3>AI Citations</h3><p>Whether ChatGPT, Claude, Perplexity and Gemini name you or <strong>cite</strong> you, who they cite instead, and what the page that lost is missing.</p></a>
     <a class="card" href="seo-articles.html"><div class="ico">✍️</div><h3>SEO Article Writer</h3><p>Articles written from your own pages, products and photos, checked by an editor review, kept current, and published to <strong>WordPress</strong>.</p></a>
+    <a class="card" href="google-ads.html"><div class="ico">📣</div><h3>Google Ads</h3><p>Read, audit and run your own Google Ads account. New campaigns start paused, under a daily ceiling you set. A separate add-on.</p></a>
+    <a class="card" href="mention-monitoring.html"><div class="ico">🔎</div><h3>Mention Monitoring</h3><p>Who writes about your brand, in what tone, and what AI assistants say. A separate add-on.</p></a>
     <a class="card" href="seo-toolkit.html"><div class="ico">📈</div><h3>The SEO Toolkit (Edith)</h3><p>The AI studio for keyword research, SERP &amp; competitor audits, backlink and traffic analysis, and <strong>writing SEO articles</strong> with automatic internal-link suggestions inserted into the copy.</p></a>
   </div>
 
   <h2>How the halves connect</h2>
-  <p>The point of connecting a website is that it makes the toolkit <strong>website-aware</strong>. Once you have a connected (crawled) site:</p>
+  <p>Once your site is connected and read, the assistant works with it:</p>
   <ul class="feat">
     <li><strong>Everything files under your site.</strong> Keyword research, toolkit runs and articles are stamped with the website, so the per-site dashboard becomes the running record of your SEO work.</li>
-    <li><strong>Articles are written from your pages.</strong> Before writing, the article writer reads your own pages on the topic, works from their facts and real photos, and links only pages that exist. The Inter-Linking tab suggests more links to your indexed pages, which you can insert into the draft.</li>
-    <li><strong>Each site has a voice.</strong> A website can have its own Brand Profile (tone, author, first-hand experience), and every article for that site follows it.</li>
+    <li><strong>Articles are written from your pages.</strong> Before writing, the article writer reads your own pages on the topic, works from their facts and real photos, and links only pages that exist. The article viewer suggests more links to your indexed pages, which you can insert into the draft.</li>
+    <li><strong>Each site has a brand.</strong> You set the voice, author, words to avoid, logo and colours once, for the company or for one website. Articles, posts and pictures follow it. See <a href="seo-websites.html#brand">Your brand</a>.</li>
     <li><strong>First-party search data feeds the tools.</strong> If you connect Google Search Console, tools like <em>striking-distance</em>, <em>top-movers</em> and the <em>What to do next</em> list read your real clicks, impressions and positions, not just third-party estimates.</li>
   </ul>
 
@@ -43,7 +45,7 @@
     <thead><tr><th>Surface</th><th>Access</th></tr></thead>
     <tbody>
       <tr><td><strong>Connected Websites</strong> (Profile → Websites)</td><td><strong>Open to any signed-in user</strong> — you can always add a site and crawl it. (Crawling spends credits, see below.)</td></tr>
-      <tr><td><strong>SEO Toolkit / Edith</strong> (research, audits, articles)</td><td><strong>Pro add-on.</strong> The tile requires the <code>seo-toolkit</code> module to be enabled on the workspace, plus the everyday <code>agent.use</code> capability. If it isn't enabled, the launcher shows it as an <em>“available to add”</em> upsell.</td></tr>
+      <tr><td><strong>SEO Toolkit / Edith</strong> (research, audits, articles)</td><td><strong>Pro add-on.</strong> The workspace needs the SEO &amp; Content module, and you need the right to use the assistant. Until it is added, the launcher lists it under what you can add.</td></tr>
     </tbody>
   </table></div>
   <p>Enable the add-on from the <a href="apps.html">App Launcher</a> (or <a href="account-modules.html">Profile → Modules</a>); a member without owner rights can <strong>request</strong> it and the owner is notified to approve.</p>
@@ -52,13 +54,23 @@
   <p>Reading your dashboards is free; the work that calls paid data providers or the LLM is <strong>metered against your workspace <a href="account-credits.html">credit pool</a></strong>:</p>
   <ul class="feat">
     <li><strong>Crawling a site</strong> — the crawler fetches and indexes each page, and is charged per page read. That's why adding a site runs a <strong>5-page preview first</strong> (see <a href="seo-websites.html">Connected Websites</a>) before you commit to the full crawl.</li>
-    <li><strong>Research &amp; audits</strong> — the DataForSEO-backed tools (SERP, keywords, backlinks, traffic, audits) each debit credits per run.</li>
-    <li><strong>Recurring checks</strong> — rank tracking, domain tracking, the homepage audit, the page crawl and AI visibility run on a schedule only when you switch one on under a website's <a href="seo-websites.html#schedules">Reports → Schedules</a>, which prices each one per run and per month first. Each is charged to whoever switched it on. Every one can also be run once from its own button, which shows <em>up to N cr</em>.</li>
+    <li><strong>Research &amp; audits</strong> — the tools that call paid data providers (SERP, keywords, backlinks, traffic, audits) each debit credits per run.</li>
+    <li><strong>Recurring checks</strong> — rank tracking, domain tracking, the homepage audit, the page crawl, AI visibility and the free page check run on a schedule only when you switch one on under a website's <a href="seo-websites.html#schedules">Reports → Schedules</a>, which prices each one per run and per month first. Each is charged to whoever switched it on. The page check costs nothing. Every one can also be run once from its own button, which shows <em>up to N cr</em>.</li>
     <li><strong>Writing an article</strong> — each stage bills what it actually uses, typically about 90 credits for an article, and the total is shown on the article. Suggestions, refresh comparisons and generated pictures are charged separately when you ask for them. The writer refuses to start, before charging anything, if the balance can't cover it.</li>
     <li><strong>AI Citations</strong> — the questions put to the assistants cost money per answer. The section shows what was spent, and the presence plan states its ceiling before it runs.</li>
     <li><strong>Google Search Console</strong> — connecting and reading GSC is <strong>free</strong> (it's your own data from Google); only the platform-side sync runs, no per-call charge.</li>
   </ul>
-  <div class="callout tip"><p><strong>Recommended path:</strong> connect your website (<a href="seo-websites.html">Profile → Websites</a>) and let the preview run → optionally connect <strong>Google Search Console</strong> and <a href="seo-website-analytics.html">Google Analytics</a> for real data → open the site's page, work through <strong>Set up this website</strong> (market, competitors, keywords, a schedule), and start from <strong>What to do next</strong> on Overview → <strong>Write it</strong> (or <strong>Articles → New article</strong>) for a new page → refine the result in the <a href="seo-articles.html">article viewer</a> and publish it to WordPress.</p></div>
+  <div class="callout tip"><p><strong>Recommended path:</strong> connect your website (<a href="seo-websites.html">Profile → Websites</a>) and let the preview run → optionally connect <strong>Google Search Console</strong> and <a href="seo-website-analytics.html">Google Analytics</a> for real data → open the site's page, work through <strong>Set up this website</strong> (market, competitors, keywords, a schedule), and start from <strong>What to do next</strong> on Overview → <strong>Write it</strong> (or <strong>Articles → New Article</strong>) for a new page → refine the result in the <a href="seo-articles.html">article viewer</a> and publish it to WordPress.</p></div>
+  <h2>What needs your own key or connection</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>For</th><th>You need</th></tr></thead>
+    <tbody>
+      <tr><td>Crawling, research, articles, AI answers</td><td>Nothing. They run on credits.</td></tr>
+      <tr><td>Search Console and Analytics figures</td><td>A Google sign-in with access to your site. Free.</td></tr>
+      <tr><td>Publishing articles</td><td>Your WordPress site, under <strong>Profile → Keys → Publishing</strong>.</td></tr>
+      <tr><td>Google Ads</td><td>Your own Google Ads account. Google bills the clicks.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

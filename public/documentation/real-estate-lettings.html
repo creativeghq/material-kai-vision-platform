@@ -3,81 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Real Estate: Property Management (lettings) | MaterialsHub Documentation</title>
+<title>Real Estate: Property Management | MaterialsHub Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="apps.html">Apps &amp; Modules</a> / <a href="real-estate.html">Real Estate</a> / Property Management</div>
-  <h1>Real Estate · Property Management (lettings) <span class="badge gated">Pro add-on</span></h1>
-  <div class="routes"><span class="badge route">/properties</span></div>
-  <p class="lead">Selling a property ends at completion; letting one is a relationship that runs for years. <strong>Property Management</strong> is the lettings back-office for that relationship — it turns Real Estate from a sales tool into an agency that can also <strong>manage let properties on a landlord's behalf</strong>: who's renting what, whether the rent has actually arrived, the repairs you're chasing, and the statement you owe the owner at the end of the month. It's a <strong>sibling paid add-on</strong> that sits alongside <a href="real-estate.html">Real Estate</a> and <a href="real-estate-investments.html">Investments</a>, and it needs the Real Estate module underneath it.</p>
+  <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="real-estate.html">Real Estate</a> / Property Management</div>
+  <h1>Real Estate: Property Management <span class="badge gated">Pro add-on</span></h1>
+  <div class="routes"><span class="badge route">/properties?tab=lettings</span> <span class="badge route">/properties/:id?tab=lettings</span> <span class="badge route">/tenant/:token</span> <span class="badge public">tenant link</span></div>
+  <p class="lead">For properties you rent out or manage for an owner: who rents, what is due, what was paid, what was repaired and what is left for the landlord. It needs <a href="real-estate.html">Real Estate</a>.</p>
 
-  <div class="callout"><p><strong>Where:</strong> Property Management is its own <strong>Pro add-on</strong> (manifest name <em>“Property Management”</em>, parent <em>real-estate</em>). Enable it from the <a href="apps.html">App Launcher</a> once <a href="real-estate.html">Real Estate</a> is already on. It doesn't open a separate app — instead it <strong>surfaces as extra tabs inside the Real Estate workspace</strong> at <span class="badge route">/properties</span>, grouped under the <strong>Lettings</strong> tab. If Real Estate isn't enabled, Property Management has nothing to attach to.</p></div>
+  <div class="callout"><p><strong>Where:</strong> <strong>Real Estate → Property Mgmt</strong> lists every tenancy and open repair. The work itself is on the property's page, in its <strong>Lettings</strong> tab. That tab shows when the listing is for rent.</p></div>
 
   <figure>
     <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/real-estate/lettings.png" alt="Real Estate — Property Management (lettings) tab">
-    <figcaption>The <strong>Property Mgmt</strong> tab (the lettings add-on) — tenancies, the rent ledger, maintenance work orders and landlord statements for the properties you manage.</figcaption>
+    <figcaption><strong>Property Mgmt</strong>: active tenancies and open maintenance across your properties.</figcaption>
   </figure>
 
-  <h2>What Property Management is</h2>
-  <p>The core Real Estate module is built around <strong>selling</strong> — listings, buyers, viewings, offers, completions. Property Management adds the other half of an agency's life: <strong>lettings and ongoing management</strong>. Where a sale is a one-off event that closes, a tenancy is a live agreement that has to be serviced month after month — rent collected, maintenance handled, and the landlord kept informed and paid. This add-on is the record-keeping and workflow layer for exactly that.</p>
-  <p>Because it plugs into Real Estate rather than replacing anything, the properties you manage are the <strong>same property records</strong> you already list and sell; a tenant is a <strong>person</strong> (see <a href="crm.html">CRM</a>); and the money — rent coming in, costs going out, and what's owed to the landlord — relates to <a href="finance.html">Finance</a>. Property Management is the piece that connects a property, a tenant, a rent schedule and an owner statement into one lettings file.</p>
+  <h2>Set up a tenancy</h2>
+  <ol>
+    <li>Open the rental and its <strong>Lettings</strong> tab (or press <strong>Add tenancy</strong> on Property Mgmt and pick the property).</li>
+    <li>Press <strong>Set up tenancy</strong>. Link the tenant and the landlord, a person or a company. If they are not in your CRM, you can create them there and then.</li>
+    <li>Enter the rent, how often it is paid, the deposit, the status, and the start and end dates. Press <strong>Save Tenancy</strong>.</li>
+    <li>Press <strong>Generate 12 Periods</strong>. Each period becomes one rent charge with its due date.</li>
+  </ol>
 
-  <h2>The four things it covers</h2>
-  <p>The add-on's data model has four building blocks. Together they answer the four questions a letting agent lives with: <em>who is renting this?</em>, <em>has the rent been paid?</em>, <em>what needs fixing?</em>, and <em>what do I owe the landlord?</em></p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Area</th><th>Record</th><th>What it records</th></tr></thead>
-    <tbody>
-      <tr>
-        <td><strong>Tenancies</strong></td>
-        <td><code>Tenancy</code></td>
-        <td>A <strong>let of a property to a tenant</strong> — the tenancy agreement itself: which property, which tenant, the <strong>term</strong> (start/end of the let), and the <strong>rent amount and frequency</strong> (e.g. how much, how often). This is the anchor record the other three attach to.</td>
-      </tr>
-      <tr>
-        <td><strong>Rent ledger / schedule</strong></td>
-        <td><code>RentCharge</code></td>
-        <td>The <strong>schedule of rent due and payments received</strong> against a tenancy, so you can see at a glance <strong>what's been paid and what's outstanding</strong>. Each charge is a rent instalment on the timeline of the tenancy, marked against the money that has actually come in.</td>
-      </tr>
-      <tr>
-        <td><strong>Maintenance work orders</strong></td>
-        <td><code>MaintenanceWorkOrder</code></td>
-        <td>A logged <strong>repair or maintenance job on a property</strong> — the way you track work from “reported” through to “done”. Keeps the history of what was fixed, so nothing gets lost between the tenant reporting it and the contractor finishing it.</td>
-      </tr>
-      <tr>
-        <td><strong>Landlord statements</strong></td>
-        <td><code>LandlordStatement</code></td>
-        <td>A <strong>statement to the landlord/owner</strong> summarising <strong>rent collected, costs</strong> (for example maintenance) <strong>and what's due to them</strong> — the periodic “here's your money” document that closes the loop between the rent you collected and the payment you pass on.</td>
-      </tr>
-    </tbody>
-  </table>
-  </div>
-
-  <h2>Tenancies — the anchor record</h2>
-  <p>A <strong>Tenancy</strong> is the agreement that a given property is let to a given tenant. It captures the property, the tenant, the <strong>term</strong> (when the let starts and ends), and the <strong>rent</strong> — both the amount and how often it's charged. Everything else in the add-on hangs off a tenancy: the rent ledger is <em>this tenancy's</em> rent, the work orders are on <em>this tenancy's</em> property, and the landlord statement reports on <em>this tenancy's</em> collections and costs. Creating the tenancy is what starts the lettings file.</p>
-
-  <h2>The rent ledger — due vs received</h2>
-  <p>The rent ledger (a set of <strong>RentCharge</strong> records) is the schedule of rent due across the life of a tenancy, checked off against the payments that have actually landed. It's the difference between “rent of €X is due on this date” and “that rent has been received” — so at any moment you can see <strong>what's been paid and what's outstanding</strong>. This is the running account of a tenancy's money-in, and it's the source of the “rent collected” figure that later feeds the landlord statement.</p>
-  <div class="callout tip"><p><strong>Why the schedule matters:</strong> because charges are scheduled ahead against the tenancy term, a missed payment shows up as an <em>outstanding</em> charge rather than simply being absent — which is what makes arrears visible instead of silent.</p></div>
-
-  <h2>Maintenance work orders</h2>
-  <p>A <strong>MaintenanceWorkOrder</strong> is how you log and track a repair or maintenance job on a managed property. When something needs fixing, you raise a work order and follow it through to completion, keeping the record of what was done. For the agent this is the accountability trail — the tenant's reported issue, the job you opened, and its resolution all live in one place — and the costs it incurs are exactly the kind of expense that shows up as a deduction on the landlord's statement.</p>
-
-  <h2>Landlord statements — closing the loop</h2>
-  <p>A <strong>LandlordStatement</strong> is the document you give the property's owner. It summarises the <strong>rent collected</strong> over a period, the <strong>costs</strong> incurred against it (maintenance work being the obvious example), and <strong>what's due to the landlord</strong> once those costs are netted off. It's the bridge between the two other money records: the rent ledger tells you what came in, the work orders tell you what went out, and the statement reconciles them into the amount you owe the owner — the periodic settlement that makes managing on someone's behalf transparent.</p>
-
-  <h2>How it ties into the rest of the platform</h2>
+  <h2 id="rent">Collect the rent</h2>
+  <p>There are two ways, and you use one per charge:</p>
   <ul class="feat">
-    <li><strong>Tenants are people.</strong> A tenant on a tenancy is a person on the platform — managed through <a href="crm.html">CRM</a> like every other contact, so the same record that might once have been a buyer lead can be the tenant on a let.</li>
-    <li><strong>Rent and landlord payments relate to Finance.</strong> The money side — rent coming in on the ledger and the payment due out to the landlord on a statement — relates to <a href="finance.html">Finance</a>, so lettings income and owner payouts sit with the rest of your books rather than in a spreadsheet.</li>
-    <li><strong>It's the same properties.</strong> The properties you manage are the property records from the core <a href="real-estate.html">Real Estate</a> module — Property Management is a management layer over listings you already hold, not a separate inventory.</li>
-    <li><strong>Its companion add-on.</strong> <a href="real-estate-investments.html">Investments</a> is the other sibling add-on — where Property Management runs the day-to-day of a let, Investments analyses the numbers (yield, returns, portfolio).</li>
+    <li><strong>With an invoice.</strong> Seven days before a charge falls due, a draft invoice to the tenant is made in <a href="finance-doc-invoices.html">Finance</a> by itself, or press <strong>Invoice</strong> to make it now. Check the VAT and issue it there. Record the payment on the invoice; the charge then shows as paid.</li>
+    <li><strong>Without an invoice.</strong> Press <strong>Paid</strong> on the charge when the money arrives, or <strong>Waive</strong> if you let it go. Once a charge has an invoice you can no longer do this here.</li>
+  </ul>
+  <h3>The four figures</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Figure</th><th>What it counts</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Rent Received</strong></td><td>Rent paid, here or through an invoice</td></tr>
+      <tr><td><strong>Outstanding</strong></td><td>Rent that has fallen due and is not paid. Later months are not owed yet.</td></tr>
+      <tr><td><strong>Maintenance</strong></td><td>The cost of finished repairs. Open ones are not counted.</td></tr>
+      <tr><td><strong>Net to Landlord</strong></td><td>Rent received less finished repairs. Your management fee is <strong>not</strong> taken off.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Repairs</h2>
+  <p>Press <strong>Add Work Order</strong>, describe the job and name the contractor. Press <strong>Start</strong> when work begins and <strong>Done</strong> when it ends. A finished job's cost is then taken off what the landlord gets.</p>
+
+  <h2>Inspections</h2>
+  <p>Press <strong>Schedule Inspection</strong> for a check-in, a routine visit or a check-out. When it is done, record the condition. These records support a deduction from the deposit.</p>
+
+  <h2>Renewal, notice and deposit</h2>
+  <ul class="feat">
+    <li><strong>Renew</strong> sets a new end date and, if you want, a new rent.</li>
+    <li><strong>Landlord Serves Notice</strong> or <strong>Tenant Gave Notice</strong> asks for the notice period in days and counts the end from today. The date of notice is set for you and cannot be backdated. <strong>Withdraw</strong> cancels it.</li>
+    <li>Record the <strong>Deposit Scheme</strong>, its reference and the date it was protected, and the <strong>Next Rent Review</strong>.</li>
   </ul>
 
-  <div class="callout warn"><p><strong>Requires Real Estate.</strong> Property Management is a sub-add-on: it enables from the App Launcher but only functions on top of an enabled Real Estate module, and it appears as the <strong>Lettings</strong> tabs <em>inside</em> the Real Estate workspace — there's no standalone route of its own.</p></div>
+  <h2 id="tenant">The tenant's own page</h2>
+  <p>Under <strong>Tenant portal</strong>, press <strong>Create Link</strong> and send it to the tenant. Without an account they see their rent and can report a repair, which arrives as a work order. <strong>Rotate</strong> makes a new link and stops the old one. <strong>Revoke</strong> closes it: do that when the tenancy ends.</p>
 
-  <div class="callout tip"><p><strong>Getting started:</strong> enable <a href="real-estate.html">Real Estate</a> → enable <strong>Property Management</strong> from the <a href="apps.html">App Launcher</a> → open <span class="badge route">/properties</span> and go to the <strong>Lettings</strong> tab → create a <strong>tenancy</strong> (property + tenant + term + rent) → let the <strong>rent ledger</strong> track due-vs-received, raise <strong>work orders</strong> for repairs, and issue a <strong>landlord statement</strong> to settle up with the owner.</p></div>
+  <h2>When something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>There is no <strong>Lettings</strong> tab</td><td>The listing's transaction is not rent, or the add-on is off.</td></tr>
+      <tr><td>There are no rent charges</td><td>Press <strong>Generate 12 Periods</strong>.</td></tr>
+      <tr><td>No draft invoice was made</td><td>The tenancy is not active, or no tenant is linked.</td></tr>
+      <tr><td>You cannot mark a charge paid</td><td>It has an invoice. Record the payment on the invoice.</td></tr>
+      <tr><td>An amount is missing from the figures</td><td>It is in another currency and is listed separately.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

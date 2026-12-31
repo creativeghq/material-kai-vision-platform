@@ -10,71 +10,70 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="finance.html">Finance</a> / <a href="finance-receivables-payables.html">Receivables &amp; Payables</a> / Payments</div>
   <h1>Receivables &amp; Payables · Payments</h1>
-  <div class="routes"><span class="badge route">/finance</span> <span class="badge gated">finance.manage</span></div>
-  <p class="lead">Payments is the running record of money received and money paid. It's the tab that actually <em>moves the numbers</em>: recording a payment against a receivable or a payable is what updates that document's outstanding balance and feeds the Dashboard totals. It's the link between "we agreed they owe X" and "X has actually arrived." Every payment ties back to the customer or supplier and the related document.</p>
+  <div class="routes"><span class="badge route">/finance?tab=doc_payments</span> <span class="badge gated">Finance access</span></div>
+  <p class="lead">Payments is the record of all money received and paid. Recording a payment is what lowers a balance in <a href="finance-rp-receivables.html">Receivables</a> or <a href="finance-rp-payables.html">Payables</a>. You can record money that has already moved, or send it from here.</p>
 
   <h2>Where it is</h2>
-  <p>Top navigation → <strong>Finance</strong> → the <strong>Payments</strong> tab (one of the five Receivables &amp; Payables tabs: Receivables, Payables, Follow-ups, Payments and Cheques).</p>
-
-  <h2>What's on the screen</h2>
-  <p>A toolbar above a settlement list:</p>
-  <ul class="feat">
-    <li><strong>Record payment</strong> — the button that opens the form to log money in or out.</li>
-    <li><strong>All categories</strong> — a filter to narrow the list to one payment category.</li>
-    <li><strong>Search box</strong> — "Search reference / counterparty…", to jump to a specific transaction.</li>
-  </ul>
-  <p>Below the toolbar is the list itself — your full settlement history, one row per payment.</p>
+  <p><strong>Finance → Documents → Payments</strong>.</p>
   <figure><img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/finance/finance-payments.png" alt="Finance Payments tab"><figcaption>The Payments tab — money received and paid, with the Record payment button, an All categories filter and a reference/counterparty search.</figcaption></figure>
 
-  <h2>How to record a payment — step by step</h2>
+  <h2>Record a payment</h2>
   <ol>
-    <li>Go to <strong>Finance → Payments</strong> and click <strong>Record payment</strong>.</li>
-    <li>Set the <strong>Direction</strong> — <em>in</em> when a customer pays you, <em>out</em> when you pay a supplier.</li>
-    <li>Choose the <strong>Method</strong> (how the money moved), pick the <strong>Category</strong>, and enter a <strong>Reference</strong> and the <strong>Amount</strong>.</li>
-    <li>Allocate the amount to the document(s) it settles — the <strong>Allocated</strong> figure shows how much of the payment has been tied to documents, so a single payment can clear part or all of a receivable or payable.</li>
-    <li><strong>Save.</strong> The matched Receivable or Payable's <em>Paid</em> goes up and its <em>Due</em> goes down automatically.</li>
+    <li>Press <strong>Record Payment</strong>. (<strong>Add Expense</strong>, in the same menu, records a new cost.)</li>
+    <li>Choose the <strong>Type</strong>: <strong>Received from Customer</strong> or <strong>Refund / Return (to customer)</strong>.</li>
+    <li>Choose the customer, the amount and the currency.</li>
+    <li>Under <strong>For</strong>, say what it pays:
+      <ul class="feat">
+        <li><strong>Invoices</strong>: the invoice it pays, in full or in part.</li>
+        <li><strong>Orders</strong>: for money taken before the invoice.</li>
+        <li><strong>None — unallocated credit</strong>: it is kept on account and goes to the customer's oldest open items. Use this when one transfer pays several invoices.</li>
+      </ul>
+    </li>
+    <li>For money received, choose the <strong>Document to Issue</strong>: no document, a payment receipt by email, an invoice, or a retail receipt. The last two are sent to myDATA.</li>
+    <li>Choose the account, date, category and reference, and press <strong>Save</strong>.</li>
   </ol>
+  <p><strong>What happens next:</strong> the payment is listed here, the account's balance changes, and what is due on the document falls by the same amount.</p>
+  <p><strong>Paying a supplier?</strong> Start from the bill in <a href="finance-rp-payables.html">Payables</a>, with <strong>Record</strong> on its row, so the payment is tied to the right bill.</p>
+  <div class="callout warn"><p><strong>A payment receipt is not a tax document.</strong> It is emailed to the customer and is not sent to myDATA. If the sale needs an invoice or retail receipt, choose that instead.</p></div>
+  <p><strong>Settled outside our accounts</strong> is for money a customer paid that never reached one of your accounts. The document is settled and no account balance changes.</p>
 
-  <h2>How allocation works — and what it updates</h2>
-  <p>The <strong>Allocated</strong> figure is the heart of this tab. When you tie a payment to a document, that document's <em>Paid</em> rises by the allocated amount and its <em>Due</em> falls by the same. Because allocation is per-document, one payment can be split — partially clearing one receivable, or covering several at once. A fully-allocated <em>in</em> payment against an overdue invoice drops that row's <em>Due</em> to zero, which is what lets it fall out of its aging bucket on the <a href="finance-receivables-payables.html">Receivables</a> tab. The same mechanics, in reverse, clear a supplier bill on <a href="finance-receivables-payables.html">Payables</a> when you record an <em>out</em> payment.</p>
+  <h2>Send money from here</h2>
+  <p>When money is going out, the form lets you <strong>just record it</strong>, or send it through Revolut or Viva. Sending is offered only when the account you pay from is connected to one of them.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>Revolut</th><th>Viva</th></tr></thead>
+    <tbody>
+      <tr><td>Approval</td><td>A draft you approve in the Revolut app, unless you choose to send immediately</td><td>None. The money leaves at once</td></tr>
+      <tr><td>Name check</td><td>The account holder's name is checked against the IBAN first</td><td>No check</td></tr>
+      <tr><td>Button</td><td><strong>Create Draft</strong> or <strong>Send Payment</strong></td><td><strong>Send Payment</strong></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><p><strong>A sent payment does not appear here straight away.</strong> It is written when the transfer appears in the <a href="banking-reconciliation.html">bank feed</a>. Do not record it by hand as well.</p></div>
 
-  <h2>Paying money out — just record it, or actually send it</h2>
-  <p>When the payment is <strong>money out</strong> (a supplier bill, a supplier payment or a refund), the <strong>Record Payment</strong> dialog offers a choice — <em>two rails</em> behind the same button:</p>
-  <ul class="feat">
-    <li><strong>Just record it — the money moved elsewhere</strong> (the default). You already paid the supplier in your bank app, in cash or by card; this only writes it to the books, so the bill's <em>Due</em> drops. Nothing leaves any account from here.</li>
-    <li><strong>Send it now via Revolut</strong> / <strong>Send it now via Viva</strong>. The platform actually makes the transfer — out of the account you chose under <em>Paid from</em>, to the counterparty's own bank account.</li>
-  </ul>
-  <p>Which one you're offered is <strong>derived from the account you're paying from</strong>: an account linked to a <a href="banking.html">Revolut</a> pocket or a <a href="payments-viva.html">Viva</a> wallet can send, so its provider's name appears on the button; an account that isn't linked shows <em>Send</em> disabled with the reason — <em>“… can record payments but cannot send them — it is not linked to a Revolut pocket or a Viva wallet. Link it in Finance → Settings.”</em></p>
+  <h2>Reading the list</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Column</th><th>What it shows</th></tr></thead>
+    <tbody>
+      <tr><td>Date</td><td>When the money moved.</td></tr>
+      <tr><td>Direction</td><td><strong>Received</strong>, <strong>Paid</strong> or <strong>Refund</strong>.</td></tr>
+      <tr><td>Party · Order</td><td>Who it was with, and the order it belongs to.</td></tr>
+      <tr><td>Account · Reference</td><td>Which account, and the bank reference.</td></tr>
+      <tr><td>Amount</td><td>How much.</td></tr>
+      <tr><td>Allocated</td><td>The documents it settled. Anything left over reads <em>on account</em>.</td></tr>
+      <tr><td>Receipt / Voucher</td><td>Email it, copy its link, open the PDF, edit it, or delete or return the payment.</td></tr>
+    </tbody>
+  </table></div>
 
-  <h3>Sending it for real</h3>
-  <p>Choose <strong>Send it now</strong> and a <strong>Send to</strong> picker appears — the counterparty's own <a href="crm-companies.html">bank accounts</a>, defaulting to their primary IBAN. From there the two providers differ:</p>
-  <ul class="feat">
-    <li><strong>Revolut</strong> — money is never sent to an unverified account, so it runs a <strong>Verify the holder name</strong> check (Confirmation of Payee) first; if the name doesn't match the IBAN you must tick a <em>“the holder name does NOT match this IBAN — proceed anyway”</em> box. By default it prepares a <strong>draft</strong> you approve in the Revolut app (the button reads <strong>Create draft</strong>); tick <strong>Send immediately</strong> to skip that approval. The full flow — Verification of Payee, bill runs, payout links — is on <a href="banking-money-out.html">Money-out &amp; payouts</a>.</li>
-    <li><strong>Viva</strong> — <strong>executes the transfer immediately</strong>; there's no approval step and no holder-name check (the button reads <strong>Send payment</strong>).</li>
-  </ul>
-  <div class="callout"><p><strong>Sending writes nothing to the books yet — and that's the point.</strong> A sent payment isn't logged as a payment on this tab; the dialog says so: <em>“No payment is written to the books yet. The bank feed records it — and settles what it pays — once the transfer actually lands.”</em> That's what keeps the count honest: whether you <em>record</em> a payment you made in the bank app or <em>send</em> one from here, it ends up as <strong>one</strong> payment. When the matching line arrives on the <a href="banking-reconciliation.html">bank feed</a>, the platform recognises the payment it already has (same account, direction and amount, within a few days) and ties the feed line to it instead of booking a second one.</p></div>
-
-  <h2>How to read each row</h2>
-  <p>The list is your settlement history; search by reference or counterparty to find a specific transaction:</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Column</th><th>Description</th></tr></thead>
-      <tbody>
-        <tr><td>Date</td><td>Date the payment was made/received.</td></tr>
-        <tr><td>Direction</td><td>in / out.</td></tr>
-        <tr><td>Method</td><td>Payment method.</td></tr>
-        <tr><td>Category</td><td>Payment category.</td></tr>
-        <tr><td>Reference</td><td>Payment reference.</td></tr>
-        <tr><td>Amount</td><td>Payment amount.</td></tr>
-        <tr><td>Allocated</td><td>Amount allocated to documents.</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="callout tip"><p><strong>Worked example — a customer pays an overdue invoice.</strong> Open <strong>Payments</strong> → click <strong>Record payment</strong> → set <strong>Direction</strong> to <em>in</em> → choose the <strong>Method</strong> and <strong>Category</strong>, type the bank <strong>Reference</strong> and the <strong>Amount</strong> → allocate the full amount to that customer's overdue invoice so <strong>Allocated</strong> equals the amount → <strong>Save</strong>. The invoice's <em>Paid</em> jumps to its total, its <em>Due</em> drops to €0, and it falls out of the <em>90+ days</em> aging bucket on Receivables. The cash totals on the Dashboard update at the same time.</p></div>
-
-  <h2>What it affects elsewhere</h2>
-  <p>Every recorded payment shifts the <em>Paid</em>/<em>Due</em> figures on the linked Receivable or Payable and updates the cash totals on the <a href="finance.html">Dashboard</a>. The receivables and payables totals on the Dashboard are the sum of the <em>Due</em> columns on those tabs, so a payment recorded here is what keeps the overview accurate.</p>
+  <h2>If something looks wrong or is missing</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>The document is still open after a payment</td><td>Look at <strong>Allocated</strong>. If it says <em>on account</em>, the payment is not tied to the document.</td></tr>
+      <tr><td>You see a payment twice</td><td>It was recorded by hand and also booked from the bank feed. Delete the one entered by hand.</td></tr>
+      <tr><td>A payment you sent is not here</td><td>Approve the draft in the Revolut app, then wait for the bank feed.</td></tr>
+      <tr><td>Send is not available</td><td>The account you chose is not connected. Link it in <strong>Finance → Settings → Accounts → Bank Accounts</strong> or in the <a href="payments-viva.html">Viva</a> setup.</td></tr>
+      <tr><td>You are warned about the date</td><td>The payment is dated before the opening balance, so it is already inside that figure.</td></tr>
+    </tbody>
+  </table></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>

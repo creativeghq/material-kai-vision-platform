@@ -10,8 +10,8 @@
 <main class="content">
   <div class="breadcrumb"><a href="index.html">Docs</a> / <a href="crm.html">CRM</a> / Users</div>
   <h1>CRM · Users</h1>
-  <div class="routes"><span class="badge route">/crm?tab=users</span> <span class="badge route">/crm/users/:id</span> <span class="badge gated">crm.view</span></div>
-  <p class="lead">The Users tab shows <strong>the people who log in to your workspace</strong> — your members, their roles and the invitations still waiting to be accepted. Every workspace has it. A platform operator also sees, below the team, every account on the platform with its account tier, subscription and credits.</p>
+  <div class="routes"><span class="badge route">/crm?tab=users</span> <span class="badge gated">CRM access</span></div>
+  <p class="lead">The Users tab shows the people who can log in to your workspace: your members, their roles, and invitations that are still waiting. Use it to add a colleague, change what someone may do, or remove a person who left.</p>
 
   <h2>Where it is</h2>
   <p>Top navigation → <strong>CRM</strong> → the <strong>Users</strong> tab (between Leads and Contacts), or the App Launcher's CRM <em>Users</em> chip.</p>
@@ -19,81 +19,28 @@
   <h2>Your team</h2>
   <p>The top of the tab is the same Team panel as <a href="finance-settings-team.html">Finance → Settings → Team</a>: <strong>Invite a Team Member</strong>, <strong>Awaiting Acceptance</strong>, <strong>Support Access</strong> and <strong>Members</strong>, where you change a member's role or remove them. People without the right to manage the team see the list read-only. See that page for every role you can grant and for time-limited Support access.</p>
 
-  <h2>Platform Accounts (platform operators only)</h2>
-  <p>Below the team, a platform operator sees <strong>Platform Accounts</strong> — <em>“Every account on the platform and the business it runs.”</em> Ordinary members never see this part.</p>
-
-  <div class="callout"><p><strong>Users vs. Contacts —</strong> a <em>user</em> has login access to your workspace; a <em>contact</em> is a record of a person you deal with who may or may not have a login. Most users arrive on their own once you invite them (see <a href="finance-settings-team.html">Team invites</a>); this tab is where you see and manage them once they're in.</p></div>
-
-  <h2>What's on the screen</h2>
-  <p>A toolbar sits above a table of users:</p>
-  <ul class="feat">
-    <li><strong>Add user</strong> — a button that opens the new-user flow (see the step-by-step below).</li>
-    <li><strong>Search</strong> — a search box (<em>“Search by email…”</em>) with filters, and sortable column headers.</li>
-    <li><strong>Select rows</strong> — tick rows (or all) for bulk actions: <em>Set account tier</em>, <em>Set status</em>, <em>Professional Type</em> and <em>Add to category</em>.</li>
-    <li><strong>The users table</strong> — one row per user, each row exposing the columns described below with per-row <strong>Actions</strong> on the right.</li>
-  </ul>
-
   <figure>
-    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/crm/crm-users.png" alt="CRM Users tab — platform users, roles and subscriptions">
-    <figcaption>The Users tab — your team under <strong>Members</strong>, with <strong>Invitations</strong> and <strong>Support Access</strong> beside it. <strong>Platform Accounts</strong> is shown to the platform operator only.</figcaption>
+    <img src="https://bgbavxtjlbvgplozizxu.supabase.co/storage/v1/object/public/documentation/crm/crm-users.png" alt="CRM Users tab">
+    <figcaption>The Users tab — your team under <strong>Members</strong>, with invitations and support access beside it.</figcaption>
   </figure>
 
-  <h2>The columns in detail</h2>
-  <p>Each row is one platform user. The columns read left to right:</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Column</th><th>What it shows</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Email</strong></td><td>The user's login email address — this is also what the search box matches on.</td></tr>
-      <tr><td><strong>Account Tier</strong></td><td>The user's <strong>account role</strong> — this is the <em>access tier</em> (see the box below). Editable <strong>inline</strong> from this column.</td></tr>
-      <tr><td><strong>Type</strong></td><td>The account/professional type of the user.</td></tr>
-      <tr><td><strong>Subscription</strong></td><td>The user's subscription tier (free, pro, …).</td></tr>
-      <tr><td><strong>Credits</strong></td><td>The user's current credit balance — what the account has left to spend.</td></tr>
-      <tr><td><strong>Status</strong></td><td>The account status (e.g. active).</td></tr>
-      <tr><td><strong>Actions</strong></td><td><strong>Reset password</strong> (key icon) and <strong>Delete user</strong> (bin). Clicking a row opens the account's full record at <span class="badge route">/crm/users/:id</span>.</td></tr>
-    </tbody>
-  </table>
-  </div>
+  <h2>User or contact?</h2>
+  <p>A <strong>user</strong> logs in to your workspace and works in it. A <strong>contact</strong> is someone you deal with. A customer should almost never be a user: a member can read your customers, costs and pipeline. Customers have their own <a href="customer-account.html">account</a>.</p>
 
-  <h2>Account tier vs. workspace role</h2>
-  <p>An account's <strong>tier</strong> is platform-wide — it is true in every workspace the person belongs to — and is set inline in the Account Tier column. There are four:</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Tier</th><th>What it means</th></tr></thead>
-    <tbody>
-      <tr><td><strong>User</strong></td><td>The baseline account; what they can do comes from their workspace role.</td></tr>
-      <tr><td><strong>Supplier</strong></td><td>A supplier business node and its downstream.</td></tr>
-      <tr><td><strong>Architect</strong></td><td>Sells to end clients with their own downstream.</td></tr>
-      <tr><td><strong>Admin</strong></td><td>Platform administration.</td></tr>
-    </tbody>
-  </table></div>
-  <p>Functional jobs — runs HR, the warehouse team, a sales manager, the accountant — are <strong>workspace roles</strong>, given per workspace from the Team panel above, never account tiers.</p>
-  <div class="callout"><p><strong>Filters.</strong> The toolbar has <strong>Any role</strong>, <strong>Any status</strong>, <strong>Any plan</strong> and <strong>Any type</strong> dropdowns to narrow the list, plus the email search box.</p></div>
-
-  <h2>How to search</h2>
-  <p>Type into the <strong>Search users by email…</strong> box at the top of the tab to filter the table down to matching users. It's the fastest way to jump to one person in a long list — search on their login email.</p>
-
-  <h2>How to add a user</h2>
+  <h2>How to add a colleague</h2>
   <ol>
-    <li>Open <strong>CRM</strong> from the top navigation and go to the <strong>Users</strong> tab.</li>
-    <li>Click <strong>Add user</strong> in the Platform Accounts header to open the new-user flow.</li>
-    <li>Provide the user's details and choose their <strong>role</strong> — the role decides which areas of the platform they'll be able to reach.</li>
-    <li>Save / create the user.</li>
-    <li>The new user appears in the list, where you can read their role, subscription tier, credits and status at a glance, and manage them via the per-row <strong>Actions</strong>.</li>
+    <li>Press the invite button under <strong>Your team</strong>, type their email and choose a role.</li>
+    <li>They get an email with a sign-up link. Until they accept, they are listed as waiting.</li>
+    <li>When they sign up they appear under <strong>Members</strong> with the role you chose.</li>
   </ol>
+  <p>The role decides what they can open. Every role is described in <a href="finance-settings-team.html">Finance → Settings → Team</a>.</p>
 
-  <h2>Deleting an account — what is refused</h2>
-  <p>Deleting removes the login and the workspace it runs, so it is guarded. The delete is refused for <strong>your own account</strong>, for the <strong>owner of the platform's root workspace</strong>, and for any account that still has an <strong>active subscription</strong> or a <strong>credit balance</strong>. Bulk deletes run one account at a time, and the message names the reason any one of them was refused. Deleting a <em>contact</em> that invoices or supplier bills still point to is refused the same way, in plain words.</p>
-
-  <h2>What this affects elsewhere</h2>
-  <p>This tab decides <strong>who can log in</strong> and, through each user's role, <strong>what they can see and do platform-wide</strong>:</p>
+  <h2>When something looks wrong</h2>
   <ul class="feat">
-    <li><strong>Role is the access tier.</strong> The role you set here is the primary driver of what a person can reach platform-wide — CRM, Finance, Sales, supplier/architect surfaces, and so on (per the six tiers above). It's changed inline, and takes effect for that user.</li>
-    <li><strong>Invites land here.</strong> A colleague you invite appears under <strong>Members</strong> with the workspace role baked into the invitation. The workspace role (Team) decides what they can do in <em>your</em> workspace; the account tier (Platform Accounts) is platform-wide.</li>
+    <li><strong>A colleague cannot see a module</strong>: their role does not include it. Change the role here.</li>
+    <li><strong>The invitation did not arrive</strong>: check the address and spam, then send it again.</li>
+    <li><strong>You cannot change roles</strong>: only people who manage the team can. Others see the list read-only.</li>
   </ul>
-
-  <div class="callout tip"><p><strong>Worked example — onboarding a supplier.</strong> Once a supplier has signed up, find them in <strong>Platform Accounts</strong> with the email <strong>Search</strong>, confirm their <strong>Status</strong> is active, and set their <strong>Account Tier</strong> to <em>Supplier</em> from the inline dropdown — that grants their supplier business node immediately, no further list-keeping needed.</p></div>
-
-  <div class="callout"><p>For the people and organisations you do business with, see <a href="crm.html">CRM</a> (Leads, Contacts, Companies and Categories). For what each role can do, see <a href="getting-started.html">Getting Started → Roles &amp; access</a>.</p></div>
 </main>
 <script src="assets/nav.js"></script>
 </body>
