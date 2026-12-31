@@ -15,7 +15,7 @@ import { agentChatSource, TOOL_ACCESS } from '../helpers/agentChatSource';
 const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8'));
 
-const TOOL = read('supabase/functions/_shared/tools/seo-agent-tools.ts');
+const TOOL = read('supabase/functions/_shared/tools/seo-own-site-tools.ts');
 const CHAT = agentChatSource(read);
 const CARD = read('src/components/features/ai/SEOGenericCard.tsx');
 

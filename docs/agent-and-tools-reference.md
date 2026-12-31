@@ -222,7 +222,7 @@ pair could not be recorded and validation is unavailable for that run — stated
 
 1. Add a new method on `DataForSEOUnifiedClient` (if it's a DataForSEO endpoint) or a new MIVAA service.
 2. Add a route to `seo_agent_routes.py` (or whitelist the kind for the generic dispatcher).
-3. Add an agent tool factory in `seo-agent-tools.ts` (or appropriate tool file).
+3. Add an agent tool factory in the `seo-*-tools.ts` file for that subject (keywords, domains, backlinks, results pages, audits, own site).
 4. Add one line to the tool table in `agent-chat/tools/` (`seo.ts` for SEO): `tool_id: (m, c) => m.createX(c.userId, …)`, in the `group(...)` that says who may have it.
 5. Add the id to JARVIS's `tools` array in `AGENT_CONFIGS` (`agent-chat/agents.ts`).
 6. **Add an entry under `agentTools/tools/`, and its id to a toolkit under `agentTools/toolkits/`** — this is what makes it discoverable in the Browse Tools modal.

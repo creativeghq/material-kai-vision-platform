@@ -908,17 +908,17 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
 
   // ── Domain snapshot ───────────────────────────────────
   if (t === 'seo_domain_snapshot_card') {
-    const it: any = (data.items || [])[0] || {};
-    const m = it.metrics?.organic || {};
+    const m = (data.items || [])[0]?.metrics?.organic || {};
+    const topTen = [m.pos_1, m.pos_2_3, m.pos_4_10].filter((n) => n != null);
     return (
       <Card>
         <Header icon="🌐" title={`Domain Snapshot — ${data.domain}`} subtitle={data.country || ''} />
-        <Primer>An outside estimate of this domain's search footprint, not a measurement of its visitors: how many keywords it ranks for, the traffic that earns, its authority rank and its backlink count.</Primer>
+        <Primer>An outside estimate of this domain's search footprint, not a measurement of its visitors: how many keywords it ranks for in this country, how many are on page one, the visits that brings and what the same visits would cost in ads.</Primer>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <Stat label="Ranking Keywords" value={fmtNum(m.count)} />
           <Stat label="Est. Traffic /Mo" value={fmtNum(m.etv)} />
-          <Stat label="Domain Rank" value={it.metrics_info?.rank ?? '—'} />
-          <Stat label="Backlinks" value={fmtNum(it.backlinks_info?.backlinks)} />
+          <Stat label="In The Top 10" value={topTen.length ? fmtNum(topTen.reduce((sum, n) => sum + Number(n), 0)) : '—'} />
+          <Stat label="Traffic Value /Mo" value={m.estimated_paid_traffic_cost != null ? `$${fmtNum(Math.round(m.estimated_paid_traffic_cost))}` : '—'} />
         </div>
       </Card>
     );
@@ -966,7 +966,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
         <Primer>Keywords the competitor ranks for but you don't — your ready-made content backlog. "comp #" is their position; grab the high-volume ones first.</Primer>
         {items.length === 0 ? <Empty>No gaps — you already cover what this competitor ranks for.</Empty> : (
           <ItemList rows={items.map((it: any) => {
-            const rank = it.second_domain_serp_element?.rank_absolute;
+            const rank = it.first_domain_serp_element?.rank_absolute;
             const vol = it.keyword_data?.keyword_info?.search_volume;
             return {
               left: it.keyword_data?.keyword,
@@ -1120,7 +1120,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
         {ready && (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              <Stat label="Pages Crawled" value={fmtNum(s.crawl_progress?.pages_crawled)} />
+              <Stat label="Pages Crawled" value={fmtNum(s.crawl_status?.pages_crawled)} />
               <Stat label="Internal Links" value={fmtNum(s.page_metrics?.links_internal)} />
               <Stat label="Broken Links" value={<span className={Number(s.page_metrics?.broken_links) > 0 ? WARN : GOOD}>{fmtNum(s.page_metrics?.broken_links)}</span>} />
               <Stat label="Duplicate titles" value={<span className={Number(s.page_metrics?.duplicate_title) > 0 ? WARN : GOOD}>{fmtNum(s.page_metrics?.duplicate_title)}</span>} />
@@ -1206,7 +1206,8 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
         {items.length === 0 ? <Empty>No videos rank for this keyword — a gap you could fill.</Empty> : (
           <ItemList rows={items.map((v: any) => ({
             left: v.title,
-            right: `${fmtNum(v.views)} views`,
+            right: `${fmtNum(v.views_count)} views`,
+            sub: v.channel_name || undefined,
             href: v.url,
           }))} max={8} />
         )}
@@ -1224,7 +1225,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
           <ItemList rows={items.map((p: any) => ({
             left: p.title,
             right: p.rating?.value ? `★${p.rating.value} (${p.rating.votes_count || 0})` : 'no reviews yet',
-            sub: p.address,
+            sub: p.address || p.description,
           }))} max={6} />
         )}
       </Card>
@@ -1232,12 +1233,18 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
   }
 
   if (t === 'seo_trends_card') {
-    const items: any[] = data.items || [];
+    const terms: any[] = data.terms || [];
     return (
       <Card>
-        <Header icon="📉" title={'Google Trends'} subtitle={(data.keywords || []).join(', ')} />
-        <Primer>Search interest over time for these terms — use it to spot rising topics to publish early on, or seasonality to time your content.</Primer>
-        <div className="text-[11px] text-muted-foreground">{items.length} time-series data points returned. Open the conversation for the full trend curve.</div>
+        <Header icon="📉" title={'Google Trends'} subtitle={[(data.keywords || []).join(', '), data.country].filter(Boolean).join(' · ')} />
+        <Primer>Search interest over time for these terms, on a 0–100 scale within this comparison. Use it to spot rising topics to publish early on, or seasonality to time your content.</Primer>
+        {terms.length === 0 ? <Empty>Google Trends has no figures for these terms in this period.</Empty> : (
+          <ItemList rows={terms.map((it: any) => ({
+            left: it.keyword,
+            right: it.last != null ? `now ${it.last}` : 'no data',
+            sub: it.average != null ? `average ${it.average}` : undefined,
+          }))} max={5} />
+        )}
       </Card>
     );
   }
@@ -1247,13 +1254,14 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
     const items: any[] = data.items || [];
     return (
       <Card>
-        <Header icon="🤖" title={`LLM Mentions — "${data.keyword}"`} subtitle={`${items.length} pages cited by LLMs`} />
-        <Primer>Pages that AI assistants (ChatGPT, Perplexity, Google AI) tend to cite for this topic. Earning a spot here is the new front page — being cited puts you in the AI answer.</Primer>
-        {items.length === 0 ? <Empty>No pages are being cited by LLMs yet — an early-mover opportunity.</Empty> : (
+        <Header icon="🤖" title={`LLM Mentions — "${data.keyword}"`} subtitle={`${items.length} ${items.length === 1 ? 'question' : 'questions'}`} />
+        <Primer>Questions people ask AI assistants about this topic, and the sites named in the answers. Those sites are who you are up against for a place in the answer.</Primer>
+        {items.length === 0 ? <Empty>The index holds no AI answers about this topic yet.</Empty> : (
           <ItemList rows={items.map((it: any) => ({
-            left: it.title || it.url,
-            right: it.domain,
-            href: it.url,
+            left: it.question || '(question not recorded)',
+            right: it.ai_search_volume != null ? `${fmtNum(it.ai_search_volume)}/mo` : undefined,
+            sub: [it.platform?.replace(/_/g, ' '), (it.sources || []).slice(0, 3).map((x: any) => x.domain).filter(Boolean).join(', ')]
+              .filter(Boolean).join(' · ') || undefined,
           }))} max={8} />
         )}
       </Card>
@@ -1300,7 +1308,8 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
 
   // ── Brand-search audit ────────────────────────────────
   if (t === 'seo_brand_audit_card') {
-    const organic = (data.organic_top || []).length;
+    const organic: any[] = data.organic_top || [];
+    const own = organic.filter((o) => o.own).length;
     return (
       <Card>
         <Header icon="🛡" title={`Brand Search — "${data.brand_name}"`} />
@@ -1312,17 +1321,19 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
           <Pill tone={data.ai_overview_present ? 'green' : 'amber'}>
             AI Overview: {data.ai_overview_present ? 'present' : 'not shown'}
           </Pill>
-          <Pill>{organic} organic listing{organic === 1 ? '' : 's'}</Pill>
+          {organic.some((o) => o.own != null)
+            ? <Pill tone={own > 0 ? 'green' : 'amber'}>{own} of the top {organic.length} {own === 1 ? 'is' : 'are'} yours</Pill>
+            : <Pill>{countOf(organic.length, 'listing')}</Pill>}
         </div>
         {!data.kp_present && (
           <Primer>No Knowledge Panel yet — build entity authority (Wikipedia/Wikidata, consistent name-address-phone, schema markup) to earn one.</Primer>
         )}
-        {Array.isArray(data.organic_top) && data.organic_top.length > 0 && (
+        {organic.length > 0 && (
           <div>
-            <div className="text-[11px] text-muted-foreground mb-1">Listings you own — organic results on your brand-name search</div>
-            <ItemList rows={data.organic_top.map((o: any) => ({
+            <div className="text-[11px] text-muted-foreground mb-1">Who shows up when people search your name</div>
+            <ItemList rows={organic.map((o: any) => ({
               left: o.title || o.domain || o.url,
-              right: o.domain,
+              right: o.own ? `${o.domain} · yours` : o.domain,
               href: o.url,
             }))} max={6} />
           </div>
@@ -1420,6 +1431,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
     return (
       <Card>
         <Header icon="🪪" title={`WHOIS — ${data.domain}`} />
+        {!it.domain && <Empty>No registration record found for this domain.</Empty>}
         <Primer>Domain registration facts. An older registration date signals an established site; a recent one may explain a competitor's thin authority.</Primer>
         <div className="grid grid-cols-2 gap-2 text-xs">
           <Stat label="Registered" value={it.created_datetime?.slice(0, 10) || 'unknown'} />
@@ -1465,11 +1477,17 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
   }
 
   if (t === 'seo_historical_serps_card') {
+    const items: any[] = data.items || [];
     return (
       <Card>
-        <Header icon="🕒" title={`Historical SERPs — "${data.keyword}"`} subtitle={`${(data.items || []).length} snapshots`} />
+        <Header icon="🕒" title={`Historical SERPs — "${data.keyword}"`} subtitle={countOf(items.length, 'snapshot')} />
         <Primer>How the results page for this term has shifted over time — use it to see whether a competitor is gaining or slipping before you commit.</Primer>
-        <div className="text-[11px] text-muted-foreground">{countOf((data.items || []).length, 'snapshot')} returned. Open the conversation for the full ranking history.</div>
+        {items.length === 0 ? <Empty>No past results pages are stored for this keyword.</Empty> : (
+          <ItemList rows={items.map((it: any) => ({
+            left: String(it.datetime || '').slice(0, 10) || '(no date)',
+            sub: (it.top || []).slice(0, 5).map((x: any) => x.domain).filter(Boolean).join(', ') || undefined,
+          }))} max={12} />
+        )}
       </Card>
     );
   }
@@ -1745,21 +1763,21 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
     const kind = String(data.issue_type || '').replace(/_/g, ' ');
     return (
       <Card>
-        <Header icon="🔧" title={`Site audit — ${kind}`} subtitle={`${items.length} affected pages`} />
+        <Header icon="🔧" title={`Site audit — ${kind}`} subtitle={`${items.length} found`} />
         <Primer>
           Pages from the finished crawl matching this issue. Technical problems compound: one broken redirect
           chain can hide a whole section of the site from Google.
         </Primer>
         {items.length === 0 ? (
-          <Empty>No pages hit this issue — that part of the crawl came back clean.</Empty>
+          <Empty>The crawl found none.</Empty>
         ) : (
           <ItemList
             max={12}
             rows={items.map((i: any) => ({
-              left: i.url || i.page_address || i.title || i.from_url || '(no URL)',
-              href: i.url || i.page_address || i.from_url,
+              left: i.url || i.title || '(no URL)',
+              href: i.url,
               right: i.status_code != null ? String(i.status_code) : undefined,
-              sub: i.title || i.meta?.title || i.location || i.to_url || undefined,
+              sub: [i.reason?.replace(/_/g, ' '), i.to_url ? `to ${i.to_url}` : null, i.title].filter(Boolean).join(' · ') || undefined,
             }))}
           />
         )}
@@ -1826,7 +1844,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
             rows={items.map((i: any) => ({
               left: i.target || i.domain,
               right: i.intersections != null ? `${fmtNum(i.intersections)} shared` : undefined,
-              sub: `${fmtNum(i.backlinks)} backlinks${i.rank != null ? ` · rank ${i.rank}` : ''}`,
+              sub: i.rank != null ? `rank ${i.rank}` : undefined,
             }))}
           />
         )}
@@ -1877,26 +1895,25 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
   // ── Keyword universe for a site ───────────────────────
   if (t === 'seo_keywords_for_site_card') {
     const items: any[] = data.items || [];
-    const kw = (i: any) => i?.keyword_data?.keyword ?? i?.keyword ?? '';
-    const vol = (i: any) => i?.keyword_data?.keyword_info?.search_volume ?? i?.search_volume;
-    const pos = (i: any) => i?.ranked_serp_element?.serp_item?.rank_absolute ?? i?.rank_absolute ?? i?.position;
+    const row = (i: any) => i?.keyword_data ?? i ?? {};
+    const vol = (i: any) => row(i).keyword_info?.search_volume;
     const totalVol = items.reduce((s: number, i: any) => s + (Number(vol(i)) || 0), 0);
     return (
       <Card>
         <Header icon="🌐" title={`Keyword universe — ${data.domain}`} subtitle={`${items.length} keywords · ${fmtNum(totalVol)} monthly searches`} />
         <Primer>
-          Everything the domain ranks for across positions 1–100, including the deep rankings Search Console
-          buries. This is the full organic footprint, not just the part already earning clicks.
+          Keywords that fit what this site is about. They are topic ideas, not positions: ask for its ranked
+          keywords to see where it appears.
         </Primer>
         {items.length === 0 ? (
-          <Empty>The domain does not rank in the top 100 for any keyword in this market yet.</Empty>
+          <Empty>The index has no keywords for this domain in this market.</Empty>
         ) : (
           <ItemList
             max={12}
             rows={items.map((i: any) => ({
-              left: kw(i),
-              right: pos(i) != null ? `#${pos(i)}` : undefined,
-              sub: `${fmtNum(vol(i))}/mo${i?.keyword_data?.keyword_info?.cpc != null ? ` · $${Number(i.keyword_data.keyword_info.cpc).toFixed(2)} CPC` : ''}`,
+              left: row(i).keyword || '',
+              right: vol(i) != null ? `${fmtNum(vol(i))}/mo` : undefined,
+              sub: kwSubline(row(i)),
             }))}
           />
         )}
@@ -2000,20 +2017,15 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
 
   // ── Google AI Overview ────────────────────────────────
   if (t === 'seo_ai_overview_card') {
-    const items: any[] = data.items || [];
-    const block: any = items.find((i: any) => i?.type === 'ai_overview') || items[0] || {};
-    const refs: any[] = block.references || block.items || [];
-    const text: string =
-      block.text ||
-      (Array.isArray(block.items) ? block.items.map((x: any) => x?.text).filter(Boolean).join(' ') : '') ||
-      '';
+    const refs: any[] = data.sources || [];
+    const text: string = data.text || '';
     const present = !!text || refs.length > 0;
     return (
       <Card>
         <Header
           icon="✨"
-          title={`AI Overview — "${data.keyword}"`}
-          subtitle={present ? `${refs.length} cited sources` : 'not shown for this query'}
+          title={`Google AI answer — "${data.keyword}"`}
+          subtitle={present ? `${refs.length} cited sources` : 'no answer for this query'}
         />
         <Primer>
           When Google answers a query itself, ranking #1 stops guaranteeing the click. What matters instead is
@@ -2021,8 +2033,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
         </Primer>
         {!present ? (
           <Empty>
-            Google is not generating an AI Overview for this keyword — a strong organic position still earns the
-            click here.
+            Google AI Mode gave no answer for this keyword, so an ordinary high position still earns the click.
           </Empty>
         ) : (
           <>
@@ -2036,7 +2047,7 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
               <ItemList
                 max={8}
                 rows={refs.map((r: any) => ({
-                  left: r.title || r.url || r.source,
+                  left: r.title || r.url,
                   href: r.url,
                   sub: r.domain || undefined,
                 }))}

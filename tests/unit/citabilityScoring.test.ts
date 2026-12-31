@@ -186,7 +186,7 @@ describe('the corpus is a separate sample, not a second opinion', () => {
   });
 
   it('the agent can read the corpus, and it is a different kind from our probes', () => {
-    const tools = src(join(ROOT, 'supabase/functions/_shared/tools/seo-agent-tools.ts'));
+    const tools = src(join(ROOT, 'supabase/functions/_shared/tools/seo-site-report-tool.ts'));
     expect(tools).toContain("case 'ai_corpus':");
     expect(tools).toContain('get_website_llm_mentions');
     expect(tools).toContain("'ai_citations', 'ai_citability', 'ai_corpus'");

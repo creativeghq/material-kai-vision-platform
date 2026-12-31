@@ -89,7 +89,7 @@ dashboard was free for the same reason the hourly cron behind it was not — the
 `seo-toolkit-audit`, the manual branch checked entitlement and stopped there. Entitlement answers
 "may this workspace use the module", never "has it paid for this run".
 
-- **Guarded by:** [tests/unit/dataforseoSpendGate.test.ts](../tests/unit/dataforseoSpendGate.test.ts) — every dispatcher in `_shared/tools/seo-agent-tools.ts` that fetches the SEO gateway must open a spend gate BEFORE the fetch, read its answer, and settle on both the success and the failure path. It also pins the $0.001 billing unit against the `dataforseo-request` pricing row (the two are one constant expressed twice), that no ceiling is 0, and that a response reporting no cost keeps its reserve rather than settling to free.
+- **Guarded by:** [tests/unit/dataforseoSpendGate.test.ts](../tests/unit/dataforseoSpendGate.test.ts) — the one dispatcher in `_shared/tools/dataforseo-dispatch.ts` that fetches the SEO gateway must open a spend gate BEFORE the fetch, read its answer, and settle on both the success and the failure path. It also pins the $0.001 billing unit against the `dataforseo-request` pricing row (the two are one constant expressed twice), that no ceiling is 0, and that a response reporting no cost keeps its reserve rather than settling to free.
 - **Proven to fire:** 2026-08-16 — the gate was deleted from `callDataForSEO` and 2 of 8 assertions failed; the file was restored byte-identical.
 - **Blind spot:** it enumerates dispatchers by "top-level `async function` containing `await fetch(`", so a paid call made from inside a *tool body* rather than a dispatcher is invisible to it. MIVAA is a separate repo and empty in CI, so nothing here says what `/seo-agent/*` does once the request lands.
 

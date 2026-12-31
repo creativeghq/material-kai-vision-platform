@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { stripComments } from '../helpers/stripComments';
 
 const crawl = stripComments(readFileSync('supabase/functions/crawl-user-website/index.ts', 'utf8'));
-const tools = stripComments(readFileSync('supabase/functions/_shared/tools/seo-agent-tools.ts', 'utf8'));
+const tools = stripComments(readFileSync('supabase/functions/_shared/tools/seo-site-report-tool.ts', 'utf8'));
 
 describe('page check (#626)', () => {
   it('re-reads a stale sitemap listing before it probes, on demand and on the owner schedule', () => {

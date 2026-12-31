@@ -1140,10 +1140,13 @@ describe('a direct-run quick-start renders its tool output', () => {
       })),
   );
 
+  /** `onChunk({ … })`, or the `card:` a tool hands to seoLookup, which emits it. */
+  const EMITS = /onChunk[^\n]{0,40}\(\s*\{|\bcard: \([^)]*\) => /g;
+
   /** Chunks a factory body emits that are meant for the SCREEN — not status, not a form signal. */
   const renderableChunksOf = (_tool: string, factoryBody: string): string[] => {
     const emitted = new Set<string>();
-    for (const m of factoryBody.matchAll(/onChunk[^\n]{0,40}\(\s*\{/g)) {
+    for (const m of factoryBody.matchAll(EMITS)) {
       const t = /\btype:\s*'([a-z0-9_]+)'/.exec(factoryBody.slice(m.index!, m.index! + 600));
       if (t) emitted.add(t[1]);
     }
@@ -1206,7 +1209,7 @@ describe('a direct-run quick-start renders its tool output', () => {
     }
 
     const emitted = new Set<string>();
-    for (const m of factoryBody.matchAll(/onChunk[^\n]{0,40}\(\s*\{/g)) {
+    for (const m of factoryBody.matchAll(EMITS)) {
       // Scan forward from the emit for this object literal's `type:`.
       const t = /\btype:\s*'([a-z0-9_]+)'/.exec(factoryBody.slice(m.index!, m.index! + 600));
       if (t) emitted.add(t[1]);

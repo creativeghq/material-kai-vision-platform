@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /** The site-report card must show FINDINGS, not how the site is configured. */
 
-const SRC = join(process.cwd(), 'supabase/functions/_shared/tools/seo-agent-tools.ts');
+const SRC = join(process.cwd(), 'supabase/functions/_shared/tools/seo-site-report-tool.ts');
 const src = readFileSync(SRC, 'utf-8');
 
 /** The exact shape `get_website_seo_overview` returns (read off its SQL definition). */

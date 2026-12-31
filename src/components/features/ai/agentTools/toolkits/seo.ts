@@ -105,7 +105,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Snapshot a domain', description: 'Rank, keyword count, traffic, backlinks', icon: 'Globe',
+        label: 'Snapshot a domain', description: 'Keyword count, page-one rankings, traffic', icon: 'Globe',
         prompt: 'Give me an SEO snapshot for a domain.',
         done: 'I\'ve taken an SEO snapshot of that domain.',
         promptTemplate: 'Give me an SEO snapshot for {{domain}}.',
@@ -243,11 +243,12 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Google Trends', description: 'Interest-over-time + regional', icon: 'Layers',
+        label: 'Google Trends', description: 'Interest over time', icon: 'Layers',
         prompt: 'Run Google Trends for up to 5 keywords.',
-        done: 'I\'ve pulled the interest over time and the regional split.',
+        done: 'I\'ve pulled the interest over time.',
         promptTemplate: 'Run Google Trends for these keywords: {{keywords}}.',
         run: { tool: 'seo_google_trends', coerce: { keywords: 'lines' } },
+        autoFields: true,
         form: [
           { key: 'keywords', label: 'Keywords (up to 5, one per line)', kind: 'tags', required: true, placeholder: 'home renovation\nkitchen design\ninterior design' },
         ],

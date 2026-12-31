@@ -86,10 +86,6 @@ const ISSUE_SECTIONS: Array<{
   /** Applied client-side when the endpoint has no server-side filter for it. */
   filter?: (item: any) => boolean;
 }> = [
-  // Each of these takes ONLY `task_id`. Passing a blanket `limit` to them returned
-  // `HTTP_400 ... got an unexpected keyword argument 'limit'` on every one — the
-  // dispatcher forwards params straight into the Python signature, so an extra is a
-  // hard failure rather than an ignored field. Every section would have failed.
   { kind: 'onpage_non_indexable',     issue_type: 'non_indexable',     severity: 'error',
     label: 'Page cannot be indexed' },
   { kind: 'onpage_redirect_chains',   issue_type: 'redirect_chain',    severity: 'warning',
@@ -98,12 +94,8 @@ const ISSUE_SECTIONS: Array<{
     label: 'Duplicate title or description' },
   { kind: 'onpage_duplicate_content', issue_type: 'duplicate_content', severity: 'warning',
     label: 'Duplicate content' },
-  // `onpage_links` DOES take `limit` but has no `is_broken` server filter, so the
-  // broken ones are selected here. Anything without a usable broken flag is dropped
-  // rather than reported — an "unknown" link is not a broken link.
   { kind: 'onpage_links',             issue_type: 'broken_link',       severity: 'error',
-    label: 'Broken Link', params: { limit: 500 },
-    filter: (it) => it?.is_broken === true || Number(it?.page_to_status_code) >= 400 },
+    label: 'Broken Link', params: { limit: 500, broken_only: true } },
   // Pages the crawler could not load at all. `onpage_pages` takes `limit`.
   { kind: 'onpage_pages',             issue_type: 'error_page',        severity: 'error',
     label: 'Page returns an error', params: { limit: 500 },
@@ -113,8 +105,7 @@ const ISSUE_SECTIONS: Array<{
 
 /**
  * Best-effort URL off whatever shape a given OnPage section returns. A redirect
- * chain has no URL of its own — the page that starts it is `chain[0].link_from`;
- * a duplicate-content group names its first page under `pages[0].page.url`.
+ * chain has no URL of its own — the page that starts it is `chain[0].link_from`.
  */
 function issueUrl(item: any): string | null {
   return item?.url || item?.page_address || item?.from_url || item?.link_from || item?.address

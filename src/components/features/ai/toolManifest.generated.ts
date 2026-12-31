@@ -2686,7 +2686,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_ai_keyword_volume',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOAIKeywordVolumeTool',
     description: 'LLM-search keyword volume — how often this query is asked of AI engines (ChatGPT, Claude, Gemini, Perplexity).',
     params: [
@@ -2696,9 +2696,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_ai_overview',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOAiOverviewTool',
-    description: 'Google AI Overview (AI-mode) answer + cited sources for a keyword.',
+    description: 'Google AI Mode answer + cited sources for a keyword.',
     params: [
       { name: 'keyword', type: 'string', optional: false },
       { name: 'country_code', type: 'string', optional: true },
@@ -2707,7 +2707,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_amazon_asin',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOAmazonAsinTool',
     description: 'Amazon SEO — list every keyword an ASIN ranks for, with rank and volume.',
     params: [
@@ -2719,20 +2719,18 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_app_keywords',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOAppKeywordsTool',
-    description: 'Mobile-app SEO — keywords a Google Play / Apple App Store app ranks for.',
+    description: 'Mobile-app SEO — keywords a Google Play / Apple App Store app ranks for in the United States, the only market the source covers.',
     params: [
       { name: 'store', type: 'enum', enum: ['google_play', 'app_store'], optional: false },
       { name: 'app_id', type: 'string', optional: false, description: 'Bundle ID for App Store or package name for Google Play.' },
-      { name: 'country_code', type: 'string', optional: true },
-      { name: 'language_code', type: 'string', optional: true },
       { name: 'limit', type: 'number', optional: true },
     ],
   },
   {
     name: 'seo_audit_url',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-audit-tools.ts',
     factory: 'createSEOAuditUrlTool',
     description: 'Audit any public URL — runs DataForSEO instant-page audit + Google Lighthouse (performance / accessibility / best-practices / SEO scores) + content-parsing in parallel.',
     params: [
@@ -2742,7 +2740,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_backlinks_anchors',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-backlink-tools.ts',
     factory: 'createSEOBacklinksAnchorsTool',
     description: 'Top anchor texts pointing to a domain.',
     params: [
@@ -2752,7 +2750,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_backlinks_competitors',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-backlink-tools.ts',
     factory: 'createSEOBacklinksCompetitorsTool',
     description: 'Domains that share the most referring domains with the target — your real link-building competitors + intersection counts.',
     params: [
@@ -2762,7 +2760,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_backlinks_summary',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-backlink-tools.ts',
     factory: 'createSEOBacklinksSummaryTool',
     description: 'Backlinks overview: total backlinks, referring domains, referring TLDs, anchors, spam score, trust flow.',
     params: [
@@ -2771,7 +2769,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_backlinks_timeseries',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-backlink-tools.ts',
     factory: 'createSEOBacklinksTimeseriesTool',
     description: 'Backlink profile OVER TIME — monthly referring domains, backlinks, and rank trend.',
     params: [
@@ -2780,7 +2778,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_brand_search_audit',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOBrandSearchAuditTool',
     description: 'Brand-search SERP audit for "{brand}" query.',
     params: [
@@ -2791,7 +2789,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_categories_for_domain',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEOCategoriesForDomainTool',
     description: 'Identify what categories Google Ads associates with a domain (interior design / e-commerce / building materials / etc.) — useful for understanding what algorithm thinks the site is about.',
     params: [
@@ -2814,7 +2812,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_content_sentiment',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOContentSentimentTool',
     description: 'Sentiment distribution (positive / negative / neutral) across all web mentions of a keyword.',
     params: [
@@ -2823,7 +2821,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_dataforseo_call',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEODataForSEOCallTool',
     description: 'ESCAPE HATCH — call any DataForSEO endpoint by name when no specific tool fits.',
     params: [
@@ -2833,7 +2831,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_domain_competitors',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEODomainCompetitorsTool',
     description: 'Top organic competitors for a domain — domains ranking on the same keyword set.',
     params: [
@@ -2845,9 +2843,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_domain_intersection',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEODomainIntersectionTool',
-    description: 'Keywords BOTH domains rank for, side by side with each domain\'s position — the true competitive keyword overlap (and, filtered, the gap).',
+    description: 'Keywords BOTH domains rank for, side by side with each domain\'s position — the competitive keyword overlap.',
     params: [
       { name: 'target1', type: 'string', optional: false, description: 'Your domain.' },
       { name: 'target2', type: 'string', optional: false, description: 'Competitor domain.' },
@@ -2858,9 +2856,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_domain_snapshot',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEODomainSnapshotTool',
-    description: 'Domain-level SEO snapshot: Domain Rank, organic ranking-keyword count, estimated monthly traffic, traffic value, referring domains, total backlinks.',
+    description: 'Domain-level SEO snapshot for one country: ranking keywords, how many are in the top 10, estimated monthly visits and what that traffic would cost in ads.',
     params: [
       { name: 'domain', type: 'string', optional: false, description: 'Domain (no protocol), e.g. "flobali.gr".' },
       { name: 'country_code', type: 'string', optional: true },
@@ -2869,7 +2867,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_domain_technologies',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEODomainTechnologiesTool',
     description: 'Tech stack identification for any domain — CMS, analytics, CDN, JavaScript frameworks, e-commerce platform, marketing tools.',
     params: [
@@ -2878,7 +2876,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_domain_whois',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEODomainWhoisTool',
     description: 'Domain WHOIS data + age + registrar.',
     params: [
@@ -2887,7 +2885,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_gbp_info',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOGbpInfoTool',
     description: 'Google Business Profile snapshot for a business name/brand — rating, review count, category, hours, attributes.',
     params: [
@@ -2898,7 +2896,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_google_maps',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOGoogleMapsTool',
     description: 'Google Maps organic results for a keyword (fuller than the 3-pack local finder) — titles, ratings, review counts, addresses.',
     params: [
@@ -2909,18 +2907,18 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_google_trends',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOGoogleTrendsTool',
-    description: 'Google Trends interest-over-time + regional breakdown for up to 5 keywords.',
+    description: 'Google Trends interest-over-time for up to 5 keywords.',
     params: [
       { name: 'keywords', type: 'array', optional: false },
       { name: 'country_code', type: 'string', optional: true },
-      { name: 'time_range', type: 'string', optional: true, description: 'past_24_hours | past_7_days | past_30_days | past_12_months | past_5_years' },
+      { name: 'time_range', type: 'enum', enum: ['past_hour', 'past_4_hours', 'past_day', 'past_7_days', 'past_30_days', 'past_90_days', 'past_12_months', 'past_5_years'], optional: true, description: 'Default past_12_months.' },
     ],
   },
   {
     name: 'seo_gsc_striking_distance',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-own-site-tools.ts',
     factory: 'createSEOGscStrikingDistanceTool',
     description: 'Google Search Console: keywords this site ALREADY ranks for at average position 8–20 (just off page one) with real impression demand — the highest-leverage rewrite/optimize targets.',
     params: [
@@ -2930,7 +2928,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_gsc_top_movers',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-own-site-tools.ts',
     factory: 'createSEOGscTopMoversTool',
     description: 'Google Search Console: the biggest average-position swings for this site — recent window vs the immediately-prior window.',
     params: [
@@ -2940,7 +2938,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_historical_rank_overview',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEOHistoricalRankOverviewTool',
     description: 'Domain organic visibility OVER TIME — ranking-keyword count, estimated traffic (ETV) and traffic value month by month.',
     params: [
@@ -2951,7 +2949,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_historical_serps',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOHistoricalSerpsTool',
     description: 'Historical SERP snapshots for a keyword.',
     params: [
@@ -2964,7 +2962,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_keyword_difficulty',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOKeywordDifficultyTool',
     description: 'Bulk-score SEO ranking difficulty (0-100) for up to 1000 keywords in one call.',
     params: [
@@ -2975,7 +2973,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_keyword_gap',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEOKeywordGapTool',
     description: 'Keywords where COMPETITOR ranks but YOU do not — pure content-gap delta.',
     params: [
@@ -2988,7 +2986,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_keyword_ideas',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOKeywordIdeasTool',
     description: 'Keyword expansion — ideas semantically related to seed keywords, with volume + difficulty.',
     params: [
@@ -3000,7 +2998,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_keyword_overview',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOKeywordOverviewTool',
     description: 'Single-call keyword overview: volume, KD, intent, CPC, competition, monthly searches history.',
     params: [
@@ -3024,7 +3022,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_keyword_suggestions',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOKeywordSuggestionsTool',
     description: 'Phrase-match keyword expansion.',
     params: [
@@ -3036,9 +3034,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_keywords_for_site',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEOKeywordsForSiteTool',
-    description: 'Every keyword the domain ranks for (positions 1–100) with volume, CPC and search intent — including the 11–100 rankings GSC buries.',
+    description: 'Keywords RELEVANT to a domain, with volume, CPC and search intent: topic ideas drawn from what the site is about.',
     params: [
       { name: 'domain', type: 'string', optional: false },
       { name: 'country_code', type: 'string', optional: true },
@@ -3048,7 +3046,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_llm_mentions_search',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOLlmMentionsSearchTool',
     description: 'DataForSEO native LLM-mention search.',
     params: [
@@ -3058,7 +3056,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_local_pack',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOLocalPackTool',
     description: 'Google Maps 3-pack for a keyword in a specific country.',
     params: [
@@ -3069,7 +3067,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_my_rankings',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-own-site-tools.ts',
     factory: 'createSEOMyRankingsTool',
     description: 'The workspace\'s OWN website: which keywords it ranks for and where, from FIRST-PARTY data — the platform\'s rank tracker (a live Google check of the keywords this workspace chose to follow, run daily) and Google Search…',
     params: [
@@ -3080,18 +3078,18 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_onpage_issues',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-audit-tools.ts',
     factory: 'createSEOOnpageIssuesTool',
     description: 'Technical site-audit detail for a FINISHED crawl (from seo_site_crawl_start → seo_site_crawl_status=finished).',
     params: [
       { name: 'task_id', type: 'string', optional: false, description: 'Crawl task_id from seo_site_crawl_start.' },
-      { name: 'issue_type', type: 'enum', enum: ['non_indexable', 'redirects', 'duplicate_tags', 'duplicate_content', 'broken_links', 'lighthouse', 'structured_data', 'pages'], optional: false },
+      { name: 'issue_type', type: 'enum', enum: ['non_indexable', 'redirects', 'duplicate_tags', 'duplicate_content', 'broken_links', 'structured_data', 'pages'], optional: false },
       { name: 'limit', type: 'number', optional: true },
     ],
   },
   {
     name: 'seo_opportunities',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-own-site-tools.ts',
     factory: 'createSEOOpportunitiesTool',
     description: 'What to work on next for a site, as ONE ranked list derived in SQL: pages Google has never crawled or has crawled and declined, queries ranking 4–20 that are close, queries several of our own pages compete for, publis…',
     params: [
@@ -3109,7 +3107,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_pinterest_search',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOPinterestSearchTool',
     description: 'Pinterest pin/board search for a keyword.',
     params: [
@@ -3128,7 +3126,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_ranked_keywords',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEORankedKeywordsTool',
     description: 'Keywords a domain ranks for in the DataForSEO Labs INDEX — rank position, volume, estimated traffic share, and the date each SERP was crawled (weeks apart; not a live check).',
     params: [
@@ -3140,7 +3138,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_reddit_search',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEORedditSearchTool',
     description: 'Reddit thread search for a keyword.',
     params: [
@@ -3150,7 +3148,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_referring_domains',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-backlink-tools.ts',
     factory: 'createSEOReferringDomainsTool',
     description: 'List domains linking to a target.',
     params: [
@@ -3160,7 +3158,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_related_keywords',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEORelatedKeywordsTool',
     description: 'The Google "related searches" expansion tree for a seed keyword (depth-based), with volume.',
     params: [
@@ -3172,7 +3170,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_relevant_pages',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEORelevantPagesTool',
     description: 'Top-ranking pages of a domain by traffic share.',
     params: [
@@ -3184,7 +3182,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_research_keyword',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOResearchKeywordTool',
     description: 'Run a full SEO research pass on a single keyword.',
     params: [
@@ -3193,7 +3191,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'aliases', type: 'array', optional: true, description: 'Alternate strings to try if the primary keyword returns empty — e.g. SKU variants, abbreviations, multi-language spellings.' },
       { name: 'country_code', type: 'string', optional: true, description: 'ISO-3166 alpha-2 country code (US, GB, DE, FR, IT, ES, GR, NL, BE, AT, CH, PT, IE, CA, AU, PL, SE, DK, NO, FI, TR, BG, RO, CY). Default: US.' },
       { name: 'language_code', type: 'string', optional: true, description: 'ISO 639-1 language code, default "en".' },
-      { name: 'homepage_domain', type: 'string', optional: true, description: 'Brand homepage domain (e.g. "flobali.gr"). Defaults to the connected website\'s domain when omitted. When set, also returns a domain_snapshot card with Domain Rank, organic traffic, ranking-keywords count, referring domains, backlinks.' },
+      { name: 'homepage_domain', type: 'string', optional: true, description: 'Brand homepage domain (e.g. "flobali.gr"). Defaults to the connected website\'s domain when omitted. When set, also returns a domain_snapshot card with its search footprint.' },
       { name: 'website_id', type: 'string', optional: true, description: 'Connected website id to file this research under and derive the homepage_domain from. Omit to use the workspace\'s default connected website.' },
       { name: 'types', type: 'array', optional: true, description: 'Subset of opportunity types to return. Default = all subject-driven (11 types + domain_snapshot when a homepage domain is set/derived).' },
       { name: 'limit_per_type', type: 'number', optional: true, description: 'Max items per opportunity type, default 5.' },
@@ -3211,7 +3209,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_search_intent',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOSearchIntentTool',
     description: 'Bulk-classify keyword intent (informational / navigational / commercial / transactional).',
     params: [
@@ -3221,7 +3219,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_search_volume',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOSearchVolumeTool',
     description: 'Real Google Ads search volume + CPC + competition for up to 1000 keywords.',
     params: [
@@ -3232,7 +3230,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_serp_audit',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOSerpAuditTool',
     description: 'Fetch the raw, complete Google SERP for one keyword — every block type (organic, PAA, AI Overview, featured snippet, related searches, video, news, knowledge graph, paid, shopping).',
     params: [
@@ -3244,7 +3242,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_serp_content_analysis',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-own-site-tools.ts',
     factory: 'createSEOSerpContentAnalysisTool',
     description: 'What the pages that rank for a keyword actually look like: word count, headings, images and tables as min–median–max ranges, the terms most of them use, the questions they answer and the sections most of them share. R…',
     params: [
@@ -3253,7 +3251,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_site_crawl_start',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-audit-tools.ts',
     factory: 'createSEOSiteCrawlStartTool',
     description: 'Kick off a full DataForSEO OnPage crawl of a domain (up to 1000 pages).',
     params: [
@@ -3263,7 +3261,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_site_crawl_status',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-audit-tools.ts',
     factory: 'createSEOSiteCrawlStatusTool',
     description: 'Poll a running site-crawl by task_id.',
     params: [
@@ -3272,7 +3270,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_site_report',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-site-report-tool.ts',
     factory: 'createSEOSiteReportTool',
     description: 'A report on the workspace\'s OWN connected website from what the platform already measures — free, first-party, no upstream call.',
     params: [
@@ -3287,7 +3285,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_site_review',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-audit-tools.ts',
     factory: 'createSEOSiteReviewTool',
     description: 'Composite multi-section domain audit: domain rank overview + top ranking keywords + competitors + backlinks summary + top anchors.',
     params: [
@@ -3300,7 +3298,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_subdomains',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEOSubdomainsTool',
     description: 'List indexed subdomains of a target domain with their organic-ranking metrics.',
     params: [
@@ -3312,7 +3310,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_traffic_estimation',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-domain-tools.ts',
     factory: 'createSEOTrafficEstimationTool',
     description: 'Bulk-estimate monthly organic + paid traffic for up to 1000 domains in one call.',
     params: [
@@ -3323,7 +3321,7 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_trustpilot_search',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOTrustpilotSearchTool',
     description: 'Find Trustpilot business listings for a search term.',
     params: [
@@ -3333,9 +3331,9 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
   },
   {
     name: 'seo_youtube_search',
-    file: 'supabase/functions/_shared/tools/seo-agent-tools.ts',
+    file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOYouTubeSearchTool',
-    description: 'YouTube organic search — top videos for a keyword with view counts, channel, duration.',
+    description: 'YouTube organic search — top videos for a keyword with view counts and channel.',
     params: [
       { name: 'keyword', type: 'string', optional: false },
       { name: 'country_code', type: 'string', optional: true },

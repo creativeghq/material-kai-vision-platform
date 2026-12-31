@@ -123,7 +123,8 @@ export function ceilingUnitsFor(kind: string, params?: Record<string, unknown>):
   }
   const base = CEILING_UNITS.find((c) => c.match.test(kind))?.units ?? DEFAULT_CEILING_UNITS;
   if (/^(composite_)?onpage/.test(kind)) {
-    const pages = Number(params?.max_crawl_pages ?? params?.max_pages ?? 0);
+    const inner = (params?.params ?? params) as Record<string, unknown> | undefined;
+    const pages = Number(inner?.max_crawl_pages ?? inner?.max_pages ?? 0);
     if (Number.isFinite(pages) && pages > 0) {
       return base + Math.ceil(pages * ONPAGE_UNITS_PER_PAGE);
     }

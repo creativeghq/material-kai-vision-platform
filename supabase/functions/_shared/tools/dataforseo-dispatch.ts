@@ -27,12 +27,16 @@ export interface DataForSeoCall {
   error?: string;
 }
 
-/**
- * Env is read lazily: the Supabase edge bootstrap only populates it at handler entry, so a
- * module-load `Deno.env.get` reads `undefined` (see `_shared/secrets.ts`).
- */
+// Read per call: the edge bootstrap fills env at handler entry, after this module has loaded.
 const gatewayUrl = () => Deno.env.get('MIVAA_GATEWAY_URL') || 'https://v1api.materialshub.gr';
-const cronSecret = () => Deno.env.get('CRON_SECRET') || '';
+
+/** An admin-saved CRON_SECRET lives only in platform_secrets, which Deno.env never sees. */
+async function cronSecret(): Promise<string> {
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const secret = (await resolveSecret(db, 'CRON_SECRET')).value;
+  if (!secret) throw new Error('CRON_SECRET not configured');
+  return secret;
+}
 
 /**
  * Tell MIVAA this call's credits are already reserved here.
@@ -51,52 +55,6 @@ export function meteredAttribution(
 /** A method name or route segment: lowercase words, `_`/`-`/`/` only, never a `..` traversal. */
 export function isSafeRouteSegment(v: unknown): v is string {
   return typeof v === 'string' && /^[a-z0-9_/-]+$/.test(v) && !v.includes('..') && !v.startsWith('/') && !v.includes('//');
-}
-
-/**
- * Call `POST /api/v1/seo-agent/dataforseo/{kind}` on MIVAA. `kind` is a method name on
- * `DataForSEOUnifiedClient` (whitelisted there); `params` is forwarded as **kwargs.
- */
-export async function callDataForSEO(
-  kind: string,
-  params: Record<string, unknown>,
-  attribution?: DataForSeoAttribution,
-): Promise<DataForSeoCall> {
-  if (!isSafeRouteSegment(kind) || kind.includes('/')) return { ok: false, error: `invalid DataForSEO kind: ${String(kind).slice(0, 60)}` };
-  const secret = cronSecret();
-  if (!secret) return { ok: false, error: 'CRON_SECRET not configured' };
-
-  const gate = await openSpendGate(kind, attribution?.user_id, params, attribution?.workspace_id);
-  if (!gate.ok) return { ok: false, error: gate.message };
-
-  try {
-    const resp = await fetch(`${gatewayUrl()}/api/v1/seo-agent/dataforseo/${kind}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-cron-secret': secret },
-      body: JSON.stringify({ params, attribution: meteredAttribution(gate, attribution) }),
-    });
-    const text = await resp.text();
-    let parsed: unknown = null;
-    try { parsed = JSON.parse(text); } catch { parsed = text; }
-    if (!resp.ok) {
-      await gate.settle(0);
-      return { ok: false, error: describeUpstreamError(resp.status, parsed) };
-    }
-    const data = (parsed as { data?: DataForSeoCall['data'] })?.data;
-    await gate.settle(data?.cost_usd);
-    const taskError = dataForSeoTaskError(data);
-    if (taskError) return { ok: false, error: taskError };
-    return { ok: true, data };
-  } catch (e) {
-    await gate.settle(0);
-    return { ok: false, error: e instanceof Error ? e.message : 'network error' };
-  }
-}
-
-/** Resolved per call: an admin-saved CRON_SECRET lives only in platform_secrets, which Deno.env never sees. */
-async function agentRouteSecret(): Promise<string> {
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  return (await resolveSecret(db, 'CRON_SECRET')).value ?? '';
 }
 
 /**
@@ -131,6 +89,7 @@ export async function gatedGatewayPost(
   opts: { signal?: AbortSignal; composite?: boolean } = {},
   // deno-lint-ignore no-explicit-any
 ): Promise<{ ok: boolean; status: number; parsed: any }> {
+  const secret = await cronSecret();
   const attr = attribution ? { ...attribution, user_id: attribution.user_id ?? undefined, workspace_id: attribution.workspace_id ?? undefined } : undefined;
   const gate = await openSpendGate(kind, attr?.user_id, payload, attr?.workspace_id);
   if (!gate.ok) throw new SpendRefused(gate.message);
@@ -139,7 +98,7 @@ export async function gatedGatewayPost(
   try {
     resp = await fetch(`${gatewayUrl()}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-cron-secret': cronSecret() },
+      headers: { 'Content-Type': 'application/json', 'x-cron-secret': secret },
       signal: opts.signal,
       body: JSON.stringify({ ...payload, attribution: meteredAttribution(gate, attr as DataForSeoAttribution | undefined) }),
     });
@@ -157,43 +116,55 @@ export async function gatedGatewayPost(
   return { ok: resp.ok, status: resp.status, parsed };
 }
 
-/** Composite-audit dispatcher (site-review, brand-search, keyword-gap, quick-page). */
-export async function callSEOAgentRoute(
+/** One gated POST answered as `{ ok, data }` or `{ ok, error }`; never throws. */
+async function ask(
+  kind: string,
   path: string,
-  body: Record<string, any>,
-): Promise<{ ok: boolean; data?: any; error?: string }> {
-  if (!isSafeRouteSegment(path)) return { ok: false, error: `invalid SEO route: ${String(path).slice(0, 60)}` };
-  const secret = await agentRouteSecret();
-  if (!secret) return { ok: false, error: 'CRON_SECRET not configured' };
-  const attribution = body?.attribution as DataForSeoAttribution | undefined;
-  const gate = await openSpendGate(`composite_${path}`, attribution?.user_id, body, attribution?.workspace_id);
-  if (!gate.ok) return { ok: false, error: gate.message };
+  payload: Record<string, unknown>,
+  attribution: DataForSeoAttribution | undefined,
+  composite = false,
+): Promise<DataForSeoCall> {
   try {
-    const resp = await fetch(
-      `${gatewayUrl()}/api/v1/seo-agent/${path}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-cron-secret': secret },
-        // A composite fans out to several DataForSEO calls under ONE reservation, so the flag
-        // has to reach every one of them — MIVAA charged its unit on each leg.
-        body: JSON.stringify(attribution ? { ...body, attribution: meteredAttribution(gate, attribution) } : body),
-      },
-    );
-    const text = await resp.text();
-    let parsed: any = null;
-    try { parsed = JSON.parse(text); } catch { parsed = text; }
-    if (!resp.ok) {
-      await gate.settle(0);
-      return { ok: false, error: describeUpstreamError(resp.status, parsed) };
-    }
-    const data = parsed?.data;
-    // Composite routes report cost per section; the call's cost is their sum.
-    await gate.settle(sumSectionCost(data));
-    const taskError = dataForSeoTaskError(data);
-    if (taskError) return { ok: false, error: taskError };
-    return { ok: true, data };
+    const { ok, status, parsed } = await gatedGatewayPost(kind, path, payload, attribution, { composite });
+    if (!ok) return { ok: false, error: describeUpstreamError(status, parsed) };
+    const taskError = dataForSeoTaskError(parsed?.data);
+    return taskError ? { ok: false, error: taskError } : { ok: true, data: parsed?.data };
   } catch (e) {
-    await gate.settle(0);
     return { ok: false, error: e instanceof Error ? e.message : 'network error' };
   }
+}
+
+/**
+ * Call `POST /api/v1/seo-agent/dataforseo/{kind}` on MIVAA. `kind` is a method name on
+ * `DataForSEOUnifiedClient` (whitelisted there); `params` is forwarded as **kwargs, so a name the
+ * method does not declare is refused.
+ */
+export function callDataForSEO(
+  kind: string,
+  params: Record<string, unknown>,
+  attribution?: DataForSeoAttribution,
+): Promise<DataForSeoCall> {
+  if (!isSafeRouteSegment(kind) || kind.includes('/')) {
+    return Promise.resolve({ ok: false, error: `invalid DataForSEO kind: ${String(kind).slice(0, 60)}` });
+  }
+  return ask(kind, `/api/v1/seo-agent/dataforseo/${kind}`, { params }, attribution);
+}
+
+/** Routes that fan out to several DataForSEO calls (site-review, brand-search, keyword-gap, quick-page). */
+export function callSEOAgentRoute(
+  path: string,
+  { attribution, ...body }: Record<string, any>,
+): Promise<DataForSeoCall> {
+  if (!isSafeRouteSegment(path)) {
+    return Promise.resolve({ ok: false, error: `invalid SEO route: ${String(path).slice(0, 60)}` });
+  }
+  return ask(`composite_${path}`, `/api/v1/seo-agent/${path}`, body, attribution, true);
+}
+
+/** The keyword research engine: live SERP, related keywords and competitors for one subject. */
+export function callOpportunities(
+  body: Record<string, unknown>,
+  attribution: DataForSeoAttribution,
+): Promise<DataForSeoCall> {
+  return ask('composite_opportunities', '/api/v1/mention-monitoring/opportunities-stateless', body, attribution);
 }

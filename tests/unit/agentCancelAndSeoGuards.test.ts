@@ -13,7 +13,7 @@ import { agentChatSource } from '../helpers/agentChatSource';
 const ROOT = join(__dirname, '..', '..');
 const code = (p: string) => stripComments(readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'));
 
-const SEO = 'supabase/functions/_shared/tools/seo-agent-tools.ts';
+const SEO = 'supabase/functions/_shared/tools/seo-audit-tools.ts';
 
 describe('#352 A16 — a disconnect actually stops the turn', () => {
   const src = agentChatSource(code);
@@ -89,7 +89,7 @@ describe('#352 A17 — structured third-party text is labelled', () => {
     // Not a banner per string, deliberately: twenty results wrapped individually would be
     // mostly framing, and each block would still hold one short title. The model reads the
     // whole object, so the frame belongs on the object.
-    const src = code(SEO);
+    const src = code('supabase/functions/_shared/tools/seo-serp-tools.ts');
     const uses = [...src.matchAll(/_untrusted: UNTRUSTED_FIELDS_NOTE/g)];
     expect(uses.length, 'the third-party result shapes should carry the note').toBeGreaterThanOrEqual(3);
   });

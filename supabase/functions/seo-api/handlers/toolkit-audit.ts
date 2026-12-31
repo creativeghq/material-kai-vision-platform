@@ -232,12 +232,12 @@ async function runAuditFor(sb: any, td: any, source: string): Promise<AuditResul
     .insert({
       tracked_domain_id: td.id,
       user_id: td.user_id,
-      domain_rank: dr.metrics_info?.rank ?? null,
+      domain_rank: bs.rank ?? null,
       ranking_keywords: drOrganic.count ?? null,
       organic_traffic: drOrganic.etv ?? null,
       referring_domains: bs.referring_domains ?? null,
       backlinks: bs.backlinks ?? null,
-      spam_score: bs.spam_score ?? null,
+      spam_score: bs.backlinks_spam_score ?? null,
       top_keywords: rk.slice(0, 20).map((it: any) => ({
         keyword: it.keyword_data?.keyword,
         rank: it.ranked_serp_element?.serp_item?.rank_absolute,
@@ -263,11 +263,11 @@ async function runAuditFor(sb: any, td: any, source: string): Promise<AuditResul
     .from('seo_tracked_domains')
     .update({
       ...(dfsOk ? {
-        current_domain_rank: dr.metrics_info?.rank ?? null,
         current_ranking_keywords: drOrganic.count ?? null,
         current_organic_traffic: drOrganic.etv ?? null,
       } : {}),
       ...(blOk ? {
+        current_domain_rank: bs.rank ?? null,
         current_referring_domains: bs.referring_domains ?? null,
         current_backlinks: bs.backlinks ?? null,
       } : {}),
