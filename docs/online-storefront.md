@@ -20,7 +20,7 @@ A workspace enables and brands its store through `StorefrontCard` (`src/modules/
 
 The public URL is `{origin}/store/{workspaces.slug}` — requires `workspaces.slug` to be set.
 
-**Product selection / pricing**: products appear only when `product_prices.storefront_published=true AND list_price IS NOT NULL`. Per-product toggle via `storefrontService.setPublished()`. The displayed price is the workspace's own `product_prices.list_price` (gross, VAT-inclusive), with currency from `product_prices.currency`. Image is best-effort from `products.metadata`.
+**Product selection / pricing**: products appear only when `product_prices.storefront_published=true AND list_price IS NOT NULL` and the product is `active`; publishing one in the store activates a draft, after the GPSR art. 19 details are complete. Per-product toggle via `storefrontService.setPublished()`. The displayed price is the workspace's own `product_prices.list_price` (gross, VAT-inclusive), with currency from `product_prices.currency`. Image is best-effort from `products.metadata`.
 
 ---
 
@@ -74,21 +74,20 @@ If a workspace has no Connect account configured, `get_workspace_payout_account`
 
 ## 6. Order → finance document → myDATA
 
-Storefront checkout creates a **draft** (`status='draft'`, `issued_at=NULL`, `legal_number=NULL`, `fiscal_status=NULL`). On payment, the webhook flips it to `paid` but does **not** issue or transmit it. A finance admin must manually:
+Storefront checkout creates a **draft** (`status='draft'`, no legal number). When an online payment settles it in full, `recordInvoicePayment` (`_shared/payments/record-payment.ts`):
 
-1. Find the paid draft in Finance → Invoices.
-2. `finance-issue-invoice { invoice_id, issue_now:true }` → allocates `legal_number`/`series_number`.
-3. `finance-issue-invoice { invoice_id, submit_fiscal:true }` → transmits the `11.1` receipt to AADE (2 cr, entitlement-gated).
+1. issues it (`issue_invoice_on_online_payment`), then allocates the payment;
+2. opens a confirmed, paid sales order for the goods (`generate_order_from_invoice`), so the sale reaches Dispatch and the stock count;
+3. hands it to `finance-issue-invoice` for myDATA.
+
+An order settled by hand (bank transfer, cash) is issued and paid on the invoice page.
 
 ---
 
 ## 7. Known gaps / follow-ups
 
-- **Paid orders are never auto-issued / auto-transmitted** to myDATA (manual step above).
-- **No buyer notification** — storefront invoices have `created_by=NULL`, so the webhook's bell-notification insert is skipped; no email receipt either. An admin must poll Finance → Invoices.
+- **No delivery address or phone at checkout**: the shopper gives name, email and an optional note.
 - **No platform fee** on storefront sales (§5).
-- **Mixed-currency carts** are silently broken — `currency` is overwritten per loop iteration; the invoice takes the last product's currency.
-- **Anonymous buyer not persisted as a CRM contact** — `customer_contact_id`/`customer_company_id` NULL; name/email only in `invoices.notes`.
 - **`accent`** stored but unused by the page.
 - **Draft `internal_number` counter advances on every checkout** (incl. abandoned carts) — cosmetic gaps in the non-legal draft sequence only.
 - **No pagination / search** on the public product list.

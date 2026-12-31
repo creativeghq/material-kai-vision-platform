@@ -261,6 +261,7 @@ export async function recordInvoicePayment(
       return { ok: false, paymentId: paymentRow.id, error: allocErr.message };
     }
   }
+  if (issued && !inv.order_id) await openOrderForPaidGoods(supabase, inv.id);
   if (unallocated > 0) {
     console.warn(
       `[payments] ${src.provider} ${src.providerRef}: ${unallocated} ${currency} exceeds invoice ${invNo} due (${due}) — left as on-account credit`,
@@ -448,6 +449,16 @@ export async function recordStatementPayment(
     allocated: Number((src.amount - remaining).toFixed(2)),
     unallocated: Number(remaining.toFixed(2)),
   };
+}
+
+/** A store sale is born an invoice with no order, and dispatch only sees orders. Idempotent in SQL. */
+async function openOrderForPaidGoods(supabase: any, invoiceId: string): Promise<void> {
+  const { data: goods, error: readErr } = await supabase
+    .from('invoice_items').select('id').eq('invoice_id', invoiceId).not('product_id', 'is', null).limit(1);
+  const { error } = readErr ? { error: readErr } : goods?.length
+    ? await supabase.rpc('generate_order_from_invoice', { p_invoice_id: invoiceId, p_mark_delivered: false })
+    : { error: null };
+  if (error) console.error(`[payments] no order opened for paid invoice ${invoiceId}: ${error.message}`);
 }
 
 /** Issue a draft that an online payment has just settled in full. */

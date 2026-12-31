@@ -435,7 +435,7 @@ export const ContractsSection: React.FC<{
                       if (company) setPicked(v === 'supplier' ? { supplier_company_id: company } : { customer_company_id: company });
                     }}
                   >
-                    <SelectTrigger id="ct-type"><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="ct-type" className="capitalize"><SelectValue /></SelectTrigger>
                     <SelectContent>{TYPE_OPTIONS[createContext].map((t) => <SelectItem key={t} value={t} className="capitalize">{t.replace(/_/g, ' ')}</SelectItem>)}</SelectContent>
                   </Select>
                 </FormField>
