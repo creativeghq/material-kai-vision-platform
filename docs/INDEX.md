@@ -185,6 +185,8 @@ Complete documentation for Material Kai Vision Platform.
 - Optional per-result explanations
 - opus or haiku model choice
 
+**[product-labs.md](product-labs.md)** - Interactive "How It Works" articles, the heat-pump COP model and how to add a lab (#624)
+
 **[installed-base.md](installed-base.md)** - Installed base (customer equipment, warranties, recurring service) NEW (2026-08, #343)
 - `customer_assets` + warranties + service plans; auto-registered from a delivered sales line
 - No `next_due_on` anywhere: the next date IS the plan's single open occurrence

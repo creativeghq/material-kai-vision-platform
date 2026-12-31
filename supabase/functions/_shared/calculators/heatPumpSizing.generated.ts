@@ -14,26 +14,17 @@ export type EmitterType =
 export type GlazingExposure = 'low' | 'normal' | 'high';
 
 export interface HeatPumpSizingInput {
-  /** Heated floor area, m². */
   floorAreaM2: number;
   /** Clear ceiling height, m. Reference is 2.7 m. */
   ceilingHeightM?: number;
-  /** Building envelope quality. */
   insulationLevel: InsulationLevel;
   /** Greek climate zone (A warmest … D coldest). Ignored if designOutdoorTempC set. */
   climateZone?: ClimateZone;
-  /**
-   * Advanced override: exact winter design outdoor temperature (°C) from the
-   * local ΤΟΤΕΕ table. When provided it supersedes `climateZone`.
-   */
+  /** Winter design temperature from the local ΤΟΤΕΕ table, °C. Replaces `climateZone`. */
   designOutdoorTempC?: number;
-  /** Heat-emission system — drives required flow temperature + COP context. */
   emitter: EmitterType;
-  /** Large glazing / many exposed walls increase the load. */
   glazingExposure?: GlazingExposure;
-  /** Include domestic hot water in the combined sizing. */
   includeDhw?: boolean;
-  /** Occupants — only used when includeDhw is true. */
   occupants?: number;
 }
 
@@ -46,9 +37,7 @@ export interface HeatPumpSizingResult {
   /** Effective whole-building specific load after all factors, W/m². */
   effectiveWattsPerM2: number;
   flowTempC: number;
-  /** COP-impact context for the chosen emitter. */
   emitterNote: string;
-  /** What drove the climate adjustment. */
   climateBasis: string;
   assumptions: {
     indoorTempC: number;
@@ -61,7 +50,6 @@ export interface HeatPumpSizingResult {
   caveats: string[];
 }
 
-// ── Tunable model constants ──────────────────────────────────────────────
 
 const INDOOR_DESIGN_TEMP_C = 20;
 const REFERENCE_CEILING_M = 2.7;
@@ -125,6 +113,16 @@ const EMITTER: Record<EmitterType, EmitterSpec> = {
 /** Per-occupant DHW design allowance, kW (priority-switched in practice). */
 const DHW_KW_PER_OCCUPANT = 0.25;
 
+/** Water temperature each heating system needs, °C. */
+export const emitterFlowTempC = (emitter: EmitterType): number => EMITTER[emitter].flowTempC;
+
+/** Heat the building loses per degree between inside and outside, W/K. */
+export function heatLossWPerK(input: Pick<HeatPumpSizingInput, 'floorAreaM2' | 'ceilingHeightM' | 'insulationLevel' | 'glazingExposure'>): number {
+  const ceiling = input.ceilingHeightM && input.ceilingHeightM > 0 ? input.ceilingHeightM : REFERENCE_CEILING_M;
+  return (BASE_W_PER_M2[input.insulationLevel] * Math.max(1, input.floorAreaM2 || 0) * (ceiling / REFERENCE_CEILING_M)
+    * GLAZING_FACTOR[input.glazingExposure ?? 'normal']) / REFERENCE_DELTA_T;
+}
+
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const roundFactor = (n: number) => Math.round(n * 100) / 100;
 
@@ -139,7 +137,6 @@ export function computeHeatPumpSizing(input: HeatPumpSizingInput): HeatPumpSizin
   const t = input.designOutdoorTempC;
   if (typeof t === 'number' && !(t >= min && t <= max)) throw new RangeError(`Design outdoor temperature must be between ${min} and ${max} °C`);
 
-  // Climate adjustment: explicit design temp wins; otherwise the zone factor.
   let zoneFactor: number;
   let climateBasis: string;
   if (typeof input.designOutdoorTempC === 'number') {
@@ -152,7 +149,7 @@ export function computeHeatPumpSizing(input: HeatPumpSizingInput): HeatPumpSizin
     climateBasis = `Greek climate zone ${zone} (≈ ${ZONE_DESIGN_TEMP_C[zone]} °C design outdoor). Relative factor ${zoneFactor.toFixed(2)} vs zone C baseline.`;
   }
 
-  const spaceHeatingW = baseW * area * volumeFactor * zoneFactor * glazingFactor;
+  const spaceHeatingW = heatLossWPerK(input) * REFERENCE_DELTA_T * zoneFactor;
   const spaceHeatingKW = round1(spaceHeatingW / 1000);
 
   const dhwKW = input.includeDhw
@@ -198,7 +195,6 @@ export function computeHeatPumpSizing(input: HeatPumpSizingInput): HeatPumpSizin
   };
 }
 
-// ── UI label helpers (shared by the page + any future surface) ────────────
 
 export const INSULATION_OPTIONS: Array<{ value: InsulationLevel; label: string; hint: string }> = [
   { value: 'none', label: 'No insulation (pre-1980)', hint: '≈ 90 W/m²' },

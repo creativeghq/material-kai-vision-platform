@@ -30,7 +30,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'manage_docs',
       'document_templates',
       // Calculators (all users; deterministic, free, no upstream API)
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'open_product_lab', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       // CRM roster query — "which businesses have ΚΑΔ X?" + create-from-VAT (all users; workspace-scoped)
       'search_crm_by_kad', 'create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health',
@@ -237,7 +237,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'discover_platform_api', 'call_platform_api',
       'discover_platform_data', 'call_platform_rpc',
       // Calculators (all users; deterministic, free, no upstream API)
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'open_product_lab', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       // Image-driven post-processing tools (require an existing room image in the conversation)
       'apply_lighting_preset', 'generate_video',
@@ -287,7 +287,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'search_crm_by_kad', 'manage_appointments',
       // core search + calculators (all users)
       'knowledge_base_search', 'read_document_section', 'material_search', 'analyze_inspiration_url',
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'open_product_lab', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       // AI Assessment — the real-estate subject. Baxter is the agent that would be asked "why is
       // this listing not moving", and this is the tool that answers it from the data.
@@ -305,7 +305,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
     description: 'Product & business — catalogs, B2B research, product knowledge-graph, tech radar, job research',
     allowedRoles: ['viewer', 'member', 'admin', 'owner'],
     tools: [
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'open_product_lab', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       'knowledge_base_search', 'read_document_section', 'material_search', 'visual_search', 'analyze_inspiration_url',
       'create_catalog', 'attach_catalog_pdfs', 'extract_from_catalog_pdfs', 'translate_pdf_to_catalog',
@@ -357,7 +357,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
     allowedRoles: ['viewer', 'member', 'admin', 'owner'],
     tools: [
       'visual_search',
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'open_product_lab', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       'knowledge_base_search', 'read_document_section', 'material_search', 'analyze_inspiration_url',
       'seo_research_keyword', 'seo_keyword_difficulty', 'seo_keyword_suggestions', 'seo_search_intent',
@@ -406,7 +406,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
     allowedRoles: ['viewer', 'member', 'admin', 'owner'],
     tools: [
       'visual_search', 'analyze_inspiration_url',
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'open_product_lab', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       'knowledge_base_search', 'read_document_section', 'material_search',
       'web_search', 'web_fetch', 'web_research_validate',
@@ -465,7 +465,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
     allowedRoles: ['viewer', 'member', 'admin', 'owner'],
     tools: [
       'material_search', 'visual_search', 'analyze_inspiration_url',
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'open_product_lab', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
       'knowledge_base_search', 'read_document_section',
       'web_search', 'web_fetch', 'web_research_validate',

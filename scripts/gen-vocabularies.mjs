@@ -325,6 +325,8 @@ export const VOCABULARIES = [
     'src/lib/calculators/heatPumpSizing.ts',
     'supabase/functions/_shared/calculators/heatPumpSizing.generated.ts',
   ],
+  ['src/lib/labs/heatPump.ts', 'supabase/functions/_shared/labs/heatPump.generated.ts'],
+  ['src/lib/labs/labSpec.ts', 'supabase/functions/_shared/labs/labSpec.generated.ts'],
   [
     // What counts as a LINK in a message body. The bubble renders the segments and inbox-api
     // checks the URL you asked to preview is one the thread actually contains — two readers of

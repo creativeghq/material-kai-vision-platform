@@ -172,7 +172,7 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
     // — an SEO agent — they read as the app having no idea what it is for.
     starterAgents: ['erp', 'interior-designer', 'property-advisor'],
     tool_ids: [
-      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
+      'calculate_heat_pump_sizing', 'calculate_heating_cost_comparison', 'open_product_lab', 'calculate_interior_design_cost', 'calculate_tile_quantity', 'calculate_kitchen_cost',
       'plan_tile_installation', 'estimate_project_plan',
     ],
     quick_starts: [
@@ -190,6 +190,12 @@ export const EVERYDAY_TOOLKITS: ToolkitDefinition[] = [
         form: [
           { key: 'floor_area_m2', label: 'Heated Floor Area (m²)', kind: 'number', required: true, placeholder: '120' },
         ],
+      },
+      {
+        label: 'See How a Heat Pump Performs',
+        description: 'Estimated COP at an outdoor temperature and heating system, with the interactive article',
+        icon: 'BookOpen',
+        prompt: 'What COP will a heat pump get at -5 °C with existing radiators?',
       },
       {
         label: 'Compare Heating Costs',

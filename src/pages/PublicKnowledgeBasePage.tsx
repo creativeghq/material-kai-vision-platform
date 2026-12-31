@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { ProductLab } from '@/components/features/labs/ProductLab';
+import { isLabDoc } from '@/lib/labs/labSpec';
 import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import GithubSlugger from 'github-slugger';
@@ -486,6 +488,7 @@ export const PublicKnowledgeBasePage: React.FC = () => {
               </Button>
               <KbDocPdfButton docId={selectedDoc.id} label="PDF" variant="outline" />
             </div>
+            {isLabDoc(selectedDoc.metadata) && <div className="mb-10"><ProductLab key={selectedDoc.id} metadata={selectedDoc.metadata} /></div>}
             <div className="max-w-none">
               <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug]} components={mdComponents}>
                 {articleMarkdown}

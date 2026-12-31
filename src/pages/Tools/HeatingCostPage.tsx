@@ -28,6 +28,8 @@ import {
   type AcType,
   type HeatingMethodKey,
 } from '@/lib/calculators/heatingCostComparison';
+import { EMITTER_OPTIONS, emitterFlowTempC, type EmitterType } from '@/lib/calculators/heatPumpSizing';
+import { seasonalCop } from '@/lib/labs/heatPump';
 import { ToolsShell, ToolHeader } from './toolsShared';
 import { formatMoney, formatNumber } from '@/utils/decimal';
 
@@ -47,7 +49,9 @@ export default function HeatingCostPage() {
   const [oilPrice, setOilPrice] = useState(String(HEATING_COST_DEFAULTS.oilPricePerLitre));
   const [gasPrice, setGasPrice] = useState(String(HEATING_COST_DEFAULTS.gasPricePerKwh));
   const [woodPrice, setWoodPrice] = useState(String(HEATING_COST_DEFAULTS.woodPricePerKg));
-  const [hpCop, setHpCop] = useState(String(HEATING_COST_DEFAULTS.heatPumpCop));
+  const [emitter, setEmitter] = useState<EmitterType>('low_temp_radiator');
+  const [typedCop, setTypedCop] = useState<string | null>(null);
+  const hpCop = typedCop ?? String(seasonalCop(emitterFlowTempC(emitter)));
   const [acType, setAcType] = useState<AcType>('inverter');
 
   const result = useMemo(() => {
@@ -108,10 +112,24 @@ export default function HeatingCostPage() {
             </div>
 
             <Separator />
+            <div>
+              <Label htmlFor="hc-emitter">Heat Pump Feeds</Label>
+              <Select value={emitter} onValueChange={(v) => { setEmitter(v as EmitterType); setTypedCop(null); }}>
+                <SelectTrigger id="hc-emitter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {EMITTER_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Cooler water means a better COP. The COP below is typical for this system over a season; type your own if you know it.
+              </p>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="hpcop">Heat-Pump COP</Label>
-                <Input id="hpcop" type="number" inputMode="decimal" min={1} step={0.1} value={hpCop} onChange={(e) => setHpCop(e.target.value)} />
+                <Input id="hpcop" type="number" inputMode="decimal" min={1} step={0.1} value={hpCop} onChange={(e) => setTypedCop(e.target.value)} />
               </div>
               <div>
                 <Label htmlFor="hc-ac-type">A/C type</Label>

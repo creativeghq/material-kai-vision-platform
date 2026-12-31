@@ -34,6 +34,7 @@ import {
   type GlazingExposure,
   type InsulationLevel,
 } from '@/lib/calculators/heatPumpSizing';
+import { LabArticleLink } from '@/components/features/labs/LabArticleLink';
 import { ToolsShell, ToolHeader } from './toolsShared';
 import { Row } from '@/components/features/ai/HeatPumpResultCard';
 
@@ -71,6 +72,8 @@ export default function HeatPumpToolPage() {
       occupants: Math.max(1, parseInt(occupants, 10) || 1),
     });
   }, [floorArea, ceiling, insulation, zone, emitter, glazing, includeDhw, occupants, overrideTemp, tempInvalid]);
+
+  const labQuery = new URLSearchParams({ area: floorArea, insulation, emitter, ...(overrideTemp === undefined ? {} : { outdoor: String(overrideTemp) }) });
 
   return (
     <ToolsShell>
@@ -224,6 +227,7 @@ export default function HeatPumpToolPage() {
                   <Row label="Required Flow Temp" value={`${result.flowTempC} °C`} muted />
                   <p className="text-xs text-muted-foreground leading-relaxed pt-1">{result.emitterNote}</p>
                   <p className="text-xs text-muted-foreground/80 leading-relaxed">{result.climateBasis}</p>
+                  <LabArticleLink lab="heat_pump" query={labQuery}>See How It Works in This House</LabArticleLink>
                 </CardContent>
               </Card>
 

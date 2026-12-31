@@ -4,6 +4,7 @@ export const WORKSPACE_TOOLS = [
   group(() => import('../../_shared/tools/calculator-tools.ts'), 'everyone', {
     calculate_heat_pump_sizing: (m, c) => m.createHeatPumpSizingTool(c.onChunk),
     calculate_heating_cost_comparison: (m, c) => m.createHeatingCostComparisonTool(c.onChunk),
+    open_product_lab: (m, c) => m.createProductLabTool(c.supabase),
     calculate_interior_design_cost: (m, c) => m.createInteriorDesignCostTool(c.onChunk),
     calculate_tile_quantity: (m, c) => m.createTileQuantityTool(c.onChunk),
     calculate_kitchen_cost: (m, c) => m.createKitchenCostTool(c.supabase, c.onChunk),

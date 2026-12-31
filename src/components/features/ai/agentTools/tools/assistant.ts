@@ -99,6 +99,15 @@ export const ASSISTANT_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'open_product_lab', name: 'How It Works', category: 'Calculators',
+    credits: 0,
+    desc: 'Work out how a heat pump performs in given conditions and link the interactive article that shows it. Free, instant, no upstream API.',
+    examples: [
+      'What COP will a heat pump get at −10 °C with radiators?',
+      'How does a heat pump work when it is freezing outside?',
+    ],
+  },
+  {
     id: 'calculate_interior_design_cost', name: 'Interior Design Cost', category: 'Calculators',
     credits: 0,
     desc: 'Estimate the design fee of an interior design project from its area, property type and package, with the design timeline. Free, instant, no upstream API.',

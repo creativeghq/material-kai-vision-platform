@@ -3,25 +3,23 @@
 export type AcType = 'inverter' | 'simple';
 export type HeatingMethodKey = 'oil' | 'gas' | 'ac' | 'heat_pump' | 'energy_fireplace' | 'non_energy_fireplace';
 
-/** Greek-market default unit prices and COP — the one copy the page and the agent tool both read. */
+/** Greek-market default unit prices — the one copy the page and the agent tool both read. */
 export const HEATING_COST_DEFAULTS = {
   electricityPricePerKwh: 0.19,
   oilPricePerLitre: 1.246,
   gasPricePerKwh: 0.137,
   woodPricePerKg: 0.54,
-  heatPumpCop: 4,
 } as const;
 
 export interface HeatingCostInput {
   floorAreaM2: number;
   /** Building specific energy, kWh/m²·yr (sheet example: 132). User-supplied. */
   specificEnergyKwhM2Yr: number;
-  // Unit prices
   electricityPricePerKwh: number;
   oilPricePerLitre: number;
   gasPricePerKwh: number;
   woodPricePerKg: number;
-  // Equipment
+  /** Over a season. `seasonalCop` in src/lib/labs/heatPump.ts gives it when nobody states one. */
   heatPumpCop: number;
   acType: AcType; // inverter → COP 3, simple → COP 2
   // Advanced — defaults reproduce the sheet exactly
@@ -36,11 +34,9 @@ export interface HeatingCostInput {
 export interface HeatingMethodResult {
   key: HeatingMethodKey;
   label: string;
-  /** Consumption per year in the method's native unit. */
   unitsPerYear: number;
   unitLabel: string; // 'L', 'kWh', 'kg'
   annualCostEur: number;
-  /** Cheapest method gets rank 1. */
   rank: number;
   /** % more expensive than the cheapest method (0 for the cheapest). */
   pctVsCheapest: number;
@@ -91,12 +87,10 @@ export function computeHeatingCostComparison(input: HeatingCostInput): HeatingCo
     const litres = E / oilCalorific;
     raw.push({ key: 'oil', label: METHOD_LABELS.oil, unitsPerYear: round(litres), unitLabel: 'L', annualCostEur: round(litres * input.oilPricePerLitre) });
   }
-  // Gas — kWh = E
   {
     const kwh = E;
     raw.push({ key: 'gas', label: METHOD_LABELS.gas, unitsPerYear: round(kwh), unitLabel: 'kWh', annualCostEur: round(kwh * input.gasPricePerKwh) });
   }
-  // A/C — kWh = E / COP
   {
     const kwh = E / acCop;
     raw.push({
@@ -107,9 +101,8 @@ export function computeHeatingCostComparison(input: HeatingCostInput): HeatingCo
       annualCostEur: round(kwh * input.electricityPricePerKwh),
     });
   }
-  // Heat pump — kWh = E / COP
   {
-    const cop = Math.max(0.1, input.heatPumpCop || 4);
+    const cop = Math.max(0.1, input.heatPumpCop);
     const kwh = E / cop;
     raw.push({ key: 'heat_pump', label: METHOD_LABELS.heat_pump, unitsPerYear: round(kwh), unitLabel: 'kWh', annualCostEur: round(kwh * input.electricityPricePerKwh) });
   }
@@ -119,7 +112,6 @@ export function computeHeatingCostComparison(input: HeatingCostInput): HeatingCo
     const kg = (E / effCalorific) * woodFactor;
     raw.push({ key: 'energy_fireplace', label: METHOD_LABELS.energy_fireplace, unitsPerYear: round(kg), unitLabel: 'kg', annualCostEur: round(kg * input.woodPricePerKg) });
   }
-  // Open / non-energy fireplace
   {
     const effCalorific = nonEnergyFpEff * woodRawCalorific;
     const kg = (E / effCalorific) * woodFactor;
@@ -147,6 +139,7 @@ export function computeHeatingCostComparison(input: HeatingCostInput): HeatingCo
       nonEnergyFireplaceEfficiency: nonEnergyFpEff,
       woodEmpiricalFactor: woodFactor,
       acCop,
+      heatPumpCop: input.heatPumpCop,
     },
   };
 }

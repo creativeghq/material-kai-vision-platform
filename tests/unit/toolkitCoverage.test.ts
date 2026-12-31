@@ -101,8 +101,8 @@ const OPTIONS_EXEMPT = new Set([
   'mail_rules',
   // A discount is one sentence naming a factory or customer, asked for in the quick-start; every change is approved.
   'factory_pricing', 'customer_discounts',
-  // A template is named by `list`; saving one is a name and a text, asked for in the quick-start.
-  'mail_templates',
+  // A template is named by `list` and saved from a text; a lab answers one question. Both asked for in the quick-start.
+  'mail_templates', 'open_product_lab',
   // Driven by an attached image or a guided wizard, not by a field form.
   'visual_search', 'generate_presentation_sheet',
   // Same shape: its `room` / `furnitureStyle` enums are the VirtualStagingModal's two

@@ -23,10 +23,11 @@ import { absorbedGroups, deriveComposition, hasComposition, rateChoices, type Zo
 import { foldOverheadsForAnon } from '../blueprint/anon-pricing.ts';
 import { compositionFromLengths } from '../blueprint/run-lengths.ts';
 import {
-  computeHeatPumpSizing,
+  computeHeatPumpSizing, emitterFlowTempC, heatLossWPerK,
   type ClimateZone, type EmitterType, type GlazingExposure, type InsulationLevel,
 } from '../calculators/heatPumpSizing.generated.ts';
 import { computeHeatingCostComparison, HEATING_COST_DEFAULTS, type AcType } from '../calculators/heatingCostComparison.generated.ts';
+import { computeHeatPumpLab, seasonalCop } from '../labs/heatPump.generated.ts';
 import { computeInteriorDesignCost, type InteriorPackage, type InteriorPropertyType } from '../calculators/interiorDesignCost.generated.ts';
 import { computeTileQuantity, TILE_LAYOUTS, TILE_OVERAGE_PCT, tilePriceBand, type TileLayout } from '../calculators/tileQuantity.generated.ts';
 import {
@@ -117,6 +118,7 @@ export const createHeatingCostComparisonTool = (onChunk: ChunkSink) => {
       gas_price_per_kwh?: number;
       wood_price_per_kg?: number;
       heat_pump_cop?: number;
+      emitter?: EmitterType;
       ac_type?: AcType;
       distribution_factor?: number;
       oil_calorific_kwh_per_litre?: number;
@@ -134,7 +136,7 @@ export const createHeatingCostComparisonTool = (onChunk: ChunkSink) => {
         oilPricePerLitre: input.oil_price_per_litre ?? HEATING_COST_DEFAULTS.oilPricePerLitre,
         gasPricePerKwh: input.gas_price_per_kwh ?? HEATING_COST_DEFAULTS.gasPricePerKwh,
         woodPricePerKg: input.wood_price_per_kg ?? HEATING_COST_DEFAULTS.woodPricePerKg,
-        heatPumpCop: input.heat_pump_cop ?? HEATING_COST_DEFAULTS.heatPumpCop,
+        heatPumpCop: input.heat_pump_cop ?? seasonalCop(emitterFlowTempC(input.emitter ?? 'low_temp_radiator')),
         acType: input.ac_type ?? 'inverter',
         // Physical constants the ΠΕΑ may state differently for a given building. The web
         // calculator has always accepted these; the agent silently could not.
@@ -158,7 +160,7 @@ export const createHeatingCostComparisonTool = (onChunk: ChunkSink) => {
       description:
         'Compare the ANNUAL RUNNING COST of six heating methods (heating oil, natural gas, A/C, heat pump, energy fireplace, open fireplace) for one dwelling. Deterministic, free, instant — no external API. ' +
         'Use when a user asks which heating method is cheapest to run, or to compare heating running costs. ' +
-        'Requires floor area + the building energy intensity (kWh/m²·yr, from the ΠΕΑ). Unit prices and the heat-pump COP have sensible Greek-market defaults but should be overridden when the user gives them. ' +
+        'Requires floor area + the building energy intensity (kWh/m²·yr, from the ΠΕΑ). Unit prices have Greek-market defaults and the heat-pump COP follows the emitter; override either when the user gives it. ' +
         'Returns each method ranked by yearly cost with consumption per year. Running cost only — excludes equipment + installation.',
       schema: z.object({
         floor_area_m2: z.number().positive().describe('Heated floor area in m².'),
@@ -167,13 +169,66 @@ export const createHeatingCostComparisonTool = (onChunk: ChunkSink) => {
         oil_price_per_litre: z.number().optional().describe(`€/litre heating oil (default ${HEATING_COST_DEFAULTS.oilPricePerLitre}).`),
         gas_price_per_kwh: z.number().optional().describe(`€/kWh natural gas (default ${HEATING_COST_DEFAULTS.gasPricePerKwh}).`),
         wood_price_per_kg: z.number().optional().describe(`€/kg firewood (default ${HEATING_COST_DEFAULTS.woodPricePerKg}).`),
-        heat_pump_cop: z.number().optional().describe(`Heat-pump seasonal COP (default ${HEATING_COST_DEFAULTS.heatPumpCop}).`),
+        heat_pump_cop: z.number().optional().describe('Heat-pump seasonal COP (SCOP), only when the user or the product states it. Left out, it is the typical figure for the emitter.'),
+        emitter: z.enum(['underfloor', 'fan_coil', 'low_temp_radiator', 'high_temp_radiator']).optional().describe('What the heat pump would feed. Sets its seasonal COP when none is stated. Default low_temp_radiator; say so when you rely on it.'),
         ac_type: z.enum(['inverter', 'simple']).optional().describe('A/C type: inverter (COP 3) or simple (COP 2). Default inverter.'),
         distribution_factor: z.number().optional().describe('Distribution/emission losses multiplier on useful demand (default 1.16286).'),
         oil_calorific_kwh_per_litre: z.number().optional().describe('Heating-oil calorific value in kWh/litre (default 10.71).'),
         wood_calorific_kwh_per_kg: z.number().optional().describe('Raw firewood calorific value in kWh/kg (default 6.0101).'),
         energy_fireplace_efficiency: z.number().optional().describe('Energy-fireplace efficiency, 0–1 (default 0.85).'),
         open_fireplace_efficiency: z.number().optional().describe('Open-fireplace efficiency, 0–1 (default 0.3).'),
+      }),
+    },
+  );
+};
+
+export const createProductLabTool = (supabase: any) => {
+  return tool(
+    async (input: {
+      lab: 'heat_pump'; outdoor_temp_c: number; emitter: EmitterType; room_temp_c?: number;
+      floor_area_m2?: number; insulation_level?: InsulationLevel;
+    }) => {
+      const area = input.floor_area_m2 ?? 100;
+      const insulation = input.insulation_level ?? 'medium';
+      const room = input.room_temp_c ?? 20;
+      const flowC = emitterFlowTempC(input.emitter);
+      const result = computeHeatPumpLab({
+        outdoorC: input.outdoor_temp_c, roomC: room, flowC,
+        heatLossWPerK: heatLossWPerK({ floorAreaM2: area, insulationLevel: insulation }),
+      });
+      const { data, error } = await supabase.from('kb_docs').select('slug, title')
+        .eq('metadata->lab->>key', input.lab).eq('status', 'published').eq('visibility', 'public')
+        .order('published_at', { ascending: true }).limit(1).maybeSingle();
+      const query = new URLSearchParams({
+        outdoor: String(input.outdoor_temp_c), room: String(room), area: String(area), insulation, emitter: input.emitter,
+      });
+      return JSON.stringify({
+        success: true,
+        cop: result.cop, water_temp_c: flowC, heat_needed_kw: result.heatKW, electricity_kw: result.electricKW,
+        assumed: {
+          ...(input.floor_area_m2 === undefined && { floor_area_m2: area }),
+          ...(input.insulation_level === undefined && { insulation_level: insulation }),
+          ...(input.room_temp_c === undefined && { room_temp_c: room }),
+        },
+        basis: 'Estimate for a typical air-to-water unit, within about 20% of published test figures. Not the figure of a named product.',
+        link: data?.slug ? `[${data.title}](/knowledge-base/${data.slug}?${query})` : null,
+        ...(error && { link_error: 'The interactive article could not be looked up.' }),
+      });
+    },
+    {
+      name: 'open_product_lab',
+      description:
+        'Work out how a product performs in given conditions and link the interactive article that shows it. Free, instant. ' +
+        'Today: heat_pump, for "what COP will I get at −10 °C with radiators?" or "how does a heat pump work?". ' +
+        'Answer in one or two sentences with the figures, say it is an estimate, name anything in `assumed`, and give the link once. Never present it as the figure of a specific model. ' +
+        'To choose a size use calculate_heat_pump_sizing; for yearly cost use calculate_heating_cost_comparison.',
+      schema: z.object({
+        lab: z.enum(['heat_pump']).describe('Which lab.'),
+        outdoor_temp_c: z.number().min(-20).max(20).describe('Outdoor air temperature in °C.'),
+        emitter: z.enum(['underfloor', 'fan_coil', 'low_temp_radiator', 'high_temp_radiator']).describe('What the heat pump feeds. For plain "radiators", low_temp_radiator is ~50 °C and high_temp_radiator is existing radiators at ~60 °C: ask, or answer for both.'),
+        room_temp_c: z.number().min(15).max(25).optional().describe('Room temperature in °C (default 20).'),
+        floor_area_m2: z.number().min(30).max(400).optional().describe('Heated floor area in m² (default 100).'),
+        insulation_level: z.enum(['none', 'medium', 'modern', 'passive']).optional().describe('none = pre-1980; medium = post-1980 partial (default); modern = well insulated; passive = nZEB.'),
       }),
     },
   );

@@ -10,18 +10,24 @@ import { ProductDocumentDownload } from '@/components/features/products/ProductD
 import { ProductDatasheetButton } from '@/components/features/products/ProductDatasheetButton';
 import type { ProductDetail } from '@/components/features/products/product-detail/buildProductDetail';
 import { NoneYet } from '@/components/core/hub/NoneYet';
+import { LabArticleLink } from '@/components/features/labs/LabArticleLink';
+import { ProductLab } from '@/components/features/labs/ProductLab';
+import { isLabDoc, labFitsProduct, parseLabSpec } from '@/lib/labs/labSpec';
 
-// snake_case_field → "Snake Case Field" for displaying raw metadata keys.
-// Unicode-safe; handles accented chars, Greek letters, hyphens.
 const prettyFieldLabel = (k: string): string =>
   k.replace(/_/g, ' ').replace(/\b\p{L}/gu, c => c.toUpperCase());
 
-/** Documents linked to the product. */
 export const ProductKnowledgeTab: React.FC<{ h: ProductDetail }> = ({ h }) => {
   const {
-    product, activeWorkspaceId, kbDraftCount, kbDocs, publishingDocId, isOwnProduct, canEditCertificates,
+    product, activeWorkspaceId, kbDraftCount, kbDocs: linkedDocs, publishingDocId, isOwnProduct, canEditCertificates,
     certList, findCertificateDoc, openKnowledgeDoc, publishKbDoc,
   } = h;
+  const fields: Record<string, unknown> = { ...(product as unknown as { attributes?: Record<string, unknown> }).attributes, ...(product.metadata as object | null) };
+  const labOf = (metadata: unknown) => (isLabDoc(metadata) ? parseLabSpec(metadata) : null);
+  const kbDocs = linkedDocs.filter((d) => {
+    const lab = labOf(d.metadata);
+    return !lab || labFitsProduct(lab, fields.product_type);
+  });
   return (
     <TabsContent value="knowledge" className="mt-6">
       <div className="space-y-4">
@@ -72,7 +78,6 @@ export const ProductKnowledgeTab: React.FC<{ h: ProductDetail }> = ({ h }) => {
                 const g = d.relationship_type || 'other';
                 (groups[g] = groups[g] || []).push(d);
               }
-              // Preferred display order
               const order = [
                 'packaging',
                 'care',
@@ -137,10 +142,17 @@ export const ProductKnowledgeTab: React.FC<{ h: ProductDetail }> = ({ h }) => {
                             {doc.summary}
                           </p>
                         )}
-                        <div className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
-                          {(doc.content_markdown || doc.content || '').slice(0, 1500)}
-                          {(doc.content_markdown || doc.content || '').length > 1500 && '…'}
-                        </div>
+                        {isLabDoc(doc.metadata) ? (
+                          <div className="space-y-4">
+                            <ProductLab metadata={doc.metadata} product={{ name: product.name, fields }} />
+                            {labOf(doc.metadata) && <LabArticleLink lab={labOf(doc.metadata)!.key}>Read the Full Article</LabArticleLink>}
+                          </div>
+                        ) : (
+                          <div className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
+                            {(doc.content_markdown || doc.content || '').slice(0, 1500)}
+                            {(doc.content_markdown || doc.content || '').length > 1500 && '…'}
+                          </div>
+                        )}
                         {Array.isArray((doc.metadata as any)?.key_points) &&
                           (doc.metadata as any).key_points.length > 0 && (
                           <ul className="mt-3 space-y-1">
