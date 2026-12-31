@@ -26,7 +26,6 @@ export default {
     const res = await env.ASSETS.fetch(request);
     if (res.status !== 404) return res;
     if (!SPA_ROUTE.test(url.pathname)) {
-      // `_headers` marks a miss immutable too, so the browser would remember it for a year.
       const miss = new Response(res.body, res);
       miss.headers.set('Cache-Control', 'no-store');
       return miss;
