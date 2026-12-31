@@ -221,7 +221,7 @@ export const SocialAccountsTab: React.FC = () => {
   const handleConnect = async (platform: string) => {
     if (!user) return;
     if (!workspaceId) {
-      toast({ title: 'Workspace not found', description: 'Could not determine your workspace. Please refresh.', variant: 'destructive' });
+      toast({ title: 'Workspace not found', description: 'Refresh the page and try again.', variant: 'destructive' });
       return;
     }
     setConnecting(platform);

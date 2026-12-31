@@ -17,6 +17,7 @@ import { moodboardAPI } from '@/services/moodboardAPI';
 import type { MoodBoard } from '@/types/materials';
 import { ProjectPickerInline } from '@/modules/projects/components/ProjectPickerInline';
 import { useActiveMoodboard } from '@/contexts/ActiveMoodboardContext';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface AddToMoodboardModalProps {
   productId: string;
@@ -62,8 +63,8 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
     } catch (error) {
       console.error('Error loading moodboards:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load moodboards',
+        title: 'Could not load moodboards',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -107,8 +108,8 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
     } catch (error) {
       console.error('Error adding to moodboard:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to add product to moodboard',
+        title: 'Could not add product to moodboard',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -156,8 +157,8 @@ export const AddToMoodboardModal: React.FC<AddToMoodboardModalProps> = ({
     } catch (error) {
       console.error('Error creating moodboard:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to create moodboard',
+        title: 'Could not create moodboard',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

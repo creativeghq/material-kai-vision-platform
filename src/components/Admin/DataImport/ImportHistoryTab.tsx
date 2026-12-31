@@ -13,6 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { edgeError } from '@/utils/edgeError';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/utils/errorText';
 import ScheduleImportModal from './ScheduleImportModal';
 import { XMLImportJobCard, XMLImportJob } from './XMLImportJobCard';
 import { PDF_JOB_TYPES } from '../AsyncJobQueueMonitor/constants';
@@ -134,7 +135,7 @@ const ImportHistoryTab: React.FC = () => {
       setJobs(allJobs);
     } catch (error) {
       console.error('Error loading import history:', error);
-      if (!quiet) toast({ title: 'Error', description: 'Failed to load import history', variant: 'destructive' });
+      if (!quiet) toast({ title: 'Could not load import history', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }

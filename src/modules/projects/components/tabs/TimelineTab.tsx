@@ -13,6 +13,7 @@ import { projectSectionPath } from '../../projectSections';
 import { formatDate } from '@/utils/datetime';
 import { formatMoney as formatMoneyValue } from '@/utils/decimal';
 import { humanizeLabel } from '@/utils/humanize';
+import { getErrorMessage } from '@/utils/errorText';
 import { listProjectActivity } from '../../services/projectActivityService';
 
 interface TimelineTabProps {
@@ -142,7 +143,7 @@ export const TimelineTab: React.FC<TimelineTabProps> = ({ projectId }) => {
       setLoading(true);
       setEvents(await listProjectActivity(projectId, 200));
     } catch (_err) {
-      toast({ title: 'Failed to load timeline', variant: 'destructive' });
+      toast({ title: 'Could not load timeline', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

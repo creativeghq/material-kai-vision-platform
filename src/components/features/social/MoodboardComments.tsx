@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { withAuthors, type DisplayProfile } from '@/services/displayProfilesService';
 import { flowEventService } from '@/services/flows/flowEventService';
 import { UserAvatar } from '@/components/core/ui/UserAvatar';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Comment {
   id: string;
@@ -59,7 +60,7 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
       .single();
 
     if (error) {
-      toast({ title: 'Error', description: 'Could not post comment.', variant: 'destructive' });
+      toast({ title: 'Could not post comment', description: getErrorMessage(error), variant: 'destructive' });
     } else {
       const [posted] = await withAuthors([data]);
       setComments((prev) => [...prev, posted]);
@@ -92,7 +93,7 @@ export const MoodboardComments: React.FC<MoodboardCommentsProps> = ({
     // database — it came back on the next load with no indication why.
     const { error } = await supabase.from('moodboard_comments').delete().eq('id', id);
     if (error) {
-      toast({ title: 'Error', description: 'Could not delete comment.', variant: 'destructive' });
+      toast({ title: 'Could not delete comment', description: getErrorMessage(error), variant: 'destructive' });
       return;
     }
     setComments((prev) => prev.filter((c) => c.id !== id));

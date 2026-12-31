@@ -24,6 +24,7 @@ import { statusTone } from '@/utils/statusTone';
 import { messagingService, MessagingTemplate } from '../services';
 import type { MessageType } from '../services/types';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { getErrorMessage } from '@/utils/errorText';
 
 const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-foreground" />;
 
@@ -61,8 +62,8 @@ export const MessagingTemplatesTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading templates:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load messaging templates',
+        title: 'Could not load messaging templates',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -83,8 +84,8 @@ export const MessagingTemplatesTab: React.FC = () => {
     } catch (error) {
       console.error('Error deleting template:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to delete template',
+        title: 'Could not delete template',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -111,8 +112,8 @@ export const MessagingTemplatesTab: React.FC = () => {
     } catch (error) {
       console.error('Error duplicating template:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to duplicate template',
+        title: 'Could not duplicate template',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -409,8 +410,8 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ template, workspaceId, on
     } catch (error) {
       console.error('Error saving template:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to save template',
+        title: 'Could not save template',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

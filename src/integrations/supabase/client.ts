@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import { getRequestWorkspaceId } from '@/utils/activeWorkspace';
 import { noteRead, OFFLINE_MESSAGE, plainDbMessage } from './readFailures';
 import { shareReads } from './sharedReads';
+import { isSingleRowWrite, refuseEmptyWrite, withRowCount } from './singleWrite';
+import { withEdgeReason } from '@/utils/edgeError';
 
 const supabaseUrl = process.env.SUPABASE_URL || '';
 const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || '';
@@ -20,10 +22,12 @@ if (!supabaseUrl || !supabaseAnonKey) {
 const fetchWithWorkspace: typeof fetch = (input, init) => {
   const workspaceId = getRequestWorkspaceId();
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  if (!workspaceId || !url.includes('/rest/v1/')) return fetch(input, init);
+  if (!url.includes('/rest/v1/')) return fetch(input, init);
   const headers = new Headers(init?.headers);
-  headers.set('x-workspace-id', workspaceId);
-  return fetch(input, { ...init, headers });
+  if (workspaceId) headers.set('x-workspace-id', workspaceId);
+  const one = isSingleRowWrite(url, (init?.method ?? 'GET').toUpperCase(), headers);
+  const sent = fetch(input, { ...init, headers: one ? withRowCount(headers) : headers });
+  return one ? sent.then(refuseEmptyWrite) : sent;
 };
 
 const readable = (run: typeof fetch): typeof fetch => async (input, init) => {
@@ -69,5 +73,13 @@ export const supabase = (createClient as any)(supabaseUrl, supabaseAnonKey, {
     },
   },
 });
+
+const functionsOf = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(supabase), 'functions')?.get;
+if (functionsOf) {
+  Object.defineProperty(supabase, 'functions', {
+    configurable: true,
+    get() { return withEdgeReason(functionsOf.call(supabase)); },
+  });
+}
 
 export default supabase;

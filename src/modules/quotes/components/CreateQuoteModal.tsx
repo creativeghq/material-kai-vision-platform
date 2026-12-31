@@ -23,6 +23,7 @@ import { entityTemplatesService } from '@/services/entityTemplatesService';
 import { getActiveWorkspaceId } from '@/utils/activeWorkspace';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCreateFormCustomFields } from '@/components/business/custom-fields/CustomFieldsPanel';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface CreateQuoteModalProps {
   open: boolean;
@@ -168,8 +169,8 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
     } catch (error) {
       console.error('Error creating quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to create quote',
+        title: 'Could not create quote',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

@@ -11,6 +11,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { onEnterOrSpace } from '@/utils/a11y';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface EmailAction {
   id: string;
@@ -63,8 +64,8 @@ export const AssignTemplateModal: React.FC<AssignTemplateModalProps> = ({
     } catch (error) {
       console.error('Error loading templates:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load templates',
+        title: 'Could not load templates',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -92,8 +93,8 @@ export const AssignTemplateModal: React.FC<AssignTemplateModalProps> = ({
     } catch (error) {
       console.error('Error assigning template:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to assign template',
+        title: 'Could not assign template',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

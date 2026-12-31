@@ -44,7 +44,7 @@ async function ensureMonthlyReport(
 ): Promise<string> {
   const { start, end, label } = monthBounds(spentAt);
   const title = `Revolut card — ${label}`;
-  const { data: existing } = await service
+  const { data: existing, error: findErr } = await service
     .from('trip_expense_reports')
     .select('id')
     .eq('workspace_id', workspaceId)
@@ -53,7 +53,10 @@ async function ensureMonthlyReport(
     .eq('currency', currency)
     .eq('trip_start', start)
     .eq('title', title)
+    .order('created_at')
+    .limit(1)
     .maybeSingle();
+  if (findErr) throw findErr;
   if (existing) return existing.id as string;
   const { data: created, error } = await service
     .from('trip_expense_reports')

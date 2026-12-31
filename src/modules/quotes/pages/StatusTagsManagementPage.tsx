@@ -25,6 +25,7 @@ import { quotesService, StatusTag } from '../services/QuotesService';
 import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { HubEmptyState } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const StatusTagsManagement: React.FC = () => {
   const { toast } = useToast();
@@ -51,8 +52,8 @@ export const StatusTagsManagement: React.FC = () => {
     } catch (error) {
       console.error('Error loading status tags:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load status tags',
+        title: 'Could not load status tags',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -89,8 +90,8 @@ export const StatusTagsManagement: React.FC = () => {
     } catch (error) {
       console.error('Error creating status tag:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to create status tag',
+        title: 'Could not create status tag',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

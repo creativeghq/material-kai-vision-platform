@@ -440,7 +440,8 @@ Deno.serve(withApiLogging('real-estate-api', async (req) => {
         // record a price-history row when price changes; flag a drop for buyer-match alerts
         let priceDropped = false;
         if (payload.price !== undefined) {
-          const { data: cur } = await supabase.from('properties').select('price, currency').eq('id', id).single();
+          const { data: cur, error: curErr } = await supabase.from('properties').select('price, currency').eq('id', id).single();
+          if (curErr) throw new HttpError(500, curErr.message);
           if (cur && Number(cur.price) !== Number(payload.price)) {
             await supabase.from('property_price_history').insert({ workspace_id: workspaceId, property_id: id, price: payload.price, currency: (payload.currency as string) ?? cur.currency, note: 'list price updated' });
             if (payload.price != null && cur.price != null && Number(payload.price) < Number(cur.price)) priceDropped = true;

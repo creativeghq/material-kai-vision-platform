@@ -14,6 +14,7 @@ import { GlobalAdminHeader } from '@/components/Admin/GlobalAdminHeader';
 import { QuoteTermsCard } from '../components/QuoteTermsCard';
 import { QuotePaymentDefaultsCard } from '../components/QuotePaymentOptions';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface QuoteSettingsProps {
   /** Render without the page header — used when mounted inside a Sheet panel. */
@@ -76,8 +77,8 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
     } catch (error) {
       console.error('Error loading settings:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load quote settings',
+        title: 'Could not load quote settings',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -114,8 +115,8 @@ export const QuoteSettingsPage: React.FC<QuoteSettingsProps> = ({ embedded = fal
     } catch (error) {
       console.error('Error saving settings:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to save settings',
+        title: 'Could not save settings',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

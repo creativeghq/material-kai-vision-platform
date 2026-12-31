@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { HubFigures } from '@/components/core/hub';
 import { formatNumber } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface EmailAction {
   id: string;
@@ -103,8 +104,8 @@ export const ActionStatisticsModal: React.FC<ActionStatisticsModalProps> = ({
     } catch (error) {
       console.error('Error loading statistics:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load statistics',
+        title: 'Could not load statistics',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

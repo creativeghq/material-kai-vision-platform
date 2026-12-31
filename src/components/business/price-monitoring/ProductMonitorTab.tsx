@@ -288,7 +288,7 @@ export const ProductMonitorTab: React.FC<ProductMonitorTabProps> = ({
       setSources(adapted);
     } catch (err) {
       console.error('Failed to load tracked-query data', err);
-      toast({ title: 'Error', description: 'Could not load retailer list', variant: 'destructive' });
+      toast({ title: 'Could not load retailer list', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }

@@ -17,6 +17,7 @@ import { FilterBar, scopedFilterValue, useFilters } from '@/components/core/filt
 import { useToast } from '@/hooks/use-toast';
 import { messagingService, MessagingOptout, MessagingChannelType } from '../services';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { getErrorMessage } from '@/utils/errorText';
 import { normalizeToE164 } from '../phoneNumber';
 import { buildMessagingOptoutFilters } from './messagingFilters';
 import { format } from 'date-fns';
@@ -72,8 +73,8 @@ export const MessagingOptoutsTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading opt-outs:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load opt-out list',
+        title: 'Could not load opt-out list',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -94,8 +95,8 @@ export const MessagingOptoutsTab: React.FC = () => {
     } catch (error) {
       console.error('Error removing opt-out:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to remove opt-out',
+        title: 'Could not remove opt-out',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -278,8 +279,8 @@ const AddOptoutModal: React.FC<AddOptoutModalProps> = ({ workspaceId, defaultCha
     } catch (error) {
       console.error('Error adding opt-out:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to add opt-out',
+        title: 'Could not add opt-out',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

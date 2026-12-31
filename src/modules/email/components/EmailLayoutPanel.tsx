@@ -10,6 +10,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/core/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { getErrorMessage } from '@/utils/errorText';
 
 const BRAND_KEYS = ['brand_name', 'brand_url', 'brand_logo_url', 'brand_logo_dark_url', 'brand_footer_note'] as const;
 const LAYOUT_KEY = 'default_layout_html';
@@ -73,7 +74,7 @@ export const EmailLayoutPanel: React.FC = () => {
         setLayout(stored);
         await renderPreview(stored, 'transactional');
       } catch (_err) {
-        toast({ title: 'Error', description: 'Failed to load the email layout', variant: 'destructive' });
+        toast({ title: 'Could not load the email layout', description: getErrorMessage(_err), variant: 'destructive' });
       } finally {
         setLoading(false);
       }

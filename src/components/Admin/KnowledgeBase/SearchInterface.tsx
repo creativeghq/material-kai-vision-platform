@@ -11,6 +11,7 @@ import { KBDocument } from '@/services/knowledgeBaseService';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface SearchInterfaceProps {
   /** Open a document in the editor (from a search result click). */
@@ -103,8 +104,8 @@ export const SearchInterface: React.FC<SearchInterfaceProps> = ({ onOpen }) => {
     } catch (error) {
       console.error('Search failed:', error);
       toast({
-        title: 'Error',
-        description: 'Search failed. Please try again.',
+        title: 'Search failed',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

@@ -43,6 +43,7 @@ import { crmCategoriesService } from '@/services/crmCategoriesService';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface UserProfile {
   id: string;
@@ -412,8 +413,8 @@ export const UserDetailPage: React.FC = () => {
     } catch (error) {
       console.error('Error saving user:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to save user',
+        title: 'Could not save user',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

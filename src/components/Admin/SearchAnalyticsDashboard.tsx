@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { formatNumber } from '@/utils/decimal';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { HubFigures } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const SEARCH_TIME_RANGES = [
   { value: '7d', label: '7d' },
@@ -264,8 +265,8 @@ export const SearchAnalyticsDashboard = ({ tab, timeRange }: { tab: SearchAnalyt
     } catch (error) {
       console.error('Error loading analytics:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load search analytics',
+        title: 'Could not load search analytics',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

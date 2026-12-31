@@ -21,6 +21,7 @@ import { Textarea } from '@/components/core/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/core/ui/select';
 import { statusTone } from '@/utils/statusTone';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/utils/errorText';
 import { projectsService, type CollaboratorRole, type ProjectCollaborator } from '../services/projectsService';
 
 const ROLE_OPTIONS: Array<{ value: CollaboratorRole; label: string; hint: string }> = [
@@ -56,7 +57,7 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
       setLoading(true);
       setCollaborators(await projectsService.listCollaborators(projectId));
     } catch (_err) {
-      toast({ title: 'Failed to load collaborators', variant: 'destructive' });
+      toast({ title: 'Could not load collaborators', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -99,7 +100,7 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
       toast({ title: 'Access revoked' });
       await load();
     } catch (_err) {
-      toast({ title: 'Failed to revoke', variant: 'destructive' });
+      toast({ title: 'Could not revoke', description: getErrorMessage(_err), variant: 'destructive' });
     }
   };
 
@@ -108,7 +109,7 @@ export const InviteCollaboratorsModal: React.FC<InviteCollaboratorsModalProps> =
       await projectsService.resendCollaboratorInvite(id);
       toast({ title: 'Invitation re-sent', description: email });
     } catch (_err) {
-      toast({ title: 'Failed to re-send', variant: 'destructive' });
+      toast({ title: 'Could not re-send', description: getErrorMessage(_err), variant: 'destructive' });
     }
   };
 

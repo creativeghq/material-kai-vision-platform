@@ -1753,13 +1753,15 @@ class ProjectsService {
     if (!user) throw new Error('Not authenticated');
 
     // Check for existing active invite for the same email — prevent duplicates
-    const { data: existing } = await (supabase as any)
+    const { data: existing, error: existingErr } = await (supabase as any)
       .from('project_collaborators')
       .select('id, share_token')
       .eq('project_id', input.project_id)
       .ilike('email', email)
       .is('revoked_at', null)
+      .limit(1)
       .maybeSingle();
+    if (existingErr) throw existingErr;
     if (existing) {
       throw new Error('This email already has an active invitation. Revoke it first if you want to re-send.');
     }

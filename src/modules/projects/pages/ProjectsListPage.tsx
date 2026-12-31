@@ -36,6 +36,7 @@ import { CreateProjectModal } from '../components/CreateProjectModal';
 import { projectSectionPath } from '../projectSections';
 import { ProjectCategoryManager } from '../components/ProjectCategoryManager';
 import { useCustomFieldFilters } from '@/components/business/custom-fields/customFieldFilters';
+import { getErrorMessage } from '@/utils/errorText';
 import { ProjectCard, projectCoverSrc } from '../components/ProjectCard';
 import { projectsHeadline, runningProjects } from '../utils/runningProjects';
 import { PROJECT_STATUS_BADGE, PROJECT_STATUS_LABELS, PROJECT_STATUS_ORDER } from '../projectStatus';
@@ -185,7 +186,7 @@ export const ProjectsListPage: React.FC = () => {
       setCovers(top);
     } catch (err) {
       console.error('Failed to load projects:', err);
-      toast({ title: 'Failed to load projects', variant: 'destructive' });
+      toast({ title: 'Could not load projects', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

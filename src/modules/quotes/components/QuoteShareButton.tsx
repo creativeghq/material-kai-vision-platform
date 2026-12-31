@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/po
 import { useToast } from '@/hooks/use-toast';
 import { quotesService } from '../services/QuotesService';
 import { messagingService } from '@/modules/messaging/services/messagingService';
+import { getErrorMessage } from '@/utils/errorText';
 import { useNavigate } from 'react-router-dom';
 
 /**
@@ -49,7 +50,7 @@ export const QuoteShareButton: React.FC<Props> = ({ quoteId, enabled, token, onC
       onChange?.();
     } catch (err) {
       console.error('Failed to toggle quote share:', err);
-      toast({ title: 'Error', description: 'Could not update sharing.', variant: 'destructive' });
+      toast({ title: 'Could not update sharing', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

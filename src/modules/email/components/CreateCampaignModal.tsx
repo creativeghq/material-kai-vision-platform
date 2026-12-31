@@ -22,6 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 import { RadioGroup, RadioGroupItem } from '@/components/core/ui/radio-group';
 
 import { onEnterOrSpace } from '@/utils/a11y';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** The two radio lists, as data — six near-identical option blocks were copied out by hand,
  *  which is how one of them ended up with no handler at all (the disabled "filtered" row). */
@@ -199,8 +200,8 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
     } catch (error) {
       console.error('Error loading templates:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load templates',
+        title: 'Could not load templates',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -288,8 +289,8 @@ export const CreateCampaignModal: React.FC<CreateCampaignModalProps> = ({
     } catch (error) {
       console.error('Error creating campaign:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to create campaign',
+        title: 'Could not create campaign',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

@@ -22,6 +22,7 @@ import { SourceDocumentLink } from './SourceDocumentLink';
 
 import { onEnterOrSpace } from '@/utils/a11y';
 import { DataFields } from '@/components/shared/DataFields';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface ImagesTabProps {
   workspaceId: string;
@@ -81,8 +82,8 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
     } catch (error) {
       console.error('Failed to load images:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load images',
+        title: 'Could not load images',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -272,8 +273,8 @@ export const ImagesTab: React.FC<ImagesTabProps> = ({ workspaceId, jobIdFilter})
     } catch (error) {
       console.error('Re-classification failed:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to re-classify image',
+        title: 'Could not re-classify image',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

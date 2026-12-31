@@ -2751,3 +2751,21 @@ every product on every run, price matching lost its SKU anchors.
 - **Guarded by** [tests/unit/legacyShapeReads.test.ts](../tests/unit/legacyShapeReads.test.ts) (src + edge, retired keys read from `src/config/retiredFieldNames.ts`) and MIVAA's `tests/unit/test_legacy_shape_reads.py` (its own subset — MIVAA CI cannot see this repo). A retired key passes only when the canonical key is read within 4 lines (a fallback chain); allowlists are shrink-only with a reason per entry.
 - **Proven to fire:** 2026-12-26 — quiet against the live tree; a planted file with one read of each shape (v1 vision object, retired key by dot and by bracket, section path) failed all three checks in each runtime.
 - **Not covered:** SQL. A plpgsql function reading a retired key is found by grepping `pg_proc.prosrc` (how `rebuild_product_edges_unchecked` and `ontology_confirm_binding` were found), not by a test. Nor are section objects aliased to a local (`const designData = allData.design`) — the read through the alias is invisible to a line regex.
+
+### A failure the screen never mentions, closed at the shared connection — 2026-12-31
+
+Three shapes, guarded once each in shared code instead of at every call site. The unit guard is
+`tests/unit/honestFailures.test.ts`.
+
+- **A save that touched no row.** The database answers a refused `UPDATE` or `DELETE` with success and
+  0 rows. `src/integrations/supabase/singleWrite.ts` asks for the count on every write that names one
+  record, and turns 0 into an error. Bulk writes and `is null` / `in` conditions are left alone, because
+  0 rows is a normal answer there.
+- **A read that failed and was shown as nothing.** `ReadFailureNotice` in the app layout says so once per
+  page. On the server, `_shared/db-read-watch.ts` retries a dropped connection once and reports any
+  function that answered normally although one of its reads failed.
+- **A refusal without its reason.** The shared client puts a server function's own sentence into
+  `error.message`, and the guard refuses a "Could not …" message that carries no reason.
+
+Not covered: a server function that reads `{ data }` and treats a failure as "not found" still does the
+wrong thing. It is now reported, not prevented.

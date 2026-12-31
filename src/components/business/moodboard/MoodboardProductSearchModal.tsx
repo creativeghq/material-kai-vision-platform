@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { moodboardAPI } from '@/services/moodboardAPI';
 import { PRODUCT_IMAGE_SELECT, getProductImageUrl } from '@/utils/productMetadata';
 import { getOptimizedImageUrl } from '@/utils/imageUrl';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface SearchHit {
   id: string;
@@ -88,7 +89,7 @@ export const MoodboardProductSearchModal: React.FC<MoodboardProductSearchModalPr
       setHasSearched(true);
     } catch (err) {
       console.error('Product search failed:', err);
-      toast({ title: 'Search failed', description: 'Could not search products', variant: 'destructive' });
+      toast({ title: 'Could not search products', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setSearching(false);
     }
@@ -109,7 +110,7 @@ export const MoodboardProductSearchModal: React.FC<MoodboardProductSearchModalPr
       onAdded?.();
     } catch (err) {
       console.error('Add to moodboard failed:', err);
-      toast({ title: 'Error', description: 'Failed to add product', variant: 'destructive' });
+      toast({ title: 'Could not add product', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setAddingId(null);
     }

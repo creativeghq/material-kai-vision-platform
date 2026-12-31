@@ -14,6 +14,7 @@ import { HubEmptyState } from '@/components/core/hub';
 import { useToast } from '@/hooks/use-toast';
 import { projectsService } from '../../services/projectsService';
 import { moodboardAPI } from '@/services/moodboardAPI';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface MoodboardsTabProps {
   projectId: string;
@@ -48,8 +49,8 @@ export const MoodboardsTab: React.FC<MoodboardsTabProps> = ({ projectId, canCrea
     try {
       const mb = await moodboardAPI.createMoodBoard({ title: name, project_id: projectId });
       navigate(`/moodboard/${mb.id}`);
-    } catch {
-      toast({ title: 'Could not create moodboard', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not create moodboard', description: getErrorMessage(error), variant: 'destructive' });
     } finally { setCreating(false); }
   };
 
@@ -59,7 +60,7 @@ export const MoodboardsTab: React.FC<MoodboardsTabProps> = ({ projectId, canCrea
       const data = await projectsService.listProjectMoodboards(projectId);
       setMoodboards(data as MoodboardRow[]);
     } catch (_err) {
-      toast({ title: 'Failed to load moodboards', variant: 'destructive' });
+      toast({ title: 'Could not load moodboards', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

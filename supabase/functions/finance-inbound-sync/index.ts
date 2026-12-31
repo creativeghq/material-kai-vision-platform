@@ -674,9 +674,10 @@ Deno.serve(withApiLogging('finance-inbound-sync', async (req) => {
         // Both conditions are now part of the SELECT (`inbound_docs_needing_extraction`), so this
         // is only a cheap guard against a race — two syncs overlapping on the same document.
         if (usable.length === 0) continue;
-        const { count } = await supabase.from('warehouse_pending_items')
+        const { count, error: countErr } = await supabase.from('warehouse_pending_items')
           .select('id', { count: 'exact', head: true }).eq('inbound_document_id', d.id);
-        if ((count ?? 0) > 0) continue;
+        // Unknown is not "none": extracting again would charge for this document twice.
+        if (countErr || (count ?? 0) > 0) continue;
 
         // Bill on exactly the same terms as the sync above (`mustBill`): a tenant workspace with
         // an owner pays; the operator's ROOT workspace does not. Extraction used to debit

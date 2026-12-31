@@ -62,6 +62,12 @@ Deno.serve(withApiLogging('finance-fiscal-offline-recovery', async (req) => {
 
   type DocTable = 'invoices' | 'credit_notes' | 'delivery_notes';
 
+  // Never throws: the caller still has to tell somebody the document was refused.
+  const refundUnknown = (id: string, why: string) => {
+    console.error('late-rejection refund NOT made, the debit could not be read. Manual reconciliation needed', { id, why });
+    return false;
+  };
+
   /** Give back the transmission credits for a document AADE refused on delayed transmission. */
   const refundLateRejection = async (table: DocTable, r: any, docLabel: string) => {
     if (r.fiscal_credits_refunded_at) return false; // a previous tick already did this
@@ -75,7 +81,7 @@ Deno.serve(withApiLogging('finance-fiscal-offline-recovery', async (req) => {
     let wallet: 'pool' | 'personal' = 'personal';
     let workspaceId: string | null = null;
 
-    const { data: poolDebit } = await supabase
+    const { data: poolDebit, error: poolErr } = await supabase
       .from('workspace_credit_transactions')
       .select('actor_user_id, amount, workspace_id')
       .eq('transaction_type', 'debit')
@@ -85,13 +91,14 @@ Deno.serve(withApiLogging('finance-fiscal-offline-recovery', async (req) => {
       .limit(1)
       .maybeSingle();
 
+    if (poolErr) return refundUnknown(r.id, poolErr.message);
     if (poolDebit) {
       userId = poolDebit.actor_user_id;
       amount = Math.abs(Number(poolDebit.amount));
       wallet = 'pool';
       workspaceId = poolDebit.workspace_id;
     } else {
-      const { data: personalDebit } = await supabase
+      const { data: personalDebit, error: personalErr } = await supabase
         .from('credit_transactions')
         .select('user_id, amount')
         .eq('transaction_type', 'debit')
@@ -100,6 +107,7 @@ Deno.serve(withApiLogging('finance-fiscal-offline-recovery', async (req) => {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (personalErr) return refundUnknown(r.id, personalErr.message);
       if (personalDebit) {
         userId = personalDebit.user_id;
         amount = Math.abs(Number(personalDebit.amount));

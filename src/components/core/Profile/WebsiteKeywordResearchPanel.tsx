@@ -25,6 +25,7 @@ import { KeywordActions } from './seo/KeywordActions';
 import { useTrackedKeywords, useWebsiteMarket } from './seo/useWebsiteKeywords';
 import { AGE_WINDOW_LABELS, AGE_WINDOW_ORDER, ageWindowOf, timeOf, useTableSegments } from './seo/useTableSegments';
 import { safeHref } from '@/utils/safeUrl';
+import { getErrorMessage } from '@/utils/errorText';
 
 const RESEARCH_LIMIT = 500;
 type SortKey = 'keyword' | 'topic' | 'volume' | 'difficulty' | 'cpc' | 'competition' | 'opportunity' | 'trend' | 'related' | 'addressable' | 'created';
@@ -56,7 +57,7 @@ export const WebsiteKeywordResearchPanel: React.FC<{ website: UserWebsite }> = (
     try {
       const rows = await userWebsitesService.keywordResearch(id, RESEARCH_LIMIT);
       if (currentSite.current === id) setResearch(rows);
-    } catch { toast({ title: 'Could not load keyword research', variant: 'destructive' }); }
+    } catch (error) { toast({ title: 'Could not load keyword research', description: getErrorMessage(error), variant: 'destructive' }); }
   }, [website.id, toast]);
 
   useEffect(() => {

@@ -19,6 +19,7 @@ import { billingService, SubscriptionPlan, UserSubscription } from '@/services/b
 import { supabase } from '@/integrations/supabase/client';
 import { tierRank } from '@/services/planAdminService';
 import { formatMoney } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 import { SelfHostingRequestDialog } from './SelfHostingRequestDialog';
 
 export const SubscriptionPlansPage: React.FC = () => {
@@ -54,8 +55,8 @@ export const SubscriptionPlansPage: React.FC = () => {
     } catch (error) {
       console.error('Error loading subscription data:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load subscription plans',
+        title: 'Could not load subscription plans',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

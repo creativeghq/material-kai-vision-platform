@@ -10,6 +10,7 @@ import { flowEventService } from '@/services/flows/flowEventService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface RegistrationRequest {
   id: string;
@@ -73,8 +74,8 @@ export const FactoryRegistrationsTab: React.FC = () => {
         company_name: req.company_name,
       });
       toast({ title: 'Approved', description: `${req.company_name} is now a verified supplier.` });
-    } catch {
-      toast({ title: 'Error', description: 'Could not approve request.', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not approve request', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setProcessingId(null);
     }
@@ -106,8 +107,8 @@ export const FactoryRegistrationsTab: React.FC = () => {
       setRejectingId(null);
       setRejectReason('');
       toast({ title: 'Rejected', description: 'Request has been rejected.' });
-    } catch {
-      toast({ title: 'Error', description: 'Could not reject request.', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not reject request', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setProcessingId(null);
     }

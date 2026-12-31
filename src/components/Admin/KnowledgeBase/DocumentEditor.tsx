@@ -150,8 +150,8 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     } catch (error) {
       console.error('Failed to load document:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load document',
+        title: 'Could not load document',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -295,8 +295,8 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     } catch (error) {
       console.error('Failed to save document:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to save document',
+        title: 'Could not save document',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

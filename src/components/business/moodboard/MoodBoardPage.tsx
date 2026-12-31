@@ -27,6 +27,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { TemplatePickerDialog } from '@/components/features/templates/TemplatePickerDialog';
 import { formatDate } from '@/utils/datetime';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Where each picture lies in a board's 3 x 3 cover, by how many there are. */
 const SLABS: Record<number, string[]> = {
@@ -60,8 +61,8 @@ export const MoodBoardPage = () => {
     } catch (error) {
       console.error('Error loading moodboards:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load your moodboards',
+        title: 'Could not load your moodboards',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -101,8 +102,8 @@ export const MoodBoardPage = () => {
     } catch (error) {
       console.error('Error creating moodboard:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to create moodboard',
+        title: 'Could not create moodboard',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -139,8 +140,8 @@ export const MoodBoardPage = () => {
     } catch (error) {
       console.error('Error deleting moodboard:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to delete moodboard',
+        title: 'Could not delete moodboard',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

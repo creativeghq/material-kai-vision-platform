@@ -64,8 +64,8 @@ export const CreditsTab: React.FC = () => {
     } catch (error) {
       console.error('Error creating checkout session:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to start checkout. Please try again.',
+        title: 'Could not start checkout',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

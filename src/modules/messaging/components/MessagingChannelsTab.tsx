@@ -98,7 +98,7 @@ export const MessagingChannelsTab: React.FC = () => {
       setChannels(await messagingService.getChannels());
     } catch (error) {
       console.error('Error loading channels:', error);
-      toast({ title: 'Error', description: 'Failed to load WhatsApp channels', variant: 'destructive' });
+      toast({ title: 'Could not load WhatsApp channels', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -112,7 +112,7 @@ export const MessagingChannelsTab: React.FC = () => {
       loadChannels();
     } catch (error) {
       console.error('Error deleting channel:', error);
-      toast({ title: 'Error', description: 'Failed to remove channel', variant: 'destructive' });
+      toast({ title: 'Could not remove channel', description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
@@ -123,7 +123,7 @@ export const MessagingChannelsTab: React.FC = () => {
       loadChannels();
     } catch (error) {
       console.error('Error updating channel:', error);
-      toast({ title: 'Error', description: 'Failed to update channel', variant: 'destructive' });
+      toast({ title: 'Could not update channel', description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
@@ -134,7 +134,7 @@ export const MessagingChannelsTab: React.FC = () => {
       loadChannels();
     } catch (error) {
       console.error('Error setting default channel:', error);
-      toast({ title: 'Error', description: 'Failed to set default channel', variant: 'destructive' });
+      toast({ title: 'Could not set default channel', description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
@@ -681,7 +681,7 @@ const EditChannelModal: React.FC<{ channel: MessagingChannel; onClose: () => voi
       onSuccess();
     } catch (error) {
       console.error('Error saving channel:', error);
-      toast({ title: 'Error', description: 'Failed to save channel', variant: 'destructive' });
+      toast({ title: 'Could not save channel', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

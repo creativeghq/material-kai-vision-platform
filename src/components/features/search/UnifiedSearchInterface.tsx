@@ -445,8 +445,8 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
       } catch (error) {
         console.error('Quick search error:', error);
         toast({
-          title: 'Quick Search Failed',
-          description: 'Please try the full search',
+          title: 'Quick search failed',
+          description: getErrorMessage(error),
           variant: 'destructive',
         });
       } finally {

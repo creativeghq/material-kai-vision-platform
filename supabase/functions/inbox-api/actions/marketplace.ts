@@ -192,8 +192,10 @@ export async function marketplaceActions({ db, userId, action, payload }: InboxC
 
         // Find-or-create a supplier in the BUYER's workspace representing the seller.
         let supplierCompanyId: string;
-        const { data: existingSup } = await db.from('crm_companies')
-          .select('id').eq('workspace_id', buyerWs).eq('is_supplier', true).ilike('name', sellerName).maybeSingle();
+        const { data: existingSup, error: findErr } = await db.from('crm_companies')
+          .select('id').eq('workspace_id', buyerWs).eq('is_supplier', true)
+          .ilike('name', sellerName.replace(/[%_\\]/g, (c: string) => `\\${c}`)).order('created_at').limit(1).maybeSingle();
+        if (findErr) throw new HttpError(500, `Failed to look up the supplier: ${findErr.message}`);
         if (existingSup) {
           supplierCompanyId = (existingSup as Record<string, any>).id;
         } else {

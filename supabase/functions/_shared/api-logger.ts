@@ -10,7 +10,10 @@ import {
 import { callerRoleFromAuthHeader } from './caller-role.ts';
 import { getTrustedClientIp } from './client-ip.ts';
 import { requestContext } from './request-context.ts';
+import { watchDbReads } from './db-read-watch.ts';
 import { isCronAuthorized } from './auth.ts';
+
+globalThis.fetch = watchDbReads(globalThis.fetch);
 
 type Handler = (req: Request) => Promise<Response> | Response;
 
@@ -222,6 +225,18 @@ export function withApiLogging(
       }
     }
 
+    const failedReads = [...new Set(requestContext.getStore()?.failedReads ?? [])];
+    if (statusCode < 400 && failedReads.length) {
+      console.error(`[api-logger] ${functionName} answered ${statusCode} with failed reads: ${failedReads.join(', ')}`);
+      if (!isThrottled(`${functionName}:reads:${failedReads[0]}`)) {
+        await captureMessage(`${functionName} answered although a database read failed`, 'error', {
+          tags: { function: functionName, method, status: String(statusCode), error_kind: 'failed_read' },
+          extra: { failed_reads: failedReads.slice(0, 20) },
+          fingerprint: [functionName, 'failed_read', failedReads[0]],
+        }).catch((e) => console.error('[api-logger] Sentry capture failed:', e));
+      }
+    }
+
     const isInternal = isCronAuthorized(req);
     const userId = requestContext.getStore()?.userId
       ?? (statusCode < 400 ? unverifiedAuthenticatedSub(authHeader) : null);
@@ -233,7 +248,7 @@ export function withApiLogging(
 
     return response;
   };
-  return (req: Request) => requestContext.run({}, () => inner(req));
+  return (req: Request) => requestContext.run({ failedReads: [] }, () => inner(req));
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

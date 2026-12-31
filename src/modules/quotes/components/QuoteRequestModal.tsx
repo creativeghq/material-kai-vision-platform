@@ -16,6 +16,7 @@ import { quotesService, QuoteWithItems, Upsell, QuoteUpsell } from '../services/
 import { ProjectTimelineModal } from './ProjectTimelineModal';
 import { QuoteStatusBadge } from '@/lib/quoteStatus';
 import { formatMoney } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface QuoteRequestModalProps {
   quote: QuoteWithItems;
@@ -75,8 +76,8 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
     } catch (error) {
       console.error('Error updating upsell:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to update upsell',
+        title: 'Could not update upsell',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -110,8 +111,8 @@ export const QuoteRequestModal: React.FC<QuoteRequestModalProps> = ({
     } catch (error) {
       console.error('Error accepting quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to accept quote. Please try again.',
+        title: 'Could not accept quote',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

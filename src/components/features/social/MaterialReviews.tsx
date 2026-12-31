@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { withAuthors, type DisplayProfile } from '@/services/displayProfilesService';
 import { flowEventService } from '@/services/flows/flowEventService';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Review {
   id: string;
@@ -104,7 +105,7 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
     }
 
     if (error) {
-      toast({ title: 'Error', description: 'Could not save review.', variant: 'destructive' });
+      toast({ title: 'Could not save review', description: getErrorMessage(error), variant: 'destructive' });
     } else {
       await loadReviews();
       setEditing(false);
@@ -149,7 +150,7 @@ export const MaterialReviews: React.FC<MaterialReviewsProps> = ({ productId, cur
     // reappeared a moment later looking like it had failed to save.
     const { error } = await supabase.from('material_reviews').delete().eq('id', myReview.id);
     if (error) {
-      toast({ title: 'Error', description: 'Could not delete your review.', variant: 'destructive' });
+      toast({ title: 'Could not delete your review', description: getErrorMessage(error), variant: 'destructive' });
       return;
     }
     setMyReview(null);

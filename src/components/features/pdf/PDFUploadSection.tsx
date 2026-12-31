@@ -90,9 +90,8 @@ export const PDFUploadSection: React.FC<PDFUploadSectionProps> = ({ onUploadComp
       } catch (error) {
         console.error('Failed to load categories:', error);
         toast({
-          title: 'Warning',
-          description: 'Could not load categories from database. Using defaults.',
-          variant: 'destructive',
+          title: 'Using the built-in category list',
+          description: 'The current list could not be read, so a new category may be missing.',
         });
         // The build-time projection of the same table, not a hand-kept list: the 10 values
         // written here went stale the day building_materials shipped.

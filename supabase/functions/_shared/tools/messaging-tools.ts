@@ -68,7 +68,7 @@ export const createManageMessagingTool = (
         if (confirm !== true) {
           let preview = content ? `"${String(content).slice(0, 140)}"` : '';
           if (!content) {
-            const { data: tpl } = await sb.from('messaging_templates').select('name').eq('id', template_id).maybeSingle();
+            const { data: tpl } = await sb.from('messaging_templates').select('name').eq('id', template_id).eq('workspace_id', workspaceId).maybeSingle();
             preview = tpl?.name ? `the "${tpl.name}" template` : 'the selected template';
           }
           onChunk?.({

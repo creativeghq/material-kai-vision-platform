@@ -84,7 +84,7 @@ const TRANSMISSION_CREDITS = 2;
 
 type Reservation =
   | { ok: true; refund: () => Promise<void> }
-  | { ok: false; code: 'insufficient_credits'; error: string; balance: number };
+  | { ok: false; code: 'insufficient_credits' | 'temporarily_unavailable'; error: string; balance: number };
 
 /** Debit the transmission cost BEFORE the connector call; `refund()` returns it if the document does not land. */
 async function reserveTransmission(
@@ -95,7 +95,8 @@ async function reserveTransmission(
    *  to match on the description string. */
   doc?: { table: 'invoices' | 'credit_notes' | 'delivery_notes'; id: string },
 ): Promise<Reservation> {
-  const { data: ws } = await supabase.from('workspaces').select('is_root').eq('id', workspaceId).single();
+  const { data: ws, error: wsErr } = await supabase.from('workspaces').select('is_root').eq('id', workspaceId).single();
+  if (wsErr) return { ok: false, code: 'temporarily_unavailable', balance: 0, error: 'The workspace could not be read, so nothing was sent. Please try again.' };
   if (ws?.is_root || !userId) return { ok: true, refund: async () => {} }; // operator root transmits free
 
   const meta = doc ? { einvoice_document_table: doc.table, einvoice_document_id: doc.id } : null;

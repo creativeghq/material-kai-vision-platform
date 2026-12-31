@@ -292,8 +292,8 @@ const ContactRecord: React.FC = () => {
       }
       console.error('Error loading contact:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load contact details',
+        title: 'Could not load contact details',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

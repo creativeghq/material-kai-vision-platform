@@ -27,12 +27,14 @@ interface KioskEmployee { id: string; name: string; work_start_time: string | nu
 
 /** Resolve an active employee of `workspaceId` by VAT, or null. */
 async function findEmployeeByVat(supabase: any, workspaceId: string, vat: string): Promise<KioskEmployee | null> {
-  const { data: contact } = await supabase
+  const { data: contact, error: contactErr } = await supabase
     .from('crm_contacts').select('id, name').eq('workspace_id', workspaceId).eq('vat_number', vat).maybeSingle();
+  if (contactErr) throw contactErr;
   if (!contact) return null;
-  const { data: emp } = await supabase
+  const { data: emp, error: empErr } = await supabase
     .from('hr_employees').select('id, status, work_start_time, clock_pin_hash')
     .eq('workspace_id', workspaceId).eq('crm_contact_id', contact.id).eq('status', 'active').maybeSingle();
+  if (empErr) throw empErr;
   if (!emp) return null;
   return { id: emp.id, name: contact.name ?? '', work_start_time: emp.work_start_time ?? null, clock_pin_hash: emp.clock_pin_hash ?? null };
 }

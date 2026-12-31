@@ -68,15 +68,15 @@ Deno.serve(withApiLogging('agent-scheduler-cron', async (req) => {
       // this an agent whose work exceeds its cron interval (e.g. * * * * *
       // with a 3-minute Replicate health check) gets fanned out into N
       // concurrent runs all contending for the same heartbeat row.
-      const { data: inflight } = await supabase
+      const { data: inflight, error: inflightErr } = await supabase
         .from('agent_runs')
         .select('id')
         .eq('agent_id', agent.id)
         .in('status', ['pending', 'processing'])
         .limit(1)
         .maybeSingle();
-      if (inflight) {
-        results.push({ agent_id: agent.id, name: agent.name, triggered: false, error: 'Previous run still in flight' });
+      if (inflight || inflightErr) {
+        results.push({ agent_id: agent.id, name: agent.name, triggered: false, error: inflightErr?.message ?? 'Previous run still in flight' });
         continue;
       }
 

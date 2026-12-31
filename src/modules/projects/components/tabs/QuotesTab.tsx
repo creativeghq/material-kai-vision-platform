@@ -13,6 +13,7 @@ import { statusTone } from '@/utils/statusTone';
 import { formatMoney } from '@/utils/decimal';
 import { CreateQuoteModal } from '@/modules/quotes/components/CreateQuoteModal';
 import { quoteUrl } from '@/modules/quotes/routes';
+import { getErrorMessage } from '@/utils/errorText';
 import { TakeoffQuoteWarnings } from '../TakeoffQuoteWarnings';
 
 interface QuotesTabProps {
@@ -65,7 +66,7 @@ const QuoteList: React.FC<Pick<QuotesTabProps, 'projectId' | 'canManage'>> = ({ 
       const data = await projectsService.listProjectQuotes(projectId);
       setQuotes(data as QuoteRow[]);
     } catch (_err) {
-      toast({ title: 'Failed to load quotes', variant: 'destructive' });
+      toast({ title: 'Could not load quotes', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

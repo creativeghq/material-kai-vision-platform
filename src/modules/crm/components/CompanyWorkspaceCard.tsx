@@ -71,7 +71,7 @@ export const CompanyWorkspaceCard: React.FC<Props> = ({
       const ok = await workspaceManagementService.revokeInvite(status.invite_id);
       toast(ok
         ? { title: 'Invitation revoked' }
-        : { title: 'Could not revoke that invitation', variant: 'destructive' });
+        : { title: 'Could not revoke that invitation', description: 'It was already used, revoked or expired.', variant: 'destructive' });
       await load();
     } catch (err) {
       toast({ title: 'Could not revoke that invitation', description: getErrorMessage(err), variant: 'destructive' });

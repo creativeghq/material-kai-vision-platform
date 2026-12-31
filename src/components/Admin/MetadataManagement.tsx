@@ -286,8 +286,8 @@ export const MetadataManagement: React.FC = () => {
     } catch (error) {
       console.error('Error loading metadata:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load metadata',
+        title: 'Could not load metadata',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

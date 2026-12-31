@@ -19,6 +19,7 @@ import { messagingService, MessagingAnalyticsResponse } from '../services';
 import type { InboxAnalyticsResponse } from '../services/types';
 import { formatNumber } from '@/utils/decimal';
 import { formatDate, toLocalISODate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Seconds → the coarsest unit that still reads honestly. */
 function formatDuration(seconds: number | undefined): string {
@@ -87,8 +88,8 @@ export const MessagingAnalyticsTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading analytics:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load messaging analytics',
+        title: 'Could not load messaging analytics',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

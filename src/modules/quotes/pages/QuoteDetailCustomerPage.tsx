@@ -28,6 +28,7 @@ import type { QuoteProgress } from '@/modules/quotes/utils/quoteProgress';
 import { CustomFieldFactsCard, type SurfaceField } from '@/components/business/custom-fields/CustomFieldFacts';
 import { customFieldsService } from '@/services/customFieldsService';
 import { useAuth } from '@/contexts/AuthContext';
+import { getErrorMessage } from '@/utils/errorText';
 import { QuoteDocumentsPanel } from '../components/QuoteDocumentsPanel';
 
 /** The quote as its customer sees it. */
@@ -98,8 +99,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     } catch (error) {
       console.error('Error loading quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load quote details',
+        title: 'Could not load quote details',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -120,8 +121,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     } catch (error) {
       console.error('Error updating upsell:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to update extra',
+        title: 'Could not update extra',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -141,8 +142,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     } catch (error) {
       console.error('Error resetting upsell decision:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to reset decision',
+        title: 'Could not reset decision',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -163,8 +164,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     } catch (error) {
       console.error('Error submitting quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to submit quote. Please try again.',
+        title: 'Could not submit quote',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -195,8 +196,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
     } catch (error) {
       console.error('Error accepting quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to accept quote. Please try again.',
+        title: 'Could not accept quote',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -414,8 +415,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                 } catch (error) {
                   console.error('Error updating item:', error);
                   toast({
-                    title: 'Error',
-                    description: 'Failed to update item quantity',
+                    title: 'Could not update item quantity',
+                    description: getErrorMessage(error),
                     variant: 'destructive',
                   });
                 }
@@ -427,8 +428,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                 } catch (error) {
                   console.error('Error updating item:', error);
                   toast({
-                    title: 'Error',
-                    description: 'Failed to update item',
+                    title: 'Could not update item',
+                    description: getErrorMessage(error),
                     variant: 'destructive',
                   });
                 }
@@ -444,8 +445,8 @@ export const QuoteDetailCustomerPage: React.FC = () => {
                 } catch (error) {
                   console.error('Error removing item:', error);
                   toast({
-                    title: 'Error',
-                    description: 'Failed to remove item from quote',
+                    title: 'Could not remove item from quote',
+                    description: getErrorMessage(error),
                     variant: 'destructive',
                   });
                 }

@@ -16,6 +16,7 @@ import { statusBadgeVariant } from '@/utils/recordDisplay';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/utils/errorText';
 import type { Campaign } from '../services/campaignService';
 import { CreateCampaignModal } from './CreateCampaignModal';
 import { CampaignDetailsModal } from './CampaignDetailsModal';
@@ -84,8 +85,8 @@ export const CampaignsTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading campaigns:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load campaigns',
+        title: 'Could not load campaigns',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -112,8 +113,8 @@ export const CampaignsTab: React.FC = () => {
     } catch (error) {
       console.error('Error deleting campaign:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to delete campaign. Only draft campaigns can be deleted.',
+        title: 'Could not delete campaign',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

@@ -15,6 +15,7 @@ import { emailService, EmailDomain } from '../services/emailService';
 import { useToast } from '@/hooks/use-toast';
 import { HubEmptyState } from '@/components/core/hub';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 import { ACTIVE_EMAIL_PROVIDER as P } from '../emailProviders';
 
 interface EmailDomainsTabProps {
@@ -41,7 +42,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
       setDomains(data);
     } catch (error) {
       console.error('Error loading domains:', error);
-      toast({ title: 'Error', description: 'Failed to load email domains', variant: 'destructive' });
+      toast({ title: 'Could not load email domains', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -69,7 +70,7 @@ export const EmailDomainsTab: React.FC<EmailDomainsTabProps> = ({ onDomainVerifi
       loadDomains();
     } catch (error) {
       console.error('Error adding domain:', error);
-      toast({ title: 'Error', description: 'Failed to add domain', variant: 'destructive' });
+      toast({ title: 'Could not add domain', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       addingDomain.current = false;
       setSaving(false);

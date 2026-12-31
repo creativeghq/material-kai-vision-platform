@@ -70,6 +70,7 @@ import {
   getProductName,
   getProductImageUrl,
 } from '@/utils/productMetadata';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface ProductWithImage {
   id: string;
@@ -308,7 +309,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
       onOpenChange(false);
     } catch (error) {
       console.error('Error adding products:', error);
-      toast({ title: 'Error', description: 'Failed to add products to quote', variant: 'destructive' });
+      toast({ title: 'Could not add products to quote', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setAdding(false);
     }
@@ -379,7 +380,7 @@ export const AddProductsSheet: React.FC<AddProductsSheetProps> = ({
       onOpenChange(false);
     } catch (error) {
       console.error('Error adding custom product:', error);
-      toast({ title: 'Error', description: 'Failed to add custom product', variant: 'destructive' });
+      toast({ title: 'Could not add custom product', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setAdding(false);
     }

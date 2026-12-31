@@ -135,8 +135,8 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
       console.error('Error loading quote requests:', error);
       setLoadError(getErrorMessage(error));
       toast({
-        title: 'Error',
-        description: 'Failed to load quote requests',
+        title: 'Could not load quote requests',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -202,8 +202,8 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
     } catch (error) {
       console.error('Error deleting quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to delete quote request',
+        title: 'Could not delete quote request',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -251,8 +251,8 @@ export const QuoteRequestsAdmin: React.FC<{ embedded?: boolean }> = ({ embedded 
     } catch (error) {
       console.error('Error creating quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to create quote',
+        title: 'Could not create quote',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

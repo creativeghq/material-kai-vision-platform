@@ -17,6 +17,7 @@ import {
 } from '@/components/core/ui/table';
 import { TablePagination, paginate, clampPage } from '@/components/core/ui/table-pagination';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/utils/errorText';
 import { quotesService, QuoteWithItems } from '../services/QuotesService';
 import { QuoteRequestModal } from '../components/QuoteRequestModal';
 import { CreateQuoteModal } from '../components/CreateQuoteModal';
@@ -48,8 +49,8 @@ export const QuoteRequestsPage: React.FC = () => {
     } catch (error) {
       console.error('Error loading quote requests:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load quote requests',
+        title: 'Could not load quote requests',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -65,8 +66,8 @@ export const QuoteRequestsPage: React.FC = () => {
     } catch (error) {
       console.error('Error loading quote details:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load quote details',
+        title: 'Could not load quote details',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -87,8 +88,8 @@ export const QuoteRequestsPage: React.FC = () => {
     } catch (error) {
       console.error('Error deleting quote request:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to delete quote request',
+        title: 'Could not delete quote request',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

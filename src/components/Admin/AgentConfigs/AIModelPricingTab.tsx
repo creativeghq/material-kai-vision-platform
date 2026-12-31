@@ -15,6 +15,7 @@ import { edgeError } from '@/utils/edgeError';
 import { statusTone } from '@/utils/statusTone';
 import { cn } from '@/lib/utils';
 import { HubEmptyState, HubFilterSelect, HubResetFilters, HubSortButton, HubToolbar, HUB_FILTER_ALL, useHubTable, type HubSort, type HubTableField, HubFigures } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface ModelPricing {
   id: string;
@@ -252,7 +253,7 @@ export const AIModelPricingTab: React.FC = () => {
       setPricing(data || []);
     } catch (error) {
       console.error('Error loading pricing:', error);
-      toast({ title: 'Error', description: 'Failed to load pricing data', variant: 'destructive' });
+      toast({ title: 'Could not load pricing data', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -332,7 +333,7 @@ export const AIModelPricingTab: React.FC = () => {
       loadPricing();
     } catch (error) {
       console.error('Error saving pricing:', error);
-      toast({ title: 'Error', description: 'Failed to save pricing', variant: 'destructive' });
+      toast({ title: 'Could not save pricing', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -353,7 +354,7 @@ export const AIModelPricingTab: React.FC = () => {
       });
     } catch (error) {
       console.error('Error toggling auto-update:', error);
-      toast({ title: 'Error', description: 'Failed to toggle auto-update', variant: 'destructive' });
+      toast({ title: 'Could not toggle auto-update', description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 

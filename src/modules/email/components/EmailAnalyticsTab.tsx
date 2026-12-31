@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { HubLead } from '@/components/core/hub';
 import { formatNumber } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const EmailAnalyticsTab: React.FC = () => {
   const [analytics, setAnalytics] = useState({
@@ -72,8 +73,8 @@ export const EmailAnalyticsTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading analytics:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load analytics',
+        title: 'Could not load analytics',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

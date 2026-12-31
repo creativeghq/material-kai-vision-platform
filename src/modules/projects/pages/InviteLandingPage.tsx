@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/core/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { getErrorMessage } from '@/utils/errorText';
 import { projectsService, type InvitationPreview } from '../services/projectsService';
 
 /**
@@ -43,7 +44,7 @@ export const InviteLandingPage: React.FC = () => {
       const data = await projectsService.getInvitationPreview(token);
       setPreview(data);
     } catch (_err) {
-      toast({ title: 'Failed to load invitation', variant: 'destructive' });
+      toast({ title: 'Could not load invitation', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

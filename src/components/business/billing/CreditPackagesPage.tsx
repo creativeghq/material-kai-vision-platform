@@ -16,6 +16,7 @@ import { Badge } from '@/components/core/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { billingService, CreditPackage, UserCredits } from '@/services/billing.service';
 import { formatMoney } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const CreditPackagesPage: React.FC = () => {
   const { toast } = useToast();
@@ -40,8 +41,8 @@ export const CreditPackagesPage: React.FC = () => {
     } catch (error) {
       console.error('Error loading credit packages:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load credit packages',
+        title: 'Could not load credit packages',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

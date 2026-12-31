@@ -163,7 +163,7 @@ export const ChequePortfolioCard: React.FC<{ workspaceId: string }> = ({ workspa
                   onClick={() => chequeLedgerService
                     .setPledged(c.id, !c.is_pledged, 'committed')
                     .then(load)
-                    .catch(() => toast({ title: 'Could not change the pledge', variant: 'destructive' }))}
+                    .catch((err) => toast({ title: 'Could not change the pledge', description: getErrorMessage(err), variant: 'destructive' }))}
                 >
                   {c.is_pledged ? 'Release' : 'Pledge'}
                 </Button>

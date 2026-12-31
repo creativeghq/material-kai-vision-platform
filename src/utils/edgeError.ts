@@ -136,3 +136,16 @@ export async function edgeError(error: unknown, fallback = 'Request failed'): Pr
   const { message, body } = await parseEdgeError(error, fallback);
   return Object.assign(new Error(message), { body });
 }
+
+export function withEdgeReason<C extends { invoke: (...args: any[]) => Promise<any> }>(client: C): C {
+  const invoke = client.invoke.bind(client);
+  client.invoke = (async (...args: any[]) => {
+    const result = await invoke(...args);
+    const context = result?.error?.context;
+    if (context instanceof Response && !context.bodyUsed) {
+      result.error.message = (await parseEdgeError({ context: context.clone(), message: result.error.message })).message;
+    }
+    return result;
+  }) as C['invoke'];
+  return client;
+}

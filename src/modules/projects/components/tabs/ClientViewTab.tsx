@@ -32,6 +32,7 @@ import { SHEET_TYPE_LABELS, type SheetType } from '@/services/moodboardSheetsSer
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { formatDate, todayLocalISO } from '@/utils/datetime';
 import { humanizeLabel } from '@/utils/humanize';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** Team-only: the caller (PresentationsTab) does not render it for a collaborator. */
 interface ClientViewTabProps {
@@ -128,8 +129,8 @@ export const ClientViewTab: React.FC<ClientViewTabProps> = ({ projectId, project
         const { data: c } = await supabase.from('crm_contacts').select('name').eq('id', contactId).maybeSingle();
         setClientDisplayName((c as any)?.name ?? '');
       } else setClientDisplayName('');
-    } catch {
-      toast({ title: 'Failed to load client views', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not load client views', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

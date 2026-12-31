@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { humanizeLabel } from '@/utils/humanize';
 import { statusTone } from '@/utils/statusTone';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Recipient {
   id: string;
@@ -52,8 +53,8 @@ export const RecipientsTab: React.FC<RecipientsTabProps> = ({ campaignId }) => {
     } catch (error) {
       console.error('Error loading recipients:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load recipients',
+        title: 'Could not load recipients',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -84,8 +85,8 @@ export const RecipientsTab: React.FC<RecipientsTabProps> = ({ campaignId }) => {
     } catch (error) {
       console.error('Error removing recipient:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to remove recipient. Only pending recipients can be removed.',
+        title: 'Could not remove recipient',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

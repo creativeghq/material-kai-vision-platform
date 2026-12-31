@@ -20,6 +20,7 @@ import { PriceHistoryChart } from './PriceHistoryChart';
 import { PriceAlertsPanel } from './PriceAlertsPanel';
 import { AddProductToMonitoring } from './AddProductToMonitoring';
 import { SectionHeader } from '@/components/shared/SectionHeader';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const PriceMonitoringDashboard: React.FC = () => {
   const [monitoredProducts, setMonitoredProducts] = useState<TrackedQuery[]>([]);
@@ -94,8 +95,8 @@ export const PriceMonitoringDashboard: React.FC = () => {
     } catch (error) {
       console.error('Error loading dashboard:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load price monitoring data',
+        title: 'Could not load price monitoring data',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

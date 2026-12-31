@@ -18,6 +18,7 @@ import { quotesService, QuoteTimeline, TimelineStep } from '../services/QuotesSe
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface ProjectTimelineModalProps {
   quoteId: string;
@@ -64,8 +65,8 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
     } catch (error) {
       console.error('Error loading timeline:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load timeline',
+        title: 'Could not load timeline',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -97,8 +98,8 @@ export const ProjectTimelineModal: React.FC<ProjectTimelineModalProps> = ({
     } catch (error) {
       console.error('Error updating timeline step:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to update timeline step',
+        title: 'Could not update timeline step',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

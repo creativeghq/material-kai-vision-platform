@@ -11,6 +11,7 @@ import { Switch } from '@/components/core/ui/switch';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/utils/errorText';
 import { ActionStatisticsModal } from './ActionStatisticsModal';
 import { AssignTemplateModal } from './AssignTemplateModal';
 
@@ -56,8 +57,8 @@ export const EmailActionsTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading actions:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load email actions',
+        title: 'Could not load email actions',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -83,8 +84,8 @@ export const EmailActionsTab: React.FC = () => {
     } catch (error) {
       console.error('Error toggling action status:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to update action status',
+        title: 'Could not update action status',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

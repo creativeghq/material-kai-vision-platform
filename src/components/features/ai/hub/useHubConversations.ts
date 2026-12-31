@@ -12,6 +12,7 @@ import { useHubGeneration } from '@/components/features/ai/hub/useHubGeneration'
 import { useSendMessage } from '@/components/features/ai/hub/useSendMessage';
 import { useHubComposer } from '@/components/features/ai/hub/useHubComposer';
 import type { HubState } from '@/components/features/ai/hub/useHubState';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** A turn saved while the titles map shadowed the card: the chunk survives inside `data`. */
 const seoCardFromSavedResult = (saved: any): SEOGenericCardData | undefined =>
@@ -192,8 +193,8 @@ export function useHubConversations(h: HubState & ReturnType<typeof useHubAction
     } catch (error) {
       console.error('Error deleting conversation:', error);
       toast({
-        title: 'Delete Failed',
-        description: 'Could not delete the conversation. Please try again.',
+        title: 'Could not delete the conversation',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

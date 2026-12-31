@@ -324,8 +324,8 @@ const CompanyRecord: React.FC = () => {
       }
       console.error('Error loading company:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load company details',
+        title: 'Could not load company details',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

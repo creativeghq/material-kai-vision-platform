@@ -167,10 +167,10 @@ export async function managementActions({ db, userId, action, payload, operator 
         // Scoped to COMPANY rows: every reader of this — the resolver included — filters on
         // `company_id is not null`, so a contact-only row for the same number is not the row that
         // makes the next conversation resolve by itself.
-        const { data: known } = await db.from('crm_phones')
+        const { data: known, error: knownErr } = await db.from('crm_phones')
           .select('id').eq('workspace_id', workspaceId).eq('phone_normalized', phone)
           .not('company_id', 'is', null).limit(1).maybeSingle();
-        if (!known) {
+        if (!known && !knownErr) {
           await db.from('crm_phones').insert({
             workspace_id: workspaceId, company_id: companyId,
             label: thread.channel === 'whatsapp' ? 'WhatsApp' : 'Inbox',

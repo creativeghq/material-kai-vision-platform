@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { quotesService } from '../services/QuotesService';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * QuoteAnalyticsPanel — admin-only view/download analytics for a single quote,
@@ -103,7 +104,7 @@ export const QuoteAnalyticsPanel: React.FC<Props> = ({
       onShareChange?.();
     } catch (err) {
       console.error('Failed to toggle share:', err);
-      toast({ title: 'Error', description: 'Could not update sharing.', variant: 'destructive' });
+      toast({ title: 'Could not update sharing', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setTogglingShare(false);
     }

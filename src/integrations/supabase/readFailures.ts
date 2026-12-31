@@ -10,6 +10,12 @@ export function noteRead(key: string, ok: boolean): void {
   listeners.forEach((l) => l());
 }
 
+export function dismissReadFailures(): void {
+  const here = page();
+  for (const [key, where] of failed) if (where === here) failed.delete(key);
+  listeners.forEach((l) => l());
+}
+
 const anyFailedHere = () => { const here = page(); return [...failed.values()].includes(here); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 

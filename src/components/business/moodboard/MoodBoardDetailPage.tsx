@@ -50,6 +50,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatDate } from '@/utils/datetime';
 import { PlatformIcon } from '@/components/core/icons/PlatformIcon';
+import { getErrorMessage } from '@/utils/errorText';
 
 // ─── Helper: pick the most visually interesting hero image ────────────────────
 // Priority: generated images > 3D/VR/video renders > products with rich metadata > first available
@@ -161,7 +162,7 @@ export const MoodBoardDetailPage: React.FC = () => {
       }
     } catch (error) {
       console.error('Error loading moodboard:', error);
-      toast({ title: 'Error', description: 'Failed to load moodboard details', variant: 'destructive' });
+      toast({ title: 'Could not load moodboard details', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -174,8 +175,8 @@ export const MoodBoardDetailPage: React.FC = () => {
       await moodboardAPI.deleteMoodBoard(moodboard.id);
       toast({ title: 'Deleted', description: `"${moodboard.title}" has been deleted` });
       navigate('/moodboard');
-    } catch {
-      toast({ title: 'Error', description: 'Failed to delete moodboard', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not delete moodboard', description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
@@ -191,8 +192,8 @@ export const MoodBoardDetailPage: React.FC = () => {
           ? 'Generated sheet PDFs will be cleared from storage and rebuilt on demand.'
           : 'Moodboard reopened.',
       });
-    } catch {
-      toast({ title: 'Error', description: 'Failed to update status', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not update status', description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
@@ -202,8 +203,8 @@ export const MoodBoardDetailPage: React.FC = () => {
       await moodboardAPI.keepActive(moodboard.id);
       setMoodboard({ ...moodboard, deletionScheduledAt: null });
       toast({ title: 'Kept active', description: 'This board will no longer be auto-deleted.' });
-    } catch {
-      toast({ title: 'Error', description: 'Could not keep the board active', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not keep the board active', description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
@@ -229,8 +230,8 @@ export const MoodBoardDetailPage: React.FC = () => {
       } else {
         toast({ title: 'Board is now private' });
       }
-    } catch {
-      toast({ title: 'Error', description: 'Failed to update visibility', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not update visibility', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setSharingToggle(false);
     }
@@ -292,8 +293,8 @@ export const MoodBoardDetailPage: React.FC = () => {
     try {
       await moodboardAPI.removeMoodBoardItem(itemId);
       setItems((prev) => prev.filter((i) => i.id !== itemId));
-    } catch {
-      toast({ title: 'Error', description: 'Failed to remove item', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not remove item', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setRemovingId(null);
     }

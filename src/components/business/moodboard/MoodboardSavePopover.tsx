@@ -6,6 +6,7 @@ import { Input } from '@/components/core/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { moodboardAPI } from '@/services/moodboardAPI';
 import type { MoodBoard } from '@/types/materials';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface MoodboardSavePopoverProps {
   mediaUrl: string;
@@ -50,8 +51,8 @@ export const MoodboardSavePopover: React.FC<MoodboardSavePopoverProps> = ({
       setLoading(true);
       const data = await moodboardAPI.getUserMoodBoards();
       setMoodboards(data || []);
-    } catch {
-      toast({ title: 'Error', description: 'Failed to load moodboards', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not load moodboards', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -85,8 +86,8 @@ export const MoodboardSavePopover: React.FC<MoodboardSavePopoverProps> = ({
       await markSavedGeneration(moodboard.id);
       toast({ title: 'Saved!', description: `Added to "${moodboard.title}"` });
       setOpen(false);
-    } catch {
-      toast({ title: 'Error', description: 'Failed to save to moodboard', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not save to moodboard', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setSaving(null);
     }
@@ -108,8 +109,8 @@ export const MoodboardSavePopover: React.FC<MoodboardSavePopoverProps> = ({
       setOpen(false);
       setNewTitle('');
       setShowCreate(false);
-    } catch {
-      toast({ title: 'Error', description: 'Failed to create moodboard', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not create moodboard', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setCreating(false);
     }

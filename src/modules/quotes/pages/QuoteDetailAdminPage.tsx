@@ -256,8 +256,8 @@ export const QuoteDetailPage: React.FC = () => {
     } catch (error) {
       console.error('Error loading quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load quote details',
+        title: 'Could not load quote details',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -323,8 +323,8 @@ export const QuoteDetailPage: React.FC = () => {
     } catch (error) {
       console.error('Error updating timeline step:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to update timeline step',
+        title: 'Could not update timeline step',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -345,8 +345,8 @@ export const QuoteDetailPage: React.FC = () => {
     } catch (error) {
       console.error('Error initializing timeline:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to initialize timeline',
+        title: 'Could not initialize timeline',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -375,8 +375,8 @@ export const QuoteDetailPage: React.FC = () => {
     } catch (error) {
       console.error('Error adding timeline step:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to add timeline step',
+        title: 'Could not add timeline step',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -400,8 +400,8 @@ export const QuoteDetailPage: React.FC = () => {
     } catch (error) {
       console.error('Error updating timeline note:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to save note',
+        title: 'Could not save note',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -474,8 +474,8 @@ export const QuoteDetailPage: React.FC = () => {
     } catch (error) {
       console.error('Error removing upsell:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to remove upsell',
+        title: 'Could not remove upsell',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -613,7 +613,7 @@ export const QuoteDetailPage: React.FC = () => {
       }
     } catch (error) {
       console.error('Error saving prices:', error);
-      toast({ title: 'Error', description: 'Failed to save prices', variant: 'destructive' });
+      toast({ title: 'Could not save prices', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setSavingPrices(false);
     }

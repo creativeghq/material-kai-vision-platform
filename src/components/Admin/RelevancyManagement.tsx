@@ -47,6 +47,7 @@ import { applyFiltersToQuery } from '@/components/core/filters';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDate } from '@/utils/datetime';
 import { HubEmptyState, HubFigures } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 type RelevancyTab = 'chunk-product' | 'product-image' | 'chunk-image';
 
@@ -189,7 +190,7 @@ export const RelevancyManagement: React.FC = () => {
         loadChunkImageRelationships({}, []),
       ]).catch(err => {
         console.error('Error during initial load:', err);
-        toast({ title: 'Error', description: 'Failed to load relationships', variant: 'destructive' });
+        toast({ title: 'Could not load relationships', description: getErrorMessage(err), variant: 'destructive' });
       });
       setLoading(false);
     };
@@ -216,7 +217,7 @@ export const RelevancyManagement: React.FC = () => {
       }
     } catch (error) {
       console.error('Error loading relationships:', error);
-      toast({ title: 'Error', description: 'Failed to load relationships', variant: 'destructive' });
+      toast({ title: 'Could not load relationships', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -408,7 +409,7 @@ export const RelevancyManagement: React.FC = () => {
       toast({ title: 'Success', description: 'Relationship deleted successfully' });
       loadRelationships();
     } catch (_error) {
-      toast({ title: 'Error', description: 'Failed to delete relationship', variant: 'destructive' });
+      toast({ title: 'Could not delete relationship', description: getErrorMessage(_error), variant: 'destructive' });
     }
   };
 

@@ -17,6 +17,7 @@ import { humanizeLabel } from '@/utils/humanize';
 import CreateTemplateModal from './CreateTemplateModal';
 import { buildEmailTemplateFilters } from './emailFilters';
 import { HubEmptyState } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * Topic groups — derived from the template's slug prefix. Lets admins filter
@@ -115,8 +116,8 @@ export const EmailTemplatesTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading templates:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load email templates',
+        title: 'Could not load email templates',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -131,8 +132,8 @@ export const EmailTemplatesTab: React.FC = () => {
       if (error) throw error;
       toast({ title: 'Deleted', description: `"${template.name}" has been deleted.` });
       loadTemplates();
-    } catch {
-      toast({ title: 'Error', description: 'Failed to delete template', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not delete template', description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 

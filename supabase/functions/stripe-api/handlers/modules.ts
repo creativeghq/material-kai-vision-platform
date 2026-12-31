@@ -119,13 +119,14 @@ async function activateModule(req: Request, auth: AuthResult, body: Record<strin
   // Guard against a duplicate subscription: a reload / double-click / stale tab would otherwise
   // create a SECOND Stripe subscription whose webhook upsert overwrites the first's tracking row
   // (unique on workspace_id+module_slug), leaving the first billing forever with no way to cancel it.
-  const { data: liveSub } = await service
+  const { data: liveSub, error: liveErr } = await service
     .from('workspace_module_subscriptions')
     .select('status')
     .eq('workspace_id', workspaceId)
     .eq('module_slug', moduleSlug)
     .in('status', ['active', 'trialing', 'past_due', 'canceling'])
     .maybeSingle();
+  if (liveErr) return json({ error: 'Your current modules could not be read, so nothing was charged. Please try again.' }, 503);
   if (liveSub) return json({ activated: true, already: true, module: moduleSlug, status: liveSub.status });
 
   // FREE path: the workspace's plan tier already covers this module → grant now.

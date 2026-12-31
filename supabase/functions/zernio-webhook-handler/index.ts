@@ -1335,10 +1335,11 @@ async function handleSocialComment(supabase: any, payload: any): Promise<void> {
   });
 
   // A platform can redeliver a comment; the transcript must not gain a duplicate each time.
-  const { data: dupe } = await supabase
+  const { data: dupe, error: dupeErr } = await supabase
     .from('inbox_messages').select('id')
     .eq('thread_id', threadId).eq('metadata->>comment_id', commentId)
     .limit(1).maybeSingle();
+  if (dupeErr) throw new Error(`duplicate check failed: ${dupeErr.message}`);
   if (dupe) return;
 
   const { error: msgErr } = await supabase.from('inbox_messages').insert({
@@ -1434,10 +1435,11 @@ async function handleCallEvent(supabase: any, event: string, payload: any): Prom
   const thread = await findWhatsAppThreadForCall(supabase, accountId, customer);
   if (!thread) return { recorded: false, note: 'no WhatsApp thread with this customer on this number' };
 
-  const { data: dupe } = await supabase
+  const { data: dupe, error: dupeErr } = await supabase
     .from('inbox_messages').select('id')
     .eq('thread_id', thread.id).eq('metadata->>call_event_key', key)
     .limit(1).maybeSingle();
+  if (dupeErr) throw new Error(`duplicate check failed: ${dupeErr.message}`);
   if (dupe) return { recorded: true, note: 'already recorded' };
 
   const call = payload.call || {};
@@ -1525,10 +1527,11 @@ async function handleLeadReceived(supabase: any, payload: any): Promise<{ thread
     at,
   });
 
-  const { data: dupe } = await supabase
+  const { data: dupe, error: dupeErr } = await supabase
     .from('inbox_messages').select('id')
     .eq('thread_id', threadId).eq('metadata->>leadgen_id', leadgenId)
     .limit(1).maybeSingle();
+  if (dupeErr) throw new Error(`duplicate check failed: ${dupeErr.message}`);
   if (dupe) return { thread_id: threadId, note: 'already recorded' };
 
   const lines = Object.entries(fields).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${leadAnswer(v)}`);
@@ -2221,29 +2224,24 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
           patch.approval_status = approved ? 'approved' : 'rejected';
           patch.is_active = approved;
         }
-        const { error: tplErr } = await supabase
-          .from('messaging_templates')
-          .update(patch)
-          .eq('whatsapp_template_name', name);
-        if (tplErr) console.error(`[zernio-webhook] ${event} template update FAILED`, name, tplErr);
-
-        // A rejection blocks every cold send that used it; a RE-CATEGORISATION changes nothing
-        // visible and re-prices every message on it. Both need a human told.
-        const { data: tplRow } = await supabase
-          .from('messaging_templates').select('id, name, channel_type')
-          .eq('whatsapp_template_name', name).maybeSingle();
-        // Attribute via the ACCOUNT the event names. messaging_templates is platform-global
-        // (no workspace_id), so picking "the first workspace with a WhatsApp channel" would
-        // tell one tenant about another tenant's template — a tenancy leak dressed as a
-        // notification. If the account cannot be resolved, notify nobody rather than guess.
+        // Two workspaces may each have a template of this name, so the verdict lands only on the
+        // one that owns the account. No resolvable owner means nothing is changed.
         const tplAccountId = accountIdOf(account) || (payload as any).accountId;
         const ownChan = tplAccountId
           ? await rowForZernioAccount(supabase, 'messaging_channels', 'workspace_id', tplAccountId)
           : null;
         const wsId = (ownChan as { workspace_id?: string } | null)?.workspace_id;
         if (!wsId) {
-          console.warn(`[zernio-webhook] ${event} for "${name}" — no resolvable workspace, not notifying`);
+          console.warn(`[zernio-webhook] ${event} for "${name}": no resolvable workspace, nothing changed`);
         }
+        const { data: tplRows, error: tplErr } = wsId
+          ? await supabase.from('messaging_templates').update(patch)
+            .eq('workspace_id', wsId).eq('whatsapp_template_name', name).select('id')
+          : { data: null, error: null };
+        if (tplErr) throw new Error(`${event} template update failed for ${name}: ${tplErr.message}`);
+
+        // A rejection blocks every cold send that used it; a RE-CATEGORISATION changes nothing
+        // visible and re-prices every message on it. Both need a human told.
         if (wsId) {
           await emitFlowEventToWorkspaceRoles(wsId, ['owner', 'admin'], 'whatsapp_template_status_changed', (uid: string) => ({
             user_id: uid,
@@ -2257,7 +2255,7 @@ Deno.serve(withApiLogging('zernio-webhook-handler', async (req) => {
             action_url: '/messaging',
             workspace_id: wsId,
             template_name: name,
-            template_id: (tplRow as { id?: string } | null)?.id ?? null,
+            template_id: (tplRows as Array<{ id: string }> | null)?.[0]?.id ?? null,
             status: status ?? null,
             category: tpl.category ?? null,
           })).catch(() => {});

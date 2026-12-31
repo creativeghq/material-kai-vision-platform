@@ -42,6 +42,7 @@ import {
   type ProfileServiceInput,
   type ServiceItem as WorkspaceService,
 } from '@/modules/finance/services/servicesService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
@@ -799,7 +800,7 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
     if (!user) return false;
     const { error } = await supabase.from('user_profiles')
       .update({ ...fields, updated_at: new Date().toISOString() }).eq('user_id', user.id);
-    if (error) { toast({ title: 'Error', description: 'Could not save.', variant: 'destructive' }); return false; }
+    if (error) { toast({ title: 'Could not save', description: getErrorMessage(error), variant: 'destructive' }); return false; }
     return true;
   };
 
@@ -936,8 +937,8 @@ export const ProfileTab: React.FC<{ heroSlot: HTMLElement | null }> = ({ heroSlo
       setRegRequest({ status: 'pending' });
       setShowRegForm(false);
       toast({ title: 'Registration submitted', description: 'An admin will review your request.' });
-    } catch {
-      toast({ title: 'Submission failed', description: 'Could not submit registration.', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not submit registration', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setRegSubmitting(false);
     }

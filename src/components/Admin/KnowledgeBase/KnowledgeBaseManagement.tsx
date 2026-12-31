@@ -19,6 +19,7 @@ import { CategoryDocLinks } from './CategoryDocLinks';
 import { SearchInterface } from './SearchInterface';
 import { TemplatesManager } from './TemplatesManager';
 import { HubFiguresInHeader } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 const KB_TABS: HubTabItem[] = [
   { id: 'documents', label: 'Documents', icon: FileText },
@@ -95,8 +96,8 @@ export const KnowledgeBaseManagement: React.FC = () => {
     } catch (error) {
       console.error('Failed to load stats:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load Knowledge Base statistics',
+        title: 'Could not load Knowledge Base statistics',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

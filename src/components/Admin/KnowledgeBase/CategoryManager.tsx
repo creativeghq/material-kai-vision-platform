@@ -36,6 +36,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { KBCategory } from '@/services/knowledgeBaseService';
 import { supabase } from '@/integrations/supabase/client';
 import { HubEmptyState } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 
 const ACCESS_LEVEL_CONFIG = {
   admin: { label: 'Admin Only', icon: Lock, variant: 'error' },
@@ -90,8 +91,8 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
     } catch (error) {
       console.error('Failed to load categories:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load categories',
+        title: 'Could not load categories',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -216,8 +217,8 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ onViewDocument
     } catch (error) {
       console.error('Failed to save category:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to save category',
+        title: 'Could not save category',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

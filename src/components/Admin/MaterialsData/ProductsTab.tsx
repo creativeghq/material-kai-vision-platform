@@ -39,6 +39,7 @@ import {
   getMaterialCategory,
   getProductName,
 } from '@/utils/productMetadata';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Product {
   id: string;
@@ -155,8 +156,8 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
     } catch (error) {
       console.error('Failed to load products:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load products',
+        title: 'Could not load products',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -199,8 +200,8 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
     } catch (error) {
       console.error('Failed to delete product:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to delete product',
+        title: 'Could not delete product',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

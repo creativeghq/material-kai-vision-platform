@@ -14,6 +14,7 @@ import { Label } from '@/components/core/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { PlanCalibrationCanvas } from '@/components/features/plans/PlanCalibrationCanvas';
 import { isCalibrated, type PlanGeometry } from '@/utils/planGeometry';
+import { getErrorMessage } from '@/utils/errorText';
 import { projectsService, type ProjectRoom } from '../services/projectsService';
 
 /** Size and scale for one room. */
@@ -126,7 +127,7 @@ export const RoomGeometryModal: React.FC<RoomGeometryModalProps> = ({
       setPlanUrl(null);
       onSaved();
     } catch (_err) {
-      toast({ title: 'Failed to remove the plan', variant: 'destructive' });
+      toast({ title: 'Could not remove the plan', description: getErrorMessage(_err), variant: 'destructive' });
     }
   };
 

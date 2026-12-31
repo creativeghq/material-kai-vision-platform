@@ -32,6 +32,7 @@ import { Checkbox } from '@/components/core/ui/checkbox';
 import { Link } from 'react-router-dom';
 import { FINANCE_BASE } from '@/modules/finance/routes';
 import { humanizeLabel } from '@/utils/humanize';
+import { getErrorMessage } from '@/utils/errorText';
 
 const TYPE_LABELS: Record<string, string> = { door: 'Door', window: 'Window', other: 'Other' };
 const TYPE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -115,8 +116,8 @@ export const PurchaseItemsTab: React.FC<{
       ]);
       setRows(items);
       setRooms(rm);
-    } catch {
-      toast({ title: 'Failed to load purchase items', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not load purchase items', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -141,7 +142,7 @@ export const PurchaseItemsTab: React.FC<{
       await projectsService.deletePurchaseItem(id);
       setRows(prev => prev.filter(r => r.id !== id));
       onChanged?.();
-    } catch { toast({ title: 'Failed to remove', variant: 'destructive' }); }
+    } catch (error) { toast({ title: 'Could not remove', description: getErrorMessage(error), variant: 'destructive' }); }
     finally { setBusy(null); }
   };
 

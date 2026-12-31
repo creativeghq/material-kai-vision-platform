@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/core/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/utils/errorText';
 
 /**
  * OAuth Sign-In Buttons
@@ -28,8 +29,8 @@ export const OAuthButtons: React.FC = () => {
     } catch (err) {
       console.error('OAuth sign in error:', err);
       toast({
-        title: 'Error',
-        description: 'An unexpected error occurred',
+        title: 'Could not sign in',
+        description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {

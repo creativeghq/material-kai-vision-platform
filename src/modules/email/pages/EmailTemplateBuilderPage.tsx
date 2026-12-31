@@ -30,6 +30,7 @@ import { humanizeLabel } from '@/utils/humanize';
 import { escapeHtml } from '@/utils/escapeHtml';
 import { safeHref, safeImageSrc } from '@/utils/safeUrl';
 import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
+import { getErrorMessage } from '@/utils/errorText';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type DeviceView = 'desktop' | 'tablet' | 'mobile';
@@ -658,8 +659,8 @@ export const EmailTemplateBuilder: React.FC<EmailTemplateBuilderProps> = ({ back
       setTemplate(data);
       setSubject(data.subject_template || '');
       setPreviewText(data.preview_text || '');
-    } catch {
-      toast({ title: 'Error', description: 'Failed to load template', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not load template', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

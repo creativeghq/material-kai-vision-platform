@@ -8,6 +8,7 @@ import { RecommendationsService } from '@/services/recommendationsService';
 import { trackProductSave } from '@/services/manufacturerAnalyticsService';
 import { moodboardAPI } from '@/services/moodboardAPI';
 import { useActiveMoodboard } from '@/contexts/ActiveMoodboardContext';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface AddToMoodboardButtonProps {
   productId: string;
@@ -75,7 +76,7 @@ export const AddToMoodboardButton: React.FC<AddToMoodboardButtonProps> = ({
       toast({ title: 'Added to Moodboard', description: `${productName || 'Product'} added to "${activeMoodboard.title}"` });
     } catch (err) {
       console.error('Quick add to moodboard failed:', err);
-      toast({ title: 'Error', description: 'Failed to add product to moodboard', variant: 'destructive' });
+      toast({ title: 'Could not add product to moodboard', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setQuickAdding(false);
     }

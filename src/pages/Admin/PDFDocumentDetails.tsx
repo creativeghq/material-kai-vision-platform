@@ -40,6 +40,7 @@ import { DocumentFactoriesCrmLinker } from '@/components/Admin/DocumentFactories
 import { MIVAA_API_URL } from '@/config/mivaa';
 import { formatDate } from '@/utils/datetime';
 import { DataFields } from '@/components/shared/DataFields';
+import { getErrorMessage } from '@/utils/errorText';
 
 const LIST_CAP = 1000;
 const BREADCRUMBS_BASE = [
@@ -124,8 +125,8 @@ export const PDFDocumentDetails: React.FC = () => {
     } catch (error) {
       console.error('Error fetching document details:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load document details',
+        title: 'Could not load document details',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

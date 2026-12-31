@@ -84,7 +84,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
       }
       setRoomViews(byRoom);
     } catch (_err) {
-      toast({ title: 'Failed to load rooms', variant: 'destructive' });
+      toast({ title: 'Could not load rooms', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -110,7 +110,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
       setNewDeadline('');
       await load();
     } catch (_err) {
-      toast({ title: 'Failed to add room', variant: 'destructive' });
+      toast({ title: 'Could not add room', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setCreating(false);
     }
@@ -133,7 +133,7 @@ export const RoomsTab: React.FC<RoomsTabProps> = ({ projectId, budgetCurrency, i
       await projectsService.deleteRoom(id);
       await load();
     } catch (_err) {
-      toast({ title: 'Failed to delete room', variant: 'destructive' });
+      toast({ title: 'Could not delete room', description: getErrorMessage(_err), variant: 'destructive' });
     }
   };
 

@@ -1,0 +1,77 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { isSingleRowWrite, refuseEmptyWrite, withRowCount } from '@/integrations/supabase/singleWrite';
+import { edgeErrorMessage, withEdgeReason } from '@/utils/edgeError';
+import { watchDbReads } from '../../supabase/functions/_shared/db-read-watch';
+import { requestContext } from '../../supabase/functions/_shared/request-context';
+
+const url = (q: string, table = 'orders') => `https://x.supabase.co/rest/v1/${table}?${q}`;
+
+describe('a save that changed nothing is not a success', () => {
+  it('watches one named record, and leaves bulk, conditional and read-back writes alone', () => {
+    const plain = new Headers({ prefer: 'return=minimal' });
+    expect(isSingleRowWrite(url('id=eq.1'), 'PATCH', plain)).toBe(true);
+    expect(isSingleRowWrite(url('id=eq.1&status=eq.draft'), 'DELETE', plain)).toBe(true);
+    expect(isSingleRowWrite(url('workspace_id=eq.1', 'finance_settings'), 'PATCH', plain)).toBe(true);
+    expect(isSingleRowWrite(url('workspace_id=eq.1'), 'PATCH', plain)).toBe(false);
+    expect(isSingleRowWrite(url('id=eq.1&cost=is.null'), 'PATCH', plain)).toBe(false);
+    expect(isSingleRowWrite(url('id=in.(1,2)'), 'DELETE', plain)).toBe(false);
+    expect(isSingleRowWrite(url('id=eq.1'), 'PATCH', new Headers({ prefer: 'return=representation' }))).toBe(false);
+    expect(isSingleRowWrite(url('id=eq.1'), 'GET', plain)).toBe(false);
+    expect(withRowCount(plain).get('prefer')).toBe('return=minimal,count=exact');
+  });
+
+  it('turns 0 rows into a refusal and passes everything else', async () => {
+    const said = (range?: string) => refuseEmptyWrite(new Response(null, { status: 204, headers: range ? { 'content-range': range } : {} }));
+    expect(said('*/0').status).toBe(404);
+    expect((await said('*/0').json()).message).toMatch(/Nothing was changed/);
+    expect(said('*/1').status).toBe(204);
+    expect(said('0-9/10').status).toBe(204);
+    expect(said().status).toBe(204);
+  });
+
+  it('is wired into the shared client', () => {
+    const client = readFileSync('src/integrations/supabase/client.ts', 'utf8');
+    expect(client).toMatch(/\.then\(refuseEmptyWrite\)/);
+    expect(client).toMatch(/withEdgeReason\(functionsOf\.call/);
+  });
+});
+
+describe('a refusal says why', () => {
+  it('a server function error carries its reason, and its body can still be read', async () => {
+    const context = Response.json({ error: 'The customer has no city.' }, { status: 422 });
+    const client = withEdgeReason({ invoke: async () => ({ data: null, error: { message: 'Edge Function returned a non-2xx status code', context } }) });
+    const { error } = await client.invoke();
+    expect(error.message).toBe('The customer has no city.');
+    expect(await edgeErrorMessage(error)).toBe('The customer has no city.');
+  });
+
+  it('no caught failure is announced without its reason', () => {
+    const grep = (pattern: string) => {
+      try { return execFileSync('git', ['grep', '-nE', pattern, '--', 'src'], { encoding: 'utf8' }).split('\n').filter(Boolean); } catch { return []; }
+    };
+    expect(grep(String.raw`description: '(Failed to|Could not) `)).toEqual([]);
+    expect(grep(String.raw`title: '(Failed to|Could not) [^']*', variant: 'destructive'`).filter((l) => !/Could not copy/.test(l))).toEqual([]);
+  });
+});
+
+describe('a server function notices a database read that failed', () => {
+  const read = (run: typeof fetch) => requestContext.run({ failedReads: [] }, async () => {
+    const res = await watchDbReads(run)(url('select=id'));
+    return { status: res.status, failed: requestContext.getStore()?.failedReads };
+  });
+
+  it('retries a dropped connection once', async () => {
+    const run = vi.fn().mockResolvedValueOnce(new Response('', { status: 521 })).mockResolvedValueOnce(new Response('[]'));
+    expect(await read(run as typeof fetch)).toEqual({ status: 200, failed: [] });
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('notes a failed read, and never repeats a slow query or a write', async () => {
+    const run = vi.fn().mockImplementation(async () => new Response('', { status: 500 }));
+    expect(await read(run as typeof fetch)).toEqual({ status: 500, failed: ['orders: 500'] });
+    await watchDbReads(run as typeof fetch)(url('id=eq.1'), { method: 'PATCH' });
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+});

@@ -30,6 +30,7 @@ import {
 } from '@/components/core/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/utils/datetime';
+import { getErrorMessage } from '@/utils/errorText';
 import {
   projectsService,
   type ProjectTaskWithSubtasks,
@@ -90,7 +91,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({ projectId, isOwner = true, s
       setNewRoomId('');
       await load();
     } catch (_err) {
-      toast({ title: 'Failed to add task', variant: 'destructive' });
+      toast({ title: 'Could not add task', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setCreating(false);
     }
@@ -118,7 +119,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({ projectId, isOwner = true, s
       await projectsService.updateTask(task.id, { visibility: next });
       await load();
     } catch (_err) {
-      toast({ title: 'Failed to update visibility', variant: 'destructive' });
+      toast({ title: 'Could not update visibility', description: getErrorMessage(_err), variant: 'destructive' });
     }
   };
 
@@ -142,7 +143,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({ projectId, isOwner = true, s
       await projectsService.deleteTask(id);
       await load();
     } catch (_err) {
-      toast({ title: 'Failed to delete task', variant: 'destructive' });
+      toast({ title: 'Could not delete task', description: getErrorMessage(_err), variant: 'destructive' });
     }
   };
 

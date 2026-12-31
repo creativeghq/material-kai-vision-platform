@@ -43,6 +43,7 @@ import { formatDate } from '@/utils/datetime';
 import { DeliveryTrailCell } from '@/components/features/finance/DeliveryTrailCell';
 import { fetchDeliveryTrails, type DeliveryTrail } from '@/services/documentDeliveryService';
 import { formatMoney } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 import { QuotePipelineSummaryPanel } from '../components/QuotePipelineSummaryPanel';
 import { expiresSoon } from '../utils/waitingQuotes';
 import { costStatusNote, type QuoteEconomics, type QuotePipelineSummary } from '../utils/quoteEconomics';
@@ -124,8 +125,8 @@ export const QuotesPage: React.FC = () => {
     } catch (error) {
       console.error('Error loading quotes:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load quotes',
+        title: 'Could not load quotes',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

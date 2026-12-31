@@ -213,12 +213,7 @@ export async function handleCrmStripe(req: Request): Promise<Response> {
         .limit(1)
         .maybeSingle();
 
-      if (error) {
-        return new Response(
-          JSON.stringify({ data: null }),
-          { status: 200, headers: corsHeaders },
-        );
-      }
+      if (error) throw error;
 
       return new Response(
         JSON.stringify({ data }),

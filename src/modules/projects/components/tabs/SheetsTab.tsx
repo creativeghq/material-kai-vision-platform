@@ -23,6 +23,7 @@ import { goToSectionLabel, projectSectionPath } from '../../projectSections';
 import { humanizeLabel } from '@/utils/humanize';
 import { statusTone } from '@/utils/statusTone';
 import { HubEmptyState } from '@/components/core/hub';
+import { getErrorMessage } from '@/utils/errorText';
 import { openSignedPdf } from './openSignedPdf';
 
 interface SheetsTabProps {
@@ -95,7 +96,7 @@ export const SheetsTab: React.FC<SheetsTabProps> = ({ projectId, isOwner = true 
       setLoading(true);
       setSheets(await projectsService.listProjectSheets(projectId));
     } catch (_err) {
-      toast({ title: 'Failed to load sheets', variant: 'destructive' });
+      toast({ title: 'Could not load sheets', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

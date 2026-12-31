@@ -5,6 +5,8 @@ export interface RequestContext {
   /** Set by authenticate() for a kai_ key: the one workspace that key may act in. */
   keyWorkspaceId?: string | null;
   userId?: string | null;
+  /** Database reads that failed in this request, as `table: status`. */
+  failedReads?: string[];
 }
 
 export const requestContext = new AsyncLocalStorage<RequestContext>();

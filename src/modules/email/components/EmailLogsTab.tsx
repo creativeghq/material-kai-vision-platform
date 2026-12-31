@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { humanizeLabel } from '@/utils/humanize';
 import { statusTone } from '@/utils/statusTone';
+import { getErrorMessage } from '@/utils/errorText';
 
 export const EmailLogsTab: React.FC = () => {
   const [logs, setLogs] = useState<EmailLog[]>([]);
@@ -57,8 +58,8 @@ export const EmailLogsTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading logs:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load email logs',
+        title: 'Could not load email logs',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

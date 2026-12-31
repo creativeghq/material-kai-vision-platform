@@ -178,9 +178,9 @@ export const SubscriptionTab: React.FC = () => {
         variant: ok ? 'default' : 'destructive',
       });
       setTimeout(() => setTestResult(null), 5000);
-    } catch {
+    } catch (error) {
       setTestResult({ id: key.id, ok: false });
-      toast({ title: 'Test Failed', description: 'Could not verify the API key.', variant: 'destructive' });
+      toast({ title: 'Could not verify the API key', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setTestingKeyId(null);
     }
@@ -205,8 +205,8 @@ export const SubscriptionTab: React.FC = () => {
     } catch (error) {
       console.error('Error creating checkout session:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to start checkout. Please try again.',
+        title: 'Could not start checkout',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

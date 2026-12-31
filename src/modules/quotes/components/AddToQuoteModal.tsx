@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { quotesService, Quote, type QuoteSampleRender } from '../services/QuotesService';
 import { QuantityInput } from './QuantityInput';
 import { LineIdentityPicker } from '@/components/business/lines/LineIdentityPicker';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface AddToQuoteModalProps {
   productId: string;
@@ -100,8 +101,8 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
     } catch (error) {
       console.error('Error loading quotes:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load quotes',
+        title: 'Could not load quotes',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -133,8 +134,8 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
     } catch (error) {
       console.error('Error creating quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to create quote',
+        title: 'Could not create quote',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -175,8 +176,8 @@ export const AddToQuoteModal: React.FC<AddToQuoteModalProps> = ({
     } catch (error) {
       console.error('Error adding to quote:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to add product to quote',
+        title: 'Could not add product to quote',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

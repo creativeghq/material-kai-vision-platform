@@ -13,6 +13,7 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { getErrorMessage } from '@/utils/errorText';
 
 export interface EmailSettingsValue {
   default_from_email: string;
@@ -62,7 +63,7 @@ export const EmailSettingsForm = React.forwardRef<EmailSettingsFormHandle, Props
         });
         setSettings(map);
       } catch (_err) {
-        toast({ title: 'Error', description: 'Failed to load email settings', variant: 'destructive' });
+        toast({ title: 'Could not load email settings', description: getErrorMessage(_err), variant: 'destructive' });
       } finally {
         setLoading(false);
       }
@@ -95,7 +96,7 @@ export const EmailSettingsForm = React.forwardRef<EmailSettingsFormHandle, Props
         onSaved?.();
         return true;
       } catch (_err) {
-        toast({ title: 'Error', description: 'Failed to save email settings', variant: 'destructive' });
+        toast({ title: 'Could not save email settings', description: getErrorMessage(_err), variant: 'destructive' });
         return false;
       } finally {
         setSaving(false);

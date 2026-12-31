@@ -8,6 +8,7 @@ import { Button } from '@/components/core/ui/button';
 import { Switch } from '@/components/core/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { realEstatePublic, type PublicListingCard } from '@/modules/real-estate/services/realEstateService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const money = (n: number | null | undefined, ccy = 'EUR') => formatMoney(n, ccy || 'EUR', { decimals: 0, fallback: 'Price on Request' });
 
@@ -47,7 +48,7 @@ export default function BuyerPortalPage() {
     const on = !favs.has(id);
     setFavs((prev) => { const n = new Set(prev); on ? n.add(id) : n.delete(id); return n; });
     try { await realEstatePublic.buyerFavorite(token, id, on); }
-    catch { setFavs((prev) => { const n = new Set(prev); on ? n.delete(id) : n.add(id); return n; }); toast({ title: 'Could not update favourite', variant: 'destructive' }); }
+    catch (error) { setFavs((prev) => { const n = new Set(prev); on ? n.delete(id) : n.add(id); return n; }); toast({ title: 'Could not update favourite', description: getErrorMessage(error), variant: 'destructive' }); }
   };
   const toggleAlerts = async (on: boolean) => {
     if (!token) return;

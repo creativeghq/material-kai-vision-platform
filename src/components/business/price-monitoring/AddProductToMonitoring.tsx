@@ -21,6 +21,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { trackProduct } from '@/services/priceMonitoringApi';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface Product {
   id: string;
@@ -74,8 +75,8 @@ export const AddProductToMonitoring: React.FC<AddProductToMonitoringProps> = ({
       } catch (error) {
         console.error('Error searching products:', error);
         toast({
-          title: 'Error',
-          description: 'Failed to search products',
+          title: 'Could not search products',
+          description: getErrorMessage(error),
           variant: 'destructive',
         });
       } finally {

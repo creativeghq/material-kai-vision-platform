@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/hooks/use-toast';
 import { warrantyClaimService, taskGateBlocks } from '@/modules/crm/services/warrantyClaimService';
+import { getErrorMessage } from '@/utils/errorText';
 import {
   projectsService,
   type ProjectRoom,
@@ -47,8 +48,8 @@ export function useProjectTasks(projectId: string) {
       const [t, r] = await Promise.all([projectsService.listTasks(projectId), projectsService.listRooms(projectId)]);
       setTasks(t);
       setRooms(r);
-    } catch {
-      toast({ title: 'Failed to load tasks', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not load tasks', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

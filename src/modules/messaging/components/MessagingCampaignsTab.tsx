@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { messagingCampaignService, MessagingCampaign } from '../services/messagingCampaignService';
 import { humanizeLabel } from '@/utils/humanize';
 import { statusTone } from '@/utils/statusTone';
+import { getErrorMessage } from '@/utils/errorText';
 import { format } from 'date-fns';
 
 const WhatsAppIcon = <MessageCircle className="h-4 w-4 text-foreground" />;
@@ -42,8 +43,8 @@ export const MessagingCampaignsTab: React.FC = () => {
     } catch (error) {
       console.error('Error loading campaigns:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load messaging campaigns',
+        title: 'Could not load messaging campaigns',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -62,8 +63,8 @@ export const MessagingCampaignsTab: React.FC = () => {
     } catch (error) {
       console.error('Error starting campaign:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to start campaign',
+        title: 'Could not start campaign',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -80,8 +81,8 @@ export const MessagingCampaignsTab: React.FC = () => {
     } catch (error) {
       console.error('Error pausing campaign:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to pause campaign',
+        title: 'Could not pause campaign',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -98,8 +99,8 @@ export const MessagingCampaignsTab: React.FC = () => {
     } catch (error) {
       console.error('Error resuming campaign:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to resume campaign',
+        title: 'Could not resume campaign',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -118,8 +119,8 @@ export const MessagingCampaignsTab: React.FC = () => {
     } catch (error) {
       console.error('Error cancelling campaign:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to cancel campaign',
+        title: 'Could not cancel campaign',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     }

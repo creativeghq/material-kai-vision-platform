@@ -110,8 +110,8 @@ export const CampaignDetailsModal: React.FC<CampaignDetailsModalProps> = ({
     } catch (error) {
       console.error('Error loading campaign stats:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load campaign statistics',
+        title: 'Could not load campaign statistics',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

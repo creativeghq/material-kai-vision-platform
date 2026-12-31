@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/core/ui/dialog';
+import { getErrorMessage } from '@/utils/errorText';
 
 interface ChunksTabProps {
   workspaceId: string;
@@ -76,8 +77,8 @@ export const ChunksTab: React.FC<ChunksTabProps> = ({ workspaceId, jobIdFilter})
     } catch (error) {
       console.error('Failed to load chunks:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to load chunks',
+        title: 'Could not load chunks',
+        description: getErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

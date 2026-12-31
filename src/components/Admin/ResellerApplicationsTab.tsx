@@ -13,6 +13,7 @@ import {
   type ResellerApplication,
   type ResellerApplicationStatus,
 } from '@/services/resellerApplicationsService';
+import { getErrorMessage } from '@/utils/errorText';
 
 const statusVariant = (s: ResellerApplicationStatus): 'warning' | 'info' | 'error' | 'success' => {
   switch (s) {
@@ -46,8 +47,8 @@ export const ResellerApplicationsTab: React.FC = () => {
     setLoading(true);
     try {
       setApps(await resellerApplicationsService.list());
-    } catch {
-      toast({ title: 'Error', description: 'Could not load reseller applications.', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'Could not load reseller applications', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

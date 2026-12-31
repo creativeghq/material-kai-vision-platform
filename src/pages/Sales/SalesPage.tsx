@@ -22,6 +22,7 @@ import { formatDate } from '@/utils/datetime';
 import { NewOrderDialog } from '@/modules/quotes/components/NewOrderDialog';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { TravelItinerary } from '@/modules/travel/components/TravelItinerary';
+import { getErrorMessage } from '@/utils/errorText';
 
 
 export const SalesPage: React.FC = () => {
@@ -95,7 +96,7 @@ export const SalesPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Error loading sales orders:', err);
-      toast({ title: 'Error', description: 'Failed to load your orders', variant: 'destructive' });
+      toast({ title: 'Could not load your orders', description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

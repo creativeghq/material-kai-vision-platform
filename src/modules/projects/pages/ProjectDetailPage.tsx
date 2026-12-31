@@ -98,6 +98,7 @@ import { resolveProjectCover } from '../utils/projectCover';
 import { projectCoverInput, projectSummary } from '../utils/projectPresentation';
 import { ProjectDescription } from '../components/ProjectDescription';
 import { HubRecordMissing } from '@/components/core/hub/HubRecordMissing';
+import { getErrorMessage } from '@/utils/errorText';
 
 /** The tabs are the STAGES of a job; the chosen stage opens its own sections in the switch beneath. */
 type ProjectStage = 'overview' | 'design' | 'specification' | 'commercial' | 'delivery' | 'client';
@@ -234,7 +235,7 @@ export const ProjectDetailPage: React.FC = () => {
       }
       setProject(data);
     } catch (_err) {
-      toast({ title: 'Failed to load project', variant: 'destructive' });
+      toast({ title: 'Could not load project', description: getErrorMessage(_err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -260,7 +261,7 @@ export const ProjectDetailPage: React.FC = () => {
       setProject(prev => prev ? { ...prev, status: updated.status } : null);
       toast({ title: `Status set to ${PROJECT_STATUS_LABELS[status]}` });
     } catch (_err) {
-      toast({ title: 'Failed to update status', variant: 'destructive' });
+      toast({ title: 'Could not update status', description: getErrorMessage(_err), variant: 'destructive' });
     }
   };
 
@@ -284,7 +285,7 @@ export const ProjectDetailPage: React.FC = () => {
       toast({ title: 'Project deleted' });
       navigate('/projects');
     } catch (_err) {
-      toast({ title: 'Failed to delete project', variant: 'destructive' });
+      toast({ title: 'Could not delete project', description: getErrorMessage(_err), variant: 'destructive' });
     }
   };
 

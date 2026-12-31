@@ -27,6 +27,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { humanizeLabel } from '@/utils/humanize';
 import { formatNumber } from '@/utils/decimal';
+import { getErrorMessage } from '@/utils/errorText';
 import { AIModelPricingTab } from './AIModelPricingTab';
 import { ChatStartersTab } from './ChatStartersTab';
 import { WritingRulesTab } from './WritingRulesTab';
@@ -151,7 +152,7 @@ export const AgentConfigsPage: React.FC = () => {
       setPrompts((data || []) as unknown as Prompt[]);
     } catch (error) {
       console.error('Error loading prompts:', error);
-      toast({ title: 'Error', description: 'Failed to load prompts', variant: 'destructive' });
+      toast({ title: 'Could not load prompts', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -236,7 +237,7 @@ export const AgentConfigsPage: React.FC = () => {
       void loadPrompts();
     } catch (error) {
       console.error('Error deleting prompt:', error);
-      toast({ title: 'Error', description: 'Failed to delete prompt', variant: 'destructive' });
+      toast({ title: 'Could not delete prompt', description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setDeleting(false);
     }
