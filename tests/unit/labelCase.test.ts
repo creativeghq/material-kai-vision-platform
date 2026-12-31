@@ -66,6 +66,7 @@ describe('a button is Title Case', () => {
     expect(said('<Button>What needs me today?</Button>')).toEqual([]);
     expect(said('<button>{name} out of stock</button>')).toEqual([]);
     expect(said('<Button>Download .json</Button>')).toEqual([]);
+    expect(said("({ action: 'send', to: address })")).toEqual([]);
   });
 
   it('holds for every button and menu action in src (fix: node scripts/button-case.mjs --write)', () => {

@@ -97,7 +97,7 @@ export function buttonCaseFixes(file, text) {
     if (ts.isPropertyAssignment(node) && ts.isObjectLiteralExpression(node.parent)) {
       const name = node.name.getText(src);
       const has = (test) => node.parent.properties.some((p) => p.name && test.test(p.name.getText(src)));
-      const isAction = (name === 'label' || name === 'action') && (has(HANDLER) || (has(/^options$/) && has(/^placeholder$/)));
+      const isAction = (name === 'label' || (name === 'action' && has(/^(?:label|title)$/))) && (has(HANDLER) || (has(/^options$/) && has(/^placeholder$/)));
       if (isAction || BUTTON_PROP.test(name)) readings(node.initializer).forEach(settle);
     }
     ts.forEachChild(node, visit);
