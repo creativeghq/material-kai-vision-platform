@@ -1,3 +1,4 @@
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
@@ -976,7 +977,7 @@ const PartyAccount: React.FC<DetailProps> = ({ party, aging, onClose, statements
                     <tr key={i.id} className="border-b border-hairline hover:bg-muted/30">
                       <td className="px-4 py-3">
                         <Link to={`${financeBase}/invoices/${i.id}`} className="font-mono text-xs text-primary hover:underline">
-                          {i.internal_number || i.id.slice(0, 8)}
+                          {invoiceDisplayNumber(i) || i.id.slice(0, 8)}
                         </Link>
                       </td>
                       <td className="px-4 py-3 text-xs">{i.issued_at ? formatDate(i.issued_at) : '—'}</td>

@@ -4,6 +4,7 @@
  * issuing numbers it, nets the invoice and optionally transmits. Falls back to a whole-amount
  * credit for legacy invoices that have no stored line items.
  */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useId, useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
 import { Checkbox } from '@/components/core/ui/checkbox';
@@ -254,7 +255,7 @@ export const NewCreditNoteDialog: React.FC<{
               <SelectTrigger id={`${uid}-invoice-id`}><SelectValue placeholder="Pick the invoice to credit…" /></SelectTrigger>
               <SelectContent>
                 {invoices.length === 0 ? <div className="px-2 py-1 text-xs text-muted-foreground"><NoneYet>No issued invoices</NoneYet></div>
-                  : invoices.map((i) => <SelectItem key={i.id} value={i.id}>{i.internal_number} — {formatMoney(i.total, i.currency)}{(i as any).fiscal_mark ? ' · MARK' : ''}</SelectItem>)}
+                  : invoices.map((i) => <SelectItem key={i.id} value={i.id}>{invoiceDisplayNumber(i)} — {formatMoney(i.total, i.currency)}{(i as any).fiscal_mark ? ' · MARK' : ''}</SelectItem>)}
               </SelectContent>
             </Select>
             {invoice && (

@@ -7,6 +7,7 @@
  * actually has; option lists with no fixed enum are derived from the loaded rows so they
  * carry live counts.
  */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import { Building2, CalendarDays, Coins, FileText, Receipt, Tags } from 'lucide-react';
 import { optionsFromRows, type FilterGroupDef, type FilterOption } from '@/components/core/filters';
 import { mydataTypeName, mydataTypeRank } from '@/modules/finance/components/mydataTypes';
@@ -131,7 +132,7 @@ export function buildDocumentFilters(
             {
               key: 'q', type: 'text', label: 'Search',
               placeholder: 'Search number / Customer…',
-              accessor: (r) => [r.internal_number, r.customer_name, categoryName(r.category_id)],
+              accessor: (r) => [invoiceDisplayNumber(r), r.customer_name, categoryName(r.category_id)],
             },
             { key: 'status', type: 'multi', label: 'Status', options: statusOptions(rows), accessor: (r) => r.status },
             {

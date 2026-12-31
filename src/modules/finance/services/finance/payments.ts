@@ -239,7 +239,7 @@ export const paymentsMethods = {
     const build = () => {
       let q = supabase
         .from('payments')
-        .select('*, allocations:payment_allocations(*, invoice:invoices(internal_number), supplier_bill:supplier_bills(supplier_bill_number, supplier_name), allocated_order:orders(order_number)), order:orders(order_number), bank_account:finance_bank_accounts(name, kind)')
+        .select('*, allocations:payment_allocations(*, invoice:invoices(internal_number:display_number), supplier_bill:supplier_bills(supplier_bill_number, supplier_name), allocated_order:orders(order_number)), order:orders(order_number), bank_account:finance_bank_accounts(name, kind)')
         .order('paid_at', { ascending: false }).order('id');
       if (opts.workspaceId) q = q.eq('workspace_id', opts.workspaceId);
       if (opts.direction) q = q.eq('direction', opts.direction);
@@ -319,7 +319,7 @@ export const paymentsMethods = {
     // Invoice allocations are the rows with a non-null invoice_id (the embed resolves via that FK).
     const { data, error } = await supabase
       .from('payment_allocations')
-      .select('amount, invoice_id, invoice:invoices(id, internal_number, currency, total, fiscal_mark, status)')
+      .select('amount, invoice_id, invoice:invoices(id, internal_number:display_number, currency, total, fiscal_mark, status)')
       .eq('payment_id', paymentId)
       .not('invoice_id', 'is', null);
     if (error) throw error;

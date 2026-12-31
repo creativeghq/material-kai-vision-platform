@@ -56,9 +56,10 @@ describe('workspace capability gates (#493)', () => {
       + 'with userHasWorkspaceCapability, or add the file to MEMBERSHIP_ONLY with a reason').toEqual(expected);
   });
 
-  it('the CRM scope is narrowed to workspaces where the role holds crm.view', () => {
+  it('the CRM scope is narrowed to the roles the CRM row policies let write', () => {
     const scope = sources.find((s) => s.file === 'crm-api/handlers/_scope.ts')!.code;
-    expect(scope).toMatch(/roleHasCapability\(m\.role, 'crm\.view'\)/);
+    expect(scope).toMatch(/roleHasCapability\(m\.role, CRM_RECORD_CAPABILITIES\)/);
+    expect(scope).toMatch(/CRM_RECORD_CAPABILITIES = \['crm\.view', 'finance\.operate'\]/);
   });
 
   it('every stored workspace role has a row in the capability table, and only those', () => {

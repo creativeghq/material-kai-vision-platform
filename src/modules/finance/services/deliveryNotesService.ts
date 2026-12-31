@@ -225,6 +225,13 @@ export const deliveryNotesService = {
     if (error) throw error;
   },
 
+  async openDraftForOrder(orderId: string): Promise<string | null> {
+    const { data, error } = await supabase.from('delivery_notes').select('id')
+      .eq('order_id', orderId).eq('kind', 'dispatch').eq('status', 'draft').limit(1);
+    if (error) throw error;
+    return data?.[0]?.id ?? null;
+  },
+
   async listWarehouse(workspaceId: string): Promise<WarehousePick[]> {
     const { data, error } = await supabase
       .from('warehouse_items')
@@ -255,6 +262,8 @@ export const deliveryNotesService = {
     shipFromAddressUnitId?: string | null; shipToAddressUnitId?: string | null;
     relatedDocument?: string;
     invoiceId?: string | null;
+    /** The sales order it ships; issuing marks that order's lines shipped. */
+    orderId?: string | null;
     // ── myDATA v2.0.2 ─────────────────────────────────────────────────────────────────
     /** 9.1/9.2/9.3 dispatch or 10.1/10.2 quantitative receipt. Unset follows `kind`. */
     mydataDocumentType?: string | null;
@@ -273,6 +282,7 @@ export const deliveryNotesService = {
       customer_company_id: input.customerCompanyId ?? null,
       customer_contact_id: input.customerContactId ?? null,
       invoice_id: input.invoiceId ?? null,
+      order_id: input.orderId ?? null,
       branch_code: input.branchCode ?? 0,
       notes: input.notes || null,
       transport_date: input.transportDate || null,
@@ -436,7 +446,7 @@ export const deliveryNotesService = {
   async listDispatchQueue(workspaceId: string): Promise<DispatchQueueOrder[]> {
     const orders = await pageAll<any>((from, to) => supabase
       .from('invoices')
-      .select('id, internal_number, customer_company_id, customer_contact_id, ship_to, transport_date, currency, total, notes, status')
+      .select('id, internal_number:display_number, customer_company_id, customer_contact_id, ship_to, transport_date, currency, total, notes, status')
       .eq('workspace_id', workspaceId)
       .eq('has_shipping', true)
       .not('status', 'in', '(void,draft)')

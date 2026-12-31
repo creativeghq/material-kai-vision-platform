@@ -3,6 +3,7 @@
 // an ERP module winning the invoice-provider lookup — see
 // useInvoiceProvider). When an ERP wins, this button hides for new quotes,
 // since the ERP module's own button takes over.
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Receipt, ExternalLink } from 'lucide-react';
@@ -68,7 +69,7 @@ export const IssueInvoiceButton: React.FC<Props> = ({ quoteId, quoteStatus }) =>
     try {
       setBusy(true);
       const result = await financeService.issueInvoiceFromQuote(quoteId, { issueNow: true });
-      toast({ title: 'Invoice issued', description: result.invoice?.internal_number });
+      toast({ title: 'Invoice issued', description: invoiceDisplayNumber(result.invoice) });
       navigate(`/finance/invoices/${result.invoice_id}`);
     } catch (err: any) {
       toast({ title: 'Issue failed', description: err?.message, variant: 'destructive' });

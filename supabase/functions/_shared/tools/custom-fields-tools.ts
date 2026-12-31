@@ -25,7 +25,7 @@ interface Def {
 
 const MODULE_SLUG = 'custom-fields';
 const NAME_COLUMN: Record<CustomFieldRecordType, string | null> = {
-  lead: 'name', contact: 'name', company: 'name', deal: 'title', quote: 'name', invoice: 'internal_number',
+  lead: 'name', contact: 'name', company: 'name', deal: 'title', quote: 'name', invoice: 'display_number',
   order: 'order_number', project: 'name', employee: null, property: 'title',
 };
 

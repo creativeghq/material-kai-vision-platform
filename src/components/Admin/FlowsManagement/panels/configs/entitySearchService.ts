@@ -26,7 +26,7 @@ export type EntityType =
 const RECORD_SOURCES = {
   deal: { table: 'crm_deals', name: 'title', sub: 'status', fallback: 'Untitled Deal' },
   project: { table: 'projects', name: 'name', sub: 'status', fallback: 'Untitled Project' },
-  invoice: { table: 'invoices', name: 'internal_number', sub: 'status', fallback: 'Draft Invoice' },
+  invoice: { table: 'invoices', name: 'display_number', sub: 'status', fallback: 'Draft Invoice' },
   order: { table: 'orders', name: 'order_number', sub: 'status', fallback: 'Order' },
   email_campaign: { table: 'campaigns', name: 'name', sub: 'status', fallback: 'Untitled Campaign' },
   tracked_query: { table: 'tracked_queries', name: 'search_query', sub: 'manufacturer', fallback: 'Tracked Query' },

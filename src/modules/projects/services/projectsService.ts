@@ -1408,7 +1408,7 @@ class ProjectsService {
   async listProjectInvoices(projectId: string) {
     const { data, error } = await (supabase as any)
       .from('invoices')
-      .select('id, internal_number, invoice_kind, progress_pct, total, currency, status, fiscal_status, issued_at, created_at')
+      .select('id, internal_number:display_number, invoice_kind, progress_pct, total, currency, status, fiscal_status, issued_at, created_at')
       .eq('project_id', projectId)
       .order('created_at', { ascending: false });
     if (error) throw error;
@@ -1644,7 +1644,7 @@ class ProjectsService {
     // Voided docs are deletions — never offer them as attachable to a project.
     const invQ = (supabase as any)
       .from('invoices')
-      .select('id, internal_number, total, amount_due, status, currency, issued_at, due_at')
+      .select('id, internal_number:display_number, total, amount_due, status, currency, issued_at, due_at')
       .eq('workspace_id', workspaceId)
       .is('project_id', null).neq('status', 'void');
     if (companyId) invQ.eq('customer_company_id', companyId);

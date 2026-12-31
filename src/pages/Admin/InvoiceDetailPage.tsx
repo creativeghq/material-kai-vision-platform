@@ -1,3 +1,5 @@
+import { mydataDocumentTypeName } from '@/services/fiscal/fiscalVocabulary';
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -253,7 +255,7 @@ const InvoiceDetailPage: React.FC = () => {
           <CheckCircle2 className="mr-1.5 h-4 w-4" /> Mark Issued
         </Button>
       )}
-      {isActionable && (
+      {isActionable && Number(invoice.amount_due) > 0.005 && (
         <Button size="sm" onClick={() => setPaymentDialogOpen(true)}>
           <Plus className="mr-1.5 h-4 w-4" /> Record payment
         </Button>
@@ -295,7 +297,7 @@ const InvoiceDetailPage: React.FC = () => {
               : null}
             {party?.vatNumber && <span className="block text-xs text-muted-foreground">VAT {party.vatNumber}</span>}
           </HubProperty>
-          <HubProperty label="Document Type">{inv.document_type ?? null}</HubProperty>
+          <HubProperty label="Document Type">{inv.document_type ? `${mydataDocumentTypeName(inv.document_type, 'en')} (${inv.document_type})` : null}</HubProperty>
           {inv.series && <HubProperty label="Series">{inv.series}</HubProperty>}
           <HubProperty label="Issued">{invoice.issued_at ? formatDate(invoice.issued_at) : 'Not issued yet'}</HubProperty>
           <HubProperty label="Due">{invoice.due_at ? formatDate(invoice.due_at) : null}</HubProperty>
@@ -347,13 +349,13 @@ const InvoiceDetailPage: React.FC = () => {
       />
       {invoice.status !== 'void' && invoice.status !== 'credit_noted' && (
         <CustomerLinkPanel
-          kind="invoice" id={invoice.id} workspaceId={invoice.workspace_id} label={`Invoice ${invoice.internal_number ?? ''}`.trim()}
+          kind="invoice" id={invoice.id} workspaceId={invoice.workspace_id} label={`Invoice ${invoiceDisplayNumber(invoice) || ''}`.trim()}
           extra={
             <SendOnWhatsAppButton
               contactId={invoice.customer_contact_id ?? null}
               companyId={invoice.customer_company_id ?? null}
-              message={`Invoice ${invoice.internal_number ?? ''}`}
-              resolveMessage={async () => `Invoice ${invoice.internal_number ?? ''}: ${await mintCustomerLink('invoice', invoice.id)}`}
+              message={`Invoice ${invoiceDisplayNumber(invoice) || ''}`}
+              resolveMessage={async () => `Invoice ${invoiceDisplayNumber(invoice) || ''}: ${await mintCustomerLink('invoice', invoice.id)}`}
               label="Inbox"
               variant="outline"
             />
@@ -366,9 +368,9 @@ const InvoiceDetailPage: React.FC = () => {
   return (
     <HubRecordPage
       icon={FileText}
-      title={invoice.internal_number ?? 'Draft invoice'}
+      title={invoiceDisplayNumber(invoice) || 'Draft invoice'}
       subtitle={subtitle}
-      breadcrumbs={crumbs(invoice.internal_number ?? 'Draft invoice')}
+      breadcrumbs={crumbs(invoiceDisplayNumber(invoice) || 'Draft invoice')}
       figures={[
         { label: 'Total', value: formatMoney(invoice.total, cur), help: 'The invoice total including VAT and any other taxes.' },
         { label: 'Paid', value: formatMoney(invoice.amount_paid, cur), help: 'Payments allocated to this invoice so far.' },

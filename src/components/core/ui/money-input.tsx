@@ -6,7 +6,6 @@ type MoneyInputProps = Omit<
   React.ComponentProps<typeof Input>,
   'value' | 'onChange' | 'type'
 > & {
-  /** Current numeric value (canonical, dot-decimal). */
   value: number | null | undefined;
   /** Called with the parsed number (or null when the field is cleared). */
   onValueChange: (value: number | null) => void;
@@ -14,7 +13,9 @@ type MoneyInputProps = Omit<
   displayDecimals?: number | null;
 };
 
-/** Locale-tolerant money / amount input for number-backed state. */
+const selectAll = (el: HTMLInputElement | null) =>
+  requestAnimationFrame(() => { if (el && document.activeElement === el) el.select(); });
+
 export function MoneyInput({
   value,
   onValueChange,
@@ -25,6 +26,16 @@ export function MoneyInput({
 }: MoneyInputProps) {
   const [focused, setFocused] = React.useState(false);
   const [draft, setDraft] = React.useState('');
+  const known = React.useRef<number>(0);
+  const field = React.useRef<HTMLInputElement | null>(null);
+
+  // A form can fill the amount after focus: a blank box holding 372 would save 372 unseen.
+  React.useEffect(() => {
+    if (!focused || (value || 0) === known.current) return;
+    known.current = value || 0;
+    setDraft(value ? String(value) : '');
+    selectAll(field.current);
+  }, [value, focused]);
 
   const isEmpty = value === null || value === undefined || Number.isNaN(value as number);
 
@@ -45,11 +56,17 @@ export function MoneyInput({
       onFocus={(e) => {
         setFocused(true);
         setDraft(isEmpty ? '' : String(value));
+        // Typing replaces the amount: with the caret at the end, 100 typed over 248 became 248,100.
+        field.current = e.currentTarget;
+        known.current = value || 0;
+        selectAll(field.current);
         onFocus?.(e);
       }}
       onChange={(e) => {
         setDraft(e.target.value);
-        onValueChange(parseDecimal(e.target.value));
+        const next = parseDecimal(e.target.value);
+        known.current = next || 0;
+        onValueChange(next);
       }}
       onBlur={(e) => {
         setFocused(false);

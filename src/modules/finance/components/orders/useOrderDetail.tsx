@@ -32,6 +32,7 @@ import {
   type DeliveredValue, type LinePurchase, type ThreeWayMatch, type OrderLinkTarget,
 } from '@/modules/finance/services/ordersService';
 import { invoiceGenerationErrorMessage } from '@/modules/finance/utils/invoiceGateMessage';
+import { deliveryNotesService } from '@/modules/finance/services/deliveryNotesService';
 import { getErrorMessage } from '@/utils/errorText';
 import {
   pctOf, vatCodeOf, DEFAULT_UNIT, type Line, blankLine, MenuGroup, type OrderFilingKind,
@@ -1384,6 +1385,22 @@ export function useOrderDetail({ orderId, categories, open, onClose, onChanged, 
   // picker excludes drafts, which is how that dialog used to open empty with no explanation)
   // and not already fully credited.
   const [receiving, setReceiving] = useState(false);
+  const [shipping, setShipping] = useState(false);
+  const linesToShip = items
+    .map((i) => ({ product_id: i.product_id ?? null, description: i.description ?? 'Item', quantity: Number(i.quantity ?? 0) - Number(i.quantity_shipped ?? 0) }))
+    .filter((l) => l.quantity > 0);
+  const canCreateDeliveryNote = order?.order_type === 'sales' && !['draft', 'cancelled'].includes(order.status) && linesToShip.length > 0;
+  /** One draft per order at a time: a second press opens the one already waiting. */
+  const createDeliveryNote = async () => {
+    if (!order) return;
+    try {
+      const draft = await deliveryNotesService.openDraftForOrder(order.id);
+      if (draft) navigate(`${FINANCE_BASE}/delivery-notes/${draft}`);
+      else setShipping(true);
+    } catch (err) {
+      toast({ title: 'Could not check the delivery notes', description: getErrorMessage(err), variant: 'destructive' });
+    }
+  };
   const creditableInvoiceId = order?.order_type === 'sales'
     ? (fin?.invoices ?? []).find((i: { id: string; status?: string }) =>
         i.status && !['draft', 'void', 'credit_noted'].includes(i.status))?.id ?? null
@@ -1433,7 +1450,7 @@ export function useOrderDetail({ orderId, categories, open, onClose, onChanged, 
     sendToSupplier, isSalesOrder, lineWarranty, deliveryLocked, costFindings, orderMargin, discountTotal,
     orderDiscountAmount, outstanding, salesDocKind, latestMoneyIn, canIssueSalesDoc, sendBackToStore,
     salesDocumentItems, canSendInApp, canEmailSupplier, canReceiveIntoWarehouse, canCoverShortfall,
-    canOpenDispatch, receiving, setReceiving, creditableInvoiceId, canMarkCompleted,
+    canOpenDispatch, receiving, setReceiving, shipping, setShipping, linesToShip, canCreateDeliveryNote, createDeliveryNote, creditableInvoiceId, canMarkCompleted,
     hasFulfilmentActions, supplierOwedById, coverPaid, coverSettlementUnknown, party, payStatus,
   };
 }

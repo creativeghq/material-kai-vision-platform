@@ -66,7 +66,7 @@ export async function runPaymentProofCheck(supabase: any, proofId: string, billi
     .select('id, invoice_id, workspace_id, storage_bucket, storage_object_path, mime_type, note').eq('id', proofId).maybeSingle();
   if (!proof) return;
   const { data: inv } = await supabase.from('invoices')
-    .select('id, workspace_id, internal_number, currency, amount_due, total, deposit_pct, created_at').eq('id', proof.invoice_id).maybeSingle();
+    .select('id, workspace_id, internal_number:display_number, currency, amount_due, total, deposit_pct, created_at').eq('id', proof.invoice_id).maybeSingle();
   if (!inv) return;
 
   if (!billingUserId) {

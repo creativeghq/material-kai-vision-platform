@@ -76,7 +76,7 @@ function namesMatch(a: string, b: string): boolean {
 async function loadOpenInvoices(service: any, workspaceId: string): Promise<OpenInvoice[]> {
   const { data, error } = await service
     .from('invoices')
-    .select('id, internal_number, amount_due, currency, status, contact:crm_contacts!customer_contact_id(name), company:crm_companies!customer_company_id(name)')
+    .select('id, internal_number:display_number, amount_due, currency, status, contact:crm_contacts!customer_contact_id(name), company:crm_companies!customer_company_id(name)')
     .eq('workspace_id', workspaceId)
     // A draft with a pay link is payable; recordInvoicePayment issues it when paid in full.
     .or('status.in.(issued,partially_paid,overdue),and(status.eq.draft,pay_token.not.is.null)')

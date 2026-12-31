@@ -1460,13 +1460,13 @@ export const ordersService = {
     const billScope = [`order_id.eq.${orderId}`, `and(covers_order_id.eq.${orderId},order_id.is.null)`,
       ...(sharedBillIds.length ? [`id.in.(${sharedBillIds.join(',')})`] : [])].join(',');
     const [inv, bills, pay, alloc, settlement, blocks] = await Promise.all([
-      supabase.from('invoices').select('id, internal_number, status, total, amount_due, currency').eq('order_id', orderId),
+      supabase.from('invoices').select('id, internal_number:display_number, status, total, amount_due, currency').eq('order_id', orderId),
       supabase.from('supplier_bills').select('id, supplier_bill_number, status, total, amount_due, currency, supplier_company_id, supplier_name').or(billScope),
       // The allocations come with the payment: the target is whichever *_id FK is set, and each
       // one is embedded so the row can NAME what it settled without a second lookup.
       supabase.from('payments').select(`id, direction, amount, currency, paid_at, method, reference, notes, settled_outside, bank_account_id, counterparty_company_id, counterparty_contact_id, counterparty_bank_account_id, counterparty_name,
         allocations:payment_allocations(id, amount, invoice_id, supplier_bill_id, order_id,
-          invoice:invoices(internal_number),
+          invoice:invoices(internal_number:display_number),
           supplier_bill:supplier_bills(supplier_bill_number, supplier_name),
           allocated_order:orders(order_number))`).eq('order_id', orderId).order('paid_at', { ascending: false }),
       supabase.from('payment_allocations').select('id, amount, payment_id, payments!inner(direction, order_id, currency, amount, paid_at, counterparty_company_id, counterparty_contact_id)').eq('order_id', orderId),

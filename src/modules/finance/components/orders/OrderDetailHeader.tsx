@@ -42,7 +42,7 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
     createSalesDocument, receiveWarehouse, setSaveTemplateOpen, startReorder, coverShortfall,
     sendToSupplierInApp, sendToSupplier, outstanding, salesDocKind, canIssueSalesDoc, salesDocumentItems,
     canSendInApp, canEmailSupplier, canReceiveIntoWarehouse, canCoverShortfall, canOpenDispatch,
-    setReceiving, creditableInvoiceId, canMarkCompleted, hasFulfilmentActions, party, payStatus,
+    canCreateDeliveryNote, createDeliveryNote, setReceiving, creditableInvoiceId, canMarkCompleted, hasFulfilmentActions, party, payStatus,
   } = d;
   return (
     <DialogHeader className="space-y-0 pr-8 text-left">
@@ -73,12 +73,6 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                {/* Grouped by the KIND of work, in the order an order moves through them:
-                    money → the documents it produces → getting the goods there → editing and
-                    reuse. One line per item, no explanatory second line: a menu is a list of
-                    verbs. What the action means belongs in the panel it opens, or in its
-                    tooltip — the direction here, for instance, is already carried by the arrow
-                    and its colour. */}
                 <MenuGroup>Money</MenuGroup>
                 {/* The order's own settlement: a sale is settled by the customer paying us, a
                     purchase by us paying the supplier. Same action, opposite direction — the
@@ -101,17 +95,9 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                   <ArrowUpRight className="h-3.5 w-3.5 mr-2 text-[hsl(var(--text-failed))]" />
                   Add {(fin?.supplierBills.length ?? 0) > 0 ? 'another expense' : 'expense'}
                 </DropdownMenuItem>
-                {/* The same link, for a cost that is ALREADY booked — the transport invoice that
-                    landed a week after the goods, or anything sitting in the Inbox that was
-                    added to Expenses on its own. Without this the link could only ever be
-                    written at the moment the expense was created. */}
                 <DropdownMenuItem onClick={() => setLinkExpenseOpen(true)}>
                   <Link2 className="h-3.5 w-3.5 mr-2 text-muted-foreground" /> Attach an existing expense
                 </DropdownMenuItem>
-                {/* "Pay from account credit" was here. Money received now lands on what is owed
-                    by itself, so an order with the customer's cash available against it is
-                    already settled by the time this menu opens — and asking the operator to
-                    apply it by hand was the whole complication we removed. */}
                 {salesDocumentItems}
                 {hasFulfilmentActions && (
                   <>
@@ -148,6 +134,11 @@ export const OrderDetailHeader: React.FC<{ d: OrderDetail }> = ({ d }) => {
                     {canCoverShortfall && (
                       <DropdownMenuItem onClick={coverShortfall}>
                         <PackagePlus className="h-3.5 w-3.5 mr-2 text-primary" /> Cover shortfall from suppliers
+                      </DropdownMenuItem>
+                    )}
+                    {canCreateDeliveryNote && (
+                      <DropdownMenuItem onClick={() => void createDeliveryNote()}>
+                        <Truck className="h-3.5 w-3.5 mr-2" /> Create delivery note
                       </DropdownMenuItem>
                     )}
                     {canOpenDispatch && (

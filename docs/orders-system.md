@@ -116,7 +116,8 @@ On the order detail: **Received** (payments in) − **Paid to suppliers** (payme
 Dispatch + warehouse stock is the existing flow: a **paid invoice flagged for shipping** appears on
 the **Dispatch board**, which cuts the delivery note and moves stock. Catalog lines
 (`product_id`) move stock; ad-hoc lines (and `update_warehouse=false`) stay off-warehouse. The order
-detail links to the Dispatch board for sales orders.
+detail links to the Dispatch board for sales orders, and its *Actions → Create delivery note* cuts a
+note for whatever has not shipped yet, invoiced or not (one open draft per order).
 
 **Single decrement ledger (2026-07-26).** Issuing a dispatch note no longer writes stock movements
 directly when the note fulfils an order — `issue_delivery_note` resolves the order (via `order_id` or

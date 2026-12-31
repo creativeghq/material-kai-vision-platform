@@ -708,7 +708,7 @@ export class QuotesService {
         .select('id, order_number, status, total, currency')
         .eq('source_quote_id', quoteId).maybeSingle(),
       supabase.from('invoices')
-        .select('id, internal_number, status, total, currency')
+        .select('id, internal_number:display_number, status, total, currency')
         .eq('quote_id', quoteId).order('created_at', { ascending: true }).limit(1).maybeSingle(),
     ]);
     return {

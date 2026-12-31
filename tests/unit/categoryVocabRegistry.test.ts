@@ -83,7 +83,6 @@ describe('category vocabulary — one source', () => {
     // through to 'general_materials'. It is a wood/flooring product.
     expect(resolveUploadCategory('carpet')).toBe('wood');
     expect(resolveUploadCategory('porcelain_tile')).toBe('tiles');
-    // Aliases still work.
     expect(resolveUploadCategory('marble')).toBe('general_materials');
     // Unknown input still degrades to the documented default rather than throwing.
     expect(resolveUploadCategory('something_nobody_has_ever_sold')).toBe('general_materials');

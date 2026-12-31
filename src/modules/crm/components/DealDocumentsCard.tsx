@@ -86,7 +86,7 @@ export const DealDocumentsCard: React.FC<{
           .eq('workspace_id', workspaceId).is('deal_id', null)).order('created_at', { ascending: false }).limit(10),
         partyFilter(supabase.from('orders').select('id, order_number, status, total, currency, created_at')
           .eq('workspace_id', workspaceId).is('deal_id', null)).order('created_at', { ascending: false }).limit(10),
-        partyFilter(supabase.from('invoices').select('id, internal_number, status, total, currency, created_at')
+        partyFilter(supabase.from('invoices').select('id, internal_number:display_number, status, total, currency, created_at')
           .eq('workspace_id', workspaceId).is('deal_id', null)).order('created_at', { ascending: false }).limit(10),
       ]);
       const map = (kind: DocKind, data: any[], numberKey: string, totalKey: string): DealDoc[] =>

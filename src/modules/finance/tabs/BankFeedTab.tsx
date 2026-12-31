@@ -378,7 +378,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
       setRows(feed);
       const ids = [...new Set(feed.flatMap((r) => [r.matched_invoice_id, ...(r.suggested_invoice_ids ?? [])]).filter(Boolean))] as string[];
       if (ids.length) {
-        const { data: invs } = await supabase.from('invoices').select('id, internal_number, amount_due, currency').in('id', ids);
+        const { data: invs } = await supabase.from('invoices').select('id, internal_number:display_number, amount_due, currency').in('id', ids);
         setInvoices(new Map((invs ?? []).map((i) => [i.id, i as InvoiceLite])));
       } else setInvoices(new Map());
 
@@ -579,7 +579,7 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         const orderIds = ((orders ?? []) as OrderLite[]).map((o) => o.id);
         if (orderIds.length === 0) { setPickInvoices([]); return; }
         const { data: invs } = await supabase.from('invoices')
-          .select('id, internal_number, amount_due, currency, order_id, customer:crm_companies!invoices_customer_company_id_fkey(name)')
+          .select('id, internal_number:display_number, amount_due, currency, order_id, customer:crm_companies!invoices_customer_company_id_fkey(name)')
           .eq('workspace_id', workspaceId).in('order_id', orderIds).gt('amount_due', 0).limit(10);
         const numById = new Map(((orders ?? []) as OrderLite[]).map((o) => [o.id, o.order_number]));
         setPickInvoices(((invs ?? []) as Array<InvoiceLite & { order_id: string }>).map((i) => ({
@@ -587,10 +587,10 @@ export const BankFeedTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         })));
         return;
       }
-      let iq = supabase.from('invoices').select('id, internal_number, amount_due, currency, customer:crm_companies!invoices_customer_company_id_fkey(name)')
+      let iq = supabase.from('invoices').select('id, internal_number:display_number, amount_due, currency, customer:crm_companies!invoices_customer_company_id_fkey(name)')
         .eq('workspace_id', workspaceId).in('status', ['issued', 'partially_paid', 'overdue'])
         .gt('amount_due', 0).order('created_at', { ascending: false }).limit(10);
-      if (term) iq = iq.ilike('internal_number', `%${term}%`);
+      if (term) iq = iq.ilike('display_number', `%${term}%`);
       const { data } = await iq;
       setPickInvoices((data ?? []) as InvoiceLite[]);
     };

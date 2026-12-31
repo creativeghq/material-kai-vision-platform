@@ -5,6 +5,7 @@
  * the shared 3-dots action menu. Delivery/goods-receipt notes (`delivery_notes`) and the
  * Expenses inbox (`inbound_documents`) are fully wired surfaces alongside invoices.
  */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import { useSupplierInvoiceUpload } from '@/modules/finance/components/useSupplierInvoiceUpload';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -808,7 +809,7 @@ const DocumentsPage: React.FC<{ embeddedType: DocType }> = ({ embeddedType }) =>
                           onClick={() => navigate(`${financeBase}/invoices/${i.id}`)}
                         >
                           <td className="px-4 py-3 font-mono text-xs">
-                            <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`${financeBase}/invoices/${i.id}`); }} className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{i.internal_number}</button>
+                            <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`${financeBase}/invoices/${i.id}`); }} className="text-left hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{invoiceDisplayNumber(i)}</button>
                           </td>
                           <td className="px-4 py-3 max-w-[260px] truncate" title={partyNames[(i as any).customer_company_id ?? (i as any).customer_contact_id] ?? undefined}>
                             {partyNames[(i as any).customer_company_id ?? (i as any).customer_contact_id] ?? <span className="text-muted-foreground">—</span>}

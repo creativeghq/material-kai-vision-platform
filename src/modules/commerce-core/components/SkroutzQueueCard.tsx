@@ -65,7 +65,7 @@ export const SkroutzQueueCard: React.FC<{ connection: StoreConnection }> = ({ co
     const { data, error } = await supabase
       .from('store_orders')
       .select('id, external_order_id, external_order_number, external_state, document_request, synced_at, '
-        + 'orders(id, invoices(id, status, internal_number))')
+        + 'orders(id, invoices(id, status, internal_number:display_number))')
       .eq('connection_id', connection.id)
       .order('synced_at', { ascending: false })
       .limit(200);

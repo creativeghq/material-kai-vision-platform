@@ -1,4 +1,5 @@
 /** Record a cheque — received from a customer (in) or issued to a supplier (out). */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useId, useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/core/ui/dialog';
 import { Button } from '@/components/core/ui/button';
@@ -114,7 +115,7 @@ export const NewChequeDialog: React.FC<{
                   {direction === 'in'
                     ? (invoices.length === 0
                         ? <div className="px-2 py-1 text-xs text-muted-foreground"><NoneYet>No open invoices</NoneYet></div>
-                        : invoices.map((i) => <SelectItem key={i.id} value={i.id}>{i.internal_number} — Due: {formatMoney(Number(i.amount_due), i.currency)}</SelectItem>))
+                        : invoices.map((i) => <SelectItem key={i.id} value={i.id}>{invoiceDisplayNumber(i)} — Due: {formatMoney(Number(i.amount_due), i.currency)}</SelectItem>))
                     : (bills.length === 0
                         ? <div className="px-2 py-1 text-xs text-muted-foreground"><NoneYet>No open bills</NoneYet></div>
                         : bills.map((b) => <SelectItem key={b.id} value={b.id}>{b.supplier_bill_number ?? 'Bill'} — Due: {formatMoney(Number(b.amount_due), b.currency)}</SelectItem>))}

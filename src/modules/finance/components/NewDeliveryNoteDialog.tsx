@@ -31,6 +31,14 @@ import { AddressUnitSelect } from '@/modules/crm/components/AddressUnitSelect';
 import { ShipAddressFields } from '@/modules/finance/components/ShipAddressFields';
 import { issuedToast, transmitAfterIssue } from '@/modules/finance/services/fiscalAutoSend';
 
+/** A sales order to ship: its customer and the lines that have not left yet. */
+export interface DeliveryNoteOrder {
+  id: string;
+  customer_company_id: string | null;
+  customer_contact_id: string | null;
+  lines: { product_id: string | null; description: string; quantity: number }[];
+}
+
 export const NewDeliveryNoteDialog: React.FC<{
   workspaceId: string;
   open: boolean;
@@ -39,7 +47,8 @@ export const NewDeliveryNoteDialog: React.FC<{
   initialKind?: string;
   /** Edit this draft instead of creating a note. */
   noteId?: string | null;
-}> = ({ workspaceId, open, onOpenChange, onCreated, initialKind, noteId }) => {
+  order?: DeliveryNoteOrder | null;
+}> = ({ workspaceId, open, onOpenChange, onCreated, initialKind, noteId, order }) => {
   const { toast } = useToast();
   const [warehouse, setWarehouse] = useState<WarehousePick[]>([]);
   const [kind, setKind] = useState<'dispatch' | 'receipt'>('dispatch');
@@ -100,6 +109,13 @@ export const NewDeliveryNoteDialog: React.FC<{
       setBranches(br);
       // Loading address defaults to your premises.
       if (fs) setFromAddr({ street: fs.business_address ?? '', number: fs.business_street_number ?? '', postal: fs.business_postal_code ?? '', city: fs.business_city ?? '' });
+      if (!noteId && order) {
+        setCustomer(order.customer_company_id ?? '');
+        setLines(order.lines.map((l) => {
+          const w = l.product_id ? wh.find((x) => x.product_id === l.product_id) : undefined;
+          return { warehouse_item_id: w?.id ?? null, product_id: l.product_id, description: l.description, sku: w?.sku ?? null, quantity: l.quantity, unit: w?.unit ?? null };
+        }));
+      }
       if (!noteId) return;
       if (!note || note.status !== 'draft') { setLoadFailed(true); return; }
       const storedTo = !!(note.ship_to_street || note.ship_to_city);
@@ -218,7 +234,8 @@ export const NewDeliveryNoteDialog: React.FC<{
           ship_to_address_unit_id: toUnitId,
         }, lines);
       } else id = await deliveryNotesService.create(workspaceId, {
-        kind, customerCompanyId: customer || null, branchCode: parseInt(branchCode, 10) || 0, notes, lines,
+        kind, customerCompanyId: customer || null,
+        customerContactId: customer ? null : order?.customer_contact_id ?? null, orderId: order?.id ?? null, branchCode: parseInt(branchCode, 10) || 0, notes, lines,
         transportDate, vehicleNumber, transportedBy,
         // A receipt note states `receivingNotePurpose`; only a dispatch carries a move purpose.
         movePurpose: kind === 'dispatch' ? movePurpose : undefined,
@@ -282,7 +299,7 @@ export const NewDeliveryNoteDialog: React.FC<{
           )}
           <FormSection title="Document">
           <FormField label="Type">
-            <Select value={kind} onValueChange={(v: any) => setKind(v)} disabled={editing}>
+            <Select value={kind} onValueChange={(v: any) => setKind(v)} disabled={editing || !!order}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="dispatch">Delivery Note (Dispatch · Stock Out)</SelectItem>

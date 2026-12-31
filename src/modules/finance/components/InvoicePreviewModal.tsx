@@ -1,3 +1,4 @@
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Download, X } from 'lucide-react';
 
@@ -227,7 +228,7 @@ export function InvoicePreviewModal({
           customFields,
         });
 
-        if (!cancelled) setResolved({ number: invoice.internal_number ?? null, spec, colors, data });
+        if (!cancelled) setResolved({ number: invoiceDisplayNumber(invoice) || null, spec, colors, data });
       } catch (err: any) {
         if (!cancelled) toast({ title: 'Could not load invoice preview', description: err?.message, variant: 'destructive' });
       } finally {

@@ -2,6 +2,7 @@ import React from 'react';
 import { AllocateProfitDialog } from '@/modules/finance/components/AllocateProfitDialog';
 import { SupplierProformaDialog } from '@/modules/finance/components/SupplierProformaDialog';
 import { ReceiveOrderLinesDialog } from '@/modules/finance/components/ReceiveOrderLinesDialog';
+import { NewDeliveryNoteDialog } from '@/modules/finance/components/NewDeliveryNoteDialog';
 import { NewExpenseDialog } from '@/modules/finance/components/NewExpenseDialog';
 import { ExpensePaymentsDialog } from '@/modules/finance/components/ExpensePaymentsDialog';
 import { LinkExpenseToOrderDialog } from '@/modules/finance/components/LinkExpenseToOrderDialog';
@@ -16,7 +17,7 @@ export const OrderRecordDialogs: React.FC<{ d: OrderDetail }> = ({ d }) => {
     setExpenseOpen, expensePrefill, linkExpenseOpen, setLinkExpenseOpen, proformaOpen, setProformaOpen,
     proformaLines, paymentsExpenseId, setPaymentsExpenseId, payInOpen, setPayInOpen, profitPos,
     allocateOpen, setAllocateOpen, load, loadProfit, setReloadCovers, reorder, setReorder,
-    saveTemplateOpen, setSaveTemplateOpen, receiving, setReceiving,
+    saveTemplateOpen, setSaveTemplateOpen, receiving, setReceiving, shipping, setShipping, linesToShip, navigate, financeBase,
   } = d;
   return (
     <>
@@ -102,6 +103,19 @@ export const OrderRecordDialogs: React.FC<{ d: OrderDetail }> = ({ d }) => {
           open={receiving}
           onOpenChange={setReceiving}
           onReceived={() => { void load(order.id); onChanged(); }}
+        />
+      )}
+
+      {order && order.order_type === 'sales' && (
+        <NewDeliveryNoteDialog
+          workspaceId={order.workspace_id}
+          order={{
+            id: order.id, customer_company_id: order.customer_company_id ?? null,
+            customer_contact_id: order.customer_contact_id ?? null, lines: linesToShip,
+          }}
+          open={shipping}
+          onOpenChange={setShipping}
+          onCreated={(id) => { onChanged(); navigate(`${financeBase}/delivery-notes/${id}`); }}
         />
       )}
 

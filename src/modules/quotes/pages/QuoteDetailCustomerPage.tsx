@@ -87,7 +87,7 @@ export const QuoteDetailCustomerPage: React.FC = () => {
           .catch((err) => console.error('[QuoteDetailCustomerPage] progress failed', err));
         const { data: inv } = await supabase
           .from('invoices')
-          .select('id, internal_number, amount_due, currency, status')
+          .select('id, internal_number:display_number, amount_due, currency, status')
           .eq('quote_id', id)
           .in('status', ['issued', 'partially_paid', 'overdue'])
           .order('issued_at', { ascending: false, nullsFirst: false })

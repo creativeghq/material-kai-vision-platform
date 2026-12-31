@@ -1,11 +1,14 @@
 // Shared workspace-scoping for the CRM API handlers, which run under the SERVICE ROLE (RLS
-// bypassed): the scope is the only boundary — workspaces where the caller's role holds crm.view.
+// bypassed): the scope is the only boundary. It equals the row policies on crm_companies/crm_contacts:
+// the CRM roles, and whoever keeps the books, because a bill or payment names a new supplier.
 
 import type { DbClient } from '../../_shared/supabase-client.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { userHasWorkspaceCapability, type AuthResult } from '../../_shared/auth.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { roleHasCapability } from '../../_shared/roleCapabilities.generated.ts';
+
+const CRM_RECORD_CAPABILITIES = ['crm.view', 'finance.operate'] as const;
 
 export interface CrmScope {
   /** Secret-key or global admin/super_admin — unrestricted across all workspaces. */
@@ -81,10 +84,9 @@ export async function getCrmScope(
       .eq('status', 'active'),
   ]);
 
-  // filter(Boolean): a NULL/empty workspace_id would poison any `.in('workspace_id', …)`
-  // query downstream (Postgres rejects '' as a uuid → 22P02 "invalid input syntax").
+  // A NULL workspace_id would poison every `.in('workspace_id', …)` downstream (22P02).
   const workspaceIds = (mems ?? [])
-    .filter((m: { role: string }) => roleHasCapability(m.role, 'crm.view'))
+    .filter((m: { role: string }) => roleHasCapability(m.role, CRM_RECORD_CAPABILITIES))
     .map((m: { workspace_id: string }) => m.workspace_id)
     .filter(Boolean);
 

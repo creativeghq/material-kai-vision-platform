@@ -5,6 +5,7 @@
  *    it records as on-account customer credit. One picker, because those are one question.
  *  - Refund/Return: money out to a customer (e.g. against a credit note).
  */
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SearchableSelect } from '@/components/core/ui/searchable-select';
 import { Link } from 'react-router-dom';
@@ -382,13 +383,12 @@ export const RecordPaymentDialog: React.FC<{
     sendRequestId.current = crypto.randomUUID();
   }, [open, initialIntent]);
 
-  // Preset selection prefills the amount once its row has loaded — same value `pickExpense`
-  // would set, without duplicating the rule or overwriting anything already typed.
+  // Prefilled once, when the row loads: refilling on clear would undo what the person deleted.
   useEffect(() => {
-    if (!open || !expenseId || amount) return;
+    if (!open || !expenseId) return;
     const o = expenseOptions.find((x) => x.value === expenseId);
-    if (o) setAmount(String(o.due));
-  }, [open, expenseId, amount, expenseOptions]);
+    if (o) setAmount((cur) => cur || String(o.due));
+  }, [open, expenseId, expenseOptions]);
 
   /**
    * Default the currency from whatever this payment is settling.
@@ -805,7 +805,7 @@ export const RecordPaymentDialog: React.FC<{
                     <SelectGroup>
                       <SelectLabel>Invoices</SelectLabel>
                       {pickableInvoices.map((i) => (
-                        <SelectItem key={i.id} value={`inv:${i.id}`}>{i.internal_number} — Due: {formatMoney(Number(i.amount_due), i.currency)}</SelectItem>
+                        <SelectItem key={i.id} value={`inv:${i.id}`}>{invoiceDisplayNumber(i)} — Due: {formatMoney(Number(i.amount_due), i.currency)}</SelectItem>
                       ))}
                     </SelectGroup>
                   )}
@@ -905,7 +905,7 @@ export const RecordPaymentDialog: React.FC<{
                   value={invoiceId} onChange={pickRefundInvoice} aria-label="Invoice to credit" emptyText="No invoices"
                   placeholder="Pick the invoice being refunded…" searchPlaceholder="Search number or amount…"
                   options={pickableInvoices.map((i) => ({
-                    value: i.id, label: i.internal_number ?? 'No number',
+                    value: i.id, label: invoiceDisplayNumber(i) || 'No number',
                     hint: `${formatMoney(Number((i as any).total ?? 0), i.currency)}${(i as any).fiscal_mark ? ' · MARK' : ''}`,
                   }))}
                 />
@@ -952,7 +952,7 @@ export const RecordPaymentDialog: React.FC<{
             // Finance → Settings, and it used to make them go and find it.
             <p className="text-xs text-muted-foreground">
               <NoneYet>No accounts yet — money has to land somewhere before it can be tracked.</NoneYet>{' '}
-              <Link to="/finance?tab=settings" className="underline underline-offset-2 hover:text-foreground">
+              <Link to="/finance?tab=settings&section=banks" className="underline underline-offset-2 hover:text-foreground">
                 Add a bank or cash account
               </Link>.
             </p>

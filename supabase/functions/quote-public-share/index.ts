@@ -497,7 +497,7 @@ Deno.serve(withApiLogging('quote-public-share', async (req: Request) => {
   if (!needsBilling) {
     const { data: pre } = await supabase
       .from('invoices')
-      .select('id, internal_number, currency, total, amount_due, deposit_pct, pay_token, pay_token_expires_at')
+      .select('id, internal_number:display_number, currency, total, amount_due, deposit_pct, pay_token, pay_token_expires_at')
       .eq('quote_id', quote.id)
       .not('status', 'in', '(void,credit_noted)')
       .order('created_at', { ascending: false })

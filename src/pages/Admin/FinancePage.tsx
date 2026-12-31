@@ -1,3 +1,4 @@
+import { invoiceDisplayNumber } from '@/modules/finance/documentNumber';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -566,6 +567,13 @@ const FinancePage: React.FC = () => {
   };
 
   // ---- Derived metrics
+  const cash = useMemo(() => {
+    const currency = cashTotals[0]?.currency ?? bankBalances[0]?.currency ?? 'EUR';
+    const opening = bankBalances
+      .filter((b) => b.is_active && b.currency === currency)
+      .reduce((sum, b) => sum + Number(b.opening_balance ?? 0), 0);
+    return { currency, opening, net: (cashTotals[0]?.net ?? 0) + opening };
+  }, [cashTotals, bankBalances]);
   const kpis = useMemo(() => {
     // Owed and held are reported as two separate POSITIVE numbers, never netted into one figure
     // that can go negative on screen. `summarizeAging` is shared with the dashboard's Finance
@@ -588,7 +596,13 @@ const FinancePage: React.FC = () => {
     const windowRevenue = pnl
       .filter((p) => p.period_month.slice(0, 10) >= windowStart && p.period_month.slice(0, 7) <= currentMonth)
       .reduce((acc, p) => acc + Number(p.revenue_net ?? 0), 0);
-    const windowDays = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - windowStartDate.getTime()) / 86_400_000) + 1;
+    // A business younger than the window is measured from its first month of revenue.
+    const firstMonth = pnl
+      .filter((p) => p.period_month.slice(0, 10) >= windowStart && Number(p.revenue_net ?? 0) > 0)
+      .map((p) => p.period_month.slice(0, 7)).sort()[0];
+    const [startYear, startMonth] = (firstMonth ?? windowStart).split('-').map(Number);
+    const measuredFrom = new Date(startYear, startMonth - 1, 1);
+    const windowDays = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - measuredFrom.getTime()) / 86_400_000) + 1;
     const dso = windowRevenue > 0 ? Math.round((invoicedAr / windowRevenue) * windowDays) : null;
     return { arOutstanding, creditHeld, apOutstanding, overdueTotal, monthRevenue, monthMargin, monthMarginPct, dso };
   }, [ar, ap, pnl]);
@@ -766,12 +780,12 @@ const FinancePage: React.FC = () => {
               figures={[
                 {
                   label: 'Cash in Bank',
-                  help: 'Every payment recorded as received minus every payment recorded as made, all time, per currency. It counts only payments entered here, so it is not your bank statement balance.',
-                  value: booksReady ? formatMoney(cashTotals[0]?.net ?? 0, cashTotals[0]?.currency) : '—',
-                  tone: (cashTotals[0]?.net ?? 0) < 0 ? 'attention' : undefined,
+                  help: 'The opening balance of your accounts, plus every payment recorded as received, minus every payment recorded as made, all time, per currency. It counts only payments entered here, so it is not your bank statement balance.',
+                  value: booksReady ? formatMoney(cash.net, cash.currency) : '—',
+                  tone: cash.net < 0 ? 'attention' : undefined,
                   note: cashTotals.length > 1
                     ? `+ ${cashTotals.slice(1).map((c) => formatMoney(c.net, c.currency)).join(' + ')} in other currencies`
-                    : deposits.total > 0 ? `incl. ${formatMoney(deposits.total, deposits.currency)} not yet invoiced` : 'Payments in − out',
+                    : deposits.total > 0 ? `incl. ${formatMoney(deposits.total, deposits.currency)} not yet invoiced` : cash.opening ? 'Opening balance + payments in − out' : 'Payments in − out',
                 },
                 {
                   label: 'AR Outstanding',
@@ -797,7 +811,7 @@ const FinancePage: React.FC = () => {
                 },
                 {
                   label: 'DSO',
-                  help: 'Days sales outstanding: what is still owed on issued invoices, divided by net revenue from the first day of the month eleven months ago up to today, times the number of days in that window. Roughly how many days customers take to pay.',
+                  help: 'Days sales outstanding: what is still owed on issued invoices, divided by net revenue from the first day of the month eleven months ago (or your first month of revenue, if later) up to today, times the number of days in that window. Roughly how many days customers take to pay.',
                   value: kpis.dso != null ? `${kpis.dso}d` : '—',
                   note: kpis.dso != null ? `${countOf(followUps.length, 'quote needs', 'quotes need')} follow-up` : booksReady ? 'No revenue yet' : '—',
                 },
@@ -987,7 +1001,7 @@ const FinancePage: React.FC = () => {
                         <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-3">
                           <div className="min-w-0">
                             <Link to={`${financeBase}/invoices/${i.id}`} className="text-sm font-mono text-primary hover:underline">
-                              {i.internal_number}
+                              {invoiceDisplayNumber(i)}
                             </Link>
                             <div className="text-xs text-muted-foreground">
                               {i.issued_at ? `Issued ${formatDate(i.issued_at)}` : 'Draft'}
@@ -1314,12 +1328,12 @@ const FinancePage: React.FC = () => {
                       <th className="px-4 py-3 text-right">Due</th>
                       <th className="px-4 py-3 text-right">Due Date</th>
                       <th className="px-4 py-3 text-right">Days</th>
-                      {!isAccountant && <th className="px-4 py-3 w-24"><span className="sr-only">Actions</span></th>}
+                      <th className="px-4 py-3 w-24"><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {apFiltered.length === 0 && (
-                      <tr><td colSpan={isAccountant ? 9 : 10} className="p-0">
+                      <tr><td colSpan={10} className="p-0">
                         {ap.length === 0 ? (
                           <HubEmptyState
                             icon={CheckCircle2}
@@ -1356,8 +1370,6 @@ const FinancePage: React.FC = () => {
                           ) : isAccountant ? (
                             <span className="font-mono text-xs">{r.supplier_bill_number ?? '—'}</span>
                           ) : (
-                            // Opens the expense's payment history — what's been paid against it,
-                            // and the way to attach a payment that was recorded earlier.
                             <button
                               type="button"
                               className="font-mono text-xs text-primary hover:underline"
@@ -1392,9 +1404,8 @@ const FinancePage: React.FC = () => {
                           ) : formatDate(r.due_at)}
                         </td>
                         <td className="px-4 py-3 text-right"><DaysCell row={r} /></td>
-                        {!isAccountant && (
                           <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                            {isOrder ? (
+                            {isOrder ? !isAccountant && (
                               <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openOrder(r.id)}>
                                 <ShoppingCart className="h-3.5 w-3.5 mr-1" /> Open order
                               </Button>
@@ -1403,6 +1414,7 @@ const FinancePage: React.FC = () => {
                                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setPayExpenseId(r.id)} title="Record a payment that already happened (bank transfer, cash) — settles the bill, moves no money">
                                   <Banknote className="h-3.5 w-3.5 mr-1" /> Record
                                 </Button>
+                                {!isAccountant && (<>
                                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setPayRevolutBillId(r.id)} title="Pay this bill FROM your Revolut account — drafted for approval in the Revolut app by default; the bank feed settles the bill when it executes">
                                   <SendIcon className="h-3.5 w-3.5 mr-1" /> Pay via Revolut
                                 </Button>
@@ -1411,10 +1423,10 @@ const FinancePage: React.FC = () => {
                                   <DropdownMenuItem onSelect={() => setEditBillId(r.id)}><Pencil />Edit details, or link to an order, project or trip</DropdownMenuItem>
                                   <DropdownMenuItem onSelect={() => setSaveExpenseTemplateFor({ id: r.id, name: r.party_name ?? null })}><Layers />Save as template</DropdownMenuItem>
                                 </HubMoreMenu>
+                                </>)}
                               </span>
                             )}
                           </td>
-                        )}
                       </tr>
                       );
                     })}

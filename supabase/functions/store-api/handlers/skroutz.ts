@@ -98,7 +98,7 @@ export async function handleSkroutz(req: Request, body: Row): Promise<Response> 
   if (!invoiceId) throw new HttpError(400, 'invoice_id is required');
 
   const { data: inv } = await admin.from('invoices')
-    .select('id, workspace_id, status, internal_number, pdf_storage_path')
+    .select('id, workspace_id, status, internal_number:display_number, pdf_storage_path')
     .eq('id', invoiceId).maybeSingle();
   if (!inv || inv.workspace_id !== conn.workspace_id) throw new HttpError(404, 'Not found');
   if (String(inv.status ?? '') === 'draft') {

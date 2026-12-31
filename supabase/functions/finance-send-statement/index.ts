@@ -383,7 +383,7 @@ async function buildStatementPdf(opts: BuildOpts): Promise<{ bytes: Uint8Array; 
 // body can link directly to card payment. Customer side only.
 async function buildPayLinks(supabase: DbClient, workspaceId: string, partyType: 'company' | 'contact', partyId: string, publicAppUrl: string) {
   const q = supabase.from('invoices')
-    .select('id, internal_number, amount_due, currency, status, pay_token, pay_token_expires_at')
+    .select('id, internal_number:display_number, amount_due, currency, status, pay_token, pay_token_expires_at')
     .eq('workspace_id', workspaceId)
     .eq(partyType === 'company' ? 'customer_company_id' : 'customer_contact_id', partyId)
     .not('status', 'in', '(draft,void,credit_noted)')

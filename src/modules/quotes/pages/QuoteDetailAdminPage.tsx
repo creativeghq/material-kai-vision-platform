@@ -676,7 +676,7 @@ export const QuoteDetailPage: React.FC = () => {
       toast({ title: 'Save the prices first', description: 'The Pricing tab has changes that are not saved yet.', variant: 'destructive' });
       return;
     }
-    if (!confirm('Create an order from this quote? The quote is marked accepted. You create the invoice from the order when you are ready.')) return;
+    if (!confirm('Create an order from this quote? The quote is marked accepted. A draft invoice is prepared with it; you issue it from the order when you are ready.')) return;
     try {
       setCreatingOrder(true);
       const res = await quotesService.acceptQuote(quote.id);
