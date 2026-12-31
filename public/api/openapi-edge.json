@@ -1032,12 +1032,163 @@
         "tags": [
           "Monitoring Crons"
         ],
-        "summary": "The website repository's facts, price and content scores per manufacturer",
+        "summary": "What the website repository reports: scores, runs, pull requests, checks, deploys, and the AI readings of its facts agent",
         "operationId": "post_website_quality_report",
-        "description": "#722. A workflow in the website repository scores every manufacturer and POSTs the result here. `start` opens the run in agent_runs; `report` closes it. A run that never reports is failed by the stuck-run reaper and becomes an Agent Ops case. SECURITY: x-kai-signature is hex HMAC-SHA256 of `${x-kai-timestamp}.${rawBody}` with WEBSITE_QUALITY_SECRET, checked before the body is parsed; a timestamp more than 300s off or a missing header is refused, and an unset secret answers 503. The report is copied field by field and stored in one transaction by website_quality_ingest; the same id is stored once.\n\n**Response:** `{stored: boolean, duplicate: boolean, factories?: number, open_findings?: number, resolved?: number, unknown_cases?: string[]} or {started: boolean}`",
+        "description": "#722. `start` opens a run in agent_runs and, for the prices and facts agents, returns the operator's answers and the maker settings; `report` stores the scores or a failure; `update` stores a prepared pull request and its open questions; `checks` says whether the pull request passed; `live` says whether the approved update is live or was taken back; `read` makes one AI reading for an open facts run, after the weekly limit is checked. A run that never reports is failed by the stuck-run reaper and becomes an Agent Ops case. SECURITY: x-kai-signature is hex HMAC-SHA256 of `${x-kai-timestamp}.${rawBody}` with WEBSITE_QUALITY_SECRET, checked before the body is parsed; a timestamp more than 300s off or a missing header is refused, and an unset secret answers 503. Every body is copied field by field.\n\n**Response:** `{stored: boolean, duplicate: boolean, factories?: number, open_findings?: number, resolved?: number, unknown_cases?: string[]} or {started: boolean}`",
         "security": [
           {
             "crawlerSignature": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (validation error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid credential)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (role/entitlement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The run's own id; a repeat is stored once. Not needed for checks (string (uuid))"
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "Required for report (one of: completed | failed)"
+                  },
+                  "product_type": {
+                    "type": "string",
+                    "description": "e.g. tiles"
+                  },
+                  "scored_at": {
+                    "type": "string",
+                    "description": "When the scores were computed; required when completed (string (ISO))"
+                  },
+                  "cases": {
+                    "type": "array",
+                    "description": "The named check cases, and whether this run looked for each"
+                  },
+                  "factories": {
+                    "type": "array",
+                    "description": "One entry per manufacturer: scores, measures, findings, series, sources"
+                  },
+                  "error": {
+                    "type": "string",
+                    "description": "Why the run failed"
+                  },
+                  "agent": {
+                    "type": "string",
+                    "description": "Which agent the run belongs to; left out for a score report (one of: prices | facts)"
+                  },
+                  "pr": {
+                    "type": "object",
+                    "description": "update: number, url, branch, head_sha; null when nothing changed"
+                  },
+                  "summary": {
+                    "type": "object",
+                    "description": "update: what changed"
+                  },
+                  "needs": {
+                    "type": "array",
+                    "description": "update: what the operator has to decide"
+                  },
+                  "head_sha": {
+                    "type": "string",
+                    "description": "checks: the commit that was checked"
+                  },
+                  "passed": {
+                    "type": "boolean",
+                    "description": "checks: every check passed"
+                  },
+                  "ok": {
+                    "type": "boolean",
+                    "description": "live: the pages were read and are right"
+                  },
+                  "reverted": {
+                    "type": "boolean",
+                    "description": "live: the update was taken back"
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "live: what went wrong"
+                  },
+                  "step": {
+                    "type": "string",
+                    "description": "read: the first or the second reading (one of: read | confirm)"
+                  },
+                  "page": {
+                    "type": "string",
+                    "description": "read: the text of the maker page"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/website-quality-admin": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Connect GitHub, start a website agent, approve or close its pull request",
+        "operationId": "post_website_quality_admin",
+        "description": "#722. Used by Admin → Website Quality. Platform operator only. It works through a GitHub App limited to the website repository, whose key is kept in platform_secrets and never returned. An update merges only when its checks passed and nothing was added after them.\n\n**Actions** (`action` in the body):\n- `status` — Whether GitHub is connected → `{ state, repo, owner, install_url }`\n- `connect` — Store the GitHub App made from our manifest → `{ state, install_url }`\n- `run` — Start an agent now → `{ run_id }`\n- `approve` — Merge an update; the merge puts it live → `{ state }`\n- `close` — Close an update without changes → `{ state }`\n\n**Response:** `{ state: string } or { run_id: string }`",
+        "security": [
+          {
+            "supabaseJwt": []
           }
         ],
         "responses": {
@@ -1097,41 +1248,111 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "description": "The run's own id; a repeat is stored once (string (uuid))"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "status"
+                        ],
+                        "description": "Whether GitHub is connected"
+                      }
+                    },
+                    "description": "Returns: { state, repo, owner, install_url }"
                   },
-                  "status": {
-                    "type": "string",
-                    "description": "Required for report (one of: completed | failed)"
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "code"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "connect"
+                        ],
+                        "description": "Store the GitHub App made from our manifest"
+                      },
+                      "code": {
+                        "type": "string",
+                        "description": "The code GitHub sent back"
+                      }
+                    },
+                    "description": "Returns: { state, install_url }"
                   },
-                  "product_type": {
-                    "type": "string",
-                    "description": "e.g. tiles"
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "type"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "run"
+                        ],
+                        "description": "Start an agent now"
+                      },
+                      "type": {
+                        "type": "string",
+                        "description": "The agent (one of: website-prices | website-facts)"
+                      }
+                    },
+                    "description": "Returns: { run_id }"
                   },
-                  "scored_at": {
-                    "type": "string",
-                    "description": "When the scores were computed; required when completed (string (ISO))"
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "run_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "approve"
+                        ],
+                        "description": "Merge an update; the merge puts it live"
+                      },
+                      "run_id": {
+                        "type": "string",
+                        "description": "The run that prepared the update (string (uuid))"
+                      }
+                    },
+                    "description": "Returns: { state }"
                   },
-                  "cases": {
-                    "type": "array",
-                    "description": "The named check cases, and whether this run looked for each"
-                  },
-                  "factories": {
-                    "type": "array",
-                    "description": "One entry per manufacturer: scores, measures, findings, series, sources"
-                  },
-                  "error": {
-                    "type": "string",
-                    "description": "Why the run failed"
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "run_id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "close"
+                        ],
+                        "description": "Close an update without changes"
+                      },
+                      "run_id": {
+                        "type": "string",
+                        "description": "The run that prepared the update (string (uuid))"
+                      }
+                    },
+                    "description": "Returns: { state }"
                   }
-                },
-                "required": [
-                  "id",
-                  "product_type"
-                ]
+                ],
+                "discriminator": {
+                  "propertyName": "action"
+                }
               }
             }
           }

@@ -10,7 +10,7 @@ import { emitFlowEvent }      from '../_shared/flow-events.ts';
 import { emitBackgroundResult } from '../_shared/background-result.ts';
 import { createLogHelper, createHeartbeatHelper } from '../_shared/agents/base-agent.ts';
 import { getRunnerGated, AGENT_TYPE_CATALOG } from '../_shared/agents/registry.ts';
-import { DelegateToMivaaError, CancelledError } from '../_shared/agents/types.ts';
+import { DelegateToMivaaError, CancelledError, StartedElsewhere } from '../_shared/agents/types.ts';
 import type { BackgroundAgentRecord, AgentRunRecord, AgentRunContext } from '../_shared/agents/types.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { captureMessage } from '../_shared/sentry.ts';
@@ -33,7 +33,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  // ── Catalog endpoint (GET) ───────────────────────────────────────────────
   if (req.method === 'GET') {
     const url    = new URL(req.url);
     if (url.searchParams.get('catalog') === '1') {
@@ -44,7 +43,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     return new Response('Use POST to run an agent', { status: 405, headers: corsHeaders });
   }
 
-  // ── Auth ─────────────────────────────────────────────────────────────────
   // This function is invoked server-to-server by the scheduler cron, the event
   // emitter, chain triggers, and agent-chat — all of which present the project
   // service-role key as `Authorization: Bearer <service_role_key>`. Accept that
@@ -94,7 +92,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     });
   }
 
-  // ── Load agent config ────────────────────────────────────────────────────
   const { data: agentConfig, error: agentErr } = await supabase
     .from('background_agents')
     .select('*')
@@ -133,7 +130,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     }
   }
 
-  // ── Look up runner ───────────────────────────────────────────────────────
   // Use the module-aware variant so disabled-module agents fail closed —
   // disabling a feature module (e.g. Social Media) really stops its agents.
   const gated = await getRunnerGated(agentConfig.agent_type);
@@ -154,14 +150,10 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
   }
   const runner = gated.runner;
 
-  // ── Create or load run record ────────────────────────────────────────────
   let run: AgentRunRecord;
 
   if (run_id) {
-    // .single() throws PGRST116 (Not Acceptable) when zero rows match, so the
-    // previous "ignore the error and check !existingRun" pattern would mask
-    // legitimate DB errors as "run_id not found". Switch to maybeSingle and
-    // surface real errors as 500 so the cron / chat dispatcher sees them.
+    // maybeSingle, so a database error is a 500 and not «run_id not found».
     const { data: existingRun, error: lookupErr } = await supabase
       .from('agent_runs')
       .select('*')
@@ -217,7 +209,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     run = newRun as AgentRunRecord;
   }
 
-  // Mark as processing
   await supabase
     .from('agent_runs')
     .update({ status: 'processing', started_at: new Date().toISOString() })
@@ -232,11 +223,7 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     ? { ...agentConfig.config, ...run.input_data }
     : { ...agentConfig.config, ...(input_data || {}) };
 
-  // WHO this run is acting for (#363 `EE-9`). The dispatching user's id is recorded by
-  // `dispatch_background_task` as `input_data.dispatched_by`, and until now nothing read it:
-  // the runner executed under the service role with no notion of an acting user at all, and
-  // the KAI task agent billed `background_agents.created_by` — the person who created the
-  // agent, who is often not the person who dispatched the task.
+  // Bill the person who dispatched the run (#363 `EE-9`), not whoever created the agent.
   const actingUserId: string | null =
     authedUserId ??
     ((run.input_data as Record<string, unknown> | null)?.dispatched_by as string | undefined) ??
@@ -276,7 +263,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     heartbeat,
   };
 
-  // ── Execute ──────────────────────────────────────────────────────────────
   try {
     await log('info', `Agent "${agentConfig.name}" started`, { triggered_by, input_data });
 
@@ -291,7 +277,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
 
     const duration = Date.now() - startTime;
 
-    // Update run as completed
     await supabase
       .from('agent_runs')
       .update({
@@ -306,7 +291,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
       })
       .eq('id', run.id);
 
-    // Update agent stats
     await supabase
       .from('background_agents')
       .update({
@@ -358,7 +342,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
       );
     }
 
-    // Chain trigger
     if (result.triggerChain) {
       triggerChainedAgents(agent_id, run.id, result.output);
     }
@@ -412,7 +395,14 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
       });
     }
 
-    // Delegation to Python
+    if (err instanceof StartedElsewhere) {
+      await supabase.from('agent_runs').update({ delegated_to_python: true, python_job_id: err.jobId }).eq('id', run.id);
+      await log('info', err.message);
+      return new Response(JSON.stringify({ success: true, run_id: run.id, status: 'processing' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (err instanceof DelegateToMivaaError) {
       await log('info', `Delegating to Python backend: ${err.message}`, err.payload);
 
@@ -436,7 +426,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
       }
     }
 
-    // Regular failure
     const errMsg = err?.message || String(err);
     await log('error', `Agent failed: ${errMsg}`, { stack: err?.stack?.slice(0, 500) });
 
@@ -519,7 +508,6 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
   }
 }));
 
-// ── Chat callback ─────────────────────────────────────────────────────────────
 
 /**
  * After a background task completes, insert the result as an assistant message
@@ -574,7 +562,6 @@ async function postTerminalStateToChat(
   }
 }
 
-// ── Chain trigger (fire-and-forget) ──────────────────────────────────────────
 
 async function triggerChainedAgents(
   parentAgentId: string,
@@ -623,7 +610,6 @@ async function triggerChainedAgents(
   }
 }
 
-// ── Python delegation ─────────────────────────────────────────────────────────
 
 async function delegateToMivaa(
   runId:       string,

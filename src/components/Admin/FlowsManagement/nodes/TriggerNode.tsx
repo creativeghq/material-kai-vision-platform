@@ -119,6 +119,7 @@ export const triggerIcons: Record<TriggerType, React.ElementType> = {
   fiscal_document_rejected: ShieldAlert,
   fiscal_credits_low: BatteryLow,
   server_maintenance_completed: ShieldCheck,
+  website_update_ready: ShieldCheck,
   bank_payment_unmatched: Landmark,
   card_spend_threshold: CreditCard,
   module_access_requested: LayoutGrid,

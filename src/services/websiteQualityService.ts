@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { edgeErrorMessage } from '@/utils/edgeError';
 
 export type QualityKind = 'facts' | 'prices' | 'content';
 export type CaseWeight = 'high' | 'medium' | 'low';
@@ -55,7 +56,41 @@ export type FactorySettings = Pick<FactoryDetail,
 export interface QualityRun {
   id: string; agent: string; status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
   created_at: string; duration_ms: number | null; error_message: string | null; cost_usd: number | null;
-  output_data: { factories?: number; open_findings?: number; resolved?: number; unknown_cases?: string[] } | null;
+  output_data: { factories?: number; open_findings?: number; resolved?: number; unknown_cases?: string[]; message?: string | null } | null;
+}
+
+export type UpdateState = 'checking' | 'ready' | 'checks_failed' | 'approved' | 'live' | 'reverted' | 'closed' | 'replaced';
+interface PriceMove { slug: string; name: string; from: number | null; to: number | null; pct: number | null }
+export interface WebsiteUpdate {
+  run_id: string; product_type: string; kind: 'prices' | 'facts'; pr_number: number; pr_url: string; title: string; state: UpdateState;
+  checks_url: string | null; note: string | null; created_at: string; approved_at: string | null; finished_at: string | null; cost_usd: number | null;
+  summary: {
+    pages_changed?: number | null; up?: number | null; down?: number | null; estimates_moved?: number | null;
+    checked?: number | null; corrected?: number | null; refused?: number | null;
+    moves?: PriceMove[]; estimate_moves?: PriceMove[]; examples?: string[];
+    corrections?: Array<{ slug: string; name: string; field: string; was: string | null; now: string | null; quote: string | null; url: string | null }>;
+    sources?: Array<{ name: string; state: string; note: string | null }>;
+    guides?: Array<{ file: string; tiles: string[] }>;
+  };
+}
+
+export type NeedAnswer = 'accept' | 'reject' | 'done';
+export interface WebsiteNeed {
+  id: string; product_type: string; agent: 'prices' | 'facts'; kind: string; title: string; detail: string; url: string | null;
+  state: 'open' | 'answered'; answer: NeedAnswer | null; first_seen_at: string; last_seen_at: string;
+}
+
+export interface WebsiteAgent {
+  type: string; name: string; description: string; enabled: boolean; schedule: string | null; running: boolean;
+  last_run_at: string | null; last_run_status: string | null;
+  budget: { limit_usd: number; spent_usd: number; left_usd: number } | null;
+}
+export interface GithubStatus { state: 'not_created' | 'not_installed' | 'connected'; repo: string; owner: string; install_url: string | null }
+
+async function edge<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('website-quality-admin', { body });
+  if (error) throw new Error(await edgeErrorMessage(error));
+  return data as T;
 }
 
 const rpc = supabase.rpc.bind(supabase) as unknown as (
@@ -73,5 +108,15 @@ export const websiteQualityService = {
   factory: (id: string) => call<FactoryDetail | null>('website_quality_factory', { p_id: id }),
   runs: () => call<QualityRun[]>('website_quality_runs'),
   update: (id: string, patch: FactorySettings) => call<null>('update_website_quality_factory', { p_id: id, p_patch: patch }),
+  updates: () => call<WebsiteUpdate[]>('website_quality_updates'),
+  needs: () => call<WebsiteNeed[]>('website_quality_needs'),
+  answerNeed: (id: string, answer: NeedAnswer | null) => call<null>('website_quality_answer', { p_id: id, p_answer: answer }),
+  agents: () => call<WebsiteAgent[]>('website_quality_agents'),
+  setAgent: (type: string, patch: { enabled?: boolean; weeklyLimitUsd?: number }) =>
+    call<null>('set_website_quality_agent', { p_type: type, p_enabled: patch.enabled ?? null, p_weekly_limit_usd: patch.weeklyLimitUsd ?? null }),
+  github: () => edge<GithubStatus>({ action: 'status' }),
+  connectGithub: (code: string) => edge<{ install_url: string }>({ action: 'connect', code }),
+  runAgent: (type: string) => edge<{ run_id: string }>({ action: 'run', type }),
+  decideUpdate: (runId: string, action: 'approve' | 'close') => edge<{ state: UpdateState }>({ action, run_id: runId }),
   setCompany: (id: string, companyId: string | null) => call<null>('set_website_quality_company', { p_id: id, p_company: companyId }),
 };

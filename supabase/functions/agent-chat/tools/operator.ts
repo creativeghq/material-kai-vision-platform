@@ -22,6 +22,9 @@ export const OPERATOR_TOOLS = [
   group(() => import('../../_shared/tools/platform-jobs-tools.ts'), 'operator', {
     platform_jobs: (m, c) => m.createPlatformJobsTool(c.onChunk),
   }),
+  group(() => import('../../_shared/tools/website-quality-tools.ts'), 'operator', {
+    website_quality: (m, c) => m.createWebsiteQualityTool(c.onChunk),
+  }),
   group(() => import('../../_shared/tools/sub-agent-tools.ts'), 'admin', {
     research_analysis: (m, c) => m.createResearchAnalysisTool(c.workspaceId, c.userId, c.sharedCatalogue),
     analytics_analysis: (m, c) => m.createAnalyticsAnalysisTool(c.userId, c.workspaceId),

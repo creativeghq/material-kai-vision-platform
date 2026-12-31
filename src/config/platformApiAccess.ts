@@ -15,6 +15,7 @@ export const PLATFORM_API_BLOCKED: readonly BlockedEndpoint[] = [
   { name: 'agent-eval', reason: 'Spends a real agent turn per case. The eval harness is run by the operator.' },
   { name: 'reset-platform', reason: 'Wipes workspace data — there is no undo.' },
   { name: 'platform-secrets-admin', reason: 'Reads and writes platform credentials.' },
+  { name: 'website-quality-admin', reason: 'Approving puts changes live on the public website. A person looks at them first in Admin → Website Quality.' },
   {
     name: 'data-integrity-runner',
     reason: 'Runs the integrity sweep, including heals. A heal that moves goods, money or documents '

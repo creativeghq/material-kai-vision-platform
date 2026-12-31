@@ -161,6 +161,9 @@ export const paletteItems: NodePaletteItem[] = [
   { type: 'triggerNode', category: 'trigger', subType: 'server_maintenance_completed', group: 'Monitoring',
     label: 'Server Maintenance Finished', description: 'A platform server finished its weekly maintenance, or Stark and Veritas finished reviewing a problem with it', icon: 'ShieldCheck', color: 'emerald',
     defaultData: { label: 'Server Maintenance Finished', category: 'trigger', triggerType: 'server_maintenance_completed', config: {} } as TriggerNodeData },
+  { type: 'triggerNode', category: 'trigger', subType: 'website_update_ready', group: 'Monitoring',
+    label: 'Website Update Ready', description: 'A website agent has an update to approve or a question, or an approved update did not go live', icon: 'ShieldCheck', color: 'emerald',
+    defaultData: { label: 'Website Update Ready', category: 'trigger', triggerType: 'website_update_ready', config: {} } as TriggerNodeData },
 
   // ── Account & Billing ──
   { type: 'triggerNode', category: 'trigger', subType: 'role_upgrade_request_submitted', group: 'Account & Billing',

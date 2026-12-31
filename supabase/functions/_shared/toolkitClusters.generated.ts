@@ -193,7 +193,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   'ops-desk': {
     adminOnly: true,
     capability: ['workspace.manage'],
-    tool_ids: ['ops_cases', 'ask_stark', 'ask_veritas', 'server_maintenance_status', 'request_server_maintenance', 'writer_bench', 'platform_jobs'],
+    tool_ids: ['ops_cases', 'ask_stark', 'ask_veritas', 'server_maintenance_status', 'request_server_maintenance', 'writer_bench', 'platform_jobs', 'website_quality'],
   },
   'tech-radar': {
     adminOnly: true,

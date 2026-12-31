@@ -3655,6 +3655,15 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'website_quality',
+    file: 'supabase/functions/_shared/tools/website-quality-tools.ts',
+    factory: 'createWebsiteQualityTool',
+    description: 'How well the makers\' facts, prices and texts on our public website have been checked: scores per maker, open problems, what waits for the operator, and the updates the website agents prepared. Give maker for one maker…',
+    params: [
+      { name: 'maker', type: 'string', optional: true, description: 'A maker\'s name, for its own scores and open problems. Leave out for the overview.' },
+    ],
+  },
+  {
     name: 'workspace_capabilities',
     file: 'supabase/functions/_shared/tools/capability-tools.ts',
     factory: 'createWorkspaceCapabilitiesTool',

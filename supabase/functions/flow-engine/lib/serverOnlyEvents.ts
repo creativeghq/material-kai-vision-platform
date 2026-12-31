@@ -13,7 +13,7 @@ export const SERVER_ONLY_EVENTS = new Set<string>([
   'signal.matched',
   // #193 — both assert a fact about a LEGAL document / the operator's provider account.
   'fiscal_document_rejected', 'fiscal_credits_low',
-  'server_maintenance_completed',
+  'server_maintenance_completed', 'website_update_ready',
   // Their payload carries a whole pre-built email body and its recipient.
   'moodboard_dormancy_warning', 'moodboard_dormancy_reminder',
   'hr_late_checkin', 'hr.applicant_stage_changed', 'background_agent_failed',

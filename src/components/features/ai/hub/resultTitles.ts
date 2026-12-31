@@ -6,6 +6,7 @@ export const AGENT_RESULT_TITLES: Record<string, string> = {
   scene_library_result: 'Free Library',
   writer_bench_board: 'Writer Benchmark',
   platform_jobs_board: 'Background Jobs',
+  website_quality_board: 'Website Quality',
   ingestion_report: 'Ingestion Corrections',
   quote_road_freight: 'Road Transport',
   ingestion_job: 'Catalogue Ingestion',

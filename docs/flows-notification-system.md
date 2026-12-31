@@ -213,6 +213,7 @@ until an operator wires one in the builder.
 | `ingestion_audit_failed`, `ingestion_review_waiting` | Catalogue ingestion — a failed audit, and a parked ingestion waiting for review (so it is not silent) |
 | `field_registry_review_due` | 5-day Field Roles reminder (operator) |
 | `server_maintenance_completed` | Weekly server maintenance or its review finished; payload `server`, `verdict`, `stage` (operator-only) |
+| `website_update_ready` | A website pull request is ready to approve, failed its checks or did not go live, or a website agent has a question; payload `stage` (operator-only) |
 | `workspace_access_requested` | A time-limited `support` member asked to re-enter (see [capabilities-and-tenancy.md](capabilities-and-tenancy.md)) |
 | `inquiry_received` | Server-only. An inbound email / WhatsApp message matched an active `inquiry_received` flow's own trigger settings (below) |
 | `client_view_sent` | A designer emailed a client view to the client |

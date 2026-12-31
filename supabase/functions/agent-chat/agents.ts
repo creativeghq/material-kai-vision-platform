@@ -186,7 +186,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       // Tech Radar (Pepper's background brain — research-scored improvement ideas; internal = 0 cr)
       'review_solution', 'track_tech_radar', 'list_tech_radar', 'update_finding',
       'field_review_queue', 'field_review_apply',
-      'ops_cases', 'ask_stark', 'ask_veritas', 'server_maintenance_status', 'request_server_maintenance', 'writer_bench', 'platform_jobs',
+      'ops_cases', 'ask_stark', 'ask_veritas', 'server_maintenance_status', 'request_server_maintenance', 'writer_bench', 'platform_jobs', 'website_quality',
       // Knowledge-graph traversal (all users; 0 cr — DB-only RPC reads over existing relational edges).
       // supplier_overview carries finance data and is admin/owner-gated at injection time.
       'product_provenance', 'product_price_history', 'projects_using_product',

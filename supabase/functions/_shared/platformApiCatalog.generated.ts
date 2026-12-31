@@ -5634,6 +5634,41 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     }
   },
   {
+    "name": "website-quality-admin",
+    "tag": "Admin",
+    "methods": [
+      "POST"
+    ],
+    "summary": "Connect GitHub, start a website agent, approve or close its pull request",
+    "description": "#722. Used by Admin → Website Quality. Platform operator only. It works through a GitHub App limited to the website repository, whose key is kept in platform_secrets and never returned. An update merges only when its checks passed and nothing was added after them.",
+    "fields": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "status",
+          "connect",
+          "run",
+          "approve",
+          "close"
+        ],
+        "required": true,
+        "description": "Which operation to run"
+      },
+      "code": {
+        "type": "string",
+        "description": "The code GitHub sent back"
+      },
+      "type": {
+        "type": "string",
+        "description": "The agent (one of: website-prices | website-facts)"
+      },
+      "run_id": {
+        "type": "string",
+        "description": "The run that prepared the update (string (uuid))"
+      }
+    }
+  },
+  {
     "name": "workspace-pulse",
     "tag": "Dashboard",
     "methods": [

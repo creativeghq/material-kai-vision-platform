@@ -149,6 +149,14 @@ export class DelegateToMivaaError extends Error {
   }
 }
 
+/** Thrown by a runner whose work was started somewhere that reports back by itself: the run stays open. */
+export class StartedElsewhere extends Error {
+  constructor(readonly jobId: string) {
+    super(`Started as ${jobId}`);
+    this.name = 'StartedElsewhere';
+  }
+}
+
 // ── Sentinel: heartbeat detected the run was cancelled by an admin ──────────
 // Thrown by ctx.heartbeat() when agent_runs.status has been set to 'cancelled'
 // out-of-band (typically by the admin dashboard). Runners should let it bubble;

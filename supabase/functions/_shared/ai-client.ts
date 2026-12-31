@@ -1034,6 +1034,8 @@ async function callClaudeMessagesOnce(
     costLoggedByCaller?: boolean;
     unbilledReason?: string;
     moduleSlug?: string;
+    /** The background-agent run this call belongs to: its cost shows on that run. */
+    agentRunId?: string;
     /** Subject ids for the usage row (`catalog_id`, `property_id`, ...); never a cost or a token count. */
     metadata?: Record<string, unknown>;
     /**
@@ -1106,6 +1108,7 @@ async function callClaudeMessagesOnce(
     errorMessage: response.stop_reason === SCHEMA_ENFORCEMENT_FAILED ? SCHEMA_ENFORCEMENT_FAILED : undefined,
     webSearchRequests: Number(response.usage?.server_tool_use?.web_search_requests ?? 0),
     moduleSlug: config.moduleSlug,
+    agentRunId: config.agentRunId,
     metadata: config.metadata,
   };
   const priced = await _priceTrackedCall(tracked).catch(() => null);

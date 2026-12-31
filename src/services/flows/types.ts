@@ -138,6 +138,7 @@ export type TriggerType =
   | 'fiscal_credits_low'
   // #590: a platform server finished its weekly maintenance (or Stark/Veritas finished reviewing it). Operator-only.
   | 'server_maintenance_completed'
+  | 'website_update_ready'
   // Banking (#315): an incoming bank transfer matched no invoice (payload-only)
   | 'bank_payment_unmatched'
   // Banking (#315): a company-card spend of ≥€100 landed (filter higher via amount)
@@ -477,6 +478,7 @@ export interface FiscalDocumentRejectedTriggerConfig {}
 export interface FiscalCreditsLowTriggerConfig {}
 /** Payload-only. Carries `server`, `verdict` and `stage` ('run' | 'review'). */
 export interface ServerMaintenanceCompletedTriggerConfig {}
+export interface WebsiteUpdateReadyTriggerConfig {}
 export interface BankPaymentUnmatchedTriggerConfig {}
 export interface CardSpendThresholdTriggerConfig {}
 export interface ReviewSubmittedTriggerConfig {}
@@ -694,6 +696,7 @@ export type TriggerConfigMap = {
   fiscal_document_rejected: FiscalDocumentRejectedTriggerConfig;
   fiscal_credits_low: FiscalCreditsLowTriggerConfig;
   server_maintenance_completed: ServerMaintenanceCompletedTriggerConfig;
+  website_update_ready: WebsiteUpdateReadyTriggerConfig;
   bank_payment_unmatched: BankPaymentUnmatchedTriggerConfig;
   card_spend_threshold: CardSpendThresholdTriggerConfig;
   module_access_requested: ModuleAccessRequestedTriggerConfig;

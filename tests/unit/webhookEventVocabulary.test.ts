@@ -71,6 +71,7 @@ describe('outbound webhook event vocabulary (#330)', () => {
     for (const forbidden of [
       'fiscal_credits_low',
       'server_maintenance_completed',
+      'website_update_ready',
       'email_opened',
       'email_clicked',
       'module_access_requested',

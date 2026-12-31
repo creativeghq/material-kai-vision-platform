@@ -139,7 +139,7 @@ admins; a resent report is ignored, so each run rings once. JARVIS has `server_m
 How well each manufacturer's data on the public website has been checked (#722). Three separate scores,
 **Facts**, **Prices** and **Content**, never averaged into one. A score says how well we checked, not that
 every fact is right. Tabs: **Factories**, **Problems** (the named check cases, with the ones not looked for
-yet shown as Unknown) and **Runs**. A factory opens to its open problems, series, sources and score history.
+yet shown as Unknown), **Updates**, **Needs You** and **Runs**. A factory opens to its open problems, series, sources and score history.
 
 What a run finds is one of four things, counted apart:
 
@@ -167,8 +167,27 @@ What a run finds is one of four things, counted apart:
 - **Operator only.** The four `website_quality_*` tables have no grant for signed-in users; every read and
   edit goes through functions guarded by `is_platform_operator()`.
 
-Not built yet: starting a run from here, pull requests, the Needs You tab and the agents that read prices
-and facts.
+### The weekly agents
+
+Two background agents keep the website right: `website-prices` (Mondays) and `website-facts` (Wednesdays).
+Both are off until switched on in **Runs**, and can be started there by hand while off. The work itself
+runs on GitHub, in the website repository; the platform starts it, stores what it reports and decides.
+
+- **Nothing goes live by itself.** An agent opens one pull request. The repository's full checks run on it
+  and report back; only then is it **Ready to Approve** in **Updates**. Approving merges exactly the commit
+  that was checked. If the deploy or the live check fails, the website takes the update back and says so.
+- **One update at a time.** A new run waits while another agent's update is undecided. The prices agent
+  replaces its own waiting update.
+- **Needs You** holds what an agent may not decide: a price that moved far, a source it cannot read, a fact
+  that contradicts one already checked. An answer is used by the next run.
+- **AI only through the platform.** The facts agent asks `website-quality-report?action=read` for its two
+  separate readings. The prompts are `website_facts_reader` and `website_facts_second_reader` in `prompts`,
+  the cost is logged against the run, and the weekly limit is checked before each reading.
+- **GitHub connection.** `website-quality-admin` works through a GitHub App limited to the website
+  repository (actions, contents, pull requests). **Connect GitHub** creates it from our list of rights;
+  its key is stored in `platform_secrets`.
+- **Notices.** The `website_update_ready` event bells the root workspace's owners and admins.
+- JARVIS reads the same figures with the `website_quality` tool; it cannot approve or answer.
 
 ## Related
 

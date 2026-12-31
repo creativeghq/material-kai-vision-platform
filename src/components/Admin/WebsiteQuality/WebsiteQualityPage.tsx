@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Factory, Gauge, History, X } from 'lucide-react';
+import { ClipboardList, Factory, Gauge, GitPullRequest, HelpCircle, History, X } from 'lucide-react';
 
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/core/ui/badge';
@@ -17,11 +17,14 @@ import { countOf } from '@/utils/countOf';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 import { fmtMs, fmtUsd } from '../AgentHarness/harnessFormat';
+import { AgentsPanel } from './AgentsPanel';
+import { NeedsYouTab } from './NeedsYouTab';
+import { UpdatesTab } from './UpdatesTab';
 import {
   checkText, GROUP_LABEL, groupOf, KIND_LABEL, MATCH_LABEL, PRIORITY_LABEL, productTypeLabel, Score, splitOpen, WEIGHT_BADGE, WEIGHT_LABEL, type QualityGroup,
 } from './qualityFormat';
 
-const TABS = ['factories', 'cases', 'runs'] as const;
+const TABS = ['factories', 'cases', 'updates', 'needs-you', 'runs'] as const;
 const KINDS: QualityKind[] = ['facts', 'prices', 'content'];
 
 const RUN_BADGE: Record<QualityRun['status'], { label: string; variant: 'success' | 'error' | 'info' | 'neutral' }> = {
@@ -194,7 +197,7 @@ const RunsTab: React.FC = () => {
     { id: 'status', header: 'Status', cell: (r) => <Badge variant={RUN_BADGE[r.status].variant}>{RUN_BADGE[r.status].label}</Badge> },
     {
       id: 'did', header: 'What It Did',
-      cell: (r) => r.error_message ?? (r.output_data?.factories === undefined ? <HubCellEmpty /> : (
+      cell: (r) => r.error_message ?? (r.output_data?.factories === undefined ? r.output_data?.message ?? <HubCellEmpty /> : (
         <>
           Scored {countOf(r.output_data.factories, 'factory', 'factories')}, {countOf(r.output_data.open_findings ?? 0, 'open problem')}, {r.output_data.resolved ?? 0} no longer found
           {!!r.output_data.unknown_cases?.length && `. Not stored, unknown problem: ${r.output_data.unknown_cases.join(', ')}`}
@@ -205,8 +208,11 @@ const RunsTab: React.FC = () => {
     { id: 'cost', header: 'AI Cost', align: 'right', hideBelow: 'sm', cell: (r) => (r.cost_usd === null ? 'No AI Used' : fmtUsd(r.cost_usd)) },
   ];
   return (
-    <HubDataTable rows={runs ?? []} columns={columns} rowId={(r) => r.id} loading={runs === null}
-      empty={<HubEmptyState icon={History} title="No runs yet" description="A run appears here when the website starts scoring." />} />
+    <div className="space-y-6">
+      <AgentsPanel onStarted={load} />
+      <HubDataTable rows={runs ?? []} columns={columns} rowId={(r) => r.id} loading={runs === null}
+        empty={<HubEmptyState icon={History} title="No runs yet" description="A run appears here when the website starts scoring." />} />
+    </div>
   );
 };
 
@@ -248,10 +254,14 @@ export const WebsiteQualityPage: React.FC = () => {
           items={[
             { id: 'factories', label: 'Factories', icon: Factory },
             { id: 'cases', label: 'Problems', icon: ClipboardList },
+            { id: 'updates', label: 'Updates', icon: GitPullRequest },
+            { id: 'needs-you', label: 'Needs You', icon: HelpCircle },
             { id: 'runs', label: 'Runs', icon: History },
           ]}
         />
         {tab === 'runs' ? <RunsTab />
+          : tab === 'updates' ? <UpdatesTab onOpenRuns={() => setTab('runs')} />
+          : tab === 'needs-you' ? <NeedsYouTab />
           : failed ? <HubLoadFailed what="Website Quality" onRetry={load} />
           : tab === 'cases' ? <CasesTab cases={data?.cases ?? []} loading={!data} />
           : <FactoriesTab factories={factories} cases={data?.cases ?? []} loading={!data} />}

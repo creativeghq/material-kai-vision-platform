@@ -12,6 +12,7 @@ import { TechRadarAgent }           from './tech-radar-agent.ts';
 import { EmbeddingBackfillAgent }   from './embedding-backfill-agent.ts';
 import { LeadConversationSyncAgent } from './lead-conversation-sync-agent.ts';
 import { Product3dModelsAgent }     from './product-3d-models-agent.ts';
+import { WEBSITE_AGENTS }         from './website-agents.ts';
 import { isModuleEnabled, moduleSupabaseClient } from '../modules/registry.ts';
 
 const RUNNERS: AgentRunner[] = [
@@ -26,6 +27,7 @@ const RUNNERS: AgentRunner[] = [
   new EmbeddingBackfillAgent(),
   new LeadConversationSyncAgent(),
   new Product3dModelsAgent(),
+  ...WEBSITE_AGENTS,
 ];
 
 /**
