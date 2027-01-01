@@ -1,4 +1,5 @@
 import { edgesOf, project, type Edge } from '@/lib/scene/furnishCheck';
+import { planBounds, pointInPolygon } from '@/lib/scene/sceneGeometry';
 
 export interface Placed { id: string; kind: string; label: string; x_mm: number; y_mm: number; rotation_deg: number; width_mm: number; depth_mm: number; height_mm: number; elevation_mm: number }
 export interface Gap { from: [number, number]; to: [number, number]; mm: number }
@@ -77,6 +78,20 @@ function meets(from: Pt, dir: Pt, a: Pt, b: Pt): number | null {
   const s: Pt = [a[0] - from[0], a[1] - from[1]];
   const t = (s[0] * e[1] - s[1] * e[0]) / den; const u = (s[0] * dir[1] - s[1] * dir[0]) / den;
   return t > 0 && u >= 0 && u <= 1 ? t : null;
+}
+
+export function freeSpot(item: Placed, outline: Array<[number, number]>, others: Placed[]): { x_mm: number; y_mm: number } {
+  const b = planBounds([{ outline }], []);
+  const [hw, hd] = [item.width_mm / 2, item.depth_mm / 2];
+  const spots: Array<{ x_mm: number; y_mm: number; far: number }> = [];
+  for (let x = b.minX + hw; x <= b.maxX - hw; x += 150) {
+    for (let y = b.minY + hd; y <= b.maxY - hd; y += 150) spots.push({ x_mm: Math.round(x), y_mm: Math.round(y), far: Math.hypot(x - item.x_mm, y - item.y_mm) });
+  }
+  spots.sort((p, q) => p.far - q.far);
+  const clear = [{ x_mm: item.x_mm, y_mm: item.y_mm }, ...spots].find(({ x_mm, y_mm }) =>
+    corners({ ...item, x_mm, y_mm, width_mm: item.width_mm * 0.98, depth_mm: item.depth_mm * 0.98 }).every(([x, y]) => pointInPolygon(x, y, outline))
+    && !overlapping({ ...item, x_mm, y_mm }, others).length);
+  return clear ? { x_mm: clear.x_mm, y_mm: clear.y_mm } : { x_mm: item.x_mm, y_mm: item.y_mm };
 }
 
 export function gapsAround(item: Placed, outline: number[][], others: Placed[]): Gap[] {

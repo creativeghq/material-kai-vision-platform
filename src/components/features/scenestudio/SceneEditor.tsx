@@ -120,6 +120,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const noRoom = data.rooms.length === 0 && data.walls.length === 0;
   const selected = objects.find((o) => o.id === selectedId && !o.removed_at) ?? null;
 
+  const making = objects.filter((o) => !o.removed_at && models.inProgress(o));
   const describedRooms = data.rooms.filter((r) => !r.floor_void);
   const makeNew = async ({ description, kind, roomId, ...size }: NewPiece) => {
     const created = await add.addObject({ label: kind === 'other' ? description.slice(0, 40) : objectKindLabel(kind), kind, roomId, size });
@@ -350,6 +351,12 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           {rendering && !showRender && (
             <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-md border border-hairline bg-card px-3 py-1.5 text-xs shadow-overlay">
               <Loader2 className="mr-1.5 inline h-3.5 w-3.5 animate-spin" />Rendering{styleChoice ? ` in ${styleChoice.label}` : ''}…
+            </div>
+          )}
+
+          {making.length > 0 && !rendering && !showRender && (
+            <div role="status" className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-md border border-hairline bg-card px-3 py-1.5 text-xs shadow-overlay">
+              <Loader2 className="mr-1.5 inline h-3.5 w-3.5 animate-spin" />Making {making.length === 1 ? making[0].label : count(making.length, 'piece')}. Ready in about a minute.
             </div>
           )}
 

@@ -165,7 +165,7 @@ export const StageOverlay: React.FC<{
       )}
 
       {!walking && !touring && tool !== 'view' && toolHint && (
-        <div className="pointer-events-none absolute bottom-3 left-1/2 max-w-[50%] -translate-x-1/2 rounded-md border border-hairline bg-card px-3 py-1.5 text-center text-xs text-muted-foreground shadow-overlay">{toolHint}</div>
+        <div className="pointer-events-none absolute bottom-16 left-1/2 max-w-[50%] -translate-x-1/2 rounded-md border border-hairline bg-card px-3 py-1.5 text-center text-xs text-muted-foreground shadow-overlay">{toolHint}</div>
       )}
 
       {removed.length > 0 && !clean && (
@@ -184,7 +184,7 @@ export const StageOverlay: React.FC<{
 
       {!clean && <div className="absolute bottom-3 right-3 flex items-center gap-2">
         {styleChoice && <span className="rounded-md border border-hairline bg-card px-2.5 py-1.5 text-xs shadow-overlay">{styleChoice.label}</span>}
-        {!walking && <Button variant="secondary" className="gap-1.5 shadow-overlay" onClick={onMake}><WandSparkles className="h-4 w-4" />Make with AI</Button>}
+        {!walking && !touring && <Button variant="outline" className="gap-1.5 bg-card shadow-overlay" onClick={onMake}><WandSparkles className="h-4 w-4" />Make with AI</Button>}
         <Button className="gap-1.5 shadow-overlay" disabled={rendering} onClick={() => void render(styleChoice)}>
           {rendering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {rendering ? 'Rendering' : 'Render'}

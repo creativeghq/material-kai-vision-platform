@@ -4,6 +4,7 @@ import type { SceneDocument } from '@/components/features/scenestudio/editor/use
 import type { Stage } from '@/components/features/scenestudio/editor/useStage';
 import { isBuildingWall } from '@/lib/scene/envelope';
 import { nextLevelAbove } from '@/lib/scene/levels';
+import { freeSpot } from '@/lib/scene/placeSnap';
 import { effectiveSize, planBounds, polygonCentroid } from '@/lib/scene/sceneGeometry';
 import { GARDEN_OBJECT_SIZES, type GARDEN_OBJECT_KINDS } from '@/lib/scene/sceneReadSchema';
 import { STAIR_DEFAULT_GOING_MM, STAIR_DEFAULT_WIDTH_MM, stairLayout, stairRise } from '@/lib/scene/stairs';
@@ -32,12 +33,13 @@ export function useSceneAdding(
     const room = data.rooms.find((r) => r.id === input.roomId) ?? (focusRoomId ? roomsOnActive.find((r) => r.id === focusRoomId) : null) ?? roomsOnActive.find((r) => !r.floor_void && !r.outdoor_kind) ?? roomsOnActive[0];
     const [cx, cy] = room ? polygonCentroid(room.outline) : [2000, 2000];
     const size = input.product ? effectiveSize({ width_mm: 800, depth_mm: 600, height_mm: 800, size_source: 'estimated' }, input.product) : input.size ?? null;
+    const box = { width_mm: size?.width_mm ?? 800, depth_mm: size?.depth_mm ?? 600, height_mm: size?.height_mm ?? 800 };
+    const at = room ? freeSpot({ id: '', kind: input.kind, label: input.label, x_mm: cx, y_mm: cy, rotation_deg: 0, elevation_mm: 0, ...box }, room.outline, objects.filter((o) => !o.removed_at && o.room_id === room.id)) : { x_mm: cx, y_mm: cy };
     try {
       remember();
       const created = await sceneStudioService.addObject(sceneId, {
         room_id: room?.id ?? null, kind: input.kind, label: input.label, product_id: input.product?.id ?? null,
-        x_mm: cx, y_mm: cy, rotation_deg: 0,
-        width_mm: size?.width_mm ?? 800, depth_mm: size?.depth_mm ?? 600, height_mm: size?.height_mm ?? 800,
+        ...at, rotation_deg: 0, ...box,
         elevation_mm: 0, size_source: input.size ? 'manual' : 'estimated', colour_hex: null, source: 'placed', level_index: room?.level_index ?? activeLevel,
       });
       if (input.product) keepProduct(input.product);

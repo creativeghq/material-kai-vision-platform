@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BoxGeometry, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three';
-import { gapsAround, overlapping, snapPlace, straighten, type Placed } from '@/lib/scene/placeSnap';
+import { freeSpot, gapsAround, overlapping, snapPlace, straighten, type Placed } from '@/lib/scene/placeSnap';
 import { shadowSignature } from '@/components/features/scenestudio/shadowsOnChange';
 
 const room = [[0, 0], [5000, 0], [5000, 4000], [0, 4000]];
@@ -58,4 +58,17 @@ describe('when shadows are redrawn', () => {
       was = now();
     }
   });
+});
+
+it('a new piece lands on free floor, not under the table in the middle', () => {
+  const room: Array<[number, number]> = [[0, 0], [4000, 0], [4000, 3000], [0, 3000]];
+  const at = (id: string, x_mm: number, y_mm: number, width_mm: number, depth_mm: number) => ({ id, label: id, kind: 'planter', x_mm, y_mm, rotation_deg: 0, width_mm, depth_mm, height_mm: 500, elevation_mm: 0 });
+  const table = { ...at('table', 2000, 1500, 1200, 700), kind: 'coffee_table' };
+  const piece = at('new', 2000, 1500, 400, 400);
+  const spot = freeSpot(piece, room, [table]);
+  expect(overlapping({ ...piece, ...spot }, [table])).toEqual([]);
+  expect(spot.x_mm).toBeGreaterThanOrEqual(200);
+  expect(spot.y_mm).toBeLessThanOrEqual(2800);
+  expect(freeSpot(piece, room, [])).toEqual({ x_mm: 2000, y_mm: 1500 });
+  expect(freeSpot(piece, room, [{ ...table, width_mm: 4000, depth_mm: 3000 }])).toEqual({ x_mm: 2000, y_mm: 1500 });
 });
