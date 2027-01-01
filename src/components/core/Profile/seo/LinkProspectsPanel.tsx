@@ -24,7 +24,7 @@ const FILTERS = [
   { value: 'linked', label: 'Linked' }, { value: 'dismissed', label: 'Dismissed' },
 ] as const;
 const SOURCE_LABEL: Record<keyof ProspectRun['sources'], string> = {
-  competitor_links: 'Sites linking to competitors', search: 'Web search', ai_cited: 'Sites AI answers cite',
+  competitor_links: 'Sites Linking to Competitors', search: 'Web Search', ai_cited: 'Sites AI Answers Cite',
 };
 
 const bucket = (p: LinkProspect): Filter => (p.linked ? 'linked' : p.status);

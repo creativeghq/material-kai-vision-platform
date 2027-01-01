@@ -26,9 +26,11 @@ export const LabelSourcesButton: React.FC<{ websiteId: string; onDone: () => Pro
     }
   };
   return (
-    <Button size="sm" variant="outline" disabled={busy} onClick={() => void run()}>
-      {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Tags className="mr-1.5 h-4 w-4" />}Label These Sites
-      {cost && cost.max_credits > 0 && <span className="ml-1 text-xs font-normal text-muted-foreground">· up to {formatNumber(cost.max_credits)} cr</span>}
-    </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => void run()}>
+        {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Tags className="mr-1.5 h-4 w-4" />}Label These Sites
+      </Button>
+      {cost && cost.max_credits > 0 && <span className="text-xs text-muted-foreground">Up to {formatNumber(cost.max_credits)} credits, charged at the real cost.</span>}
+    </div>
   );
 };

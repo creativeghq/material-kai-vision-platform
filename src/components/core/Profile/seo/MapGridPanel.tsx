@@ -32,7 +32,7 @@ const PlaceFinder: React.FC<{ websiteId: string; onSaved: () => Promise<void> }>
   return (
     <div className="space-y-3">
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-        <FormField label="Business name on Google Maps" htmlFor="map-place" className="min-w-[14rem] flex-1">
+        <FormField label="Business Name on Google Maps" htmlFor="map-place" className="min-w-[14rem] flex-1">
           <Input id="map-place" value={query} onChange={(e) => setQuery(e.target.value)} />
         </FormField>
         <Button type="submit" variant="outline" disabled={busy || query.trim().length < 2}>
@@ -147,9 +147,9 @@ export const MapGridPanel: React.FC<{ websiteId: string }> = ({ websiteId }) => 
                       <Button type="button" size="icon" variant="ghost" aria-label="Remove this business" onClick={() => void remove()}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </FormField>
-                  <FormField label="Search phrase" htmlFor="map-keyword"><Input id="map-keyword" value={keyword} onChange={(e) => setKeyword(e.target.value)} /></FormField>
+                  <FormField label="Search Phrase" htmlFor="map-keyword"><Input id="map-keyword" value={keyword} onChange={(e) => setKeyword(e.target.value)} /></FormField>
                   <FormField label="Points"><HubSegmented aria-label="Points" options={SIZES} value={size} onChange={setSize} /></FormField>
-                  <FormField label="Distance between points" htmlFor="map-spacing">
+                  <FormField label="Distance Between Points" htmlFor="map-spacing">
                     <Select value={spacing} onValueChange={setSpacing}>
                       <SelectTrigger id="map-spacing"><SelectValue /></SelectTrigger>
                       <SelectContent>{SPACINGS.map((m) => <SelectItem key={m} value={String(m)}>{distance(m)}</SelectItem>)}</SelectContent>
@@ -166,7 +166,7 @@ export const MapGridPanel: React.FC<{ websiteId: string }> = ({ websiteId }) => 
               {adding && <PlaceFinder websiteId={websiteId} onSaved={async () => { setAdding(false); await load(); }} />}
               {grid && (
                 <div className="space-y-4 border-t border-hairline pt-4">
-                  <FormField label="Saved checks" htmlFor="map-saved">
+                  <FormField label="Saved Checks" htmlFor="map-saved">
                     <Select value={grid.id} onValueChange={setGridId}>
                       <SelectTrigger id="map-saved"><SelectValue /></SelectTrigger>
                       <SelectContent>{ofPlace.map((g) => <SelectItem key={g.id} value={g.id}>{g.keyword} · {g.size} × {g.size}, {distance(g.spacing_m)} · {timeAgo(g.created_at)}</SelectItem>)}</SelectContent>
