@@ -339,6 +339,11 @@ Stage 5 (Validation): Counts 45 chunks, 12 images, 3 tables — all linked via p
 
 ---
 
+**Which pages a series owns:**
+
+- On a landscape spread, a wordless left half is the opening photo of the title it faces, not the last page of the series before it (`opening_photo_pages` in `product_discovery_service.py`).
+- A series whose name is also another series' colour (Geotiles "Blanco") owns only the pages it heads. A page that merely prints the colour is not its own (`colours_of_others` and `series_pages` in `series_reconcile.py`).
+
 ### Stage 0B: Document Entity Discovery (10-15%) - OPTIONAL
 
 **Purpose**: Extract certificates, logos, specifications as separate knowledge base
@@ -430,6 +435,8 @@ Stage 5 (Validation): Counts 45 chunks, 12 images, 3 tables — all linked via p
 - **Tighter product crops** — dedicated RT-DETR boxes → cleaner crops → better SLIG visual embeddings
 
 ---
+
+**Text the reader invents.** On icons and empty cells PaddleOCR-VL writes "The image is too blurry to recognize any text content" or Chinese phrases. `drop_invented_text` removes the sentence always, and Chinese when the page carries Latin or Greek text, before the text is stored.
 
 ### Stage 1.5: Page-Level Layout + OCR cache (folded into the PaddleOCR-VL structural pass)
 
@@ -564,6 +571,10 @@ Stage 5 (Validation): Counts 45 chunks, 12 images, 3 tables — all linked via p
 
 ---
 
+**Routing a table to its product.** `route_tables_by_code` moves a table or chunk to the product whose model code it prints. A code printed after a size ("60x120 · M108") names that size and finish, so it never moves anything (`row_codes` in `catalogue_tables.py`).
+
+**Packing rows are checked against themselves.** Pieces per box times the piece's size must equal the printed m² per box (`box_area_problems` in `series_facts.py`); a row that does not fails the audit as `bad_table_rows`.
+
 ### Stage 3: Product-Centric Image Extraction (40-50%)
 
 **File**: `app/api/pdf_processing/stage_3_images.py`
@@ -610,6 +621,8 @@ Stage 5 (Validation): Counts 45 chunks, 12 images, 3 tables — all linked via p
 - Public URLs for image access
 
 ---
+
+**Print colours.** A CMYK JPEG embedded in the PDF is converted to RGB the way the page itself renders (`screen_colour_jpeg` in `embedded_image_format.py`). Stored as it is, browsers and PIL convert it without a profile and beige or grey tiles turn green, which then reaches the vision analysis, the colour labels and the embeddings.
 
 ### Stage 4: Product Creation & Entity Linking (50-60%)
 
