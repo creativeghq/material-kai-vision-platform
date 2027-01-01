@@ -21,6 +21,8 @@ export interface SkuTable {
   title: string;
   source: string | null;
   needsReview: boolean;
+  /** Set by the loader when the headers alone do not say what the table lists. */
+  kind: 'items' | 'decors' | 'pieces' | null;
   columns: SkuColumn[];
   rows: Cell[][];
 }
@@ -103,11 +105,13 @@ export function toSkuTable(raw: RawProductTable, canSeeInternal = false): SkuTab
     };
   });
   const meta = asRecord(raw.metadata);
+  const kind = meta.kind;
   return {
     id: raw.id,
     title: titleOf(raw) ?? 'Item table',
     source: typeof meta.source === 'string' ? meta.source : null,
     needsReview: meta.needs_review === true,
+    kind: kind === 'items' || kind === 'decors' || kind === 'pieces' ? kind : null,
     columns,
     rows,
   };
@@ -144,6 +148,9 @@ export function filterRows(table: SkuTable, f: SkuFilter): Cell[][] {
     return !q || r.some(v => v !== null && (String(v).toLowerCase().includes(q) || formatCell(v).toLowerCase().includes(q)));
   });
 }
+
+export const headerLabel = (h: string): string =>
+  h.replace(/(^|\s)(?!per\b)([a-z])(?=[a-z]{2})/g, (_, gap: string, c: string) => gap + c.toUpperCase());
 
 export const normaliseLabel = (v: unknown): string => String(v ?? '').trim().toLowerCase();
 

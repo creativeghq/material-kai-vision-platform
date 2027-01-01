@@ -7,6 +7,10 @@ import {
 import { sectionLabel, sectionRank } from '@/services/fieldRegistryService';
 import { ProductModelsCard } from '@/components/features/products/ProductModelsCard';
 import { ProductSkuTables } from '@/components/features/products/ProductSkuTables';
+import { ProductRangeCard } from '@/components/features/products/ProductRangeCard';
+import { colourHexIndex } from '@/components/features/products/productSkuTable';
+import { splitRange } from '@/components/features/products/productRange';
+import { useProductTables } from '@/components/features/products/useProductTables';
 import { resolveProductCategory } from '@/lib/categoryFieldRegistry';
 import { HubFigures } from '@/components/core/hub';
 import type { ProductDetail } from '@/components/features/products/product-detail/buildProductDetail';
@@ -14,12 +18,21 @@ import type { ProductDetail } from '@/components/features/products/product-detai
 /** The specification cards under the photos. */
 export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => {
   const {
-    product, fieldRegistry, skuTableCount, setSkuTableCount, canSeeCost, allData, appearanceData,
+    product, fieldRegistry, images, canSeeCost, allData, appearanceData,
     patternsList, appearanceBase, commercial, renderCertificationsCard, renderValue,
     renderMetadataCategory, renderVariantsTable, lookupRegistryField, modelTable, modelColumnKeys,
     registrySizes, WIDE_SECTION_FIELDS, renderRegistrySection, leftovers, extrasFor, isCardSectionKey,
     foldedSectionKeys,
   } = h;
+  const tablesLoad = useProductTables(product.id, canSeeCost);
+  const range = React.useMemo(() => splitRange(tablesLoad.kind === 'loaded' ? tablesLoad.tables : []), [tablesLoad]);
+  const hexByName = React.useMemo(() => colourHexIndex(allData?.colour_options), [allData?.colour_options]);
+  const photos = React.useMemo(
+    () => images.map(i => ({ url: i.url as string, colour: i.colour as string | null, shotType: i.shot_type as string | null })),
+    [images],
+  );
+  const hasRange = range.items.length > 0;
+  const hasItemTables = tablesLoad.kind === 'loaded' && tablesLoad.tables.length > 0;
   return (
     <>
       {(() => {
@@ -41,7 +54,7 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
               const colourOptions = (Array.isArray(allData?.colour_options) ? allData.colour_options : [])
                 .map((o: unknown) => o as { code?: unknown; name?: unknown; finish?: unknown; hex?: unknown })
                 .filter(o => typeof o.name === 'string' && typeof o.hex === 'string' && HEX_OPTION_RE.test(o.hex));
-              if (patternsList.length === 0 && !hasAppearanceFields && colourOptions.length === 0) return null;
+              if (patternsList.length === 0 && !hasAppearanceFields && (colourOptions.length === 0 || hasRange)) return null;
 
               // Vision-confidence indicator: only shown when confidence is
               // BELOW our trust threshold (<0.7). High-confidence rows render
@@ -61,7 +74,7 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
               };
 
               // Swatches with a hex ARE the colour list; the plain chips and the family would repeat them.
-              const colorChips = colourOptions.length > 0 ? [] : splitToChips(appearance['Colors']);
+              const colorChips = colourOptions.length > 0 || hasRange ? [] : splitToChips(appearance['Colors']);
               const shadeChips = splitToChips(appearance['Observed Shades']).filter(c => !/\(\+\d+ more\)/i.test(c));
 
               const CHIP_ROW_KEYS = new Set(['Colors', 'Observed Shades']);
@@ -144,7 +157,7 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
                   )}
                   {renderChipRow('Standard Colours', colorChips)}
                   {renderChipRow('Shades seen in the photos', shadeChips)}
-                  {colourOptions.length > 0 && (
+                  {colourOptions.length > 0 && !hasRange && (
                     <div className="mt-6">
                       <p className="text-xs font-semibold text-muted-foreground mb-2">
                         Colour Options ({colourOptions.length})
@@ -243,7 +256,7 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
                 };
                 return Array.from(new Set(list.map(label).filter(Boolean)));
               })();
-              if (modelTable) sizeChips.length = 0;
+              if (modelTable || hasRange) sizeChips.length = 0;
               if (tiles.length === 0 && sizeChips.length === 0 && !sections && detectedSizes.length === 0) return null;
               return (
                 <div className="dashboard-card">
@@ -273,7 +286,7 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
                   )}
                   {sizeChips.length > 0 && (
                     <div className={tiles.length > 0 || sections || detectedSizes.length > 0 ? 'mt-5' : ''}>
-                      <p className="text-xs text-muted-foreground mb-2">Available sizes — height × width (mm)</p>
+                      <p className="text-xs text-muted-foreground mb-2">{sizeChips.some(c => /cm/i.test(c)) ? 'Available Sizes' : 'Available sizes — height × width (mm)'}</p>
                       <div className="flex flex-wrap gap-1.5">
                         {sizeChips.map(c => (
                           <Badge key={c} variant="outline" className="text-xs font-semibold tabular-nums px-2.5 py-0.5 bg-muted/40 border-border/50">
@@ -311,12 +324,11 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
 
             return (
               <div className="space-y-6 mt-6">
+                {hasRange && <ProductRangeCard key={product.id} range={range} hexByName={hexByName} photos={photos} />}
                 {dimensionsCard}
-                {modelTable && skuTableCount === 0 && <ProductModelsCard table={modelTable} />}
+                {modelTable && !hasItemTables && <ProductModelsCard table={modelTable} />}
                 {appearanceCard}
 
-                {/* All registry-defined spec sections for THIS category, complete.
-                    Every field with a value is shown — no category gating drops data. */}
                 {registrySectionCards.length > 0 && (
                   <div className="columns-1 lg:columns-2 gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid">
                     {registrySectionCards}
@@ -330,7 +342,7 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
 
                 {variantsCard}
 
-                <ProductSkuTables productId={product.id} colourOptions={allData?.colour_options} canSeeInternal={canSeeCost} onTablesLoaded={setSkuTableCount} />
+                <ProductSkuTables load={tablesLoad} tables={range.others} hexByName={hexByName} />
 
                 {certificationsCard}
 

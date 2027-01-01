@@ -88,9 +88,6 @@ export function useProductState({
   const passedProductId = passedProduct?.id;
   useEffect(() => { setPriceDraft(null); }, [passedProductId]);
 
-  // The catalogue's item tables carry every colour x size x code; the rough model list then repeats them.
-  const [skuTableCount, setSkuTableCount] = useState(0);
-  useEffect(() => { setSkuTableCount(0); }, [product?.id]);
   useEffect(() => {
     setRecord(null);
     const id = passedProduct?.id;
@@ -153,6 +150,7 @@ export function useProductState({
           .select(`
             image_id,
             overall_score,
+            variant_attributes,
             reasoning,
             created_at,
             document_images (
@@ -160,6 +158,7 @@ export function useProductState({
               image_url,
               page_number,
               caption,
+              shot_type,
               metadata
             )
           `)
@@ -181,6 +180,8 @@ export function useProductState({
               url: rel.document_images.image_url,
               page_number: rel.document_images.page_number,
               caption: rel.document_images.caption,
+              shot_type: rel.document_images.shot_type,
+              colour: (rel.variant_attributes as { color?: string } | null)?.color ?? null,
               metadata: rel.document_images.metadata,
               relationship_score: rel.overall_score,
               relationship_type: rel.reasoning || 'associated',
@@ -268,7 +269,7 @@ export function useProductState({
     toast, fieldRegistry, creativeStudioAvailable, navigate, currentImageIndex, setCurrentImageIndex,
     images, isLoadingImages, kbDraftCount, kbDocs, setKbReload, publishingDocId, setPublishingDocId,
     activeTab, setActiveTab, recordedCerts, setStackedProductId, stackedProduct, setStackedProduct,
-    priceLookupOpen, setPriceLookupOpen, priceDraft, setPriceDraft, skuTableCount, setSkuTableCount,
+    priceLookupOpen, setPriceLookupOpen, priceDraft, setPriceDraft,
     groutRecommendations,
   };
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SkuTableCard } from '@/components/features/products/SkuTableCard';
-import { toSkuTable } from '@/components/features/products/productSkuTable';
+import { headerLabel, toSkuTable } from '@/components/features/products/productSkuTable';
 
 const HEADERS = ['Item code', 'Colour', 'Size (cm)', 'Pieces per Box', 'Status', 'Availability'];
 
@@ -34,7 +34,7 @@ describe('the item table card', () => {
     const html = render(5);
     expect(html).toContain('Colours, sizes and item codes');
     expect(html).toContain('Catalogue 2026. No prices.');
-    for (const h of HEADERS) expect(html).toContain(h);
+    for (const h of HEADERS) expect(html).toContain(headerLabel(h));
     expect(html).toContain('5 items');
     expect(html).toContain('1 discontinued');
     expect(html).toContain('1 made to order');

@@ -14,7 +14,7 @@ import {
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import {
   type Cell, type ColumnRole, type SkuColumn, type SkuTable, DISCONTINUED, MADE_TO_ORDER, NO_FILTER,
-  distinctValues, filterRows, formatCell, isFiltering, normaliseLabel, summarise,
+  distinctValues, filterRows, formatCell, headerLabel, isFiltering, normaliseLabel, summarise,
 } from './productSkuTable';
 
 const FOLDED_ROWS = 30;
@@ -63,10 +63,10 @@ function FilterSelect({ label, value, options, onChange }: {
   );
 }
 
-export function SkuTableCard({ table, hexByName }: { table: SkuTable; hexByName: Record<string, string> }) {
+export function SkuTableBody({ table, hexByName }: { table: SkuTable; hexByName: Record<string, string> }) {
   const [filter, setFilter] = useState(NO_FILTER);
   const [expanded, setExpanded] = useState(false);
-  const counts = useMemo(() => summarise(table), [table]);
+  const columns = useMemo(() => table.columns.filter(c => table.rows.some(r => r[c.index] !== null)), [table]);
   const rows = useMemo(() => filterRows(table, filter), [table, filter]);
   const options = useMemo(() => {
     const out = {} as Record<ColumnRole, string[]>;
@@ -78,6 +78,69 @@ export function SkuTableCard({ table, hexByName }: { table: SkuTable; hexByName:
   const shown = expanded || filtering ? rows : rows.slice(0, FOLDED_ROWS);
   const patch = (p: Partial<typeof filter>) => setFilter(f => ({ ...f, ...p }));
 
+  return (
+    <div className="space-y-3">
+      {table.rows.length > FILTER_MIN_ROWS && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[12rem] flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={filter.query}
+              onChange={e => patch({ query: e.target.value })}
+              placeholder="Search code, colour, size"
+              aria-label="Search this table"
+              className="h-9 pl-8"
+            />
+          </div>
+          <FilterSelect label="Colours" value={filter.colour} options={options.colour} onChange={v => patch({ colour: v })} />
+          <FilterSelect label="Sizes" value={filter.size} options={options.size} onChange={v => patch({ size: v })} />
+          <FilterSelect label="Statuses" value={filter.status} options={options.status} onChange={v => patch({ status: v })} />
+          <FilterSelect label="Availability" value={filter.availability} options={options.availability} onChange={v => patch({ availability: v })} />
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <HubEmptyState
+          variant="filtered"
+          icon={Search}
+          title="No items match these filters"
+          action={<Button variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}><FilterX />Clear Filters</Button>}
+        />
+      ) : (
+        <>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {columns.map(c => (
+                  <TableHead key={c.index} className={c.numeric ? 'text-right' : undefined}>{headerLabel(c.header)}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map((r, i) => (
+                <TableRow key={`${table.id}-${i}`}>
+                  {columns.map(c => (
+                    <TableCell key={c.index} className={c.numeric ? 'text-right tabular-nums' : undefined}>
+                      <CellView column={c} value={r[c.index]} hexByName={hexByName} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {!filtering && rows.length > FOLDED_ROWS && (
+            <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={() => setExpanded(e => !e)}>
+              {expanded ? 'Show Fewer' : `Show All ${rows.length} Items`}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function SkuTableCard({ table, hexByName }: { table: SkuTable; hexByName: Record<string, string> }) {
+  const counts = useMemo(() => summarise(table), [table]);
   return (
     <Card>
       <CardHeader className="space-y-1">
@@ -95,64 +158,9 @@ export function SkuTableCard({ table, hexByName }: { table: SkuTable; hexByName:
         </div>
         {table.source && <p className="text-xs text-muted-foreground">{table.source}</p>}
       </CardHeader>
-      <CardContent className="space-y-3">
-        {table.rows.length > FILTER_MIN_ROWS && (
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[12rem] flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={filter.query}
-                onChange={e => patch({ query: e.target.value })}
-                placeholder="Search code, colour, size"
-                aria-label="Search this table"
-                className="h-9 pl-8"
-              />
-            </div>
-            <FilterSelect label="Colours" value={filter.colour} options={options.colour} onChange={v => patch({ colour: v })} />
-            <FilterSelect label="Sizes" value={filter.size} options={options.size} onChange={v => patch({ size: v })} />
-            <FilterSelect label="Statuses" value={filter.status} options={options.status} onChange={v => patch({ status: v })} />
-            <FilterSelect label="Availability" value={filter.availability} options={options.availability} onChange={v => patch({ availability: v })} />
-          </div>
-        )}
-
-        {rows.length === 0 ? (
-          <HubEmptyState
-            variant="filtered"
-            icon={Search}
-            title="No items match these filters"
-            action={<Button variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}><FilterX />Clear Filters</Button>}
-          />
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {table.columns.map(c => (
-                    <TableHead key={c.index} className={c.numeric ? 'text-right' : undefined}>{c.header}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shown.map((r, i) => (
-                  <TableRow key={`${table.id}-${i}`}>
-                    {table.columns.map(c => (
-                      <TableCell key={c.index} className={c.numeric ? 'text-right tabular-nums' : undefined}>
-                        <CellView column={c} value={r[c.index]} hexByName={hexByName} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {!filtering && rows.length > FOLDED_ROWS && (
-              <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={() => setExpanded(e => !e)}>
-                {expanded ? 'Show Fewer' : `Show All ${rows.length} Items`}
-              </Button>
-            )}
-          </>
-        )}
+      <CardContent>
+        <SkuTableBody table={table} hexByName={hexByName} />
       </CardContent>
     </Card>
   );
 }
-
