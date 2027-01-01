@@ -148,7 +148,7 @@ export const MapGridPanel: React.FC<{ websiteId: string }> = ({ websiteId }) => 
                     </div>
                   </FormField>
                   <FormField label="Search Phrase" htmlFor="map-keyword"><Input id="map-keyword" value={keyword} onChange={(e) => setKeyword(e.target.value)} /></FormField>
-                  <FormField label="Points"><HubSegmented aria-label="Points" options={SIZES} value={size} onChange={setSize} /></FormField>
+                  <FormField label="Points"><div><HubSegmented aria-label="Points" options={SIZES} value={size} onChange={setSize} /></div></FormField>
                   <FormField label="Distance Between Points" htmlFor="map-spacing">
                     <Select value={spacing} onValueChange={setSpacing}>
                       <SelectTrigger id="map-spacing"><SelectValue /></SelectTrigger>
