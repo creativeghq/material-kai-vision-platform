@@ -28,6 +28,7 @@ export interface Target {
   /** The size the piece is drawn at; MIVAA refuses a mesh whose proportions are far from it. */
   fitSizeM?: { width: number; depth: number; height: number };
   premium?: boolean;
+  described?: { text: string; kind: string; sizeMm: { width: number; depth: number; height: number } };
   previousPath?: string;
 }
 
@@ -122,32 +123,44 @@ async function modelInput(admin: DbClient, t: Target, charge: Charge, stamp: num
   return { imagePath: path, maskPath: null };
 }
 
+async function accept(route: 'generate' | 'described', body: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`${Deno.env.get('MIVAA_GATEWAY_URL') || 'https://v1api.materialshub.gr'}/api/internal/object3d/${route}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-cron-secret': Deno.env.get('CRON_SECRET') || '' },
+    body: JSON.stringify(body),
+  });
+  if (res.status !== 202) throw new Error(`The 3D generator did not accept the job (HTTP ${res.status}).`);
+}
+
 export async function generate(admin: DbClient, t: Target, charge: Charge): Promise<void> {
   try {
     const stamp = Date.now();
+    const refundTo = { user_id: charge.uid, credits: charge.credits, transaction_id: charge.transactionId, workspace_id: charge.workspaceId };
+    if (t.described) {
+      await accept('described', {
+        row_id: t.rowId, description: t.described.text, kind: t.described.kind, size_mm: t.described.sizeMm, colour_hex: t.colourHex ?? null,
+        out_path: `${t.folder}/${stamp}.glb`, model_finish: t.finish?.text ?? null, previous_path: t.previousPath ?? null, refund: refundTo,
+      });
+      return;
+    }
     const { imagePath, maskPath, cleanBackground } = await modelInput(admin, t, charge, stamp);
     if (t.kind !== 'scene_object') {
       await admin.from(productTable(t)).update({ input_image_path: imagePath, source_image_url: t.source.url ?? null }).eq('id', t.rowId);
     } else {
       await admin.from('floor_plan_objects').update({ model_source_url: publicUrl(admin, imagePath) }).eq('id', t.rowId);
     }
-    const res = await fetch(`${Deno.env.get('MIVAA_GATEWAY_URL') || 'https://v1api.materialshub.gr'}/api/internal/object3d/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-cron-secret': Deno.env.get('CRON_SECRET') || '' },
-      body: JSON.stringify({
-        target: t.kind, row_id: t.rowId, image_path: imagePath, mask_path: maskPath, prompt: t.noun,
-        product_id: t.kind === 'scene_object' ? null : t.id,
-        size_m: t.kind === 'product' ? t.sizeM ?? null : null,
-        fit_size_m: t.fitSizeM ?? null,
-        out_path: `${t.folder}/${stamp}.glb`, link_object_id: t.linkObjectId ?? null,
-        model_finish: t.finish?.text ?? null,
-        clean_background: !!cleanBackground,
-        premium: !!t.premium,
-        previous_path: t.previousPath ?? null,
-        refund: { user_id: charge.uid, credits: charge.credits, transaction_id: charge.transactionId, workspace_id: charge.workspaceId },
-      }),
+    await accept('generate', {
+      target: t.kind, row_id: t.rowId, image_path: imagePath, mask_path: maskPath, prompt: t.noun,
+      product_id: t.kind === 'scene_object' ? null : t.id,
+      size_m: t.kind === 'product' ? t.sizeM ?? null : null,
+      fit_size_m: t.fitSizeM ?? null,
+      out_path: `${t.folder}/${stamp}.glb`, link_object_id: t.linkObjectId ?? null,
+      model_finish: t.finish?.text ?? null,
+      clean_background: !!cleanBackground,
+      premium: !!t.premium,
+      previous_path: t.previousPath ?? null,
+      refund: refundTo,
     });
-    if (res.status !== 202) throw new Error(`The 3D generator did not accept the job (HTTP ${res.status}).`);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await markFailed(admin, t, message);

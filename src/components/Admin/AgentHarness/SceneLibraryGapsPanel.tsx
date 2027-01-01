@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { Check, Loader2, Save, Trash2 } from 'lucide-react';
 
 import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
 import { Button } from '@/components/core/ui/button';
@@ -46,6 +46,46 @@ const OwnFirstSetting: React.FC = () => {
   );
 };
 
+interface MadeRow { id: string; label: string; kinds: string[]; width_mm: number; depth_mm: number; height_mm: number; preview_url: string | null; created_at: string }
+
+const MadePieces: React.FC = () => {
+  const { toast } = useToast();
+  const [rows, setRows] = useState<MadeRow[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void supabase.rpc('scene_library_made_pending' as never).then(({ data, error: e }) => { if (e) setError(e.message); else setRows((data ?? []) as unknown as MadeRow[]); });
+  }, []);
+  const review = async (r: MadeRow, keep: boolean) => {
+    setBusy(r.id);
+    const { data, error: e } = await supabase.rpc('scene_library_made_review' as never, { p_id: r.id, p_keep: keep } as never);
+    setBusy(null);
+    if (e || !data) { toast({ title: 'Not saved', description: e?.message ?? 'Someone else already decided on this piece.', variant: 'destructive' }); return; }
+    setRows((list) => list.filter((x) => x.id !== r.id));
+    toast({ title: keep ? `${r.label} is in the library for every workspace` : `${r.label} was left out` });
+  };
+  if (error) return <p className="mb-4 text-sm text-destructive">{error}</p>;
+  if (!rows.length) return null;
+  return (
+    <div className="mb-4 space-y-2">
+      <p className="text-sm">{rows.length} {rows.length === 1 ? 'piece' : 'pieces'} made from a description. Added ones are offered in every workspace; the room each was made in keeps its own copy either way.</p>
+      <ul className="divide-y divide-hairline border-y border-hairline">
+        {rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+            {r.preview_url && <img src={r.preview_url} alt="" loading="lazy" className="h-20 w-20 rounded-sm object-cover" />}
+            <span className="min-w-[160px] flex-1">
+              <span className="block font-medium">{r.label}</span>
+              <span className="text-muted-foreground">{r.kinds.map(kindLabel).join(', ')} · {[r.width_mm, r.depth_mm, r.height_mm].map((v) => Math.round(v / 10)).join(' × ')} cm · {formatDate(r.created_at)}</span>
+            </span>
+            <Button size="sm" variant="outline" className="gap-1.5" disabled={!!busy} onClick={() => void review(r, true)}><Check className="h-4 w-4" />Add to Library</Button>
+            <Button size="sm" variant="ghost" className="gap-1.5" disabled={!!busy} onClick={() => void review(r, false)}><Trash2 className="h-4 w-4" />Leave Out</Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 /** Pieces of 3D rooms the free model library had nothing good for. Counted by `scene_library_gaps`; this only formats. */
 export const SceneLibraryGapsPanel: React.FC<{ days: number }> = ({ days }) => {
   const [rows, setRows] = useState<GapRow[] | null>(null);
@@ -65,6 +105,7 @@ export const SceneLibraryGapsPanel: React.FC<{ days: number }> = ({ days }) => {
       </CardHeader>
       <CardContent>
         <OwnFirstSetting />
+        <MadePieces />
         {error ? <p className="text-sm text-destructive">{error}</p>
           : !rows ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Loading" />
           : rows.length === 0 ? <HubEmptyState variant="empty" title="No gaps in this period" description="Every piece looked up in a 3D room found a model that fits, or none was looked up." />

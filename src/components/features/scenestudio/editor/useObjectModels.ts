@@ -4,7 +4,7 @@ import type { LibraryOption } from '@/components/features/scenestudio/LibraryFin
 import { cropFromRender, objectsSeenIn } from '@/components/features/scenestudio/editor/objectCrop';
 import { count, finishImage } from '@/components/features/scenestudio/editor/sceneWords';
 import type { SceneDocument } from '@/components/features/scenestudio/editor/useSceneDocument';
-import { FREE_STANDING_KINDS, LIBRARY_MODEL_KINDS, SCENE_SLOT_LABELS, slotsForKind } from '@/lib/scene/sceneReadSchema';
+import { DESCRIBABLE_KINDS, FREE_STANDING_KINDS, LIBRARY_MODEL_KINDS, SCENE_SLOT_LABELS, slotsForKind } from '@/lib/scene/sceneReadSchema';
 import { describeObjectFinishes } from '@/lib/scene/sceneSurfaces';
 import { modelStalled } from '@/lib/scene/sceneUndo';
 import { sceneLibraryService } from '@/services/sceneLibraryService';
@@ -15,7 +15,7 @@ export const creditsLabel = (n: number | null) => (n == null ? '' : ` (${n} cred
 export function useObjectModels(sceneId: string, doc: SceneDocument) {
   const { data, objects, setObjects, surfaces, finishes, products, renders, fail, toast } = doc;
   const [making3d, setMaking3d] = useState<string | null>(null);
-  const [credits3d, setCredits3d] = useState<{ standard: number | null; premium: number | null; texture: number | null }>({ standard: null, premium: null, texture: null });
+  const [credits3d, setCredits3d] = useState<{ standard: number | null; premium: number | null; texture: number | null; described: number | null }>({ standard: null, premium: null, texture: null, described: null });
   useEffect(() => {
     let live = true;
     void sceneStudioService.make3dCredits().then((c) => { if (live) setCredits3d(c); }).catch(() => undefined);
@@ -55,11 +55,13 @@ export function useObjectModels(sceneId: string, doc: SceneDocument) {
 
   const libraryOptions = (o: SceneObject): LibraryOption[] => {
     if (o.product_id || inProgress(o)) return [];
+    const describe: LibraryOption[] = DESCRIBABLE_KINDS.has(o.kind) ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true, describeOnly: true, described: o.model_quality?.description }] : [];
+    if (modelUrls[o.id] && o.model_quality?.made_from === 'description' && !o.library_asset_id) return describe;
     if (modelUrls[o.id]) return o.library_asset_id && ownKinds[o.kind] ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true, ownReady: ownKinds[o.kind] }] : [];
     const own = finishes.filter((f) => f.object_id === o.id);
     const parts: LibraryOption[] = slotsForKind(o.kind).filter((slot) => !own.some((f) => f.slot === slot && f.product_id))
       .map((slot) => ({ label: SCENE_SLOT_LABELS[slot], target: { kind: 'finish', object_id: o.id, slot } }));
-    return LIBRARY_MODEL_KINDS.has(o.kind) ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true }, ...parts] : parts;
+    return LIBRARY_MODEL_KINDS.has(o.kind) ? [{ label: '3D Model', target: { kind: 'object', object_id: o.id }, model: true }, ...parts] : [...describe, ...parts];
   };
   const roomLibraryOptions = (roomId: string): LibraryOption[] => (['floor', 'walls', 'ceiling'] as const)
     .filter((surface) => !surfaces.some((s) => s.room_id === roomId && s.surface === surface && !s.wall_id && s.product_id))
@@ -105,6 +107,21 @@ export function useObjectModels(sceneId: string, doc: SceneDocument) {
     } finally {
       setMaking3d(null);
     }
+  };
+
+  const makeDescribed = async (o: SceneObject, description: string) => {
+    setMaking3d(o.id);
+    try {
+      const fin = describeFinishes(o);
+      const r = await sceneStudioService.make3d({ floor_plan_object_id: o.id, description, finish: fin ? { description: fin } : undefined });
+      await refreshModels().catch(() => undefined);
+      toast(r.charged
+        ? { title: `Making ${o.label} from your description`, description: `${r.credits_used ?? 0} credits used. It is checked before it appears in the room, in about a minute; if it does not pass, the credits come back.` }
+        : { title: `${o.label} is already being made`, description: 'Nothing was charged.' });
+    } catch (e) {
+      fail('The piece could not be made', e);
+      void refreshModels().catch(() => undefined);
+    } finally { setMaking3d(null); }
   };
 
   const twinSig = objects.filter((o) => !o.removed_at).map((o) => `${o.id}:${o.room_id}:${o.kind}:${o.label}:${o.product_id}`).join('|')
@@ -168,7 +185,7 @@ export function useObjectModels(sceneId: string, doc: SceneDocument) {
   };
 
   return {
-    credits3d, making3d, make3d, makeOwn3d, modelUrls, staleModels, inProgress, describeFinishes, libraryOptions, roomLibraryOptions, twinsOf, shareModel,
+    credits3d, making3d, make3d, makeDescribed, makeOwn3d, modelUrls, staleModels, inProgress, describeFinishes, libraryOptions, roomLibraryOptions, twinsOf, shareModel,
     visibleIds, inRender, batchCandidates, batchReady, batchPaid, batchCost, batchOpen, setBatchOpen, batchProgress, runBatch,
   };
 }

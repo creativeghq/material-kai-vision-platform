@@ -86,7 +86,7 @@ const ModelCard: React.FC<{ selected: SceneObject; models: ObjectModels }> = ({ 
 export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneData; doc: SceneDocument; models: ObjectModels; renders: Renders; paint: Paint }> = ({ selected, data, doc, models, renders, paint }) => {
   const { scene } = data;
   const { products, finishes, patchObject, setObjectProduct, removeObject, setSelectedId, setSlot, resetSlot, setCallout, load, offerChoice, withdrawChoice } = doc;
-  const { credits3d, making3d, make3d, makeOwn3d, describeFinishes, inProgress, libraryOptions } = models;
+  const { credits3d, making3d, make3d, makeDescribed, makeOwn3d, describeFinishes, inProgress, libraryOptions } = models;
   return (
     <div className="space-y-3">
     <ObjectInspector
@@ -164,6 +164,9 @@ export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneD
       onApplied={load}
       onMakeOwn={makeOwn3d}
       makeCredits={credits3d.standard}
+      onDescribe={(text) => makeDescribed(selected, text)}
+      describeCredits={{ model: credits3d.described, material: credits3d.texture }}
+      sizeMm={selected}
       onNoModel={canFindSimilar(selected) || selected.kind === 'appliance' ? () => void make3d(selected) : undefined}
     />
     {canFindSimilar(selected) && (

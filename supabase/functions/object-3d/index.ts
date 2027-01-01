@@ -11,6 +11,7 @@ import { BUCKET, generate, markFailed, productTable, publicUrl, statedSize, type
 const STALE_MS = 15 * 60 * 1000;
 const SERVICE = 'object-3d';
 const PREMIUM_SERVICE = 'object-3d-premium';
+const DESCRIBED_SERVICE = 'object-3d-described';
 const PREMIUM_GENERATORS = ['rodin-', 'tripo-', 'hunyuan-3d-'];
 const isPremiumModel = (generator?: string | null) => PREMIUM_GENERATORS.some((p) => generator?.startsWith(p));
 
@@ -71,6 +72,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     size_mm?: { width?: number; depth?: number; height?: number };
     finish?: { description?: string; image_url?: string };
     quality?: string;
+    description?: string;
     reference?: { url?: string; fallback_url?: string; path?: string };
   };
   const premium = body.quality === 'premium';
@@ -85,6 +87,11 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     : null;
   if (reference && (body.product_id || (!reference.url && !reference.path))) {
     throw new HttpError(400, 'reference needs a photo (https url, or path of a capture of this room) and works on a piece of a room, not on a product.');
+  }
+
+  const description = typeof body.description === 'string' ? body.description.replace(/\s+/g, ' ').trim().slice(0, 600) : null;
+  if (description !== null && (body.product_id || body.reference || premium || description.length < 3)) {
+    throw new HttpError(400, 'description makes a piece of a room from words alone (3 to 600 characters); it takes no product, photo or premium quality.');
   }
 
   let target: Target;
@@ -164,15 +171,20 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
       folder: `${folder}/object-3d/${obj.id}`, source: reference ?? { path: body.image_path, maskPath: body.mask_path }, finish, reference: !!reference, colourHex: /^#[0-9a-f]{6}$/i.test(obj.colour_hex ?? '') ? obj.colour_hex : undefined,
     };
     target.fitSizeM = statedSize(obj.width_mm, obj.depth_mm, obj.height_mm);
+    if (description !== null) {
+      if (obj.product_id) throw new HttpError(409, 'This piece is a catalogue product; its 3D model is made from its own photo.');
+      if (!target.fitSizeM) throw new HttpError(400, 'Set the width, depth and height of the piece first.');
+      target.described = { text: description, kind: String(obj.kind), sizeMm: { width: Number(obj.width_mm), depth: Number(obj.depth_mm), height: Number(obj.height_mm) } };
+    }
     claimedAt = obj.model_updated_at;
     const hasModel = obj.model_status === 'ready' && isMesh(obj.model_storage_path);
     if (hasModel) target.previousPath = obj.model_storage_path;
-    const twin = !reference && !premium && !(hasModel && (obj.model_finish ?? '') === (finish?.text ?? '')) ? await readyTwin(admin, obj.id, finish?.text ?? '') : null;
-    if (hasModel && !reference && (obj.model_finish ?? '') === (finish?.text ?? '')) ready = obj.model_storage_path;
+    const twin = !reference && !premium && !target.described && !(hasModel && (obj.model_finish ?? '') === (finish?.text ?? '')) ? await readyTwin(admin, obj.id, finish?.text ?? '') : null;
+    if (hasModel && !reference && !target.described && (obj.model_finish ?? '') === (finish?.text ?? '')) ready = obj.model_storage_path;
     else if (twin) { ready = twin; target.linkObjectId = obj.id; }
     else if (obj.model_status === 'processing' && obj.model_updated_at && Date.parse(obj.model_updated_at) > Date.now() - STALE_MS) processing = true;
     else if (obj.model_status === 'processing') stale = true;
-    else {
+    else if (!target.described) {
       const inScene = (p?: string) => !!p && p.startsWith(`${folder}/`) && !p.includes('..');
       if (reference ? !!reference.path && !inScene(reference.path) : !inScene(body.image_path)) throw new HttpError(400, 'image_path must be a capture of this 3D room.');
       if (body.mask_path !== undefined && !inScene(body.mask_path)) throw new HttpError(400, 'mask_path must be a capture of this 3D room.');
@@ -192,7 +204,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
     return json({ success: false, status: 'failed', charged: false, error: message }, 409);
   }
 
-  if (!ready && (target.reference || (target.finish && target.source.path))) {
+  if (!ready && !target.described && (target.reference || (target.finish && target.source.path))) {
     for (const url of [target.source.path ? publicUrl(admin, target.source.path) : target.source.url, target.source.fallbackUrl]) {
       if (!url) continue;
       const verdict = await assertEditableSource(admin, url, target.finish?.text ?? `redraw ${target.what}`, false, uid, target.workspaceId);
@@ -243,7 +255,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   }
 
   const debit = await debitExternalServiceCredits(
-    admin, uid, premium ? PREMIUM_SERVICE : SERVICE, premium ? 'object_3d_premium' : 'object_3d', 1, { target: target.kind, id: target.id }, target.workspaceId,
+    admin, uid, premium ? PREMIUM_SERVICE : target.described ? DESCRIBED_SERVICE : SERVICE, premium ? 'object_3d_premium' : 'object_3d', 1, { target: target.kind, id: target.id }, target.workspaceId,
   );
   if (!debit.success) {
     await markFailed(admin, target, 'Not enough credits');

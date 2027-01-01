@@ -52,6 +52,11 @@ export const LIBRARY_MODEL_KINDS: ReadonlySet<string> = new Set([
   ...FREE_STANDING_KINDS, 'pendant', 'appliance', 'rug', 'artwork', 'mirror', 'fireplace', 'radiator', 'shower',
 ]);
 
+export const DESCRIBABLE_KINDS: ReadonlySet<string> = new Set([
+  ...[...LIBRARY_MODEL_KINDS].filter((k) => !['rug', 'artwork', 'plant', 'sofa', 'armchair'].includes(k)),
+  'sink', 'tv', 'planter', 'pergola', 'parasol', 'sun_lounger', 'garden_light', 'other',
+]);
+
 export const canFindSimilar = (o: { kind: string; product_id?: string | null }) =>
   !o.product_id && (FREE_STANDING_KINDS.has(o.kind) || o.kind === 'pendant');
 

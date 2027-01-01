@@ -148,6 +148,7 @@ export const PaintPanel: React.FC<{
         floorPlanId={scene.id}
         options={models.roomLibraryOptions(libraryRoom.id).map((o) => ({ ...o, label: `${o.label} · ${libraryRoom.name}` }))}
         props={{ roomId: libraryRoom.id }}
+        describeCredits={{ model: null, material: models.credits3d.texture }}
         onApplied={load}
       />
     )}

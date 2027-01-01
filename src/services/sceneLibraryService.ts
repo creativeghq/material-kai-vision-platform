@@ -12,7 +12,7 @@ export type LibraryTarget =
   | { kind: 'prop'; room_id: string; prop: LibraryProp; on_object_id?: string | null };
 
 export interface LibraryCandidate {
-  key: string; source: 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd' | 'robocasa' | 'ikea' | 'artvip' | 'futuremodels' | 'grscenes' | 'coohom' | 'catalogue'; source_id: string; label: string; thumbnail_url: string | null; source_url: string;
+  key: string; source: 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd' | 'robocasa' | 'ikea' | 'artvip' | 'futuremodels' | 'grscenes' | 'coohom' | 'generated' | 'catalogue'; source_id: string; label: string; thumbnail_url: string | null; source_url: string;
   license: string; authors: string[]; fits: boolean; stored: boolean;
 }
 
@@ -47,6 +47,9 @@ export const sceneLibraryService = {
     if (error) throw new Error(error.message);
     if (!data?.length) throw new Error('You cannot change this room.');
   },
+  /** Draws a material from words, checks it, keeps it for this workspace and lays it. Charged once; the same words are free after that. */
+  make: (floorPlanId: string, target: LibraryTarget, description: string) =>
+    call<LibraryUse & { charged: boolean; credits_used: number }>({ action: 'make', floor_plan_id: floorPlanId, target, query: description, picked: 'user' }),
   search: (floorPlanId: string, target: LibraryTarget, query?: string) =>
     call<LibrarySearch>({ action: 'search', floor_plan_id: floorPlanId, target, query: query || undefined }),
   use: (floorPlanId: string, target: LibraryTarget, pick: { source: string; source_id: string } | null, query?: string) =>

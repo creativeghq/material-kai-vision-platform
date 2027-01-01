@@ -15,6 +15,8 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Photoreal render of the current view | `generate-interior-gemini` `mode: 'scene-render'`, `model_tier: 'fast'` | Gemini Nano Banana 3 | 6 credits |
 | Object edit / area edit on a render | `generate-interior-gemini` `mode: 'image-edit'` + client mask composite | Gemini Nano Banana 3 | 6 credits |
 | Make one object 3D / Make All Furniture 3D | `object-3d` → MIVAA `/api/internal/object3d/generate` | SAM 3D Objects on fal, for every product photo and room piece | 10 credits per NEW model (an existing one is placed free), refunded on failure |
+| Make a piece from a description | the library card in the editor, `scene_library` `make` → `object-3d` with `description` → MIVAA `/api/internal/object3d/described` → Modal app `bob-build` (CPU) | Claude writes and checks, Bob builds; see §4e | 10 credits (`object-3d-described`), refunded when it does not pass |
+| Make a material from a description | the same card, `scene_library` `make` → `scene-library` action `make` | Gemini draws, Claude checks; see §4e | 6 credits (`surface-texture`), free again for the same words, refunded when it does not pass |
 | Find Something Similar (a room piece with no catalogue product) | `SimilarItem` in the editor → `catalog-image-search` → `object-3d` with `reference` | Google Images, Gemini Nano Banana 3, then SAM 3D | 1 credit a search, 10 per model, refunded on failure |
 | Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Rodin 2.5 on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
 | Photo Mode picture | `PhotoMode.tsx` (browser) | MuTracer (`@meimu/mutracer`, WebGPU, its own OIDN) when a WebGPU device can be made; otherwise `three-gpu-pathtracer` 0.0.28 + Intel OIDN (`oidn-webgpu`) | free |
@@ -343,8 +345,8 @@ stuck `processing` > 30 min.
 ## 4c. Free library materials, models and styling props (`scene-library`)
 
 ONE "find or make" flow per missing item, in a fixed order: (1) the workspace's own catalogue material or model always wins, see *Own products first*;
-(2) a library item: materials from Poly Haven and ambientCG (searched live, CC0), models from our index `scene_library_models`; (3) for an
-object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that nothing fits stays as it is.
+(2) a library item: materials from Poly Haven and ambientCG (searched live, CC0), models from our index `scene_library_models`; (3) made from a
+description, a piece or a material (§4e, paid); (4) for an object, make it 3D from a photo (`object-3d`, paid, unchanged). A material that nothing fits and nobody describes stays as it is.
 
 - **Furniture models come from Amazon Berkeley Objects (ABO), not Poly Haven** (2026-12-26). Poly Haven has 85 furniture models and
   put a coffee cart where a nightstand was asked. `scene_library_models` indexes about 14,100 vetted models (2026-12-27; the counts in this bullet are the first round): 3,556 ABO pieces (CC BY 4.0, credit
@@ -500,6 +502,22 @@ fridge never becomes an oven; a label that names none gets no automatic pick. An
 | ShapeNet | Per person, research | Not used: old simple models, no real sizes |
 | InteriorAgent | Own terms, non-commercial | **Never** |
 | `hssd/hssd-hab` (HSSD) | CC BY-NC 4.0 + written permission | **Used**: 1,202 pieces. Without the permission a paid platform is outside this licence |
+
+## 4e. Made from a description (2027-01-01)
+
+**A piece.** `described_model.py` in MIVAA: Claude Opus writes a build script in Bob's language from the words, the size and the colour; `bob-build` on Modal
+compiles it in a closed container without network and draws four pictures; the size is measured in code; Claude Sonnet compares the pictures with the words.
+Up to 3 tries, each told what was wrong. Otherwise the credits return and the panel says why. Prompts: `prompts` rows `described_model` / `write` and `judge`.
+
+- It builds straight, round and repeated shapes: cabinets, shelves, radiators, tables, planters, lamps. Sofas, plants and carved pieces are refused by the writer, and `DESCRIBABLE_KINDS` does not offer them.
+- Wood pictures are laid by our own code (`lay_grain`), along the long side of each board: Bob's own mapping turned the grain at random.
+- A piece of a known kind is also filed in `scene_library_models` (`source = 'generated'`, off). The operator adds it or leaves it out on `/admin` → Agent Harness → the library panel. The room keeps its copy either way.
+
+**A material.** `scene-library` action `make`: charged first, drawn by Gemini, edges closed in code (`tile.ts`), then checked by Claude Sonnet laid 2 × 2. Two tries.
+It is stored as `source = 'generated'` with the workspace that paid (`scene_library_assets.workspace_id`) and no other workspace can read it. Flat colour only: no roughness or relief maps.
+
+**Measured before launch.** First round: 15 of 16 possible pieces were made, all 4 impossible ones refused, all 3 deliberately broken pieces caught. The one failure, an oak shelf, had
+its grain across the board; after the grain and walnut fixes the wooden pieces were run again with 3 new ones and all were made. The other pieces were not run again. Claude costs $0.03 to $0.07 when the first try passes, $0.18 at worst; the build on Modal costs under $0.002.
 
 ## 4d. Furnish from a brief (`manage_scenes` action `furnish`)
 

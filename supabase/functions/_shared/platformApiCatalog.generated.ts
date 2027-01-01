@@ -3654,6 +3654,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "description": "For a product request without floor_plan_object_id: what the object is (e.g. 'sofa', 'dining chair'), so the model knows"
       },
+      "description": {
+        "type": "string",
+        "description": "With floor_plan_object_id of a piece that is not a product: make it from these words alone, at the size it has in the ro"
+      },
       "quality": {
         "type": "string",
         "description": "'premium' for Premium Generation of a product (sharper, Tripo H3.5, needs a photo on a plain white background). Omitted "
@@ -4729,10 +4733,11 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "enum": [
           "search",
-          "use"
+          "use",
+          "make"
         ],
         "required": true,
-        "description": "search lists library items; use stores one (once) and puts it on the target."
+        "description": "search lists library items; use stores one (once) and puts it on the target; make draws a new material from query and la"
       },
       "floor_plan_id": {
         "type": "string",
@@ -4746,7 +4751,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "query": {
         "type": "string",
-        "description": "Plain words for what is wanted (e.g. white marble worktop); built from the target when omitted."
+        "description": "Plain words for what is wanted (e.g. white marble worktop); built from the target when omitted. Required for make."
       },
       "pick": {
         "type": "object",

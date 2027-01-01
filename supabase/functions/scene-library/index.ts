@@ -8,6 +8,7 @@ import type { DbClient } from '../_shared/supabase-client.ts';
 import { simplifyGlb } from './simplify.ts';
 import { isRoomStyle } from '../_shared/roomStyles.generated.ts';
 import { applianceKind, catalogueRefusal, judge, judgeModel, libraryUrl, queryWords, textileAccent, faceOf, isFlatKind, missReason, ownFirst, placeFlat, placeOwn, styleOfPieces, PALETTE_KINDS, TEXTILE_SLOTS, type LibraryWant, type ModelWant, type StyleVerdict } from './match.ts';
+import { makeMaterial } from './make-material.ts';
 
 const SERVICE = 'scene-library';
 const BUCKET = 'generation-images';
@@ -24,6 +25,7 @@ const INDEX_PAGES = 3;
 const LIST = 8;
 const MAKE_AT_ONCE = 10;
 const OTHERS = 3;
+const MADE_COVERS_MM = { surface: 2000, finish: 1000 };
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -34,8 +36,8 @@ const json = (payload: unknown, status = 200) =>
   new Response(JSON.stringify(payload), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 type Kind = 'material' | 'model';
-type Source = 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd' | 'robocasa' | 'ikea' | 'artvip' | 'futuremodels' | 'grscenes' | 'coohom' | 'catalogue';
-const SOURCE_NAMES: Record<Source, string> = { polyhaven: 'Poly Haven', ambientcg: 'ambientCG', abo: 'Amazon Berkeley Objects', aether: 'Aether Assets', objaverse: 'Objaverse', imagineio: 'imagine.io', simready: 'NVIDIA SimReady', hssd: 'HSSD', robocasa: 'RoboCasa', ikea: 'IKEA', artvip: 'ArtVIP', futuremodels: '3D-FUTURE', grscenes: 'GRScenes', coohom: 'Coohom', catalogue: 'Your Catalogue' };
+type Source = 'polyhaven' | 'ambientcg' | 'abo' | 'aether' | 'objaverse' | 'imagineio' | 'simready' | 'hssd' | 'robocasa' | 'ikea' | 'artvip' | 'futuremodels' | 'grscenes' | 'coohom' | 'generated' | 'catalogue';
+const SOURCE_NAMES: Record<Source, string> = { polyhaven: 'Poly Haven', ambientcg: 'ambientCG', abo: 'Amazon Berkeley Objects', aether: 'Aether Assets', objaverse: 'Objaverse', imagineio: 'imagine.io', simready: 'NVIDIA SimReady', hssd: 'HSSD', robocasa: 'RoboCasa', ikea: 'IKEA', artvip: 'ArtVIP', futuremodels: '3D-FUTURE', grscenes: 'GRScenes', coohom: 'Coohom', generated: 'Made from a Description', catalogue: 'Your Catalogue' };
 const COPIED_AS_IS: ReadonlySet<Source> = new Set(['abo', 'ikea', 'robocasa', 'aether', 'objaverse']);
 const PROPS = { plant: 'Plant', vase: 'Vase', books: 'Books', cushion: 'Cushions', fruit_bowl: 'Fruit Bowl', kettle: 'Kettle', toaster: 'Toaster', coffee_machine: 'Coffee Machine' } as const;
 type Prop = keyof typeof PROPS;
@@ -129,13 +131,13 @@ async function ambientCg(want: LibraryWant): Promise<AcgAsset[]> {
   return body.assets ?? [];
 }
 
-async function searchMaterials(admin: DbClient, want: LibraryWant, unreachable: string[]): Promise<Candidate[]> {
+async function searchMaterials(admin: DbClient, workspaceId: string, want: LibraryWant, unreachable: string[]): Promise<Candidate[]> {
   const out: Candidate[] = [];
   const { data: stored } = await admin.from('scene_library_assets')
     .select('id, source, source_id, files_hash, label, source_url, license, authors, tags, colours, preview_url')
-    .eq('asset_type', 'material').eq('is_active', true).overlaps('tags', [...want.words, ...want.category]).limit(40);
+    .eq('asset_type', 'material').eq('is_active', true).or(`workspace_id.is.null,workspace_id.eq.${workspaceId}`).overlaps('tags', [...want.words, ...want.category]).limit(40);
   for (const a of (stored ?? []) as any[]) {
-    const j = judge(want, { name: a.label, tags: a.tags ?? [], categories: [], colours: a.source === 'ambientcg' ? a.colours : undefined });
+    const j = judge(want, { name: a.label, tags: a.tags ?? [], categories: [], colours: a.source === 'ambientcg' || a.source === 'generated' ? a.colours : undefined });
     out.push({ key: `${a.source}:${a.source_id}`, source: a.source, source_id: a.source_id, label: a.label, thumbnail_url: a.preview_url, source_url: a.source_url, license: a.license, authors: a.authors ?? [], ...j, stored: true, asset_id: a.id, files_hash: a.files_hash });
   }
   const live: Candidate[] = [];
@@ -310,7 +312,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!) as unknown as DbClient;
   const body = (await req.json().catch(() => ({}))) as { action?: string; floor_plan_id?: string; target?: Target; query?: string; pick?: { source?: string; source_id?: string }; picked?: string };
   const action = body.action;
-  if (action !== 'search' && action !== 'use') throw new HttpError(400, 'action must be search or use');
+  if (action !== 'search' && action !== 'use' && action !== 'make') throw new HttpError(400, 'action must be search, use or make');
   if (!isUuid(body.floor_plan_id)) throw new HttpError(400, 'floor_plan_id required');
   const t = body.target;
   if (!t || !['surface', 'finish', 'object', 'prop'].includes(t.kind)) throw new HttpError(400, 'target required');
@@ -384,6 +386,33 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   }
   if (refusal) throw new HttpError(409, refusal);
 
+  const layMaterial = async (assetId: string): Promise<string> => {
+    const { data, error } = t.kind === 'surface' ? await admin.from('floor_plan_surfaces').upsert({
+      floor_plan_id: plan.id, workspace_id: plan.workspace_id, room_id: room.id, surface: t.surface, wall_id: t.surface === 'wall' ? t.wall_id : null,
+      zone_key: null, band_from_mm: null, band_to_mm: null, product_id: null, colour_hex: existing?.colour_hex ?? null, library_asset_id: assetId,
+    }, { onConflict: 'room_id,surface,wall_id,zone_key' }).select('id').single() : await admin.from('floor_plan_object_finishes').upsert({
+      floor_plan_id: plan.id, workspace_id: plan.workspace_id, object_id: object.id, slot: (t as Extract<Target, { kind: 'finish' }>).slot, product_id: null, colour_hex: existing?.colour_hex ?? null,
+      decor_brand: null, decor_code: null, decor_name: null, decor_sheet_mm: null, library_asset_id: assetId,
+    }, { onConflict: 'object_id,slot' }).select('id').single();
+    if (error) throw new HttpError(500, error.message);
+    return data.id;
+  };
+
+  if (action === 'make') {
+    if (t.kind !== 'surface' && t.kind !== 'finish') throw new HttpError(400, 'make draws a material for a surface or a part; a piece is made by object-3d from its description.');
+    const description = words.replace(/\s+/g, ' ').trim();
+    if (description.length < 3) throw new HttpError(400, 'query must describe the material.');
+    const made = await makeMaterial(admin, { uid, workspaceId: plan.workspace_id, description, coversMm: MADE_COVERS_MM[t.kind], hex, tags: [...new Set([...queryWords(description), ...category.slice(0, 1)])] });
+    if ('unpaid' in made) return json({ success: false, ...made.unpaid, service: 'surface-texture' }, 402);
+    const target_id = await layMaterial(made.asset.id);
+    const { error } = await admin.from('scene_library_uses').insert({
+      workspace_id: plan.workspace_id, floor_plan_id: plan.id, asset_id: made.asset.id, target_kind: t.kind, target_id, query: description, score: 0, picked: body.picked === 'agent' ? 'agent' : 'user', others: [], created_by: uid,
+    });
+    if (error) console.error('scene_library_uses', error.message);
+    const { id, label, source, source_id, source_url, license, authors, bytes, preview_url } = made.asset;
+    return json({ success: true, kind, target_kind: t.kind, target_id, others: [], credit: [], charged: made.charged, credits_used: made.credits, asset: { id, label, source, source_id, source_url, license, authors, bytes, preview_url, reused: !made.charged } });
+  }
+
   const propSpot = (p: PropTarget, size: { depth_mm: number }) => {
     const seated = object && ['bed', 'sofa', 'armchair'].includes(object.kind);
     const pts = (room.outline ?? []) as number[][];
@@ -412,7 +441,7 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   const lowOnly = t.kind === 'prop' && t.prop === 'plant' && object ? PLANT_ON_PIECE_MM : null;
   const ownModels = ownPool.filter(isReady).filter((p) => !lowOnly || p.height_mm <= lowOnly).map((p) => ownCandidate(p, wanted)).sort((a, b) => Number(b.fits) - Number(a.fits) || b.score - a.score);
   const free = kind === 'material'
-    ? await searchMaterials(admin, { words: queryWords(text), category, hex }, unreachable)
+    ? await searchMaterials(admin, plan.workspace_id, { words: queryWords(text), category, hex }, unreachable)
     : await searchModels(admin, modelKind, wanted, lowOnly);
   const { data: firstCfg } = ownPool.length ? await admin.from('system_settings').select('setting_value').eq('setting_key', 'scene_library_own_first').maybeSingle() : { data: null };
   const minReady = Number((firstCfg?.setting_value as any)?.min_ready) || 0;
@@ -490,20 +519,8 @@ Deno.serve(withApiLogging(SERVICE, async (req: Request) => {
   const { row: asset, reused } = await storeOnce(admin, kind, chosen);
   let targetId = '';
 
-  if (t.kind === 'surface') {
-    const { data, error } = await admin.from('floor_plan_surfaces').upsert({
-      floor_plan_id: plan.id, workspace_id: plan.workspace_id, room_id: room.id, surface: t.surface, wall_id: t.surface === 'wall' ? t.wall_id : null,
-      zone_key: null, band_from_mm: null, band_to_mm: null, product_id: null, colour_hex: existing?.colour_hex ?? null, library_asset_id: asset.id,
-    }, { onConflict: 'room_id,surface,wall_id,zone_key' }).select('id').single();
-    if (error) throw new HttpError(500, error.message);
-    targetId = data.id;
-  } else if (t.kind === 'finish') {
-    const { data, error } = await admin.from('floor_plan_object_finishes').upsert({
-      floor_plan_id: plan.id, workspace_id: plan.workspace_id, object_id: object.id, slot: t.slot, product_id: null, colour_hex: existing?.colour_hex ?? null,
-      decor_brand: null, decor_code: null, decor_name: null, decor_sheet_mm: null, library_asset_id: asset.id,
-    }, { onConflict: 'object_id,slot' }).select('id').single();
-    if (error) throw new HttpError(500, error.message);
-    targetId = data.id;
+  if (t.kind === 'surface' || t.kind === 'finish') {
+    targetId = await layMaterial(asset.id);
   } else {
     if (!asset.model_path) throw new HttpError(500, 'The library model was not stored.');
     const model = { model_status: 'ready', model_storage_path: asset.model_path, model_error: null, model_finish: null, model_updated_at: new Date().toISOString(), library_asset_id: asset.id };

@@ -14,7 +14,7 @@ import { fetchBinaryGuarded, fetchImageGuarded } from '../fetch-image.ts';
 import { emitFlowEvent } from '../flow-events.ts';
 import {
   BOUNDARY_DEFAULTS, GARDEN_OBJECT_KINDS, GARDEN_OBJECT_LABELS, GARDEN_OBJECT_SIZES, OUTDOOR_KINDS, OUTDOOR_KIND_LABELS, ROOF_SHAPES, ROOF_SHAPE_LABELS,
-  SCENE_OBJECT_SLOTS, SCENE_SLOT_LABELS, STAIR_SHAPES, STAIR_SHAPE_LABELS, WALL_KIND_LABELS, canFindSimilar, madeColour, slotsForKind,
+  SCENE_OBJECT_KINDS, SCENE_OBJECT_SLOTS, SCENE_SLOT_LABELS, STAIR_SHAPES, STAIR_SHAPE_LABELS, WALL_KIND_LABELS, canFindSimilar, madeColour, slotsForKind,
 } from '../sceneReadSchema.generated.ts';
 import { layoutFits, furnitureLayout, sameLayout, type PlacedItem } from '../sceneRoomLayout.generated.ts';
 import { HOUSE_SIDES, facadeAreaM2, houseBounds, isBuildingWall, outdoorAreas, plotAround, roofPlan, boundaryAlong, zoneBeside } from '../sceneEnvelope.generated.ts';
@@ -186,6 +186,12 @@ const called = <T,>(list: T[], q: string, name: (x: T) => string): T | undefined
 const CHOICE_ACTIONS: ReadonlySet<string> = new Set(['choices', 'offer_choice', 'offer_layout', 'withdraw_choice', 'accept_choices']);
 
 const isGeneratedImage = (url: string) => /\/generation-images\/(gemini\/|u\/[^/]+\/sessions\/[^/]+\/gen\/)/.test(url);
+
+async function creditsOf(sb: ReturnType<typeof callerDbClient>, key: 'object-3d-described' | 'surface-texture'): Promise<number | null> {
+  const { data } = await sb.from('ai_model_pricing').select('credits').eq('model_key', key).eq('is_active', true).maybeSingle();
+  const v = Number((data as { credits?: number } | null)?.credits);
+  return Number.isFinite(v) && v > 0 ? Math.round(v) : null;
+}
 
 async function make3dCredits(sb: ReturnType<typeof callerDbClient>): Promise<number | null> {
   const { data } = await sb.from('ai_model_pricing').select('credits').eq('model_key', 'object-3d').eq('is_active', true).maybeSingle();
@@ -1423,7 +1429,7 @@ export const createSceneLibraryTool = (
   jwt: string | undefined,
   onChunk?: (chunk: any) => void,
 ) => tool(
-  async ({ action, scene_id: sceneIdArg, name, room, area, object, part, prop, on_object, query, pick }) => {
+  async ({ action, scene_id: sceneIdArg, name, room, area, object, part, prop, on_object, query, pick, new_piece, confirm }) => {
     const denied = await moduleGate(workspaceId, MODULE_SLUG);
     if (denied) return denied;
     if (!userId || !jwt) return JSON.stringify({ success: false, error: 'Scene Studio needs a signed-in user.' });
@@ -1451,7 +1457,56 @@ export const createSceneLibraryTool = (
     const objRow = object ? byName(inRoom, object) : null;
     const hostRow = on_object ? byName(inRoom, on_object) : null;
     if (room && !roomRow) return JSON.stringify({ success: false, error: `No space called "${room}" in this 3D room.`, spaces: (rooms ?? []).map((r: any) => r.name) });
-    if (object && !objRow) return JSON.stringify({ success: false, error: `No "${object}" in ${roomRow ? roomRow.name : 'this 3D room'}.` });
+    if (object && !objRow && !(action === 'make' && new_piece)) return JSON.stringify({ success: false, error: `No "${object}" in ${roomRow ? roomRow.name : 'this 3D room'}.` });
+
+    if (action === 'make') {
+      const what = query?.trim() ?? '';
+      if (what.length < 3) return JSON.stringify({ success: false, error: 'make needs query: what it should look like, in the person\'s words.' });
+      const material = objRow ? !!part : !!(roomRow && area);
+      if (!material && !objRow && !(new_piece && roomRow && object)) {
+        return JSON.stringify({ success: false, error: 'Name a surface (room + area), a part (object + part), a piece in the room (object), or a new piece (room + object as its name + new_piece with its kind and size).' });
+      }
+      const price = await creditsOf(sb, material ? 'surface-texture' : 'object-3d-described');
+      const where = material ? (objRow ? `the ${part} of ${objRow.label}` : `the ${area} of ${roomRow!.name}`) : objRow ? objRow.label : `${object} in ${roomRow!.name}`;
+      if (confirm !== true) {
+        onChunk?.({
+          type: 'action_confirmation', tool: 'scene_library', input: { action, scene_id: sceneId, room, area, object, part, query: what, new_piece, confirm: true },
+          title: `Make ${material ? 'this material' : 'this piece'}${price ? ` for ${price} credits` : ''}?`,
+          summary: `"${what}", for ${where}. It is checked before it is shown; if it does not pass, the credits come back.`,
+          danger: false, toolkit_id: 'generation', timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, credits: price, message: 'Waiting for the user to approve on the card. Do not retry.' });
+      }
+      const post = async (fn: string, payload: Record<string, unknown>) => {
+        const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/${fn}`, { method: 'POST', headers: { Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const b = await r.json().catch(() => ({})) as Record<string, any>;
+        return { b, error: r.ok && b.success ? null : String(b.error ?? `It answered HTTP ${r.status}.`) };
+      };
+      const show = (objectId: string | null) => onChunk?.({ type: 'scene_studio_scene', scene: { id: sceneId, name: name ?? '3D room', intent: { mode: 'view', object_id: objectId, room_id: roomRow?.id ?? null, nonce: Date.now() } }, timestamp: Date.now() });
+      if (material) {
+        const r = await post('scene-library', { action: 'make', floor_plan_id: sceneId, query: what, picked: 'agent', target: objRow ? { kind: 'finish', object_id: objRow.id, slot: part } : { kind: 'surface', room_id: roomRow!.id, surface: area } });
+        if (r.error) return JSON.stringify({ success: false, error: r.error, credits_required: r.b.credits_required });
+        show(objRow?.id ?? null);
+        return JSON.stringify({ success: true, made: r.b.asset?.label, on: where, credits_used: r.b.credits_used, message: 'It is laid in the room and kept for this business. It is a picture of a material, not a product they sell.' });
+      }
+      let objectId = objRow?.id ?? '';
+      if (!objectId) {
+        const { data: host } = await sb.from('floor_plan_rooms').select('outline, level_index').eq('id', roomRow!.id).single();
+        const at = host as { outline?: number[][]; level_index?: number } | null;
+        const pts = at?.outline?.length ? at.outline : [[2000, 2000]];
+        const mid = (i: number) => Math.round((Math.min(...pts.map((p) => p[i])) + Math.max(...pts.map((p) => p[i]))) / 2);
+        const { data: created, error } = await sb.from('floor_plan_objects').insert({
+          floor_plan_id: sceneId, room_id: roomRow!.id, kind: new_piece!.kind, label: object!.slice(0, 200), level_index: at?.level_index ?? 0,
+          x_mm: mid(0), y_mm: mid(1), rotation_deg: 0, width_mm: new_piece!.width_mm, depth_mm: new_piece!.depth_mm, height_mm: new_piece!.height_mm, elevation_mm: 0, size_source: 'manual', source: 'placed',
+        }).select('id').single();
+        if (error || !created) return JSON.stringify({ success: false, error: error?.message ?? 'The piece could not be placed.' });
+        objectId = created.id;
+      }
+      const r = await post('object-3d', { floor_plan_object_id: objectId, description: what });
+      show(objectId);
+      if (r.error) return JSON.stringify({ success: false, error: r.error, credits_required: r.b.credits_required, ...(objRow ? {} : { note: 'The piece stands in the room as a plain block.' }) });
+      return JSON.stringify({ success: true, status: 'processing', piece: objRow?.label ?? object, credits_used: r.b.credits_used ?? 0, message: 'It is being made and checked; it appears in the room in about a minute. If it does not pass the check, the credits come back and the side panel says why.' });
+    }
 
     const listOnly = action === 'search';
     let target: Record<string, unknown>;
@@ -1487,7 +1542,8 @@ export const createSceneLibraryTool = (
       auto_pick: body.auto_pick ?? null,
       others_offered: body.others?.length && target.kind !== 'prop' ? { count: body.others.length, where: 'the room\'s side panel, under Picked for You, one click swaps' } : undefined,
       own_products: body.own ? { kind: body.own.kind, in_catalogue: body.own.products, ready_in_3d: body.own.ready, one_fits: body.own.fits, without_3d_model: body.own.can_make } : undefined,
-      next_step: body.status === 'no_match' && target.kind === 'object' ? objRow && ['rug', 'artwork', 'mirror'].includes(objRow.kind) ? 'No library model fits; it stays as it is drawn. A catalogue product can take its place.' : 'No library model fits: offer manage_scenes open with object and mode make_3d (paid, the user confirms).' : undefined,
+      next_step: body.status === 'no_match' && target.kind === 'object' ? objRow && ['rug', 'artwork', 'mirror'].includes(objRow.kind) ? 'No library model fits; it stays as it is drawn. A catalogue product can take its place.' : 'No library model fits: offer action make with the person\'s words (straight and round shapes; not sofas, plants or carved pieces), or manage_scenes open with object and mode make_3d from the render. Both are paid and the user confirms.'
+        : body.status === 'no_match' ? 'Nothing in the library is close: offer action make, which draws the material from the person\'s words (paid, the user confirms).' : undefined,
       credit: body.credit?.length ? `From ${body.credit.join(', ')}${candidates.some((c) => c.source !== 'catalogue' && c.license !== 'CC0-1.0') ? ` (CC BY 4.0, modified${candidates.some((c) => c.source === 'hssd') ? '; HSSD used with permission' : ''})` : ' (CC0)'}.` : undefined,
     });
   },
@@ -1499,9 +1555,10 @@ export const createSceneLibraryTool = (
       + 'search: the closest library items for a surface (room + area), a part of an object (object + part), or an object with no 3D model (object), nothing stored. '
       + 'use: puts the clear best match (or pick, a key from search) on it; each item is downloaded once and reused by every room. '
       + 'add_prop: a styling prop (plant, vase, books, cushion, fruit bowl, kettle, toaster, coffee machine) in a room, or on a piece (on_object: cushions on the sofa or bed, a vase on the table). '
-      + 'When no library model fits an object, offer to make it 3D instead (manage_scenes open, mode make_3d). Models are matched on kind, real size and colour, are for styling only, and are never products the workspace sells. Name the source in credit when showing results.',
+      + 'make: when neither the catalogue nor the library has it, or the person describes something of their own: a material (room + area, or object + part) or a piece (object; or a new one with room + object as its name + new_piece) from query, their words. Paid, a card asks first. Regular shapes only: for a sofa, a plant or a carved piece use the library or a photo. '
+      + 'When no library model fits an object, make it from words, or make it 3D from the render (manage_scenes open, mode make_3d). Models are matched on kind, real size and colour, are for styling only, and are never products the workspace sells. Name the source in credit when showing results.',
     schema: z.object({
-      action: z.enum(['search', 'use', 'add_prop']).describe('search lists, use applies, add_prop places a prop.'),
+      action: z.enum(['search', 'use', 'add_prop', 'make']).describe('search lists, use applies, add_prop places a prop, make creates from words (paid).'),
       scene_id: z.string().uuid().optional().describe('The 3D room.'),
       name: z.string().max(200).optional().describe('The 3D room by name when scene_id is not known.'),
       room: z.string().max(120).optional().describe('The space, by name (e.g. living room).'),
@@ -1510,7 +1567,12 @@ export const createSceneLibraryTool = (
       part: z.enum(SCENE_OBJECT_SLOTS).optional().describe('With object: which part (worktop, upholstery, fabric…).'),
       prop: z.enum(LIBRARY_PROP_KINDS).optional().describe('add_prop: what to place.'),
       on_object: z.string().max(120).optional().describe('add_prop: the piece it sits on (e.g. bed, sofa, coffee table).'),
-      query: z.string().max(200).optional().describe('Plain words for what is wanted (e.g. white marble); built from the room when omitted.'),
+      query: z.string().max(600).optional().describe('Plain words for what is wanted (e.g. white marble); built from the room when omitted. make: the full description, colours and parts included.'),
+      new_piece: z.object({
+        kind: z.enum(SCENE_OBJECT_KINDS).describe('What kind of piece it is; other when none fits.'),
+        width_mm: z.number().int().min(20).max(20000), depth_mm: z.number().int().min(20).max(20000), height_mm: z.number().int().min(20).max(20000),
+      }).optional().describe('make: a piece that is not in the room yet, with its real size.'),
+      confirm: z.boolean().optional().describe('Leave unset. make asks the user on a card; the Approve button re-invokes it with confirm:true.'),
       pick: z.string().max(120).optional().describe('use: a candidate key from search (source:id). Leave out for the clear best match.'),
     }),
   },

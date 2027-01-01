@@ -73,7 +73,7 @@ export interface SceneObject {
   model_finish?: string | null;
   model_updated_at?: string | null;
   /** What MIVAA measured on the model; `colour.warning` says it may not match its photo. */
-  model_quality?: { colour?: { warning?: string | null; delta_e_after?: number } } | null;
+  model_quality?: { colour?: { warning?: string | null; delta_e_after?: number }; made_from?: 'description'; description?: string } | null;
   library_asset_id?: string | null;
   library_model?: LibraryModelInfo | null;
   kitchen_layout?: KitchenLayout | null;
@@ -820,15 +820,15 @@ export const sceneStudioService = {
   },
 
   /** What Make 3D, Premium Generation and a clean texture cost, from the same rows the functions debit. Null until known. */
-  async make3dCredits(): Promise<{ standard: number | null; premium: number | null; texture: number | null }> {
+  async make3dCredits(): Promise<{ standard: number | null; premium: number | null; texture: number | null; described: number | null }> {
     const { data, error } = await supabase.from('ai_model_pricing').select('model_key, credits')
-      .in('model_key', ['object-3d', 'object-3d-premium', 'surface-texture']).eq('is_active', true);
+      .in('model_key', ['object-3d', 'object-3d-premium', 'surface-texture', 'object-3d-described']).eq('is_active', true);
     if (error) throw new Error(error.message);
     const of = (key: string) => {
       const v = Number((data ?? []).find((r) => r.model_key === key)?.credits);
       return Number.isFinite(v) && v > 0 ? Math.round(v) : null;
     };
-    return { standard: of('object-3d'), premium: of('object-3d-premium'), texture: of('surface-texture') };
+    return { standard: of('object-3d'), premium: of('object-3d-premium'), texture: of('surface-texture'), described: of('object-3d-described') };
   },
 
   async findSimilarPhotos(workspaceId: string, what: string): Promise<SimilarPhoto[]> {
@@ -840,7 +840,7 @@ export const sceneStudioService = {
     return list.flatMap((c) => (c.full_url ? [{ thumb: c.thumb_url || c.full_url, full: c.full_url, title: c.title ?? null }] : []));
   },
 
-  async make3d(body: { reference?: ModelReference;  floor_plan_object_id?: string; image_path?: string; mask_path?: string; product_id?: string; workspace_id?: string; object_kind?: string; finish?: { description: string; image_url?: string }; quality?: 'premium' }): Promise<{ status: 'ready' | 'processing'; url?: string; charged: boolean; credits_used?: number }> {
+  async make3d(body: { description?: string; reference?: ModelReference;  floor_plan_object_id?: string; image_path?: string; mask_path?: string; product_id?: string; workspace_id?: string; object_kind?: string; finish?: { description: string; image_url?: string }; quality?: 'premium' }): Promise<{ status: 'ready' | 'processing'; url?: string; charged: boolean; credits_used?: number }> {
     const { data, error } = await supabase.functions.invoke('object-3d', { body });
     if (error) throw await edgeError(error, 'The 3D model could not be started');
     if (!data?.success) throw new Error(data?.error || 'The 3D model could not be started.');
