@@ -1,7 +1,7 @@
 import { NoneYet } from '@/components/core/hub/NoneYet';
 import React, { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, MapPin, Store, Loader2, Tag, Truck, ShieldAlert, Bell, X } from 'lucide-react';
+import { Package, MapPin, Store, Loader2, Tag, Truck, ShieldAlert, Bell, X, Send, Power } from 'lucide-react';
 import { Card, CardContent } from '@/components/core/ui/card';
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
@@ -10,6 +10,8 @@ import { Label } from '@/components/core/ui/label';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/core/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/core/ui/popover';
 import { FilterBar, type FilterValues, type RangeValue } from '@/components/core/filters';
+import { HubEmptyState } from '@/components/core/hub/HubEmptyState';
+import { useMarketplaceParticipation, type MarketplaceJoinState } from '@/hooks/useMarketplaceParticipation';
 import { useToast } from '@/hooks/use-toast';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -172,6 +174,47 @@ function ListingDetailModal({
   );
 }
 
+const JOIN_COPY: Record<Exclude<MarketplaceJoinState, 'active'>, { title: string; description: string; button?: string }> = {
+  not_joined: {
+    title: 'Join the surplus marketplace',
+    description: 'Sell your extra stock to other businesses and buy theirs, with no commission. Apply once and we will review it.',
+    button: 'Apply to Join',
+  },
+  declined: {
+    title: 'Your application was declined',
+    description: 'You can apply again at any time.',
+    button: 'Re-Apply',
+  },
+  pending: {
+    title: 'Your application is being reviewed',
+    description: 'We will notify you as soon as it is approved. Then you can buy and sell here.',
+  },
+  paused: {
+    title: 'The marketplace is paused for your business',
+    description: 'Turn it back on to see what others sell and to list your own stock.',
+    button: 'Enable',
+  },
+};
+
+function JoinPanel({ state, canManage, busy, onJoin }: {
+  state: Exclude<MarketplaceJoinState, 'active'>; canManage: boolean; busy: boolean; onJoin: () => void;
+}) {
+  const { title, description, button } = JOIN_COPY[state];
+  const Icon = state === 'paused' ? Power : Send;
+  return (
+    <HubEmptyState
+      icon={Store}
+      title={title}
+      description={button && !canManage ? `${description} Only the owner or an admin of your business can do this.` : description}
+      action={button && canManage ? (
+        <Button disabled={busy} onClick={onJoin}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}{button}
+        </Button>
+      ) : undefined}
+    />
+  );
+}
+
 // ─── Tab ──────────────────────────────────────────────────────────────────────
 
 const PAGE_LIMIT = 60;
@@ -180,6 +223,7 @@ export const MarketplaceTab: React.FC = () => {
   const { toast } = useToast();
   const { activeWorkspaceId } = useWorkspace();
   const { user } = useAuth();
+  const membership = useMarketplaceParticipation();
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -269,6 +313,18 @@ export const MarketplaceTab: React.FC = () => {
   );
 
   const count = listings.length;
+  const joinState = membership.state !== null && membership.state !== 'active' ? membership.state : null;
+
+  if (joinState && !loading && !loadError && count === 0 && Object.keys(values).length === 0) {
+    return (
+      <JoinPanel
+        state={joinState}
+        canManage={membership.canManage}
+        busy={membership.busy}
+        onJoin={() => void (joinState === 'paused' ? membership.setEnabled(true).then(load) : membership.apply())}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

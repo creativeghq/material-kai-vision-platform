@@ -55,6 +55,7 @@ Both parties then converse in the seller's shared Inbox (see [inbox-system.md](.
 
 - **Want-match** — a DB trigger on new `active` listings checks every active `marketplace_want_lists` row (cross-tenant fan-out) and emits the `marketplace_want_match` flow event (vars: `listing_id`, `listing_title`, `want_list_id`, `want_list_label`) for matching buyers. Delivered through the Flows engine (bell/email per the seeded flow).
 - **Low-stock notify** — a trigger emits a flow event (bell + inbox email payload) when listed stock runs low.
+- **Applications** — a new application (`marketplace_apply`) raises `marketplace_application_submitted`: a bell and an email to every owner/admin of the root workspace, linking to `/admin/approvals?tab=marketplace`. Applying again while pending raises nothing. The decision raises `marketplace_application_reviewed` (bell to the applicant's owners and admins).
 - **Expiry cron** — a scheduled job moves listings past `expires_at` out of `active`.
 
 (All notification paths go through Flows — see [flows-notification-system.md](./flows-notification-system.md). Triggers/flows are seeded via MCP migrations.)
@@ -63,6 +64,7 @@ Both parties then converse in the seller's shared Inbox (see [inbox-system.md](.
 
 - Route **`/discover`** ([src/App.tsx](../src/App.tsx)) behind `CapabilityGuard capability="marketplace.browse"` (granted to owner/staff/sales).
 - [src/pages/DiscoverPage.tsx](../src/pages/DiscoverPage.tsx) — Discover hub; the **Marketplace** tab renders [src/components/features/discover/MarketplaceTab.tsx](../src/components/features/discover/MarketplaceTab.tsx) (search, material-category filter, listing grid, detail modal with the "Contact seller" inquiry form, and want-list create/manage). The **Products** tab shows a "Surplus €X" badge when a product has an active listing.
+- Joining: **Apply to Join** is on Discover → Marketplace (shown in place of an empty list until the workspace is approved and enabled) and on the Profile card; both use [src/hooks/useMarketplaceParticipation.ts](../src/hooks/useMarketplaceParticipation.ts).
 - Listing is created from inventory: **Finance → Warehouse → "Store"** opens `ListToMarketplaceDialog` ([src/modules/finance/components/WarehousePanel.tsx](../src/modules/finance/components/WarehousePanel.tsx)), which auto-fills from product metadata and shows `marketplace_price_comps` before publishing.
 - Service: [src/services/marketplaceService.ts](../src/services/marketplaceService.ts) — `browse`, `createListing`, `createInquiry`, `incrementView`, `withdraw`, `markSold`, `priceComps`, `listWantLists`, `createWantList`, `deleteWantList`, `surplusByProduct`, `buildAutofill`.
 

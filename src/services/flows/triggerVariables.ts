@@ -401,7 +401,9 @@ export const TRIGGER_VARIABLES: Record<string, TriggerVariable[]> = {
   ]),
   marketplace_application_submitted: withStandard([
     { key: 'admin_ids', label: 'Admin IDs', note: 'Operator (root workspace) admins to notify — iterate with a Loop ({{item}} = each admin id).' },
+    { key: 'admin_emails', label: 'Admin Emails', note: 'Sign-in emails of the same operator admins, comma-separated — ready for an email action.' },
     { key: 'workspace_name', label: 'Workspace', note: 'The workspace that applied.' },
+    { key: 'applicant_workspace_id', label: 'Applicant Workspace ID', note: 'The workspace that applied. The event itself belongs to the operator workspace.' },
   ]),
   marketplace_application_reviewed: withStandard([
     { key: 'admin_ids', label: 'Admin IDs', note: 'Owners and admins of the applicant workspace — iterate with a Loop ({{item}} = each admin id).' },
