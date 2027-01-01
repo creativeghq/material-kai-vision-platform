@@ -66,6 +66,21 @@ export const SEO_TOOLS: AgentToolEntry[] = [
     ],
   },
   {
+    id: 'seo_link_prospects', name: 'Link Prospects', category: 'SEO Research',
+    desc: 'Sites that could link to your website and do not yet, with the reason and a drafted message. You send it. Saved under Website → Authority.',
+    examples: ['Who could link to our website?', 'Write to the first link prospect'],
+  },
+  {
+    id: 'seo_internal_links', name: 'Internal Links', category: 'SEO Research',
+    desc: 'Pages of your website that no other page links to, or that sit more than three clicks from the homepage. Free. Saved under Website → Site Health.',
+    examples: ['Which of our pages have no links to them?'],
+  },
+  {
+    id: 'seo_map_grid', name: 'Google Maps Positions', category: 'SEO Research',
+    desc: 'Where your business comes up on Google Maps for one search, asked from points around it. Saved under Website → Keywords.',
+    examples: ['Where do we come up on Google Maps for "bathroom showroom"?'],
+  },
+  {
     id: 'seo_presence_plan', name: 'Presence Plan', category: 'SEO Research',
     desc: 'Where the brand shows up on YouTube, Reddit, Pinterest and Trustpilot for the site\'s top queries, and what to do on each: threads to answer, videos to make, a profile to claim. Saved under Website → AI Citations.',
     examples: [

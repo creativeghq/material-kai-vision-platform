@@ -2,10 +2,7 @@
 // Regenerate: npm run vocab:mirror (part of gen:all). Freshness is enforced by
 // tests/unit/vocabularyMirrors.test.ts, which fails the build on any drift.
 
-/**
- * How an article names its two structural sections — the FAQ and the closing — in the language
- * it is written in, and how every reader finds them again afterwards.
- */
+/** How an article names its FAQ and closing sections in its own language, and how every reader finds them again. */
 
 /**
  * Lowercase, drop diacritics, and fold Greek final sigma, so `Συχνές Ερωτήσεις` and

@@ -3022,6 +3022,15 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'seo_internal_links',
+    file: 'supabase/functions/_shared/tools/seo-link-tools.ts',
+    factory: 'createSEOInternalLinksTool',
+    description: 'Check the links between the pages of the workspace website: pages no other page links to (orphan pages), pages more than three clicks from the homepage, and pages cut off from it, the ones most seen in Google first. F…',
+    params: [
+      { name: 'website_id', type: 'string', optional: true, description: 'Website id; defaults to the workspace default website.' },
+    ],
+  },
+  {
     name: 'seo_keyword_difficulty',
     file: 'supabase/functions/_shared/tools/seo-keyword-tools.ts',
     factory: 'createSEOKeywordDifficultyTool',
@@ -3106,6 +3115,17 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'seo_link_prospects',
+    file: 'supabase/functions/_shared/tools/seo-link-tools.ts',
+    factory: 'createSEOLinkProspectsTool',
+    description: 'Sites that could link to the workspace website and do not yet: who links to its tracked competitors, who AI answers cite, and who lists such businesses, each with the reason and what to ask. action "list" reads the sa…',
+    params: [
+      { name: 'action', type: 'enum', enum: ['list', 'find', 'draft'], optional: false, description: 'list = read the saved prospects; find = look for new ones; draft = write the message for one domain.' },
+      { name: 'domain', type: 'string', optional: true, description: 'Only for draft: the prospect\'s domain.' },
+      { name: 'website_id', type: 'string', optional: true, description: 'Website id; defaults to the workspace default website.' },
+    ],
+  },
+  {
     name: 'seo_llm_mentions_search',
     file: 'supabase/functions/_shared/tools/seo-serp-tools.ts',
     factory: 'createSEOLlmMentionsSearchTool',
@@ -3124,6 +3144,19 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
       { name: 'keyword', type: 'string', optional: false },
       { name: 'country_code', type: 'string', optional: true },
       { name: 'language_code', type: 'string', optional: true },
+    ],
+  },
+  {
+    name: 'seo_map_grid',
+    file: 'supabase/functions/_shared/tools/seo-link-tools.ts',
+    factory: 'createSEOMapGridTool',
+    description: 'Position of the workspace\'s own business on Google Maps for one search phrase, asked from a grid of points around it, since the position depends on where the person stands.',
+    params: [
+      { name: 'keyword', type: 'string', optional: false, description: 'What people search for, for example "bathroom showroom".' },
+      { name: 'business', type: 'string', optional: true, description: 'Part of the saved business name, when the website has several shops.' },
+      { name: 'size', type: 'enum', enum: ['3', '5', '7'], optional: true, description: 'Points per side: 3 = 9 lookups, 5 = 25, 7 = 49. Default 5.' },
+      { name: 'spacing_m', type: 'number', optional: true, description: 'Metres between points, 200 to 10000. Default 1000.' },
+      { name: 'website_id', type: 'string', optional: true, description: 'Website id; defaults to the workspace default website.' },
     ],
   },
   {

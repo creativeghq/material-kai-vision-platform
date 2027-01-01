@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+
+import { extractAllLinks, extractContentLinks } from '../../supabase/functions/crawl-user-website/spec-extract.ts';
+import { contactPages, emailsOn, mergeCandidates } from '../../supabase/functions/seo-api/handlers/link-prospect-rules.ts';
+import { gridPoints, readPoint } from '../../supabase/functions/seo-api/handlers/map-grid-rules.ts';
+
+describe('link prospects', () => {
+  it('one row per site, strongest first, never us, a competitor or someone who links already', () => {
+    const out = mergeCandidates([
+      { source: 'competitor_links', competitor: 'a.gr', page_url: 'https://www.list.gr/x', domain_rank: 100 },
+      { source: 'competitor_links', competitor: 'b.gr', page_url: 'https://list.gr/y' },
+      { source: 'search', page_url: 'https://blog.gr/z' },
+      { source: 'search', page_url: 'https://shop.a.gr/' },
+      { source: 'ai_cited', page_url: 'https://us.gr/', ai_answers: 9 },
+      { source: 'ai_cited', page_url: 'https://already.gr/', ai_answers: 9 },
+      { source: 'competitor_links', competitor: 'a.gr', page_url: 'https://spam.gr/', spam_score: 90 },
+      { source: 'search', page_url: 'not a url' },
+    ], ['us.gr', 'a.gr', 'b.gr', 'already.gr'], 10);
+    expect(out.map((c) => c.domain)).toEqual(['list.gr', 'blog.gr']);
+    expect(out[0].competitors).toEqual(['a.gr', 'b.gr']);
+  });
+
+  it('an address is only one printed on the page, the site\'s own first', () => {
+    const html = '<script>x@track.io</script><img src="a@2x.png"> agency@dev.com <a href="mailto:Info@list.gr">Info@list.gr</a> noreply@list.gr';
+    expect(emailsOn(html, 'list.gr')).toEqual(['info@list.gr', 'agency@dev.com']);
+    expect(emailsOn('<p>Call us</p>', 'list.gr')).toEqual([]);
+  });
+
+  it('contact pages stay on the site, contact before about', () => {
+    const html = '<a href="/about">About</a><a href="/epikoinonia">Επικοινωνία</a><a href="https://other.gr/contact">Contact</a>';
+    expect(contactPages(html, 'https://list.gr/')).toEqual(['https://list.gr/epikoinonia', 'https://list.gr/about']);
+  });
+});
+
+describe('map grid', () => {
+  it('has the business in the middle, north first, west first', () => {
+    const p = gridPoints(38, 23.7, 3, 1000);
+    expect(p).toHaveLength(9);
+    expect(p[4]).toMatchObject({ lat: 38, lng: 23.7 });
+    expect(p[0].lat).toBeGreaterThan(p[8].lat);
+    expect(p[0].lng).toBeLessThan(p[2].lng);
+  });
+
+  it('an ad holds no position, and absent is null', () => {
+    const items = [{ type: 'maps_paid_item', cid: '9', title: 'Ad' }, { type: 'maps_search', cid: '1', title: 'First' }, { type: 'maps_search', cid: '2', title: 'Us' }];
+    expect(readPoint(items, { cid: '2', place_id: null })).toEqual({ rank: 2, first: 'First' });
+    expect(readPoint(items, { cid: '9', place_id: null })).toEqual({ rank: null, first: 'First' });
+  });
+});
+
+it('a homepage is read with its menu, any other page without it', () => {
+  const html = '<nav><a href="/menu">M</a></nav><main><a href="/body">B</a></main><!-- <a href="/old">O</a> -->';
+  expect(extractAllLinks(html, 'https://us.gr/')).toEqual(['https://us.gr/menu', 'https://us.gr/body']);
+  expect(extractContentLinks(html, 'https://us.gr/')).toEqual(['https://us.gr/body']);
+});

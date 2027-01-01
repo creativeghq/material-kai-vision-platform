@@ -115,9 +115,18 @@ function samePage(a: string, b: string): boolean {
 
 /** Same-site links in the page's main content, de-duplicated, in document order. */
 export function extractContentLinks(html: string, pageUrl: string, max = MAX_CONTENT_LINKS): string[] {
+  return sameSiteLinks(mainContentHtml(html), pageUrl, max);
+}
+
+/** Every same-site link on the page, menu and footer included. */
+export function extractAllLinks(html: string, pageUrl: string): string[] {
+  return sameSiteLinks(html.replace(/<!--[\s\S]*?-->/g, ''), pageUrl, 2000);
+}
+
+function sameSiteLinks(html: string, pageUrl: string, max: number): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const m of mainContentHtml(html).matchAll(/<a\b[^>]*\shref\s*=\s*("([^"]*)"|'([^']*)')/gi)) {
+  for (const m of html.matchAll(/<a\b[^>]*\shref\s*=\s*("([^"]*)"|'([^']*)')/gi)) {
     if (out.length >= max) break;
     const url = sameSiteUrl(m[2] ?? m[3] ?? '', pageUrl);
     if (!url || samePage(url, pageUrl) || seen.has(url)) continue;

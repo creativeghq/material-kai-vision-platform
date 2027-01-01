@@ -65,11 +65,25 @@ Read pages land in `user_website_pages` (`crawl-user-website`, on the website's 
 
 The first version rendered Lighthouse gauges as the headline, so a site with a perfectly good on-page score displayed four zeroes until the async job landed. Now the on-page score leads and Lighthouse gauges appear **only when present**. `cron-run` (daily 04:00) audits only websites whose `site_audit` collector is due (`website_collectors_due`, §8.1); history is pruned at 180 days. `action: "page"` audits any https, public URL on the website's own domain (session or `kai_` key, `marketing.seo`, `seo-toolkit` entitled) through `callSEOAgentRoute` in `dataforseo-dispatch.ts`, the one metered path to DataForSEO; the result is returned, not stored, because `website_health_audits` is the homepage's history and feeds the score-change alert.
 
+**Internal Links** (Site Health → Internal Links, `seo-api` `internal_links`, agent tool `seo_internal_links`). Free and on demand. It starts from the homepage of every language the site declares (`hreflang`), reads their full menus, and combines them with the links the crawl stored in `user_website_pages.links_to`. `run_website_link_check` counts three things: pages with **no link found**, pages **more than three clicks** from a homepage, and pages **cut off** from it. One row per website in `seo_internal_link_checks`, the 200 most seen in Google per kind. A link on a page the crawl has not read is not counted, so `pages_read` of `pages_total` is always shown and the verdict is "no link found yet", never "no link". A menu that exists only on inner pages is not read.
+
 ---
 
 ## 4. Rankings & Links
 
 `seo-domain-tracker` takes a weekly DataForSEO snapshot per connected website: ranked keywords, positions and backlink profile, into `seo_domain_snapshots` + `seo_domain_keywords`. Week-over-week movement is turned into **workspace-scoped alerts routed through the Flows engine** rather than a hardcoded email — an operator can retarget, mute or extend the alert without a deploy. The cron fires daily at 03:30 UTC and collects only websites whose `domain_tracking` collector is due (§8.1). It is the ONE collector of a website's own domain: the hourly toolkit audit no longer collects it, and Authority → Audit history reads one series through `get_website_domain_history` (snapshots plus the earlier audits, read in place). Probe `ops.silent_zero` `seo_domain_tracking_never_lands`.
+
+### 4.0 Link prospects and Google Maps positions
+
+**Link Prospects** (Authority → Link Prospects, `seo-api` `link_prospects` and `link_prospect_draft`, agent tool `seo_link_prospects`). Candidates come from three sources: one link per site for each tracked competitor, the sites AI answers cite (`get_ai_cited_hosts`), and a few Google searches for pages that list such businesses. Our own domain, the competitors and sites that link already are removed. Each site is labelled (`seo_source_hosts`) and judged, and only those worth asking are saved in `seo_link_prospects` with the reason and what to ask. `seo_link_prospect_runs` records every source that failed.
+
+- **Nothing is sent.** The draft is written on request; a person sends it from their own mailbox and marks the site as contacted.
+- **An address is only one printed on the site**, saved with the page it was found on. None is shown as none.
+- **"Linked" is derived** by `get_link_prospects` from `seo_domain_backlinks`, never stored. A second run never reopens or rewrites what a person did.
+
+**Google Maps Positions** (Keywords → Google Maps, `map_places` and `map_grid`, agent tool `seo_map_grid`). The position on Google Maps depends on where the person stands, so one phrase is searched from 9, 25 or 49 points around a saved business. Each point is one `serp_google_maps` lookup with `location_coordinate`. A point Google did not answer is `failed` (unknown), never "not found"; paid places hold no position. Stored in `seo_map_places` (up to 20 per website) and `seo_map_grids`.
+
+All of it runs only on a button or an agent request, with the most it can cost shown first.
 
 ### 4.1 Rank tracking — the keywords YOU chose, followed daily (2026-08-29)
 
@@ -676,6 +690,7 @@ render before anything has been asked.
 - **Your market** reads only answers that name the brand (`keyword_scope ['brand_entities']`).
 - **AI referrals.** `ai_referral_platform(source, medium)` is the one classifier; `get_website_ai_referrals` derives sessions, share, engaged rate vs site, key events, per-assistant rows and the series, with a status (`not_connected | collector_failed | no_data | ok`).
 - **AI crawler hits** (`ai-crawler-ingest`): a signed endpoint per website (HMAC-SHA256 over `timestamp.body`, 300 s window, checked before the body is parsed). `ai_crawler_bot()` classifies crawlers into vendor + purpose; only those land in `ai_crawler_hits` (service-role only, 180-day TTL, probe `seo.ai_crawler_hits_unpruned`). Every delivery is the source's heartbeat, so a silent source reads `collector_failed`. `get_website_ai_crawls` joins hits with `website_ai_landing`. **Operator-only**: the card renders only for the platform operator, and `connect/disconnect_website_crawler_source` require `is_platform_operator()`, because it needs the site's edge configured by hand.
+- **What kind of site is cited instead.** `cited_instead` carries `kind` from `seo_source_hosts` (a null is not labelled yet); `source_kinds` labels the unlabelled ones, and the page says what to do about each kind. A site is labelled once for everyone.
 - **Presence plan** (`seo-api` `presence_plan`, agent tool `seo_presence_plan`): top non-branded Search Console queries (tracked keywords when there are none) searched on YouTube and, through Google, as `site:reddit.com` / `site:pinterest.com`, plus the brand as `site:trustpilot.com`. Each platform is `present | absent | collector_failed`, stored in `seo_presence_plans`. `estimate=true` states the credit ceiling first (`reservedCreditsFor` / `ceilingCreditsFor`, the spend gate's own formula).
 
 ### 8.6 Article writing checks

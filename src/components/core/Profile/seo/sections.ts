@@ -70,6 +70,7 @@ export const SEO_SECTIONS: readonly SeoSection[] = [
       { value: 'tracked', label: 'Tracked' },
       { value: 'serp', label: 'SERP features' },
       { value: 'research', label: 'Research' },
+      { value: 'maps', label: 'Google Maps' },
     ],
   },
 
@@ -89,7 +90,7 @@ export const SEO_SECTIONS: readonly SeoSection[] = [
   { value: 'ai', label: 'AI Citations', icon: Sparkles, group: 'visibility', views: AI_CITATIONS_VIEWS },
   {
     value: 'authority', label: 'Authority', icon: Radar, group: 'visibility',
-    views: [{ value: 'summary', label: 'Backlinks & Authority' }, { value: 'history', label: 'Audit history' }],
+    views: [{ value: 'summary', label: 'Backlinks & Authority' }, { value: 'prospects', label: 'Link Prospects' }, { value: 'history', label: 'Audit history' }],
   },
   {
     value: 'competitors', label: 'Competitors', icon: Swords, group: 'visibility',
@@ -103,6 +104,7 @@ export const SEO_SECTIONS: readonly SeoSection[] = [
     views: [
       { value: 'crawl', label: 'Site Crawl' },
       { value: 'pages', label: 'Pages' },
+      { value: 'links', label: 'Internal Links' },
       { value: 'homepage', label: 'Page Health' },
       { value: 'llms', label: 'llms.txt' },
       { value: 'indexnow', label: 'IndexNow' },

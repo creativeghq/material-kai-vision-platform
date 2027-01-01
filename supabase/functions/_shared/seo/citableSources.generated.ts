@@ -13,6 +13,8 @@ export const SOURCE_HOST_KINDS = [
   'commercial',
   'manufacturer',
   'service',
+  'directory',
+  'community',
   'unknown',
 ] as const;
 export type SourceHostKind = (typeof SOURCE_HOST_KINDS)[number];
@@ -36,6 +38,8 @@ export const SOURCE_HOST_KIND_LABELS: Record<SourceHostKind, string> = {
   commercial: 'Shop Or Marketplace',
   manufacturer: 'Manufacturer Or Brand',
   service: 'Service Business',
+  directory: 'Business Directory',
+  community: 'Forum, Social Or Video',
   unknown: 'Unclassified',
 };
 

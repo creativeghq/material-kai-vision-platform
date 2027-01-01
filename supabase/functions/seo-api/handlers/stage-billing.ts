@@ -1,9 +1,4 @@
-/**
- * Reserve → settle for every paid SEO stage (invariant 10): a ceiling is debited before the
- * provider call, then settled to what the call actually cost, priced through ai_model_pricing
- * (tokens × model price, or provider-reported USD) × markup. A cost that cannot be priced keeps
- * the ceiling — an unpriced call is a gap in the price table, never a free one.
- */
+/** Reserve → settle for every paid SEO stage (invariant 10). A cost that cannot be priced keeps the ceiling, never free. */
 
 import type { DbClient } from '../../_shared/supabase-client.ts';
 import { settleCredits } from '../../_shared/credit-reserve.ts';

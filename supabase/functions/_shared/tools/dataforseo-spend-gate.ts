@@ -74,6 +74,8 @@ const CEILING_UNITS: Array<{ match: RegExp; units: number }> = [
   { match: /^composite_brand-search-audit$/, units: 60 },
   { match: /^composite_opportunities$/, units: 60 },
   { match: /^composite_onpage\//, units: 30 },
+  // $0.0006 a lookup, and a map grid makes up to 49 of them.
+  { match: /^serp_google_maps$/, units: 2 },
   // SERP live endpoints are the cheapest class (~$0.002/call).
   { match: /^serp_|^ai_overview|^local_pack|^google_maps|^gbp_/, units: 8 },
   // OnPage task creation is priced per crawled page; the per-page term is added separately.

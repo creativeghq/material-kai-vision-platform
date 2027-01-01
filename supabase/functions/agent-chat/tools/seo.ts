@@ -64,6 +64,11 @@ export const SEO_TOOLS = [
     seo_google_maps: (m, c) => m.createSEOGoogleMapsTool(c.userId, c.onChunk, site(c)),
     seo_gbp_info: (m, c) => m.createSEOGbpInfoTool(c.userId, c.onChunk, site(c)),
   }),
+  group(() => import('../../_shared/tools/seo-link-tools.ts'), 'seo', {
+    seo_link_prospects: (m, c) => m.createSEOLinkProspectsTool(c.userId, c.onChunk, site(c)),
+    seo_internal_links: (m, c) => m.createSEOInternalLinksTool(c.userId, c.onChunk, site(c)),
+    seo_map_grid: (m, c) => m.createSEOMapGridTool(c.userId, c.onChunk, site(c)),
+  }),
   group(() => import('../../_shared/tools/seo-audit-tools.ts'), 'seo', {
     seo_audit_url: (m, c) => m.createSEOAuditUrlTool(c.userId, c.onChunk, site(c)),
     seo_site_crawl_start: (m, c) => m.createSEOSiteCrawlStartTool(c.userId, c.onChunk, site(c)),

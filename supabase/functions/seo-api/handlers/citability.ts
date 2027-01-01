@@ -20,11 +20,7 @@ const PAGE_BATCH = 1000;
 type PageHead = Omit<PageRow, 'content_text'>;
 interface PageRow { id: string; url: string; title: string | null; keywords: string[] | null; content_text: string | null; fetched_at: string | null }
 
-/**
- * The page most likely to be the answer. Term overlap against title, URL and keywords —
- * deliberately not the embedding: only 528 of 6,000 pages have one, so a vector search
- * silently restricts the candidate set to whatever happened to be embedded.
- */
+/** Term overlap, not the embedding: most pages have none, so a vector search would silently skip them. */
 function pickPage(question: string, pages: PageHead[]): PageHead | null {
   const terms = (question.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []);
   if (pages.length === 0) return null;
@@ -34,14 +30,13 @@ function pickPage(question: string, pages: PageHead[]): PageHead | null {
     const hay = `${p.title ?? ''} ${p.url} ${(p.keywords ?? []).join(' ')}`.toLowerCase();
     let hits = 0;
     for (const t of terms) if (hay.includes(t)) hits += 1;
-    // Prefer a page we have already read: scoring one we must fetch costs a request.
     const score = hits * 10 + (p.fetched_at ? 1 : 0);
     if (score > bestScore) { bestScore = score; best = p; }
   }
   return bestScore > 0 ? best : null;
 }
 
-async function readPage(url: string): Promise<{ html: string | null; error: string | null }> {
+export async function readPage(url: string): Promise<{ html: string | null; error: string | null }> {
   // Redirects are followed by hand so every hop passes the SSRF guard (invariant 7).
   let next = url;
   let res: Response | null = null;
@@ -74,11 +69,7 @@ async function readPage(url: string): Promise<{ html: string | null; error: stri
   }
 }
 
-/**
- * Score the page an assistant cited INSTEAD of us, on the same scale as ours, next to our stored
- * score for the question. Only a URL a probe of this site actually cited is accepted, so this is
- * never a general-purpose fetcher. Not persisted: the rival page is not ours to keep a record of.
- */
+/** Scores a rival page on our scale. Only a URL a probe of this site cited is accepted, so this is never a general fetcher. */
 async function scoreRival(
   db: any, websiteId: string, workspaceId: string, question: string, rivalUrl: string,
 ): Promise<Response> {
@@ -133,7 +124,6 @@ export async function handleCitability(req: Request, body: any): Promise<Respons
     .select('id, workspace_id')
     .eq('id', websiteId)
     .maybeSingle();
-  // 404 on an ownership miss, never 403 — a 403 confirms the id exists (invariant 1).
   if (!site || !(await userHasWorkspaceCapability(db, auth.userId, site.workspace_id, 'marketing.seo'))) {
     return json({ success: false, error: 'Not found' }, 404);
   }
@@ -201,8 +191,7 @@ export async function handleCitability(req: Request, body: any): Promise<Respons
     }
   }
 
-  // A fetch that FAILED is not a page that scored zero. Persist the reason so the panel
-  // can say "we could not read it" instead of marking the page down for being unreachable.
+  // A fetch that FAILED is not a page that scored zero, so its reason is stored.
   if (!html && !chosen.content_text) {
     const row = {
       website_id: websiteId, workspace_id: site.workspace_id, url: chosen.url, question,

@@ -1,7 +1,4 @@
-/**
- * How an article names its two structural sections — the FAQ and the closing — in the language
- * it is written in, and how every reader finds them again afterwards.
- */
+/** How an article names its FAQ and closing sections in its own language, and how every reader finds them again. */
 
 /**
  * Lowercase, drop diacritics, and fold Greek final sigma, so `Συχνές Ερωτήσεις` and

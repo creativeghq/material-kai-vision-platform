@@ -1,4 +1,5 @@
 /** The AI Citations vocabulary — one copy, read by the panel and every card in it. */
+import type { SourceHostKind } from '@/services/seo/citableSources';
 import type { SeoMetricStatus } from './seoMetrics';
 
 /** A figure plus the verdict on whether it is real — `seo_metric` minus the series. */
@@ -49,6 +50,8 @@ export interface AiRival {
   /** A domain on `cited_instead`, a brand name on `named_instead`. */
   domain?: string;
   name?: string;
+  /** What kind of site it is. null = not labelled yet. */
+  kind?: SourceHostKind | null;
   answers: number;
   engines: string[];
 }

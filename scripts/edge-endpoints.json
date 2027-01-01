@@ -8466,6 +8466,180 @@
         "response": "{success: boolean, data: {plan_id, created_at, website_id, brand, keywords: string[], market, platforms: [{platform, status, note, matches, actions: [{text, url?, keyword?}], errors}]}}"
       },
       {
+        "name": "link_prospects",
+        "summary": "Find sites that could link to a website and do not yet: one link per site for each tracked competitor, pages AI answers cited, and search results for lists of such businesses. Each site is labelled and judged, and the worthwhile ones are saved to seo_link_prospects with the reason and what to ask. A source that failed is reported as failed. Nothing is sent. Requires marketing.seo on the website's workspace and the seo-toolkit module.",
+        "params": [
+          {
+            "name": "website_id",
+            "type": "string",
+            "required": true,
+            "desc": "Connected website. Must belong to the caller's workspace."
+          },
+          {
+            "name": "estimate",
+            "type": "boolean",
+            "required": false,
+            "desc": "Return the competitors used and the most a run can cost, without running it."
+          },
+          {
+            "name": "user_id",
+            "type": "string",
+            "required": false,
+            "desc": "Honoured only for secret-level callers."
+          }
+        ],
+        "response": "{success: boolean, data: {website_id, considered, kept, sources: {competitor_links, search, ai_cited: {status, found, note}}, prospects: [{domain, kind, competitors, ai_answers, reason, ask}]}}"
+      },
+      {
+        "name": "link_prospect_draft",
+        "summary": "Write the message to one saved prospect and look for an email address printed on its site. The address is only ever one found on a page, which is returned; none is null. Saved as a draft for a person to send. Requires marketing.seo on the website's workspace and the seo-toolkit module.",
+        "params": [
+          {
+            "name": "website_id",
+            "type": "string",
+            "required": true,
+            "desc": "Connected website. Must belong to the caller's workspace."
+          },
+          {
+            "name": "prospect_id",
+            "type": "string",
+            "required": true,
+            "desc": "Row of seo_link_prospects on that website."
+          },
+          {
+            "name": "user_id",
+            "type": "string",
+            "required": false,
+            "desc": "Honoured only for secret-level callers."
+          }
+        ],
+        "response": "{success: boolean, data: {contact_email, contact_found_at, our_url, draft_subject, draft_body, drafted_at, site_read}}"
+      },
+      {
+        "name": "internal_links",
+        "summary": "Count the links between a website's pages, from every language homepage and the links the crawl stored: pages no page links to, pages more than three clicks away, pages cut off from the homepage. Free. Saved to seo_internal_link_checks. Only pages the crawl has read are counted, so pages_read and pages_total come with it. Requires marketing.seo on the website's workspace and the seo-toolkit module.",
+        "params": [
+          {
+            "name": "website_id",
+            "type": "string",
+            "required": true,
+            "desc": "Connected website. Must belong to the caller's workspace."
+          },
+          {
+            "name": "user_id",
+            "type": "string",
+            "required": false,
+            "desc": "Honoured only for secret-level callers."
+          }
+        ],
+        "response": "{success: boolean, data: {pages_total, pages_read, no_link, unreached, deep, pages: [{url, title, issue, clicks, links_in, impressions}]}}"
+      },
+      {
+        "name": "map_places",
+        "summary": "With query, search Google Maps for a business. With save, keep one of the results as a business of this website (up to 20). Requires marketing.seo on the website's workspace and the seo-toolkit module.",
+        "params": [
+          {
+            "name": "website_id",
+            "type": "string",
+            "required": true,
+            "desc": "Connected website. Must belong to the caller's workspace."
+          },
+          {
+            "name": "query",
+            "type": "string",
+            "required": false,
+            "desc": "Business name, with the town when the name is common."
+          },
+          {
+            "name": "save",
+            "type": "object",
+            "required": false,
+            "desc": "One of the returned places: {title, cid, place_id, address, latitude, longitude}."
+          },
+          {
+            "name": "user_id",
+            "type": "string",
+            "required": false,
+            "desc": "Honoured only for secret-level callers."
+          }
+        ],
+        "response": "{success: boolean, data: {places: [{title, cid, place_id, address, latitude, longitude}]} | {place_id}}"
+      },
+      {
+        "name": "map_grid",
+        "summary": "Position of a saved business on Google Maps for one phrase, searched from a grid of points around it. A point Google did not answer is failed (unknown), never not found. Saved to seo_map_grids. Requires marketing.seo on the website's workspace and the seo-toolkit module.",
+        "params": [
+          {
+            "name": "website_id",
+            "type": "string",
+            "required": true,
+            "desc": "Connected website. Must belong to the caller's workspace."
+          },
+          {
+            "name": "keyword",
+            "type": "string",
+            "required": false,
+            "desc": "The search phrase. Required unless estimate is true."
+          },
+          {
+            "name": "place_id",
+            "type": "string",
+            "required": false,
+            "desc": "Row of seo_map_places. Defaults to the first saved business."
+          },
+          {
+            "name": "size",
+            "type": "integer",
+            "required": false,
+            "desc": "Points per side: 3, 5 or 7. Default 5."
+          },
+          {
+            "name": "spacing_m",
+            "type": "integer",
+            "required": false,
+            "desc": "Metres between points, 200 to 10000. Default 1000."
+          },
+          {
+            "name": "estimate",
+            "type": "boolean",
+            "required": false,
+            "desc": "Return the number of lookups and the most they can cost only."
+          },
+          {
+            "name": "user_id",
+            "type": "string",
+            "required": false,
+            "desc": "Honoured only for secret-level callers."
+          }
+        ],
+        "response": "{success: boolean, data: {grid_id, created_at, business, keyword, size, spacing_m, points: [{row, col, lat, lng, status, rank, first}], answered, found, top3, error}}"
+      },
+      {
+        "name": "source_kinds",
+        "summary": "Label what kind of site each source AI assistants cite for a website is (directory, shop, publication, forum and so on). A site is labelled once, for everyone. Requires marketing.seo on the website's workspace and the seo-toolkit module.",
+        "params": [
+          {
+            "name": "website_id",
+            "type": "string",
+            "required": true,
+            "desc": "Connected website. Must belong to the caller's workspace."
+          },
+          {
+            "name": "estimate",
+            "type": "boolean",
+            "required": false,
+            "desc": "Return how many sites are unlabelled and the most a run can cost only."
+          },
+          {
+            "name": "user_id",
+            "type": "string",
+            "required": false,
+            "desc": "Honoured only for secret-level callers."
+          }
+        ],
+        "response": "{success: boolean, data: {hosts, labelled, credits_used, warning}}"
+      },
+      {
         "name": "query_intents",
         "summary": "Sort a website's unsorted Search Console queries into buyer, research or other, judged against what that site sells (prompt row seo_query_intent). Up to 500 queries a run; a verdict is stored once per site and never asked for twice. Requires marketing.seo on the website's workspace and the seo-toolkit module; the ceiling is reserved before the call and settled at the real token cost.",
         "params": [

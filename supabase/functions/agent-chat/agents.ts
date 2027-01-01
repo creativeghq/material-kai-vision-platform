@@ -52,6 +52,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'seo_keyword_difficulty', 'seo_keyword_suggestions', 'seo_search_intent',
       'seo_keyword_overview', 'seo_ai_keyword_volume',
       'seo_serp_audit', 'seo_historical_serps', 'seo_audit_url', 'seo_score_url', 'seo_page_review', 'seo_presence_plan',
+      'seo_link_prospects', 'seo_internal_links', 'seo_map_grid',
       // Domain intel
       'seo_domain_snapshot', 'seo_ranked_keywords', 'seo_domain_competitors',
       'seo_keyword_gap', 'seo_traffic_estimation', 'seo_subdomains',
@@ -362,6 +363,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
       'knowledge_base_search', 'read_document_section', 'material_search', 'analyze_inspiration_url',
       'seo_research_keyword', 'seo_keyword_difficulty', 'seo_keyword_suggestions', 'seo_search_intent',
       'seo_keyword_overview', 'seo_ai_keyword_volume', 'seo_serp_audit', 'seo_historical_serps', 'seo_audit_url', 'seo_score_url', 'seo_page_review', 'seo_presence_plan',
+      'seo_link_prospects', 'seo_internal_links', 'seo_map_grid',
       'seo_domain_snapshot', 'seo_ranked_keywords', 'seo_domain_competitors', 'seo_keyword_gap',
       'seo_traffic_estimation', 'seo_subdomains', 'seo_relevant_pages', 'seo_categories_for_domain',
       'seo_backlinks_summary', 'seo_backlinks_anchors', 'seo_referring_domains',

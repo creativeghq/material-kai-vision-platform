@@ -43,6 +43,7 @@ import { AiQuestionsPanel } from './seo/AiQuestionsPanel';
 import { AiReferralsPanel } from './seo/AiReferralsPanel';
 import { AiCrawlersPanel } from './seo/AiCrawlersPanel';
 import { CitabilityPanel } from './seo/CitabilityPanel';
+import { LabelSourcesButton } from './seo/LabelSourcesButton';
 import { LlmMentionsPanel } from './seo/LlmMentionsPanel';
 import { QuestionPagePicker } from './seo/QuestionPagePicker';
 import { QuestionPagesPanel } from './seo/QuestionPagesPanel';
@@ -53,6 +54,8 @@ import {
 } from './seo/aiCitations';
 import { compact, statusPresentation } from './seo/seoMetrics';
 import type { AiCitationsView } from './seo/sections';
+import { SOURCE_HOST_KIND_LABELS } from '@/services/seo/citableSources';
+import { SOURCE_KIND_ADVICE } from '@/services/seo/sourceAdvice';
 import { safeHref } from '@/utils/safeUrl';
 
 /** The feed's own health, above its numbers. */
@@ -123,7 +126,7 @@ const RivalList: React.FC<{ rivals: AiRival[]; empty: string }> = ({ rivals, emp
   return (
     <ol className="space-y-2">
       {rivals.map((r, i) => (
-        <li key={r.domain ?? r.name} className="flex items-center gap-3">
+        <li key={r.domain ?? r.name} className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <span className="w-4 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
           <span className="w-44 shrink-0 truncate text-xs text-foreground" title={r.domain ?? r.name}>
             {r.domain ?? r.name}
@@ -135,6 +138,11 @@ const RivalList: React.FC<{ rivals: AiRival[]; empty: string }> = ({ rivals, emp
           <span className="hidden w-28 shrink-0 truncate text-xs text-muted-foreground sm:block">
             {r.engines.map(modelLabel).join(', ')}
           </span>
+          {r.kind && (
+            <span className="w-full pl-7 text-xs text-muted-foreground">
+              <span className="text-foreground">{SOURCE_HOST_KIND_LABELS[r.kind]}.</span> {SOURCE_KIND_ADVICE[r.kind]}
+            </span>
+          )}
         </li>
       ))}
     </ol>
@@ -261,8 +269,7 @@ export const WebsiteAiVisibilityPanel: React.FC<{
         // passes the route's own validation and dies one layer down as a raw 23514.
         brand_name: label,
         homepage_domain: state?.site_host,
-        // Switched ON at creation. Every existing subject in this workspace was
-        // created inactive and silently never probed.
+        // ON at creation: an inactive subject is silently never probed.
         sources_enabled: { llm: true, news: true, blogs: true, rss: true, youtube: false },
         probe_tier: 'dataforseo',
         ...(corpus?.market?.country_code && corpus.market.language_code
@@ -323,10 +330,6 @@ export const WebsiteAiVisibilityPanel: React.FC<{
   }, [load, loadAssignments]);
 
   // ── What we ask ───────────────────────────────────────────────────────────
-  // The stock questions are rendered from the subject's facets, and a subject
-  // with no product type asks "What are the best products brands?" — which is
-  // how Apple and Toyota became this site's "competitors". The questions are
-  // the measurement; they have to be editable where the answers are read.
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<{ prompts: string; keys: Record<string, string>; sources: Record<string, string>; aliases: string; languages: string; countries: string; includeDefaults: boolean; tier: MentionProbeTier }>({
@@ -1068,6 +1071,9 @@ export const WebsiteAiVisibilityPanel: React.FC<{
                       : 'Every sourced answer in this window linked you.'
               }
             />
+            {citedInstead.some((r) => !r.kind) && (
+              <div className="mt-3"><LabelSourcesButton websiteId={website.id} onDone={load} /></div>
+            )}
           </CardContent>
         </Card>
 

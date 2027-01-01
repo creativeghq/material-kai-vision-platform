@@ -70,15 +70,8 @@ async function saveVerdicts(
   if (error) console.warn('[seo-sources] could not store verdicts:', error.message);
 }
 
-/** Fails closed: an unclassified host, an unread page or a silent classifier leaves that source OUT. */
-export async function gatherCitableSources(
-  supabase: DbClient,
-  opts: { research: Partial<KeywordResearchResult>; siteUrl: string | null; keyword: string; wallet: StageWallet },
-): Promise<SourceLedger & { credits: number }> {
-  const candidates = sourceCandidates(opts.research, opts.siteUrl);
-  if (!candidates.length) return { sources: [], candidates: [], credits: 0 };
-
-  const hosts = [...new Set(candidates.map((c) => c.host))];
+/** What needs no model call: the address settles it, or it was classified before. */
+async function settledVerdicts(supabase: DbClient, hosts: string[]): Promise<Map<string, HostVerdict>> {
   const verdicts = new Map<string, HostVerdict>();
   const ruled: Parameters<typeof saveVerdicts>[1] = [];
   for (const h of hosts) {
@@ -88,14 +81,67 @@ export async function gatherCitableSources(
       ruled.push({ host: h, kind, reason: 'decided by the site address', decided_by: 'rule', model: null, evidence: {} });
     }
   }
-  let stored: Map<string, HostVerdict>;
+  (await storedVerdicts(supabase, hosts.filter((h) => !verdicts.has(h)))).forEach((v, h) => verdicts.set(h, v));
+  await saveVerdicts(supabase, ruled);
+  return verdicts;
+}
+
+export type HostEvidence = Pick<SourceCandidate, 'url' | 'host' | 'title' | 'snippet'>;
+
+export async function unlabelledHosts(supabase: DbClient, hosts: string[]): Promise<string[]> {
+  const known = await settledVerdicts(supabase, hosts);
+  return hosts.filter((h) => !known.has(h));
+}
+
+export async function labelHostsCeiling(supabase: DbClient, hosts: number): Promise<number> {
+  const batches = Math.ceil(hosts / MAX_HOSTS_TO_CLASSIFY);
+  return batches ? batches * await tokenCeiling(supabase, SOURCE_CLASSIFIER_MODEL, CLASSIFIER_MAX_INPUT_TOKENS, CLASSIFIER_MAX_OUTPUT_TOKENS, 3) : 0;
+}
+
+/** What kind of site each host is. A host left out of `kinds` is unclassified, never a guess. */
+export async function labelHosts(
+  supabase: DbClient, evidence: HostEvidence[], wallet: StageWallet,
+): Promise<{ kinds: Map<string, SourceHostKind>; credits: number; failed?: string }> {
+  const hosts = [...new Set(evidence.map((e) => e.host))];
+  const verdicts = await settledVerdicts(supabase, hosts);
+  const open = hosts.filter((h) => !verdicts.has(h));
+  let credits = 0;
+  let failed: string | undefined;
+  const ceiling = await labelHostsCeiling(supabase, open.length);
+  if (open.length) {
+    const hold = await reserveStage(supabase, wallet, ceiling, 'SEO source labels', { hosts: open.length });
+    if (!hold.ok) failed = `not reserved: ${hold.error}`;
+    else {
+      const batches = Array.from({ length: Math.ceil(open.length / MAX_HOSTS_TO_CLASSIFY) },
+        (_, i) => open.slice(i * MAX_HOSTS_TO_CLASSIFY, (i + 1) * MAX_HOSTS_TO_CLASSIFY));
+      let actual: number | null = 0;
+      for (const r of await Promise.allSettled(batches.map((b) => classifyHosts(supabase, b, evidence, wallet)))) {
+        if (r.status === 'rejected') { failed = String(r.reason?.message ?? r.reason).slice(0, 200); continue; }
+        if (r.value.failed) failed = r.value.failed;
+        actual = actual === null || r.value.credits === null ? null : actual + r.value.credits;
+        r.value.verdicts.forEach((v, h) => verdicts.set(h, v));
+      }
+      credits = await settleStage(supabase, wallet, ceiling, actual, { hosts: open.length });
+    }
+  }
+  return { kinds: new Map([...verdicts].map(([h, v]) => [h, v.kind])), credits, ...(failed ? { failed } : {}) };
+}
+
+/** Fails closed: an unclassified host, an unread page or a silent classifier leaves that source OUT. */
+export async function gatherCitableSources(
+  supabase: DbClient,
+  opts: { research: Partial<KeywordResearchResult>; siteUrl: string | null; keyword: string; wallet: StageWallet },
+): Promise<SourceLedger & { credits: number }> {
+  const candidates = sourceCandidates(opts.research, opts.siteUrl);
+  if (!candidates.length) return { sources: [], candidates: [], credits: 0 };
+
+  const hosts = [...new Set(candidates.map((c) => c.host))];
+  let verdicts: Map<string, HostVerdict>;
   try {
-    stored = await storedVerdicts(supabase, hosts.filter((h) => !verdicts.has(h)));
+    verdicts = await settledVerdicts(supabase, hosts);
   } catch (e) {
     return { sources: [], candidates: [], failed: (e as Error).message, credits: 0 };
   }
-  stored.forEach((v, h) => verdicts.set(h, v));
-  await saveVerdicts(supabase, ruled);
 
   const toClassify = hosts.filter((h) => !verdicts.has(h)).slice(0, MAX_HOSTS_TO_CLASSIFY);
   const ceiling = (toClassify.length
@@ -161,7 +207,7 @@ export async function gatherCitableSources(
 async function classifyHosts(
   supabase: DbClient,
   hosts: string[],
-  candidates: SourceCandidate[],
+  candidates: HostEvidence[],
   wallet: StageWallet,
 ): Promise<{ verdicts: Map<string, HostVerdict>; credits: number | null; failed?: string }> {
   const lines = hosts.map((h) => {

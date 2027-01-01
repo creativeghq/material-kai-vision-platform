@@ -242,7 +242,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'seo-backlinks': {
     capability: ['marketing.seo'],
-    tool_ids: ['seo_backlinks_summary', 'seo_backlinks_anchors', 'seo_referring_domains', 'seo_backlinks_timeseries', 'seo_backlinks_competitors'],
+    tool_ids: ['seo_backlinks_summary', 'seo_backlinks_anchors', 'seo_referring_domains', 'seo_backlinks_timeseries', 'seo_backlinks_competitors', 'seo_link_prospects'],
   },
   'seo-content': {
     capability: ['marketing.seo'],
@@ -250,7 +250,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'seo-multi-engine': {
     capability: ['marketing.seo'],
-    tool_ids: ['seo_youtube_search', 'seo_local_pack', 'seo_google_trends', 'seo_amazon_asin', 'seo_app_keywords', 'seo_trustpilot_search', 'seo_pinterest_search', 'seo_reddit_search', 'seo_google_maps', 'seo_gbp_info', 'seo_presence_plan'],
+    tool_ids: ['seo_youtube_search', 'seo_local_pack', 'seo_google_trends', 'seo_amazon_asin', 'seo_app_keywords', 'seo_trustpilot_search', 'seo_pinterest_search', 'seo_reddit_search', 'seo_google_maps', 'seo_gbp_info', 'seo_presence_plan', 'seo_map_grid'],
   },
   'seo-composite': {
     capability: ['marketing.seo'],
@@ -258,7 +258,7 @@ export const TOOLKIT_CLUSTERS: Record<string, ToolkitCluster> = {
   },
   'seo-pages': {
     capability: ['marketing.seo'],
-    tool_ids: ['seo_page_review', 'seo_audit_url', 'seo_score_url'],
+    tool_ids: ['seo_page_review', 'seo_audit_url', 'seo_score_url', 'seo_internal_links'],
   },
   'ai-visibility': {
     capability: ['marketing.seo'],

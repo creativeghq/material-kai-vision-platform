@@ -147,9 +147,15 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     icon: 'Link2',
     tool_ids: [
       'seo_backlinks_summary', 'seo_backlinks_anchors', 'seo_referring_domains',
-      'seo_backlinks_timeseries', 'seo_backlinks_competitors',
+      'seo_backlinks_timeseries', 'seo_backlinks_competitors', 'seo_link_prospects',
     ],
     quick_starts: [
+      {
+        label: 'Link Prospects', description: 'Sites that could link to you, and why', icon: 'Link2',
+        prompt: 'Show the sites that could link to my website.',
+        done: 'These are the saved prospects. Ask me to find new ones, or to write to one of them.',
+        run: { tool: 'seo_link_prospects', fixedArgs: { action: 'list' } },
+      },
       {
         label: 'Backlinks Summary', description: 'Total backlinks + referring domains + spam score', icon: 'Link2',
         prompt: 'Pull a backlinks summary for a domain.',
@@ -229,9 +235,17 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
       'seo_youtube_search', 'seo_local_pack', 'seo_google_trends',
       'seo_amazon_asin', 'seo_app_keywords', 'seo_trustpilot_search',
       'seo_pinterest_search', 'seo_reddit_search',
-      'seo_google_maps', 'seo_gbp_info', 'seo_presence_plan',
+      'seo_google_maps', 'seo_gbp_info', 'seo_presence_plan', 'seo_map_grid',
     ],
     quick_starts: [
+      {
+        label: 'Google Maps Positions', description: 'Where your business comes up, point by point', icon: 'MapPin',
+        prompt: 'Check where my business comes up on Google Maps for a search.',
+        done: 'I\'ve checked the map. It is saved under Website → Keywords → Google Maps.',
+        promptTemplate: 'Check where my business comes up on Google Maps for "{{keyword}}".',
+        run: { tool: 'seo_map_grid' },
+        autoFields: true,
+      },
       {
         label: 'YouTube Search', description: 'Top YouTube videos for a keyword', icon: 'Layers',
         prompt: 'Search YouTube for "home renovation cost" — show top videos with view counts.',
@@ -316,8 +330,14 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     name: 'SEO Page Review',
     description: 'Review the pages of your own site one at a time: facts, Search Console queries, on-page audit and copy-ready proposals that the crawl verifies.',
     icon: 'FileSearch',
-    tool_ids: ['seo_page_review', 'seo_audit_url', 'seo_score_url'],
+    tool_ids: ['seo_page_review', 'seo_audit_url', 'seo_score_url', 'seo_internal_links'],
     quick_starts: [
+      {
+        label: 'Internal Links', description: 'Pages nothing links to, or too deep', icon: 'FileSearch',
+        prompt: 'Find the pages of my website that no other page links to.',
+        done: 'I\'ve counted the links between your pages.',
+        run: { tool: 'seo_internal_links' },
+      },
       {
         label: 'Review a Page', description: 'Proposed title, description, H1, gaps and links', icon: 'FileSearch',
         prompt: 'Review one page of my website and propose what to change.',

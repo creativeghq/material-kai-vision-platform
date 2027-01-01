@@ -9,6 +9,7 @@ import { SeoMetricTile } from '@/components/core/Profile/seo/SeoMetricTile';
 import { formatCount, metricDescriptor, statusPresentation, type SeoMetric } from '@/components/core/Profile/seo/seoMetrics';
 import { PAGE_RECOMMENDATION_KIND_LABELS, PAGE_REVIEW_VERDICT_LABELS } from '@/services/seo/pageReviewVocabulary';
 import { PresencePlatforms } from '@/components/core/Profile/seo/PresencePlatforms';
+import { MapGridFigure } from '@/components/core/Profile/seo/MapGridFigure';
 
 const TrendChart = lazy(() => import('./TrendChart'));
 
@@ -63,6 +64,9 @@ const SEO_CARD_TITLES: Record<string, string> = {
   seo_related_keywords_card: 'Related Keywords',
   seo_relevant_pages_card: 'Top Pages',
   seo_page_review_card: 'Page Review',
+  seo_internal_links_card: 'Internal Links',
+  seo_link_prospects_card: 'Link Prospects',
+  seo_map_grid_card: 'Google Maps Positions',
   seo_presence_plan_card: 'Presence Plan',
   seo_score_url_card: 'Page Score',
   seo_search_volume_card: 'Search volume & CPC',
@@ -711,6 +715,48 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
         {data.website_id && (
           <a className="text-[11px] text-primary underline" href={`/websites/${data.website_id}?section=ai&view=beyond`}>Open in Website → AI Citations</a>
         )}
+      </Card>
+    );
+  }
+
+  if (t === 'seo_link_prospects_card') {
+    const items: { domain: string; reason: string; ask: string }[] = data.items || [];
+    return (
+      <Card className="space-y-2">
+        <Header icon="🔗" title="Link prospects" subtitle={data.website} />
+        <Primer>{items.length ? `${data.total} sites to write to. Nothing is sent until you send it.` : 'No prospects are waiting.'}</Primer>
+        <ul className="space-y-1.5 text-xs">
+          {items.slice(0, 8).map((p) => <li key={p.domain}><span className="font-medium">{p.domain}</span>: {p.reason}</li>)}
+        </ul>
+        <a className="text-xs text-primary underline" href={`/websites/${data.website_id}?section=authority&view=prospects`}>Open Link Prospects</a>
+      </Card>
+    );
+  }
+
+  if (t === 'seo_internal_links_card') {
+    const pages: { url: string; title: string | null }[] = data.pages || [];
+    return (
+      <Card className="space-y-2">
+        <Header icon="🕸️" title="Internal links" subtitle={data.website} />
+        <Primer>
+          {data.no_link} pages with no link found, {data.deep} more than three clicks from the homepage, {data.unreached} cut off from it.
+          {data.pages_read < data.pages_total && ` Links read on ${data.pages_read} of ${data.pages_total} pages so far.`}
+        </Primer>
+        <ul className="space-y-1 text-xs">
+          {pages.slice(0, 8).map((p) => <li key={p.url} className="truncate"><a className="text-primary underline" href={safeHref(p.url)} target="_blank" rel="noreferrer">{p.title || p.url}</a></li>)}
+        </ul>
+        <a className="text-xs text-primary underline" href={`/websites/${data.website_id}?section=health&view=links`}>Open Internal Links</a>
+      </Card>
+    );
+  }
+
+  if (t === 'seo_map_grid_card') {
+    return (
+      <Card className="space-y-3">
+        <Header icon="📍" title={`Google Maps: ${data.keyword}`} subtitle={data.business} />
+        <Primer>In the first three at {data.top3} of {data.answered} points, in the first 20 at {data.found}.</Primer>
+        <MapGridFigure size={data.size} points={data.points || []} />
+        <a className="text-xs text-primary underline" href={`/websites/${data.website_id}?section=keywords&view=maps`}>Open Google Maps Positions</a>
       </Card>
     );
   }

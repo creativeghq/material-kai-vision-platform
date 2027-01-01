@@ -29,6 +29,10 @@ import { handleSuggestionApply, handleSuggestionDismiss, handleSuggestions } fro
 import { handleUpdateArticle } from './handlers/update-article.ts';
 import { handleRefresh } from './handlers/refresh.ts';
 import { handleIndexNow } from './handlers/indexnow.ts';
+import { handleLinkProspectDraft, handleLinkProspects } from './handlers/link-prospects.ts';
+import { handleInternalLinks } from './handlers/internal-links.ts';
+import { handleMapGrid, handleMapPlaces } from './handlers/map-grid.ts';
+import { handleSourceKinds } from './handlers/source-kinds.ts';
 import { handleWriterBench } from './handlers/writer-bench.ts';
 
 const ROUTES: Record<string, (req: Request, body: any) => Promise<Response>> = {
@@ -61,6 +65,12 @@ const ROUTES: Record<string, (req: Request, body: any) => Promise<Response>> = {
   refresh: handleRefresh,
   indexnow: handleIndexNow,
   writer_bench: handleWriterBench,
+  link_prospects: handleLinkProspects,
+  link_prospect_draft: handleLinkProspectDraft,
+  map_places: handleMapPlaces,
+  map_grid: handleMapGrid,
+  source_kinds: handleSourceKinds,
+  internal_links: handleInternalLinks,
 };
 
 Deno.serve(withApiLogging('seo-api', async (req) => {

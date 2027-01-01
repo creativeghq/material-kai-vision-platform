@@ -15,6 +15,9 @@ import { WebsiteMarketControl } from '@/components/core/Profile/seo/WebsiteMarke
 import { WebsiteSchedulesPanel } from '@/components/core/Profile/seo/WebsiteSchedulesPanel';
 import { WebsiteIndexNowPanel } from '@/components/core/Profile/seo/WebsiteIndexNowPanel';
 import { CompetitorGapPanel } from '@/components/core/Profile/seo/CompetitorGapPanel';
+import { InternalLinksPanel } from '@/components/core/Profile/seo/InternalLinksPanel';
+import { LinkProspectsPanel } from '@/components/core/Profile/seo/LinkProspectsPanel';
+import { MapGridPanel } from '@/components/core/Profile/seo/MapGridPanel';
 import { WebsiteCompetitorsPanel } from '@/components/core/Profile/WebsiteCompetitorsPanel';
 import { WebsiteRankTrackerPanel } from '@/components/core/Profile/WebsiteRankTrackerPanel';
 import { WebsiteSerpFeaturesPanel } from '@/components/core/Profile/WebsiteSerpFeaturesPanel';
@@ -254,6 +257,7 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           {view === 'serp' && <WebsiteSerpFeaturesPanel website={website} onOpenRanks={() => setTab('keywords/tracked')} />}
           {view === 'research' && <WebsiteKeywordResearchPanel website={website} />}
           {view === 'tracked' && <WebsiteRankTrackerPanel website={website} />}
+          {view === 'maps' && <MapGridPanel websiteId={website.id} />}
         </div>)}
 
         {tab === 'analytics' && (<div className="space-y-6">
@@ -268,7 +272,9 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
 
         {tab === 'authority' && (<div className="space-y-6">
           {viewStrip('authority')}
-          {view === 'history' ? <WebsiteDomainAuditsPanel website={website} /> : <WebsiteDomainIntelPanel website={website} />}
+          {view === 'history' ? <WebsiteDomainAuditsPanel website={website} />
+            : view === 'prospects' ? <LinkProspectsPanel websiteId={website.id} />
+            : <WebsiteDomainIntelPanel website={website} />}
         </div>)}
 
         {tab === 'competitors' && (<div className="space-y-6">
@@ -285,6 +291,7 @@ export const WebsiteSeoDashboard: React.FC<{ website: UserWebsite }> = ({ websit
           <h2 className="text-[length:var(--text-section-title)] font-medium leading-tight tracking-tight">Site Health</h2>
           {view === 'crawl' && <WebsiteCrawlPanel website={website} />}
           {view === 'pages' && <><PageCheckCard websiteId={website.id} /><WebsitePagesPanel website={website} /></>}
+          {view === 'links' && <InternalLinksPanel websiteId={website.id} />}
           {view === 'homepage' && <WebsiteHealthPanel website={website} />}
           {view === 'llms' && <WebsiteLlmsTxtPanel website={website} />}
           {view === 'indexnow' && <WebsiteIndexNowPanel website={website} />}
