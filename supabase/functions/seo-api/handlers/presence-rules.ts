@@ -25,13 +25,13 @@ export const PLATFORM_SITE: Record<Exclude<PresencePlatform, 'youtube'>, string>
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 export const itemTitle = (it: any): string | null => str(it?.title) ?? str(it?.name) ?? null;
-export const itemUrl = (it: any): string | null => str(it?.url) ?? str(it?.link) ?? null;
+export const itemUrl = (it: any): string | null => str(it?.url) ?? str(it?.link) ?? str(it?.goto_url) ?? null;
 
 /** Only results on the platform itself: a Google `site:` query still returns ads, PAA and other blocks. */
 export function onPlatform(items: unknown[], platform: PresencePlatform): unknown[] {
   if (platform === 'youtube') return items.filter((it: any) => !it?.type || /video/.test(String(it.type)));
   const host = PLATFORM_SITE[platform];
-  return items.filter((it: any) => (it?.type ?? 'organic') === 'organic' && (itemUrl(it) ?? '').toLowerCase().includes(host));
+  return items.filter((it: any) => (it?.type ?? 'organic') === 'organic' && `${itemUrl(it) ?? ''} ${it?.domain ?? ''}`.toLowerCase().includes(host));
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

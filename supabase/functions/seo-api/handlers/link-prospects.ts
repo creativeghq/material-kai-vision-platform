@@ -152,11 +152,13 @@ export async function handleLinkProspects(req: Request, body: any): Promise<Resp
           keyword, country_code: market.market.country_code, language_code: market.market.language_code, depth: SEARCH_DEPTH,
         }, attribution);
         if (!r.ok) { errors.push(`${keyword}: ${r.error}`); return []; }
-        return (r.data?.items ?? []).filter((i) => i?.type === 'organic' && i.url).map((i) => ({
-          source: 'search', page_url: String(i.url), page_title: i.title ?? null,
+        // Google hides many result addresses behind its own redirect; then only the domain is known.
+        return (r.data?.items ?? []).filter((i) => i?.type === 'organic' && (i.url || i.domain)).map((i) => ({
+          source: 'search', page_url: String(i.url || `https://${i.domain}/`), page_title: i.title ?? null,
         }));
       }))).flat();
       record('search', queries.length, rows, errors);
+      if (queries.length && !rows.length && !errors.length) runs.search.note = `Google showed no usable result for: ${queries.join(' · ')}`;
       if (!queries.length) runs.search = { status: 'failed', found: 0, note: 'No search query was written.' };
     } catch (e) {
       spend(null);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { extractAllLinks, extractContentLinks } from '../../supabase/functions/crawl-user-website/spec-extract.ts';
 import { contactPages, emailsOn, mergeCandidates } from '../../supabase/functions/seo-api/handlers/link-prospect-rules.ts';
+import { onPlatform } from '../../supabase/functions/seo-api/handlers/presence-rules.ts';
 import { gridPoints, readPoint } from '../../supabase/functions/seo-api/handlers/map-grid-rules.ts';
 
 describe('link prospects', () => {
@@ -18,6 +19,17 @@ describe('link prospects', () => {
     ], ['us.gr', 'a.gr', 'b.gr', 'already.gr'], 10);
     expect(out.map((c) => c.domain)).toEqual(['list.gr', 'blog.gr']);
     expect(out[0].competitors).toEqual(['a.gr', 'b.gr']);
+  });
+
+  it('sites that link to everyone never push out what AI answers cite', () => {
+    const farms = Array.from({ length: 20 }, (_, i) => ['a', 'b', 'c', 'd', 'e'].map((c) => ({ source: 'competitor_links' as const, competitor: `${c}.gr`, page_url: `https://farm${i}.com/` }))).flat();
+    const out = mergeCandidates([...farms, { source: 'ai_cited', page_url: 'https://cited.gr/', ai_answers: 1 }, { source: 'search', page_url: 'https://found.gr/' }], [], 6);
+    expect(out).toHaveLength(6);
+    expect(out.map((c) => c.domain)).toEqual(expect.arrayContaining(['cited.gr', 'found.gr']));
+  });
+
+  it('a ranking page whose address Google hides still counts as present', () => {
+    expect(onPlatform([{ type: 'organic', url: null, domain: 'www.reddit.com', title: 'Thread' }, { type: 'organic', url: 'https://other.gr/' }], 'reddit')).toHaveLength(1);
   });
 
   it('an address is only one printed on the page, the site\'s own first', () => {

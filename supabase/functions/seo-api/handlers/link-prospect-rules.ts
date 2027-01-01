@@ -16,7 +16,7 @@ export type Sighting = Pick<Candidate, 'page_url'> & Partial<Omit<Candidate, 'do
   competitor?: string;
 };
 
-const MAX_SPAM_SCORE = 60;
+const MAX_SPAM_SCORE = 30;
 
 export function hostOf(url: string): string | null {
   try {
@@ -30,9 +30,11 @@ export function hostOf(url: string): string | null {
 const within = (host: string, domain: string) => host === domain || host.endsWith(`.${domain}`);
 
 const weight = (c: Candidate) =>
-  c.competitors.length * 3 + Math.min(c.ai_answers, 10) / 2 + (c.sources.includes('search') ? 2 : 0) + (c.domain_rank ?? 0) / 200;
+  c.competitors.length * 3 + Math.min(c.ai_answers, 40) / 4 + (c.sources.includes('search') ? 2 : 0) + (c.domain_rank ?? 0) / 200;
 
-/** One row per site, strongest evidence first. `exclude` = our site, the competitors, and whoever links to us already. */
+const SOURCES: ProspectSource[] = ['ai_cited', 'search', 'competitor_links'];
+
+/** One row per site. Each source keeps a share of the places: link farms link to everyone and would take them all. `exclude` = our site, the competitors, and whoever links to us already. */
 export function mergeCandidates(sightings: Sighting[], exclude: string[], limit: number): Candidate[] {
   const byDomain = new Map<string, Candidate>();
   for (const s of sightings) {
@@ -49,10 +51,13 @@ export function mergeCandidates(sightings: Sighting[], exclude: string[], limit:
     c.spam_score ??= s.spam_score ?? null;
     byDomain.set(domain, c);
   }
-  return [...byDomain.values()]
+  const ranked = [...byDomain.values()]
     .filter((c) => (c.spam_score ?? 0) <= MAX_SPAM_SCORE)
-    .sort((a, b) => weight(b) - weight(a) || a.domain.localeCompare(b.domain))
-    .slice(0, limit);
+    .sort((a, b) => weight(b) - weight(a) || a.domain.localeCompare(b.domain));
+  const share = Math.floor(limit / SOURCES.length);
+  const kept = new Set(SOURCES.flatMap((s) => ranked.filter((c) => c.sources.includes(s)).slice(0, share)));
+  for (const c of ranked) if (kept.size < limit) kept.add(c);
+  return ranked.filter((c) => kept.has(c));
 }
 
 const EMAIL = /[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,15}/gi;

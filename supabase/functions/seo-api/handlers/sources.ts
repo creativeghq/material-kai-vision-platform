@@ -70,7 +70,6 @@ async function saveVerdicts(
   if (error) console.warn('[seo-sources] could not store verdicts:', error.message);
 }
 
-/** What needs no model call: the address settles it, or it was classified before. */
 async function settledVerdicts(supabase: DbClient, hosts: string[]): Promise<Map<string, HostVerdict>> {
   const verdicts = new Map<string, HostVerdict>();
   const ruled: Parameters<typeof saveVerdicts>[1] = [];
