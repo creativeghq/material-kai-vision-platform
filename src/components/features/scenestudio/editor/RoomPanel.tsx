@@ -1,10 +1,9 @@
 import React, { useId } from 'react';
-import { Aperture, Box as BoxIcon, FileText, Loader2, Package, Plus, RefreshCw, Sun } from 'lucide-react';
+import { Aperture, Box as BoxIcon, FileText, Loader2, Package, Plus, RefreshCw, Sparkles, Sun } from 'lucide-react';
 
 import { ClientChoices, type LayoutPreview } from '@/components/features/scenestudio/ClientChoices';
 import { KitchenPrice } from '@/components/features/scenestudio/KitchenPrice';
 import { LayoutThumb } from '@/components/features/scenestudio/LayoutThumb';
-import { MakeWithAi, type NewPiece } from '@/components/features/scenestudio/MakeWithAi';
 import { ReadyMadeLinePrice } from '@/components/features/scenestudio/ReadyMadeLinePrice';
 import { ProductPicker } from '@/components/features/scenestudio/ScenePanels';
 import { SceneQuote } from '@/components/features/scenestudio/SceneQuote';
@@ -33,7 +32,7 @@ import { SCENE_READ_STATUS, SCENE_SOURCE_LABEL, objectKindLabel } from '@/lib/sc
 import { SCENE_OBJECT_KINDS } from '@/lib/scene/sceneReadSchema';
 import { sceneStudioService, type SceneData } from '@/services/sceneStudioService';
 
-const AddToRoom: React.FC<{ workspaceId: string; add: SceneAdding }> = ({ workspaceId, add: { adding, setAdding, newObj, setNewObj, addObject } }) => (
+const AddToRoom: React.FC<{ workspaceId: string; add: SceneAdding; onMake(): void }> = ({ workspaceId, onMake, add: { adding, setAdding, newObj, setNewObj, addObject } }) => (
   <div className="space-y-2 border-t border-hairline pt-3">
     <span className="font-semibold text-foreground text-xs">Add to the room</span>
     {adding === 'product' ? (
@@ -51,10 +50,13 @@ const AddToRoom: React.FC<{ workspaceId: string; add: SceneAdding }> = ({ worksp
         </div>
       </div>
     ) : (
+      <>
       <div className="flex gap-1.5">
         <Button variant="outline" size="sm" className="flex-1 gap-1" onClick={() => setAdding('product')}><Package className="h-3.5 w-3.5" />Product</Button>
         <Button variant="outline" size="sm" className="flex-1 gap-1" onClick={() => setAdding('form')}><Plus className="h-3.5 w-3.5" />Object</Button>
       </div>
+      <Button variant="outline" size="sm" className="w-full gap-1" onClick={onMake}><Sparkles className="h-3.5 w-3.5" />Make with AI</Button>
+      </>
     )}
   </div>
 );
@@ -78,8 +80,8 @@ const FurnitureModels: React.FC<{ models: ObjectModels }> = ({ models: { batchPr
 );
 
 export const RoomPanel: React.FC<{
-  data: SceneData; doc: SceneDocument; stage: Stage; add: SceneAdding; models: ObjectModels; light: LightAndPhotos; noRoom: boolean; onReadAgain(): void; onDrawings(): void;
-}> = ({ data, doc, stage, add, models, light, noRoom, onReadAgain, onDrawings }) => {
+  data: SceneData; doc: SceneDocument; stage: Stage; add: SceneAdding; models: ObjectModels; light: LightAndPhotos; noRoom: boolean; onReadAgain(): void; onDrawings(): void; onMake(): void;
+}> = ({ data, doc, stage, add, models, light, noRoom, onReadAgain, onDrawings, onMake }) => {
   const uid = useId();
   const { scene } = data;
   const notes = scene.extract_notes ?? {};
@@ -87,12 +89,6 @@ export const RoomPanel: React.FC<{
   const { sunHour, night, pickLight, fronts, setFronts, focusRoomId, webgl } = stage;
   const { lightmap, lightCurrent, baking, bake, stopBake, photographing, photographRooms } = light;
   const { setAdding } = add;
-  const indoor = data.rooms.filter((r) => !r.floor_void);
-  const makeNew = async ({ description, kind, roomId, ...size }: NewPiece) => {
-    const label = kind === 'other' ? description.slice(0, 40) : objectKindLabel(kind);
-    const created = await add.addObject({ label, kind, roomId, size });
-    return created ? models.makeDescribed(created, description) : false;
-  };
   const layoutPreview: LayoutPreview = (roomId, layout) => {
     const room = data.rooms.find((x) => x.id === roomId);
     return room ? <LayoutThumb outline={room.outline} roomId={roomId} objects={objects} layout={layout} className="h-12 w-12" /> : null;
@@ -100,16 +96,6 @@ export const RoomPanel: React.FC<{
 
   return (
     <div className="space-y-3">
-    {indoor.length > 0 && (
-      <MakeWithAi
-        key={`make-${focusRoomId ?? 'home'}`}
-        floorPlanId={scene.id}
-        credits={models.credits3d}
-        add={{ rooms: indoor, roomId: focusRoomId, onMake: makeNew }}
-        surfaces={indoor.filter((r) => !r.outdoor_kind && (!focusRoomId || r.id === focusRoomId)).flatMap((r) => models.roomLibraryOptions(r.id).map((o) => ({ ...o, label: `${o.label} · ${r.name}` })))}
-        onApplied={doc.load}
-      />
-    )}
     <ClientChoices
       targets={layoutTargets(data, doc, focusRoomId)}
       choices={data.choices}
@@ -161,7 +147,7 @@ export const RoomPanel: React.FC<{
             <RefreshCw className="h-3.5 w-3.5" />Read the Image Again
           </Button>
         )}
-        <AddToRoom workspaceId={scene.workspace_id} add={add} />
+        <AddToRoom workspaceId={scene.workspace_id} add={add} onMake={onMake} />
         {objects.some((o) => !o.removed_at && KITCHEN_KINDS.has(o.kind)) && (
           <div className="space-y-2 border-t border-hairline pt-3">
             <span className="font-semibold text-foreground text-xs">Kitchen Fronts</span>

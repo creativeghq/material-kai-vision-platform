@@ -1,8 +1,9 @@
 import React, { useId, useState } from 'react';
-import { Box, Lightbulb, Loader2, Palette, Sparkles } from 'lucide-react';
+import { Lightbulb, Loader2, Plus, WandSparkles, X } from 'lucide-react';
 
 import type { LibraryOption } from '@/components/features/scenestudio/LibraryFind';
 import { creditsLabel } from '@/components/features/scenestudio/editor/useObjectModels';
+import { HubSegmented } from '@/components/core/hub/HubSegmented';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/card';
 import { Input } from '@/components/core/ui/input';
@@ -24,6 +25,8 @@ interface Props {
   piece?: { label: string; described?: string; made: boolean; width_mm: number; depth_mm: number; height_mm: number; onMake(description: string): Promise<boolean> };
   surfaces: LibraryOption[];
   onApplied(): Promise<void> | void;
+  onClose?(): void;
+  onNew?(): void;
 }
 
 interface Example { name: string; text: string; kind?: string; size?: string[] }
@@ -39,7 +42,7 @@ const MATERIAL_EXAMPLES: Example[] = [
 ];
 const KINDS = SCENE_OBJECT_KINDS.filter((k) => DESCRIBABLE_KINDS.has(k));
 
-export const MakeWithAi: React.FC<Props> = ({ floorPlanId, credits, add, piece, surfaces, onApplied }) => {
+export const MakeWithAi: React.FC<Props> = ({ floorPlanId, credits, add, piece, surfaces, onApplied, onClose, onNew }) => {
   const uid = useId();
   const { toast } = useToast();
   const canPiece = !!add || !!piece;
@@ -82,19 +85,20 @@ export const MakeWithAi: React.FC<Props> = ({ floorPlanId, credits, add, piece, 
   if (!canPiece && !surfaces.length) return null;
   const examples = making === 'piece' ? (piece ? [] : PIECE_EXAMPLES) : MATERIAL_EXAMPLES;
   return (
-    <Card>
+    <Card id="make-with-ai">
       <CardHeader className="space-y-1 pb-2">
-        <CardTitle className="flex items-center gap-1.5"><Sparkles className="h-4 w-4" />Make with AI</CardTitle>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-1.5"><WandSparkles className="h-4 w-4" />Make with AI</CardTitle>
+          {onClose && <Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label="Close Make with AI" onClick={onClose}><X className="h-4 w-4" /></Button>}
+        </div>
         <p className="text-xs text-muted-foreground">
           {piece ? `Describe how ${piece.label} should look, or a material for it.` : canPiece ? 'Not in your catalogue or the library? Describe it and it is made for this room.' : 'Describe a material and it is made and laid here.'}
         </p>
       </CardHeader>
       <CardContent className="space-y-3 text-xs">
         {canPiece && surfaces.length > 0 && (
-          <div className="grid grid-cols-2 gap-1">
-            <Button size="sm" variant={making === 'piece' ? 'secondary' : 'outline'} className="h-8 gap-1.5 text-xs" aria-pressed={making === 'piece'} onClick={() => setMode('piece')}><Box className="h-3.5 w-3.5" />{piece ? 'The Piece' : 'A Piece'}</Button>
-            <Button size="sm" variant={making === 'material' ? 'secondary' : 'outline'} className="h-8 gap-1.5 text-xs" aria-pressed={making === 'material'} onClick={() => setMode('material')}><Palette className="h-3.5 w-3.5" />A Material</Button>
-          </div>
+          <HubSegmented aria-label="What to make" value={making} onChange={setMode} className="w-full"
+            options={[{ value: 'piece', label: piece ? 'The Piece' : 'A Piece' }, { value: 'material', label: 'A Material' }]} />
         )}
         <div className="space-y-1.5">
           <Label htmlFor={`${uid}-words`} className="text-xs">1. Describe It</Label>
@@ -154,7 +158,7 @@ export const MakeWithAi: React.FC<Props> = ({ floorPlanId, credits, add, piece, 
           </>
         )}
         <Button className="w-full gap-1.5" variant="secondary" disabled={!!missing || busy} onClick={() => void make()}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}
           {busy ? 'Making It…' : `${making === 'material' ? 'Make This Material' : piece?.made ? 'Make It Again' : 'Make This Piece'}${creditsLabel(price)}`}
         </Button>
         {missing ? <p>{missing}</p> : (
@@ -163,6 +167,7 @@ export const MakeWithAi: React.FC<Props> = ({ floorPlanId, credits, add, piece, 
           </p>
         )}
         {making === 'piece' && <p className="text-muted-foreground">Works for straight and round shapes. For a sofa, a plant or anything carved, use the free library or Make 3D.</p>}
+        {onNew && <Button size="sm" variant="ghost" className="h-8 w-full gap-1.5 text-xs" onClick={onNew}><Plus className="h-3.5 w-3.5" />Make a New Piece Instead</Button>}
       </CardContent>
     </Card>
   );

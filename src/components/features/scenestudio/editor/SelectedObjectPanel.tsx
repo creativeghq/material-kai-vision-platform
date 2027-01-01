@@ -84,7 +84,7 @@ const ModelCard: React.FC<{ selected: SceneObject; models: ObjectModels }> = ({ 
   );
 };
 
-export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneData; doc: SceneDocument; models: ObjectModels; renders: Renders; paint: Paint }> = ({ selected, data, doc, models, renders, paint }) => {
+export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneData; doc: SceneDocument; models: ObjectModels; renders: Renders; paint: Paint; onMakeNew(): void }> = ({ selected, data, doc, models, renders, paint, onMakeNew }) => {
   const { scene } = data;
   const { products, finishes, patchObject, setObjectProduct, removeObject, setSelectedId, setSlot, resetSlot, setCallout, load, offerChoice, withdrawChoice } = doc;
   const { credits3d, making3d, make3d, makeDescribed, describable, describedAs, makeOwn3d, describeFinishes, inProgress, libraryOptions, modelUrls } = models;
@@ -123,6 +123,7 @@ export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneD
       piece={describable(selected) ? { ...selected, described: describedAs(selected), made: !!modelUrls[selected.id] && selected.model_quality?.made_from === 'description', onMake: (text) => makeDescribed(selected, text) } : undefined}
       surfaces={libraryOptions(selected).filter((o) => !o.model)}
       onApplied={load}
+      onNew={onMakeNew}
     />
     <Card>
       <CardContent className="space-y-2 p-3 text-xs">

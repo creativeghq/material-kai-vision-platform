@@ -505,7 +505,7 @@ fridge never becomes an oven; a label that names none gets no automatic pick. An
 
 ## 4e. Made from a description (2027-01-01)
 
-**Where a person does it.** The *Make with AI* card (`MakeWithAi.tsx`): first in the room panel when nothing is selected (it adds the piece and makes it), under the inspector of a selected piece, and in Paint. The free library card has no make step.
+**Where a person does it.** The *Make with AI* button beside Render opens the card (`MakeWithAi.tsx`) at the top of the side column, where it adds the piece and makes it; with a piece selected it jumps to that piece's own card. The room panel is under Materials and Styles, so a card there is not seen. Paint has the card too. The free library card has no make step.
 
 **A piece.** `described_model.py` in MIVAA: Claude Opus writes a build script in Bob's language from the words, the size and the colour; `bob-build` on Modal
 compiles it in a closed container without network and draws four pictures; the size is measured in code; Claude Sonnet compares the pictures with the words.
@@ -519,7 +519,7 @@ Up to 3 tries, each told what was wrong. Otherwise the credits return and the pa
 It is stored as `source = 'generated'` with the workspace that paid (`scene_library_assets.workspace_id`) and no other workspace can read it. Flat colour only: no roughness or relief maps.
 
 **Measured before launch.** First round: 15 of 16 possible pieces were made, all 4 impossible ones refused, all 3 deliberately broken pieces caught. The one failure, an oak shelf, had
-its grain across the board; after the grain and walnut fixes the wooden pieces were run again with 3 new ones and all were made. The other pieces were not run again. Claude costs $0.03 to $0.07 when the first try passes, $0.18 at worst; the build on Modal cost about $0.005 on 2027-01-01, most of it idle time; it now stops 2 seconds after the build.
+its grain across the board; after the grain and walnut fixes the wooden pieces were run again with 3 new ones and all were made. The other pieces were not run again. Claude costs $0.03 to $0.07 when the first try passes, $0.18 at worst; the build on Modal costs about $0.001 (billed $0.0019 for two on 2027-01-01) and the container stops 2 seconds after it.
 
 ## 4d. Furnish from a brief (`manage_scenes` action `furnish`)
 

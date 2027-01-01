@@ -16,6 +16,7 @@ import { COLOUR_SWATCHES, PinnedProductsContext, StylePanel } from '@/components
 import { PanoramaPreview, useViewPanoramas } from '@/components/features/scenestudio/ViewPanoramas';
 import type { DrawingsSetKind, FrontsState, SceneEditorProps } from '@/components/features/scenestudio/editor/editorTypes';
 import { PaintPanel } from '@/components/features/scenestudio/editor/PaintPanel';
+import { MakeWithAi, type NewPiece } from '@/components/features/scenestudio/MakeWithAi';
 import { RoomPanel } from '@/components/features/scenestudio/editor/RoomPanel';
 import { SelectedObjectPanel } from '@/components/features/scenestudio/editor/SelectedObjectPanel';
 import { StageOverlay } from '@/components/features/scenestudio/editor/StageOverlay';
@@ -41,6 +42,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenuItem } from '@/components/core/ui/dropdown-menu';
 import { DEFAULT_TILE_FLOOR } from '@/lib/installation/tileFloorTemplate';
 import { floorSetOutGroups, type FloorSetOutGroup } from '@/lib/scene/floorSetOut';
+import { objectKindLabel } from '@/lib/scene/sceneLabels';
 import { levelSummaries } from '@/lib/scene/levels';
 import { panoramaHomeSignature, type SightPlan } from '@/lib/scene/panorama';
 import { sceneStudioService } from '@/services/sceneStudioService';
@@ -87,6 +89,16 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
     canvas: canvasRef, scene: data?.scene ?? null, views, setViews, homeSig: data ? panoramaHomeSignature(homeSigNow, data.walls, data.openings) : '', notify: toast,
     prepare: async () => { clearStage(); await in3d(); },
   });
+  const [makeOpen, setMakeOpen] = useState(false);
+  const openMake = (fresh = false) => {
+    setShowRender(false);
+    if (fresh || !selectedId || !document.getElementById('make-with-ai')) { setSelectedId(null); setTool('view'); setMakeOpen(true); }
+    window.setTimeout(() => {
+      const card = document.getElementById('make-with-ai');
+      card?.scrollIntoView({ block: 'start' });
+      card?.querySelector('textarea')?.focus({ preventScroll: true });
+    }, 50);
+  };
   const [rereadOpen, setRereadOpen] = useState(false);
   const readAgain = async () => {
     try { await sceneStudioService.read(id); void load(); } catch (e) { fail('The image could not be read again', e); }
@@ -108,14 +120,22 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
   const noRoom = data.rooms.length === 0 && data.walls.length === 0;
   const selected = objects.find((o) => o.id === selectedId && !o.removed_at) ?? null;
 
+  const describedRooms = data.rooms.filter((r) => !r.floor_void);
+  const makeNew = async ({ description, kind, roomId, ...size }: NewPiece) => {
+    const created = await add.addObject({ label: kind === 'other' ? description.slice(0, 40) : objectKindLabel(kind), kind, roomId, size });
+    if (!created) return false;
+    setMakeOpen(false);
+    return models.makeDescribed(created, description);
+  };
+
   const sidePanel = selected ? (
-    <SelectedObjectPanel selected={selected} data={data} doc={doc} models={models} renders={pictures} paint={paint} />
+    <SelectedObjectPanel selected={selected} data={data} doc={doc} models={models} renders={pictures} paint={paint} onMakeNew={() => openMake(true)} />
   ) : tool === 'paint' ? (
     <PaintPanel data={data} doc={doc} paint={paint} models={models} focusRoomId={focusRoomId} floorSetOuts={floorSetOuts} onSetOut={setSetOutGroup} />
   ) : (
     <RoomPanel
       data={data} doc={doc} stage={stage} add={add} models={models} light={light} noRoom={noRoom}
-      onReadAgain={() => setRereadOpen(true)} onDrawings={() => openDrawings(drawings.set, false)}
+      onReadAgain={() => setRereadOpen(true)} onDrawings={() => openDrawings(drawings.set, false)} onMake={() => openMake()}
     />
   );
 
@@ -323,7 +343,7 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
           {!reading && !noRoom && webgl && !showRender && !planView && (
             <StageOverlay
               data={data} doc={doc} stage={stage} renders={pictures} light={light} tour={tour} storeys={storeys}
-              onDrawings={() => openDrawings(drawings.set, false)} onRecord={() => setRecording({ auto: false })}
+              onDrawings={() => openDrawings(drawings.set, false)} onRecord={() => setRecording({ auto: false })} onMake={() => openMake()}
             />
           )}
 
@@ -402,6 +422,17 @@ export default function SceneEditor({ sceneId: id, pinned = [], onRendered, onDr
 
         <aside aria-label="Materials and styles" className="relative min-w-0">
           <div className="custom-scrollbar space-y-3 md:absolute md:inset-0 md:overflow-y-auto">
+            {makeOpen && !editing && !viewingRender && (
+              <MakeWithAi
+                key={`make-${focusRoomId ?? 'home'}`}
+                floorPlanId={scene.id}
+                credits={credits3d}
+                add={{ rooms: describedRooms, roomId: focusRoomId, onMake: makeNew }}
+                surfaces={describedRooms.filter((r) => !r.outdoor_kind && (!focusRoomId || r.id === focusRoomId)).flatMap((r) => models.roomLibraryOptions(r.id).map((o) => ({ ...o, label: `${o.label} · ${r.name}` })))}
+                onApplied={load}
+                onClose={() => setMakeOpen(false)}
+              />
+            )}
             {!editing && !viewingRender && <AgentPicks floorPlanId={scene.id} objects={objects} finishes={finishes} surfaces={surfaces} readKey={data} onPickObject={setSelectedId} onApplied={load} />}
             {editing ? sidePanel : materialsPanel}
             <ModelCredits objects={objects} />

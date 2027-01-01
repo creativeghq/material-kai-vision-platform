@@ -1,5 +1,5 @@
 import React from 'react';
-import { Aperture, Eye, FileText, Film, Footprints, Grid3x3, Hand, Loader2, Map as MapIcon, Move, Paintbrush, PersonStanding, RotateCw, Ruler, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import { Aperture, Eye, FileText, Film, Footprints, Grid3x3, Hand, Loader2, Map as MapIcon, Move, Paintbrush, PersonStanding, RotateCw, Ruler, Sparkles, Trash2, Undo2, WandSparkles, X } from 'lucide-react';
 
 import type { SceneTool } from '@/components/features/scenestudio/SceneCanvas';
 import type { LightAndPhotos } from '@/components/features/scenestudio/editor/useLightAndPhotos';
@@ -85,8 +85,8 @@ const RoomSummary: React.FC<{ data: SceneData; objects: SceneObject[]; storeys: 
 };
 
 export const StageOverlay: React.FC<{
-  data: SceneData; doc: SceneDocument; stage: Stage; renders: Renders; light: LightAndPhotos; tour: Views; storeys: LevelSummary[]; onDrawings(): void; onRecord(): void;
-}> = ({ data, doc, stage, renders, light, tour, storeys, onDrawings, onRecord }) => {
+  data: SceneData; doc: SceneDocument; stage: Stage; renders: Renders; light: LightAndPhotos; tour: Views; storeys: LevelSummary[]; onDrawings(): void; onRecord(): void; onMake(): void;
+}> = ({ data, doc, stage, renders, light, tour, storeys, onDrawings, onRecord, onMake }) => {
   const { objects, canUndo, undo, resetLayout, emptyRoom, restoreObject, deleteForever } = doc;
   const {
     tool, setTool, wireframe, setWireframe, photo, setPhoto, togglePhoto, photoSamples, focusRoomId, setFocusRoomId, eyeLevel, setEyeLevel, clean, touring,
@@ -184,6 +184,7 @@ export const StageOverlay: React.FC<{
 
       {!clean && <div className="absolute bottom-3 right-3 flex items-center gap-2">
         {styleChoice && <span className="rounded-md border border-hairline bg-card px-2.5 py-1.5 text-xs shadow-overlay">{styleChoice.label}</span>}
+        {!walking && <Button variant="secondary" className="gap-1.5 shadow-overlay" onClick={onMake}><WandSparkles className="h-4 w-4" />Make with AI</Button>}
         <Button className="gap-1.5 shadow-overlay" disabled={rendering} onClick={() => void render(styleChoice)}>
           {rendering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {rendering ? 'Rendering' : 'Render'}
