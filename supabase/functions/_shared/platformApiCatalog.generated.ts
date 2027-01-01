@@ -5693,7 +5693,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "type": {
         "type": "string",
-        "description": "The agent (one of: website-prices | website-facts)"
+        "description": "The agent (one of: website-prices | website-facts | website-arrivals)"
       },
       "run_id": {
         "type": "string",
