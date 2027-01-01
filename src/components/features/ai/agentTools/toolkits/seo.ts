@@ -239,7 +239,7 @@ export const SEO_TOOLKITS: ToolkitDefinition[] = [
     ],
     quick_starts: [
       {
-        label: 'Google Maps Positions', description: 'Where your business comes up, point by point', icon: 'MapPin',
+        label: 'Google Maps Positions', description: 'Where your business comes up, point by point', icon: 'Search',
         prompt: 'Check where my business comes up on Google Maps for a search.',
         done: 'I\'ve checked the map. It is saved under Website → Keywords → Google Maps.',
         promptTemplate: 'Check where my business comes up on Google Maps for "{{keyword}}".',
