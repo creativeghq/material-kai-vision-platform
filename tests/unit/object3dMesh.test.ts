@@ -102,7 +102,7 @@ describe('object-3d makes a GLB mesh', () => {
     expect(EDGE).toContain("const premium = body.quality === 'premium';");
     expect(EDGE).toMatch(/if \(premium && !body\.product_id\) throw new HttpError\(400/);
     expect(EDGE).toContain("const PREMIUM_SERVICE = 'object-3d-premium';");
-    expect(EDGE).toContain('premium ? PREMIUM_SERVICE : SERVICE');
+    expect(EDGE).toContain('premium ? PREMIUM_SERVICE : target.described ? DESCRIBED_SERVICE : SERVICE');
     expect(EDGE).toContain('premium: !!t.premium,');
     expect(editorPart('SelectedObjectPanel.tsx')).toContain('onClick={() => void make3d(selected, false, true)}');
     expect(MODELS).toMatch(/const make3d = async \(o: SceneObject, quiet = false, premium = false, reference\?: ModelReference\)/);
