@@ -36,7 +36,7 @@ const STEPS = {
   confirm: { prompt: 'website_facts_second_reader', schema: CONFIRM_SCHEMA },
 } as const;
 /** The dearest single reading: a page at its cap and a full answer. Kept free before each call. */
-const RESERVE_USD = 0.12;
+const RESERVE_USD = 0.17;
 const PAGE_CHARS = 60_000;
 
 export type ReadRequest = { step: keyof typeof STEPS; series: string; maker: string; page: string; url: string; claims?: unknown };
@@ -54,7 +54,7 @@ export async function readFacts(db: any, runId: string, r: ReadRequest): Promise
   const system = await loadPrompt(db, 'tool', step.prompt);
   const about = JSON.stringify({ maker: r.maker, series: r.series, page: r.url, ...(r.step === 'confirm' ? { claims: r.claims } : {}) });
   const res = await callClaudeMessages({
-    model: run.background_agents.model, max_tokens: 3000, system,
+    model: run.background_agents.model, max_tokens: 6000, system,
     output_config: { format: { type: 'json_schema', schema: step.schema } },
     messages: [{ role: 'user', content: `${about}\n\n${wrapUntrusted('maker page', r.page.slice(0, PAGE_CHARS))}` }],
   }, { task: `website-facts-${r.step}`, unbilledReason: 'system_initiated', agentRunId: runId, timeoutMs: 110_000 });
