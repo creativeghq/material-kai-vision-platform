@@ -185,7 +185,8 @@ runs on GitHub, in the website repository; the platform starts it, stores what i
   that contradicts one already checked. An answer is used by the next run.
 - **New Arrivals** reads every tile maker's own website for what our pages do not have. New catalogues go in the
   update. A new colour waits for **Add to the Page**. A new series, style or decor is told with its sizes and
-  link, and answered **Seen To**: the agent never makes a page. What was there on the first reading is not told.
+  link, and answered **Seen To**: the agent never makes a page. It also reads the catalogues approved on the
+  platform in the last 180 days (`website_quality_catalogue`), and starts by itself when one is approved. What was there on the first reading is not told.
   It uses no AI; a website that refuses a plain request is read in a browser.
 - **AI only through the platform.** The facts agent asks `website-quality-report?action=read` for its two
   separate readings. The prompts are `website_facts_reader` and `website_facts_second_reader` in `prompts`,

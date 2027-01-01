@@ -52,6 +52,11 @@ describe('the range of a series', () => {
     expect(mud.photo).toBe('mud.jpg');
   });
 
+  it('keeps a colour the product has and no table lists, and not a decor written as one', () => {
+    const decors = make('decors', ['Decor', 'Colour'], [['Kentia', 'Gris']], { kind: 'decors' });
+    expect(rangeColours([items, decors], {}, [], ['bone', 'kentia gris', 'perla']).map(c => c.name)).toEqual(['Bone', 'Mud', 'Gris', 'Perla']);
+  });
+
   it('names and draws every kind of piece the makers list', () => {
     expect(rangePieces(trims)).toEqual([{ name: 'Skirting', size: '8x60', colours: ['Bone'] }]);
     expect(rangePieces(pieces)).toEqual([{ name: 'Rounded Step', size: '33x120', colours: ['Mud'] }]);
@@ -66,7 +71,7 @@ describe('the range of a series', () => {
 
   it('offers only the parts the series has', () => {
     const html = (tables: typeof items[]) => renderToStaticMarkup(
-      createElement(ProductRangeCard, { range: splitRange(tables), hexByName: {}, photos: [] }));
+      createElement(ProductRangeCard, { range: splitRange(tables), hexByName: {}, photos: [], colours: [] }));
     expect(html([items, decors, pieces])).toContain('Special Pieces');
     expect(html([items, decors, pieces])).toContain('Decors');
     expect(html([items])).not.toContain('Special Pieces');

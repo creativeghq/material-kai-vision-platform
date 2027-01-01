@@ -1,4 +1,3 @@
-/** Background Agent Runner */
 
 const SUPABASE_URL             = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -104,7 +103,9 @@ Deno.serve(withApiLogging('background-agent-runner', async (req: Request) => {
     });
   }
 
-  if (!agentConfig.enabled) {
+  // The switch is the schedule's: an approved ingestion handing its series over is a person's request.
+  const handedOver = isServiceRole && triggered_by === 'ingestion_approved';
+  if (!agentConfig.enabled && !handedOver) {
     return new Response(JSON.stringify({ error: 'Agent is disabled' }), {
       status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

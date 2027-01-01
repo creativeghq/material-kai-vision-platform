@@ -1466,7 +1466,10 @@ Reference for the review gate and the steps `post_ingestion_repair` runs. Each s
 | Repair, first | `route_tables_by_code` | A table goes to every product its model column names; a chunk moves only when it names exactly one. A code on more than 3 products names a format, not a model. |
 | Repair | `series_facts.settle_document` | One verified size list, the same colours in metadata and attributes, a description rebuilt when ours or wrong, values normalised, warranty in months. |
 | Repair | `inherit_packing` | A series with no packing takes the rows of its format from the brand's other series. No sibling with that format means no table. |
+| Repair | `series_range` | Reads each series' own pages (prompt `extraction` / `series_range`) for its colours by size and finish, its decors and its special pieces, and writes them to `product_tables` with `metadata.kind` `items`, `decors` or `pieces`. Every row must be printed on the page: the name beside the series, the colour with the size. What is not printed is refused, never guessed. Codes that repeat are price groups and are dropped. A table prepared by hand is never replaced. |
 | Repair | `reattribute_site_photos` | A maker's photo goes to the series its file names, unless the file also names the owner. |
+
+**Handing over to the website:** nothing is handed over while a catalogue is a draft. When its approved embedding finishes with no failures, `hand_over_to_website` marks the document (`metadata.website_handover_at`) and starts the New Arrivals agent, which compares the series, colours and decors with our website pages.
 
 **A size is real** when the verified format list or a packing table holds it, or it is the first size after the series' name on a line. Index pages fill an empty format list and overrule nothing: on Keros they agreed on 222 formats and added 10 wrong ones.
 

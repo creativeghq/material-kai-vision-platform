@@ -96,14 +96,14 @@ function PieceCards({ table }: { table: SkuTable }) {
   );
 }
 
-export function ProductRangeCard({ range, hexByName, photos }: {
-  range: ProductRange; hexByName: Record<string, string>; photos: RangePhoto[];
+export function ProductRangeCard({ range, hexByName, photos, colours: known }: {
+  range: ProductRange; hexByName: Record<string, string>; photos: RangePhoto[]; colours: string[];
 }) {
   const [view, setView] = useState<View>('colours');
   const [colour, setColour] = useState('');
   const colours = useMemo(
-    () => rangeColours([...range.items, ...range.decors], hexByName, photos),
-    [range, hexByName, photos],
+    () => rangeColours([...range.items, ...range.decors], hexByName, photos, known),
+    [range, hexByName, photos, known],
   );
   const coded = [...range.items, ...range.decors, ...range.pieces];
   const shown: Record<View, SkuTable[]> = {

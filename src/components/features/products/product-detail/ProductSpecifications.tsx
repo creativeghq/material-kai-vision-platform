@@ -26,6 +26,7 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
   } = h;
   const tablesLoad = useProductTables(product.id, canSeeCost);
   const range = React.useMemo(() => splitRange(tablesLoad.kind === 'loaded' ? tablesLoad.tables : []), [tablesLoad]);
+  const knownColours = React.useMemo(() => [allData?.color ?? []].flat().filter((c): c is string => typeof c === 'string'), [allData?.color]);
   const hexByName = React.useMemo(() => colourHexIndex(allData?.colour_options), [allData?.colour_options]);
   const photos = React.useMemo(
     () => images.map(i => ({ url: i.url as string, colour: i.colour as string | null, shotType: i.shot_type as string | null })),
@@ -324,7 +325,7 @@ export const ProductSpecifications: React.FC<{ h: ProductDetail }> = ({ h }) => 
 
             return (
               <div className="space-y-6 mt-6">
-                {hasRange && <ProductRangeCard key={product.id} range={range} hexByName={hexByName} photos={photos} />}
+                {hasRange && <ProductRangeCard key={product.id} range={range} hexByName={hexByName} photos={photos} colours={knownColours} />}
                 {dimensionsCard}
                 {modelTable && !hasItemTables && <ProductModelsCard table={modelTable} />}
                 {appearanceCard}

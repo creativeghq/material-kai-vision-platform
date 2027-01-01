@@ -100,8 +100,9 @@ const photoFor = (photos: RangePhoto[], name: string): string | null => {
   return null;
 };
 
-export function rangeColours(tables: SkuTable[], hexByName: Record<string, string>, photos: RangePhoto[]): RangeColour[] {
+export function rangeColours(tables: SkuTable[], hexByName: Record<string, string>, photos: RangePhoto[], known: string[] = []): RangeColour[] {
   const out = new Map<string, RangeColour>();
+  const words = new Set<string>();
   for (const t of tables) {
     const colourCol = t.columns.find(c => c.role === 'colour');
     const sizeCol = t.columns.find(c => c.role === 'size');
@@ -119,6 +120,16 @@ export function rangeColours(tables: SkuTable[], hexByName: Record<string, strin
       if (finish !== null && !entry.finishes.includes(formatCell(finish))) entry.finishes.push(formatCell(finish));
       out.set(key, entry);
     }
+  }
+  for (const t of tables) {
+    for (const c of t.columns.filter(c => c.role === 'colour' || /^decor$/i.test(c.header))) {
+      for (const r of t.rows) if (r[c.index] !== null) normaliseLabel(formatCell(r[c.index])).split(' ').forEach(w => words.add(w));
+    }
+  }
+  for (const name of known) {
+    const key = normaliseLabel(name);
+    if (!key || out.has(key) || key.split(' ').every(w => words.has(w))) continue;
+    out.set(key, { name: name.replace(/(^|\s)\p{Ll}/gu, c => c.toUpperCase()), hex: hexByName[key] ?? null, photo: photoFor(photos, name), sizes: [], finishes: [] });
   }
   return [...out.values()];
 }
