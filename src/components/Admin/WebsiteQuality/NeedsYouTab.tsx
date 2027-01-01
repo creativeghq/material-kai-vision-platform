@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/utils/errorText';
 
 const DECISIONS: Record<string, { yes: string; no: string }> = {
   price_move: { yes: 'Use the new price', no: 'Keep the old price' },
+  new_colour: { yes: 'Add to the Page', no: 'Not a New Colour' },
   fact_conflict: { yes: 'Use this fact', no: 'Keep the website as it is' },
 };
 const ANSWER: Record<NeedAnswer, string> = { accept: 'Accepted, Used by the Next Run', reject: 'Refused', done: 'Seen To' };
@@ -61,6 +62,6 @@ export const NeedsYouTab: React.FC = () => {
   ];
   return (
     <HubDataTable rows={needs ?? []} columns={columns} rowId={(n) => n.id} loading={needs === null}
-      empty={<HubEmptyState icon={HelpCircle} title="Nothing needs you" description="What an agent cannot decide by itself waits here: a price that moved a lot, a source that is blocked, a fact two readers disagree on." />} />
+      empty={<HubEmptyState icon={HelpCircle} title="Nothing needs you" description="What an agent cannot decide by itself waits here: a price that moved a lot, a source that is blocked, a fact two readers disagree on, a new series or colour at a maker." />} />
   );
 };

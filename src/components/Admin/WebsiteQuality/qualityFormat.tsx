@@ -1,11 +1,11 @@
 import React from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 
-import type { CrmMatch, FactoryPriority, CaseWeight, Measure, QualityCase, QualityKind } from '@/services/websiteQualityService';
+import type { CrmMatch, FactoryPriority, CaseWeight, Measure, QualityCase, QualityKind, WebsiteAgentKind } from '@/services/websiteQualityService';
 import { formatDate } from '@/utils/datetime';
 import { formatNumber } from '@/utils/decimal';
 
-export const KIND_LABEL: Record<QualityKind, string> = { facts: 'Facts', prices: 'Prices', content: 'Content' };
+export const KIND_LABEL: Record<QualityKind | WebsiteAgentKind, string> = { facts: 'Facts', prices: 'Prices', content: 'Content', arrivals: 'New Arrivals' };
 export const WEIGHT_LABEL: Record<CaseWeight, string> = { high: 'High', medium: 'Medium', low: 'Low' };
 export const WEIGHT_BADGE: Record<CaseWeight, 'error' | 'warning' | 'neutral'> = { high: 'error', medium: 'warning', low: 'neutral' };
 export const PRIORITY_LABEL: Record<FactoryPriority, string> = { high: 'High', normal: 'Normal', low: 'Low' };

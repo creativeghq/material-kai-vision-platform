@@ -34,6 +34,7 @@ suite('website quality · a workspace owner who is not the operator is refused e
     ['set_website_quality_agent', { p_type: 'website-facts', p_enabled: true, p_weekly_limit_usd: 1000 }],
     ['website_quality_store_update', { p: {} }],
     ['website_quality_digest', {}],
+    ['website_quality_reported', { p_product_type: 'tiles', p_agent: 'arrivals' }],
   ])('%s', async (fn, args) => {
     const { error } = await owner.client.rpc(fn, args);
     expect(error?.code).toBe('42501');

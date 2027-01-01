@@ -1,4 +1,4 @@
-/** Background Agents: Website Prices and Website Facts. The work runs in the website repository (#722). */
+/** Background Agents: Website Prices, Website Facts and Website New Arrivals. The work runs in the website repository (#722). */
 
 import { type AgentRunContext, type AgentRunner, type AgentRunResult, StartedElsewhere } from './types.ts';
 import { startWorkflow } from '../website-github.ts';
@@ -27,4 +27,5 @@ class WebsiteAgent implements AgentRunner {
 export const WEBSITE_AGENTS: AgentRunner[] = [
   new WebsiteAgent('website-prices', 'Website Prices', 'Reads the shops again and prepares one pull request with the new website prices. Nothing goes live until it is approved.', 'claude-haiku-5-5'),
   new WebsiteAgent('website-facts', 'Website Facts', 'Reads the makers\' own pages with AI, confirms every correction with a second reading, and prepares one pull request. Nothing goes live until it is approved.', 'claude-sonnet-5-5'),
+  new WebsiteAgent('website-arrivals', 'Website New Arrivals', 'Reads the makers\' own websites for new series, colours, decors, styles and catalogues. New catalogues go into one pull request, the rest waits for an answer. Nothing goes live until it is approved.', 'claude-haiku-5-5'),
 ];

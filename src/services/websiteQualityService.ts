@@ -59,16 +59,18 @@ export interface QualityRun {
   output_data: { product_type?: string; factories?: number; open_findings?: number; resolved?: number; unknown_cases?: string[]; message?: string | null } | null;
 }
 
+export type WebsiteAgentKind = 'prices' | 'facts' | 'arrivals';
 export type UpdateState = 'checking' | 'ready' | 'checks_failed' | 'approved' | 'live' | 'reverted' | 'closed' | 'replaced';
 interface PriceMove { slug: string; name: string; from: number | null; to: number | null; pct: number | null }
 export interface WebsiteUpdate {
-  run_id: string; product_type: string; kind: 'prices' | 'facts'; pr_number: number; pr_url: string; title: string; state: UpdateState;
+  run_id: string; product_type: string; kind: WebsiteAgentKind; pr_number: number; pr_url: string; title: string; state: UpdateState;
   checks_url: string | null; note: string | null; created_at: string; approved_at: string | null; finished_at: string | null; cost_usd: number | null;
   summary: {
     pages_changed?: number | null; up?: number | null; down?: number | null; estimates_moved?: number | null;
     checked?: number | null; corrected?: number | null; refused?: number | null;
     moves?: PriceMove[]; estimate_moves?: PriceMove[]; lost?: Omit<PriceMove, 'pct'>[]; examples?: string[];
     corrections?: Array<{ slug: string; name: string; field: string; was: string | null; now: string | null; quote: string | null; url: string | null }>;
+    arrivals?: Array<{ what: string; maker: string; name: string; detail: string | null; url: string | null }>;
     sources?: Array<{ name: string; state: string; note: string | null }>;
     guides?: Array<{ file: string; tiles: string[] }>;
   };
@@ -76,7 +78,7 @@ export interface WebsiteUpdate {
 
 export type NeedAnswer = 'accept' | 'reject' | 'done';
 export interface WebsiteNeed {
-  id: string; product_type: string; agent: 'prices' | 'facts'; kind: string; title: string; detail: string; url: string | null;
+  id: string; product_type: string; agent: WebsiteAgentKind; kind: string; title: string; detail: string; url: string | null;
   state: 'open' | 'answered'; answer: NeedAnswer | null; first_seen_at: string; last_seen_at: string;
 }
 

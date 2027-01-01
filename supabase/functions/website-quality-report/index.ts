@@ -53,14 +53,15 @@ Deno.serve(withApiLogging('website-quality-report', async (req) => {
       });
       if (error) throw new Error(`run start failed: ${error.message.slice(0, 200)}`);
       if (!kind) return json({ started: data === true });
-      const [answers, factories, read] = await Promise.all([
+      const [answers, factories, read, reported] = await Promise.all([
         db.rpc('website_quality_answers', { p_product_type: type, p_agent: kind }),
         db.from('website_quality_factories').select('slug, priority, paused, official_site, catalogue_links, sources_use, sources_avoid').eq('product_type', type),
         db.rpc('website_quality_series_read'),
+        db.rpc('website_quality_reported', { p_product_type: type, p_agent: kind }),
       ]);
-      const lost = answers.error ?? factories.error ?? read.error;
+      const lost = answers.error ?? factories.error ?? read.error ?? reported.error;
       if (lost) throw new Error(`settings lookup failed: ${lost.message.slice(0, 200)}`);
-      return json({ started: data === true, answers: answers.data, factories: factories.data, read: read.data });
+      return json({ started: data === true, answers: answers.data, factories: factories.data, read: read.data, reported: reported.data });
     }
 
     if (action === 'update') {

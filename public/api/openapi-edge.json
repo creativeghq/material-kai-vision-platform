@@ -1302,7 +1302,7 @@
                       },
                       "type": {
                         "type": "string",
-                        "description": "The agent (one of: website-prices | website-facts)"
+                        "description": "The agent (one of: website-prices | website-facts | website-arrivals)"
                       }
                     },
                     "description": "Returns: { run_id }"

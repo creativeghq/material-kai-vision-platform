@@ -15,7 +15,7 @@ import { getErrorMessage } from '@/utils/errorText';
 import { fmtUsd } from '../AgentHarness/harnessFormat';
 import { startGithubConnect, takeGithubCode } from './githubConnect';
 
-const EVERY: Record<string, string> = { '0 3 * * 1': 'Every Monday', '0 3 * * 3': 'Every Wednesday' };
+const EVERY: Record<string, string> = { '0 3 * * 1': 'Every Monday', '0 3 * * 3': 'Every Wednesday', '0 3 * * 5': 'Every Friday' };
 
 const Limit: React.FC<{ agent: WebsiteAgent; onSaved: () => void }> = ({ agent, onSaved }) => {
   const { toast } = useToast();

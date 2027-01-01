@@ -6,7 +6,7 @@ type Obj = Record<string, unknown>;
 export class UpdateError extends Error {}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const AGENTS = ['prices', 'facts'] as const;
+export const AGENTS = ['prices', 'facts', 'arrivals'] as const;
 export type WebsiteAgentKind = typeof AGENTS[number];
 const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? v as Obj : {});
 const list = (v: unknown, max: number): Obj[] => (Array.isArray(v) ? v.slice(0, max).map(obj) : []);
@@ -19,8 +19,9 @@ export function runId(v: unknown): string {
   return v;
 }
 export function agentKind(v: unknown): WebsiteAgentKind {
-  if (v !== 'prices' && v !== 'facts') throw new UpdateError('agent must be prices or facts');
-  return v;
+  const kind = AGENTS.find((a) => a === v);
+  if (!kind) throw new UpdateError(`agent must be one of ${AGENTS.join(', ')}`);
+  return kind;
 }
 
 const move = (m: Obj) => ({ slug: str(m.slug, 160) ?? '', name: str(m.name, 200) ?? '', from: num(m.from), to: num(m.to), pct: num(m.pct) });
@@ -49,7 +50,10 @@ export function parseUpdate(body: unknown) {
         slug: str(c.slug, 160) ?? '', name: str(c.name, 200) ?? '', field: str(c.field, 60) ?? '',
         was: str(c.was, 200), now: str(c.now, 200), quote: str(c.quote, 400), url: link(c.url),
       })),
-      sources: list(s.sources, 60).map((x) => ({ name: str(x.name, 120) ?? '', state: str(x.state, 20) ?? '', note: str(x.note, 200) })),
+      arrivals: list(s.arrivals, 300).map((a) => ({
+        what: str(a.what, 20) ?? '', maker: str(a.maker, 120) ?? '', name: str(a.name, 200) ?? '', detail: str(a.detail, 400), url: link(a.url),
+      })),
+      sources: list(s.sources, 200).map((x) => ({ name: str(x.name, 120) ?? '', state: str(x.state, 20) ?? '', note: str(x.note, 200) })),
       guides: list(s.guides, 60).map((g) => ({ file: str(g.file, 200) ?? '', tiles: Array.isArray(g.tiles) ? g.tiles.map((t) => str(t, 200)).filter(Boolean).slice(0, 20) : [] })),
       read: Array.isArray(s.read) ? s.read.map((x) => str(x, 160)).filter(Boolean).slice(0, 200) : [],
       examples: Array.isArray(s.examples) ? s.examples.map(link).filter(Boolean).slice(0, 5) : [],

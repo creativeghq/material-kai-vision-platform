@@ -21,11 +21,14 @@ const STATE: Record<UpdateState, { label: string; variant: 'success' | 'error' |
 };
 const OPEN: UpdateState[] = ['checking', 'ready', 'checks_failed'];
 
+const ARRIVAL: Record<string, string> = { series: 'New Series', colour: 'New Colour', decor: 'New Decor', style: 'New Style', catalogue: 'New Catalogue' };
+
 const euro = (n: number | null) => (n === null ? '—' : `€${n.toFixed(2)}`);
 export function updateText(u: WebsiteUpdate): string {
   const s = u.summary;
   const parts = u.kind === 'prices'
     ? [`${s.up ?? 0} prices up`, `${s.down ?? 0} down`, `${s.estimates_moved ?? 0} estimates moved`]
+    : u.kind === 'arrivals' ? [countOf(s.arrivals?.length ?? 0, 'new item') + ' at the makers']
     : [`${countOf(s.checked ?? 0, 'series', 'series')} read`, countOf(s.corrected ?? 0, 'correction'), `${s.refused ?? 0} not confirmed`];
   if (s.pages_changed !== null && s.pages_changed !== undefined) parts.push(`${countOf(s.pages_changed, 'page')} changed`);
   return parts.join(', ');
@@ -83,6 +86,18 @@ const UpdateDialog: React.FC<{ update: WebsiteUpdate; onClose: () => void; onCha
                   { id: 'name', header: 'Series', cell: (m) => m.name },
                   { id: 'from', header: 'Shop Price Was', align: 'right', cell: (m) => euro(m.from) },
                   { id: 'to', header: 'The Page Now Shows', align: 'right', cell: (m) => (m.to === null ? 'No price' : `About ${euro(m.to)}`) },
+                ]}
+              />
+            </Block>
+          )}
+          {!!s.arrivals?.length && (
+            <Block title="New at the Makers">
+              <HubDataTable
+                rows={s.arrivals} rowId={(a) => `${a.what}:${a.maker}:${a.url ?? ''}:${a.name}`} empty={null}
+                columns={[
+                  { id: 'what', header: 'What', cell: (a) => ARRIVAL[a.what] ?? a.what },
+                  { id: 'name', header: 'Name', cell: (a) => <div className="min-w-0">{a.url ? <a className="text-[hsl(var(--accent-text))] underline" href={a.url} target="_blank" rel="noreferrer">{a.name}</a> : a.name}{a.detail && <div className="text-sm text-muted-foreground">{a.detail}</div>}</div> },
+                  { id: 'maker', header: 'Maker', cell: (a) => a.maker },
                 ]}
               />
             </Block>

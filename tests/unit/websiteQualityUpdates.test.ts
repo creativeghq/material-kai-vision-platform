@@ -26,6 +26,8 @@ describe('website update · what is stored', () => {
     expect(() => parseUpdate(update({ pr: { ...pr, head_sha: 'main' } }))).toThrow(UpdateError);
     expect(() => parseUpdate(update({ agent: 'website-prices' }))).toThrow(UpdateError);
     expect(parseUpdate(update({ pr: null })).pr).toBeNull();
+    const news = parseUpdate(update({ agent: 'arrivals', pr: null, summary: { arrivals: [{ what: 'series', maker: 'Acme', name: 'Luna', url: 'javascript:alert(1)', x: 1 }] } }));
+    expect(news.summary.arrivals).toEqual([{ what: 'series', maker: 'Acme', name: 'Luna', detail: null, url: null }]);
   });
 });
 

@@ -636,7 +636,7 @@
         "params": [
           {
             "name": "type",
-            "type": "website-prices | website-facts",
+            "type": "website-prices | website-facts | website-arrivals",
             "required": true,
             "desc": "The agent"
           }

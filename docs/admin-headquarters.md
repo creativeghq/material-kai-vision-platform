@@ -172,17 +172,21 @@ What a run finds is one of four things, counted apart:
 
 ### The weekly agents
 
-Two background agents keep the website right: `website-prices` (Mondays) and `website-facts` (Wednesdays).
-Both are off until switched on in **Runs**, and can be started there by hand while off. The work itself
+Three background agents keep the website right: `website-prices` (Mondays), `website-facts` (Wednesdays) and
+`website-arrivals` (Fridays). All are off until switched on in **Runs**, and can be started there by hand while off. The work itself
 runs on GitHub, in the website repository; the platform starts it, stores what it reports and decides.
 
 - **Nothing goes live by itself.** An agent opens one pull request. The repository's full checks run on it
   and report back; only then is it **Ready to Approve** in **Updates**. Approving merges exactly the commit
   that was checked. If the deploy or the live check fails, the website takes the update back and says so.
-- **One update at a time.** A new run waits while another agent's update is undecided. The prices agent
-  replaces its own waiting update.
+- **One update at a time.** A new run waits while another agent's update is undecided. The prices
+  and arrivals agents replace their own waiting update.
 - **Needs You** holds what an agent may not decide: a price that moved far, a source it cannot read, a fact
   that contradicts one already checked. An answer is used by the next run.
+- **New Arrivals** reads every tile maker's own website for what our pages do not have. New catalogues go in the
+  update. A new colour waits for **Add to the Page**. A new series, style or decor is told with its sizes and
+  link, and answered **Seen To**: the agent never makes a page. What was there on the first reading is not told.
+  It uses no AI; a website that refuses a plain request is read in a browser.
 - **AI only through the platform.** The facts agent asks `website-quality-report?action=read` for its two
   separate readings. The prompts are `website_facts_reader` and `website_facts_second_reader` in `prompts`,
   the cost is logged against the run, and the weekly limit is checked before each reading.
