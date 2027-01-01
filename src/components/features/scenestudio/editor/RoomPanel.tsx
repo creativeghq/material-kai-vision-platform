@@ -4,6 +4,7 @@ import { Aperture, Box as BoxIcon, FileText, Loader2, Package, Plus, RefreshCw, 
 import { ClientChoices, type LayoutPreview } from '@/components/features/scenestudio/ClientChoices';
 import { KitchenPrice } from '@/components/features/scenestudio/KitchenPrice';
 import { LayoutThumb } from '@/components/features/scenestudio/LayoutThumb';
+import { MakeWithAi, type NewPiece } from '@/components/features/scenestudio/MakeWithAi';
 import { ReadyMadeLinePrice } from '@/components/features/scenestudio/ReadyMadeLinePrice';
 import { ProductPicker } from '@/components/features/scenestudio/ScenePanels';
 import { SceneQuote } from '@/components/features/scenestudio/SceneQuote';
@@ -28,7 +29,7 @@ import type { SceneChoice } from '@/lib/scene/clientChoices';
 import { KITCHEN_KINDS } from '@/lib/scene/kitchenComposition';
 import { polygonAreaM2 } from '@/lib/scene/levels';
 import { placeLayout } from '@/lib/scene/roomLayout';
-import { SCENE_READ_STATUS, SCENE_SOURCE_LABEL } from '@/lib/scene/sceneLabels';
+import { SCENE_READ_STATUS, SCENE_SOURCE_LABEL, objectKindLabel } from '@/lib/scene/sceneLabels';
 import { SCENE_OBJECT_KINDS } from '@/lib/scene/sceneReadSchema';
 import { sceneStudioService, type SceneData } from '@/services/sceneStudioService';
 
@@ -42,7 +43,7 @@ const AddToRoom: React.FC<{ workspaceId: string; add: SceneAdding }> = ({ worksp
         <Input placeholder="Name, e.g. Oak sideboard" value={newObj.label} onChange={(e) => setNewObj({ ...newObj, label: e.target.value })} />
         <Select value={newObj.kind} onValueChange={(v) => setNewObj({ ...newObj, kind: v })}>
           <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-          <SelectContent>{SCENE_OBJECT_KINDS.map((k) => <SelectItem key={k} value={k}>{k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</SelectItem>)}</SelectContent>
+          <SelectContent>{SCENE_OBJECT_KINDS.map((k) => <SelectItem key={k} value={k}>{objectKindLabel(k)}</SelectItem>)}</SelectContent>
         </Select>
         <div className="flex gap-1.5">
           <Button size="sm" variant="outline" className="flex-1" onClick={() => setAdding(null)}>Cancel</Button>
@@ -86,6 +87,12 @@ export const RoomPanel: React.FC<{
   const { sunHour, night, pickLight, fronts, setFronts, focusRoomId, webgl } = stage;
   const { lightmap, lightCurrent, baking, bake, stopBake, photographing, photographRooms } = light;
   const { setAdding } = add;
+  const indoor = data.rooms.filter((r) => !r.floor_void);
+  const makeNew = async ({ description, kind, roomId, ...size }: NewPiece) => {
+    const label = kind === 'other' ? description.slice(0, 40) : objectKindLabel(kind);
+    const created = await add.addObject({ label, kind, roomId, size });
+    return created ? models.makeDescribed(created, description) : false;
+  };
   const layoutPreview: LayoutPreview = (roomId, layout) => {
     const room = data.rooms.find((x) => x.id === roomId);
     return room ? <LayoutThumb outline={room.outline} roomId={roomId} objects={objects} layout={layout} className="h-12 w-12" /> : null;
@@ -93,6 +100,16 @@ export const RoomPanel: React.FC<{
 
   return (
     <div className="space-y-3">
+    {indoor.length > 0 && (
+      <MakeWithAi
+        key={`make-${focusRoomId ?? 'home'}`}
+        floorPlanId={scene.id}
+        credits={models.credits3d}
+        add={{ rooms: indoor, roomId: focusRoomId, onMake: makeNew }}
+        surfaces={indoor.filter((r) => !r.outdoor_kind && (!focusRoomId || r.id === focusRoomId)).flatMap((r) => models.roomLibraryOptions(r.id).map((o) => ({ ...o, label: `${o.label} · ${r.name}` })))}
+        onApplied={doc.load}
+      />
+    )}
     <ClientChoices
       targets={layoutTargets(data, doc, focusRoomId)}
       choices={data.choices}

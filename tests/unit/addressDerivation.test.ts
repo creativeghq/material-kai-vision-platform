@@ -118,7 +118,6 @@ describe('google maps url', () => {
   });
 });
 
-// ── Anti-drift scan ──────────────────────────────────────────────────────────
 
 const SRC = join(process.cwd(), 'src');
 const UTIL = join('src', 'utils', 'address.ts');

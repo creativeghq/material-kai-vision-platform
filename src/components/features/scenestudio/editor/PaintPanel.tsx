@@ -3,6 +3,7 @@ import { Eraser, Grid3x3, Loader2, Sparkles, X } from 'lucide-react';
 
 import { ClientChoices } from '@/components/features/scenestudio/ClientChoices';
 import { LibraryFind } from '@/components/features/scenestudio/LibraryFind';
+import { MakeWithAi } from '@/components/features/scenestudio/MakeWithAi';
 import type { PaintScope } from '@/components/features/scenestudio/SceneCanvas';
 import { ProductPicker } from '@/components/features/scenestudio/ScenePanels';
 import { surfaceTargets } from '@/components/features/scenestudio/editor/choiceTargets';
@@ -143,12 +144,20 @@ export const PaintPanel: React.FC<{
       </CardContent>
     </Card>
     {libraryRoom && (
+      <MakeWithAi
+        key={`make-room-${libraryRoom.id}`}
+        floorPlanId={scene.id}
+        credits={models.credits3d}
+        surfaces={models.roomLibraryOptions(libraryRoom.id).map((o) => ({ ...o, label: `${o.label} · ${libraryRoom.name}` }))}
+        onApplied={load}
+      />
+    )}
+    {libraryRoom && (
       <LibraryFind
         key={`library-room-${libraryRoom.id}`}
         floorPlanId={scene.id}
         options={models.roomLibraryOptions(libraryRoom.id).map((o) => ({ ...o, label: `${o.label} · ${libraryRoom.name}` }))}
         props={{ roomId: libraryRoom.id }}
-        describeCredits={{ model: null, material: models.credits3d.texture }}
         onApplied={load}
       />
     )}

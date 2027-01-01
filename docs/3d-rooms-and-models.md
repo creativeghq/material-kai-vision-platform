@@ -15,7 +15,7 @@ Open work lives on GitHub (#617 generated furniture, #604 kitchen studio, #608 g
 | Photoreal render of the current view | `generate-interior-gemini` `mode: 'scene-render'`, `model_tier: 'fast'` | Gemini Nano Banana 3 | 6 credits |
 | Object edit / area edit on a render | `generate-interior-gemini` `mode: 'image-edit'` + client mask composite | Gemini Nano Banana 3 | 6 credits |
 | Make one object 3D / Make All Furniture 3D | `object-3d` → MIVAA `/api/internal/object3d/generate` | SAM 3D Objects on fal, for every product photo and room piece | 10 credits per NEW model (an existing one is placed free), refunded on failure |
-| Make a piece from a description | the library card in the editor, `scene_library` `make` → `object-3d` with `description` → MIVAA `/api/internal/object3d/described` → Modal app `bob-build` (CPU) | Claude writes and checks, Bob builds; see §4e | 10 credits (`object-3d-described`), refunded when it does not pass |
+| Make a piece from a description | the *Make with AI* card in the editor, `scene_library` `make` → `object-3d` with `description` → MIVAA `/api/internal/object3d/described` → Modal app `bob-build` (CPU) | Claude writes and checks, Bob builds; see §4e | 10 credits (`object-3d-described`), refunded when it does not pass |
 | Make a material from a description | the same card, `scene_library` `make` → `scene-library` action `make` | Gemini draws, Claude checks; see §4e | 6 credits (`surface-texture`), free again for the same words, refunded when it does not pass |
 | Find Something Similar (a room piece with no catalogue product) | `SimilarItem` in the editor → `catalog-image-search` → `object-3d` with `reference` | Google Images, Gemini Nano Banana 3, then SAM 3D | 1 credit a search, 10 per model, refunded on failure |
 | Premium Generation (a product only, asked for) | `object-3d` with `quality: 'premium'` | Rodin 2.5 on fal | 15 credits (`object-3d-premium`); a photo not on white fails, refunds and keeps the standard model |
@@ -505,6 +505,8 @@ fridge never becomes an oven; a label that names none gets no automatic pick. An
 
 ## 4e. Made from a description (2027-01-01)
 
+**Where a person does it.** The *Make with AI* card (`MakeWithAi.tsx`): first in the room panel when nothing is selected (it adds the piece and makes it), under the inspector of a selected piece, and in Paint. The free library card has no make step.
+
 **A piece.** `described_model.py` in MIVAA: Claude Opus writes a build script in Bob's language from the words, the size and the colour; `bob-build` on Modal
 compiles it in a closed container without network and draws four pictures; the size is measured in code; Claude Sonnet compares the pictures with the words.
 Up to 3 tries, each told what was wrong. Otherwise the credits return and the panel says why. Prompts: `prompts` rows `described_model` / `write` and `judge`.
@@ -517,7 +519,7 @@ Up to 3 tries, each told what was wrong. Otherwise the credits return and the pa
 It is stored as `source = 'generated'` with the workspace that paid (`scene_library_assets.workspace_id`) and no other workspace can read it. Flat colour only: no roughness or relief maps.
 
 **Measured before launch.** First round: 15 of 16 possible pieces were made, all 4 impossible ones refused, all 3 deliberately broken pieces caught. The one failure, an oak shelf, had
-its grain across the board; after the grain and walnut fixes the wooden pieces were run again with 3 new ones and all were made. The other pieces were not run again. Claude costs $0.03 to $0.07 when the first try passes, $0.18 at worst; the build on Modal costs under $0.002.
+its grain across the board; after the grain and walnut fixes the wooden pieces were run again with 3 new ones and all were made. The other pieces were not run again. Claude costs $0.03 to $0.07 when the first try passes, $0.18 at worst; the build on Modal cost about $0.005 on 2027-01-01, most of it idle time; it now stops 2 seconds after the build.
 
 ## 4d. Furnish from a brief (`manage_scenes` action `furnish`)
 

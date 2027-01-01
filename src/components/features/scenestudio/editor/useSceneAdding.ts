@@ -27,23 +27,24 @@ export function useSceneAdding(
 
   const activeLevel = levelView === 'all' ? Math.min(...(data?.levels ?? [{ level_index: 0 }]).map((l) => l.level_index)) : levelView;
   const roomsOnActive = (data?.rooms ?? []).filter((r) => (r.level_index ?? 0) === activeLevel);
-  const addObject = async (input: { label: string; kind: string; product?: SceneProduct }) => {
+  const addObject = async (input: { label: string; kind: string; product?: SceneProduct; roomId?: string; size?: { width_mm: number; depth_mm: number; height_mm: number } }): Promise<SceneObject | undefined> => {
     if (!data) return;
-    const room = (focusRoomId ? roomsOnActive.find((r) => r.id === focusRoomId) : null) ?? roomsOnActive.find((r) => !r.floor_void && !r.outdoor_kind) ?? roomsOnActive[0];
+    const room = data.rooms.find((r) => r.id === input.roomId) ?? (focusRoomId ? roomsOnActive.find((r) => r.id === focusRoomId) : null) ?? roomsOnActive.find((r) => !r.floor_void && !r.outdoor_kind) ?? roomsOnActive[0];
     const [cx, cy] = room ? polygonCentroid(room.outline) : [2000, 2000];
-    const size = input.product ? effectiveSize({ width_mm: 800, depth_mm: 600, height_mm: 800, size_source: 'estimated' }, input.product) : null;
+    const size = input.product ? effectiveSize({ width_mm: 800, depth_mm: 600, height_mm: 800, size_source: 'estimated' }, input.product) : input.size ?? null;
     try {
       remember();
       const created = await sceneStudioService.addObject(sceneId, {
         room_id: room?.id ?? null, kind: input.kind, label: input.label, product_id: input.product?.id ?? null,
         x_mm: cx, y_mm: cy, rotation_deg: 0,
         width_mm: size?.width_mm ?? 800, depth_mm: size?.depth_mm ?? 600, height_mm: size?.height_mm ?? 800,
-        elevation_mm: 0, size_source: 'estimated', colour_hex: null, source: 'placed', level_index: activeLevel,
+        elevation_mm: 0, size_source: input.size ? 'manual' : 'estimated', colour_hex: null, source: 'placed', level_index: room?.level_index ?? activeLevel,
       });
       if (input.product) keepProduct(input.product);
       place(created);
       setAdding(null);
       setNewObj({ label: '', kind: 'other' });
+      return created;
     } catch (e) { forget(); fail('The object could not be added', e); }
   };
 

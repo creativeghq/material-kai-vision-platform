@@ -41,6 +41,8 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'scene_library', fixedArgs: { action: 'add_prop' } },
         autoFields: true,
       },
+      { label: 'Make a Piece from Words', description: 'Describe a radiator, cabinet, planter or lamp nobody has; it is built at your size and placed in a 3D room', prompt: 'In my latest 3D room, make a new piece from my description. Ask me what it looks like, its width, depth and height, and which room it goes in.', icon: 'Sparkles' },
+      { label: 'Make a Material from Words', description: 'Describe a stone, plaster, wood or fabric; it is drawn and laid on a surface or a piece of a 3D room', prompt: 'In my latest 3D room, make a material from my description. Ask me what it looks like and where it goes.', icon: 'Palette' },
       { label: 'Find Something Similar', description: 'A piece your catalogue does not have: pick a photo of one like it, and it is made 3D in your colours', prompt: 'In my latest 3D room, find something similar for the piece I name and make it 3D in the colours of the room.', icon: 'Search' },
       { label: 'Let the Client Choose a Finish', description: 'Offer a material or colour the client can try in the walkthrough, with its price difference', prompt: 'In my latest 3D room, offer the client another colour. Ask me which piece or surface, which product and colour, and the price difference.', icon: 'Palette' },
       { label: 'Let the Client Choose a Layout', description: 'Save how a room is arranged now as a layout the client can try in the walkthrough', prompt: 'In my latest 3D room, offer the client the living room layout as it is arranged now. Ask me what to call it and whether it changes the price.', icon: 'LayoutTemplate' },

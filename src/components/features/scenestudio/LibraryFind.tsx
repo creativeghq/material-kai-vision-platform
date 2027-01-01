@@ -1,16 +1,14 @@
 import React, { useState } from 'react';
-import { Box as BoxIcon, Check, Library, Loader2, PencilRuler } from 'lucide-react';
+import { Box as BoxIcon, Check, Library, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent } from '@/components/core/ui/card';
-import { Label } from '@/components/core/ui/label';
-import { Textarea } from '@/components/core/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { LIBRARY_PROPS, sceneLibraryService, type LibraryCandidate, type LibraryProp, type LibraryTarget, type OwnStock } from '@/services/sceneLibraryService';
 import { getErrorMessage } from '@/utils/errorText';
 
-export interface LibraryOption { label: string; target: LibraryTarget; model?: boolean; /** Already dressed with a free model, while the workspace now sells this many of its kind. */ ownReady?: number; /** No library for this piece: it can only be made from words. */ describeOnly?: boolean; described?: string }
+export interface LibraryOption { label: string; target: LibraryTarget; model?: boolean; /** Already dressed with a free model, while the workspace now sells this many of its kind. */ ownReady?: number; }
 
 interface Props {
   floorPlanId: string;
@@ -23,9 +21,6 @@ interface Props {
   makeCredits?: number | null;
   /** Step after the library: nothing fits, so the piece is made 3D the usual way. */
   onNoModel?(): void;
-  onDescribe?(description: string): Promise<void>;
-  describeCredits?: { model: number | null; material: number | null };
-  sizeMm?: { width_mm: number; depth_mm: number; height_mm: number };
 }
 
 const CREDIT: Record<string, string> = {
@@ -43,17 +38,12 @@ const CREDIT: Record<string, string> = {
 };
 
 /** Where the catalogue has nothing: the closest free library material or model, picked automatically, with the others to choose from. */
-export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onApplied, onNoModel, onMakeOwn, makeCredits, onDescribe, describeCredits, sizeMm }) => {
+export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onApplied, onNoModel, onMakeOwn, makeCredits }) => {
   const { toast } = useToast();
   const [index, setIndex] = useState(0);
   const [list, setList] = useState<{ key: string; candidates: LibraryCandidate[]; used: string | null; credit: string[]; own: OwnStock | null } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const option = options[Math.min(index, options.length - 1)];
-  const [words, setWords] = useState<Record<string, string>>({});
-  const wordsKey = option ? JSON.stringify(option.target) : '';
-  const text = words[wordsKey] ?? option?.described ?? '';
-  const describePrice = (option?.model ? describeCredits?.model : describeCredits?.material) ?? null;
-  const canDescribe = !!option && !option.ownReady && (option.model ? !!onDescribe : !!describeCredits);
 
   const apply = async (target: LibraryTarget, pick: LibraryCandidate | null, what: string) => {
     const res = await sceneLibraryService.use(floorPlanId, target, pick);
@@ -87,18 +77,6 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
     setBusy(c.key);
     try { if (await apply(option.target, c, option.model ? 'model' : 'material')) setList((l) => (l ? { ...l, used: c.key } : l)); }
     catch (e) { toast({ title: 'The library item could not be used', description: getErrorMessage(e), variant: 'destructive' }); }
-    finally { setBusy(null); }
-  };
-
-  const describe = async () => {
-    if (!option || text.trim().length < 3) return;
-    setBusy('describe');
-    try {
-      if (option.model) { await onDescribe?.(text.trim()); return; }
-      const res = await sceneLibraryService.make(floorPlanId, option.target, text.trim());
-      await onApplied();
-      toast({ title: `${res.asset?.label ?? 'The material'} is in the room`, description: res.charged ? `${res.credits_used} credits used. It is kept, so the same words are free next time.` : 'Made before, so nothing was charged.' });
-    } catch (e) { toast({ title: 'It could not be made', description: getErrorMessage(e), variant: 'destructive' }); }
     finally { setBusy(null); }
   };
 
@@ -139,10 +117,10 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
               </div>
             )}
             {!!option?.ownReady && <p>You now sell {option.ownReady} like this with a 3D model. This one is a free model.</p>}
-            {!option?.describeOnly && <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={!!busy} onClick={() => void find()}>
+            <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={!!busy} onClick={() => void find()}>
               {busy === 'find' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Library className="h-3.5 w-3.5" />}
               {option?.ownReady ? 'See Yours' : option?.model ? 'Find a Matching Model' : 'Find a Matching Material'}
-            </Button>}
+            </Button>
             {shown && (shown.candidates.length ? (
               <div className="grid grid-cols-4 gap-1">
                 {shown.candidates.map((c) => (
@@ -156,7 +134,7 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
                   </button>
                 ))}
               </div>
-            ) : <p className="text-muted-foreground">Nothing in the library is close.</p>)}
+            ) : <p className="text-muted-foreground">Nothing in the library is close. Describe it under Make with AI.</p>)}
             {own && own.ready > 0 && !own.fits && <p>None of your {own.ready} fits here.{freeShown ? ' The free models below are not products you sell.' : ''}</p>}
             {own && own.can_make > 0 && onMakeOwn && (
               <div className="space-y-1 rounded-sm border border-hairline bg-surface-sunken p-2">
@@ -169,22 +147,6 @@ export const LibraryFind: React.FC<Props> = ({ floorPlanId, options, props, onAp
             )}
             {shown && !shown.used && option?.model && onNoModel && (
               <Button size="sm" variant="ghost" className="h-7 w-full text-xs" onClick={onNoModel}>Make It 3D Instead</Button>
-            )}
-            {canDescribe && (
-              <div className="space-y-1.5 border-t border-hairline pt-2">
-                <Label htmlFor="describe-it">{option.described ? 'Make It Again from Other Words' : option.model ? 'Describe the Piece You Want' : 'Describe the Material You Want'}</Label>
-                <Textarea id="describe-it" rows={3} maxLength={option.model ? 600 : 200} value={text} onChange={(e) => setWords((w) => ({ ...w, [wordsKey]: e.target.value }))}
-                  placeholder={option.model ? 'White wardrobe with two panelled doors over two drawers, brass knobs' : 'Dark green stone with thin white veins'} />
-                <Button size="sm" variant="outline" className="w-full gap-1.5" disabled={!!busy || text.trim().length < 3 || describePrice == null} onClick={() => void describe()}>
-                  {busy === 'describe' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PencilRuler className="h-3.5 w-3.5" />}
-                  {busy === 'describe' ? 'Making It…' : `${option.model ? 'Make This Piece' : 'Make This Material'}${describePrice ? ` (${describePrice} credits)` : ''}`}
-                </Button>
-                <p className="text-[11px] text-muted-foreground">
-                  {option.model
-                    ? `Made at ${sizeMm ? [sizeMm.width_mm, sizeMm.depth_mm, sizeMm.height_mm].map((v) => Math.round(v / 10)).join(' × ') : ''} cm, the size set above. Straight and round shapes work; sofas, plants and carved pieces do not. Checked before it appears, refunded if it does not pass.`
-                    : 'Checked as it will be laid, then kept for your rooms. Refunded if it does not pass. It is a picture of a material, not something you sell.'}
-                </p>
-              </div>
             )}
           </>
         )}

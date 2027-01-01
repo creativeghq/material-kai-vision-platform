@@ -4,6 +4,7 @@ import { Box as BoxIcon, Loader2, Sparkles } from 'lucide-react';
 import { ClientChoices } from '@/components/features/scenestudio/ClientChoices';
 import { KitchenRunEditor } from '@/components/features/scenestudio/KitchenRunEditor';
 import { LibraryFind } from '@/components/features/scenestudio/LibraryFind';
+import { MakeWithAi } from '@/components/features/scenestudio/MakeWithAi';
 import { StairCard } from '@/components/features/scenestudio/SceneLevels';
 import { ObjectInspector } from '@/components/features/scenestudio/ScenePanels';
 import { SimilarItem } from '@/components/features/scenestudio/SimilarItem';
@@ -86,7 +87,7 @@ const ModelCard: React.FC<{ selected: SceneObject; models: ObjectModels }> = ({ 
 export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneData; doc: SceneDocument; models: ObjectModels; renders: Renders; paint: Paint }> = ({ selected, data, doc, models, renders, paint }) => {
   const { scene } = data;
   const { products, finishes, patchObject, setObjectProduct, removeObject, setSelectedId, setSlot, resetSlot, setCallout, load, offerChoice, withdrawChoice } = doc;
-  const { credits3d, making3d, make3d, makeDescribed, makeOwn3d, describeFinishes, inProgress, libraryOptions } = models;
+  const { credits3d, making3d, make3d, makeDescribed, describable, describedAs, makeOwn3d, describeFinishes, inProgress, libraryOptions, modelUrls } = models;
   return (
     <div className="space-y-3">
     <ObjectInspector
@@ -113,6 +114,15 @@ export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneD
           onMakeTexture={(p, hex) => void paint.makeTexture(p, hex)}
         />
       )}
+    />
+    <ModelCard selected={selected} models={models} />
+    <MakeWithAi
+      key={`make-${selected.id}`}
+      floorPlanId={scene.id}
+      credits={credits3d}
+      piece={describable(selected) ? { ...selected, described: describedAs(selected), made: !!modelUrls[selected.id] && selected.model_quality?.made_from === 'description', onMake: (text) => makeDescribed(selected, text) } : undefined}
+      surfaces={libraryOptions(selected).filter((o) => !o.model)}
+      onApplied={load}
     />
     <Card>
       <CardContent className="space-y-2 p-3 text-xs">
@@ -155,7 +165,6 @@ export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneD
         </CardContent>
       </Card>
     )}
-    <ModelCard selected={selected} models={models} />
     <LibraryFind
       key={`library-${selected.id}`}
       floorPlanId={scene.id}
@@ -164,9 +173,6 @@ export const SelectedObjectPanel: React.FC<{ selected: SceneObject; data: SceneD
       onApplied={load}
       onMakeOwn={makeOwn3d}
       makeCredits={credits3d.standard}
-      onDescribe={(text) => makeDescribed(selected, text)}
-      describeCredits={{ model: credits3d.described, material: credits3d.texture }}
-      sizeMm={selected}
       onNoModel={canFindSimilar(selected) || selected.kind === 'appliance' ? () => void make3d(selected) : undefined}
     />
     {canFindSimilar(selected) && (

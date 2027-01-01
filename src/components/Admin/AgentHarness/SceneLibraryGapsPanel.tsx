@@ -8,13 +8,13 @@ import { Input } from '@/components/core/ui/input';
 import { Label } from '@/components/core/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { objectKindLabel } from '@/lib/scene/sceneLabels';
 import { formatDate } from '@/utils/datetime';
 
 interface GapRow {
   kind: string; asked: number; nothing_like_it: number; no_fit: number; off_style: number; in_library: number; examples: string[] | null; last_asked: string;
 }
 
-const kindLabel = (k: string) => k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 const OWN_FIRST = 'scene_library_own_first';
 
@@ -75,7 +75,7 @@ const MadePieces: React.FC = () => {
             {r.preview_url && <img src={r.preview_url} alt="" loading="lazy" className="h-20 w-20 rounded-sm object-cover" />}
             <span className="min-w-[160px] flex-1">
               <span className="block font-medium">{r.label}</span>
-              <span className="text-muted-foreground">{r.kinds.map(kindLabel).join(', ')} · {[r.width_mm, r.depth_mm, r.height_mm].map((v) => Math.round(v / 10)).join(' × ')} cm · {formatDate(r.created_at)}</span>
+              <span className="text-muted-foreground">{r.kinds.map(objectKindLabel).join(', ')} · {[r.width_mm, r.depth_mm, r.height_mm].map((v) => Math.round(v / 10)).join(' × ')} cm · {formatDate(r.created_at)}</span>
             </span>
             <Button size="sm" variant="outline" className="gap-1.5" disabled={!!busy} onClick={() => void review(r, true)}><Check className="h-4 w-4" />Add to Library</Button>
             <Button size="sm" variant="ghost" className="gap-1.5" disabled={!!busy} onClick={() => void review(r, false)}><Trash2 className="h-4 w-4" />Leave Out</Button>
@@ -127,7 +127,7 @@ export const SceneLibraryGapsPanel: React.FC<{ days: number }> = ({ days }) => {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.kind} className="border-b border-hairline align-top last:border-0">
-                      <td className="px-3 py-2">{kindLabel(r.kind)}</td>
+                      <td className="px-3 py-2">{objectKindLabel(r.kind)}</td>
                       {[r.asked, r.nothing_like_it, r.no_fit, r.off_style, r.in_library].map((n, i) => <td key={i} className="px-3 py-2 text-right tabular-nums">{n}</td>)}
                       <td className="min-w-[260px] px-3 py-2 text-muted-foreground">{(r.examples ?? []).map((x, i) => <div key={i}>{x}</div>)}</td>
                       <td className="whitespace-nowrap px-3 py-2">{formatDate(r.last_asked)}</td>

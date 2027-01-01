@@ -15,4 +15,6 @@ export const SCENE_SOURCE_LABEL: Record<SceneSourceKind, string> = {
   drawing: 'Drawing',
 };
 
+export const objectKindLabel = (kind: string): string => kind.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
 export const sceneSourceLabel = (kind: string): string => SCENE_SOURCE_LABEL[kind as SceneSourceKind] ?? 'Room';
