@@ -5,10 +5,10 @@ import { Clapperboard, Loader2, List } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/core/ui/card';
-import { HubEmptyState, HubTabNav, type HubTabItem } from '@/components/core/hub';
+import { HubEmptyState, HubSegmented, HubTabNav, type HubTabItem } from '@/components/core/hub';
 
 import { creativeStudioService, type BrandWebsite, type SavedVideoTemplate, type VideoTemplate, type VideoTemplateResult, type VideoTrack } from '../services/creativeStudioService';
-import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoExtras, videoNeedsClip, videoNeedsModel, type VideoScene } from '../videoScene';
+import { VIDEO_FOOTAGE, VIDEO_FOOTAGE_CREDITS, VIDEO_FOOTAGE_LABELS, videoTakesFootage, type VideoFootage, VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, cleanVideoExtras, videoNeedsClip, videoNeedsModel, type VideoScene } from '../videoScene';
 import { BrandGapNotice } from './BrandGapNotice';
 import { BrandPicker, brandForAgent } from './BrandPicker';
 import type { VideoBrand } from './VideoScenePreview';
@@ -19,8 +19,12 @@ import { VideoTemplateDialog } from './VideoTemplateDialog';
 
 const FILTERS: HubTabItem[] = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.map((c) => ({ id: c, label: VIDEO_CATEGORY_LABELS[c] }))];
 
-const agentUrl = (name: string, ref: string, scene: VideoScene, site: BrandWebsite | null, clip?: string) =>
-  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}).${brandForAgent(site)} ${clip ? `My clip is ${clip}. ` : ''}Ask me what it is about, ${clip ? 'and the headline to open with' : videoNeedsModel(scene) ? 'which product and which colour to show' : 'which photos or clips to use, and whether to turn the photo into moving footage'}, then propose the plan with its credit estimate.`)}`;
+const FOOTAGE_ASK: Record<VideoFootage, string> = {
+  photo: 'Keep the photo still. ', moving: 'Turn the photo into moving footage (footage). ', premium: 'Make it premium: Full HD moving footage (premium). ',
+};
+
+const agentUrl = (name: string, ref: string, scene: VideoScene, site: BrandWebsite | null, footage: VideoFootage, clip?: string) =>
+  `/agent-hub?capability=creative-studio&prompt=${encodeURIComponent(`Make a video with the video template "${name}" (template ${ref}).${brandForAgent(site)} ${clip ? `My clip is ${clip}. ` : videoTakesFootage(scene) ? FOOTAGE_ASK[footage] : ''}Ask me what it is about, ${clip ? 'and the headline to open with' : videoNeedsModel(scene) ? 'which product and which colour to show' : 'which photos or clips to use'}, then propose the plan with its credit estimate.`)}`;
 
 export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { toast } = useToast();
@@ -36,8 +40,9 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
 
   const [site, setSite] = useState<BrandWebsite | null>(null);
   const siteId = site?.id;
+  const [footage, setFootage] = useState<VideoFootage>('photo');
   const [clipFor, setClipFor] = useState<OpenTemplate | null>(null);
-  const go = (item: OpenTemplate, clip?: string) => navigate(agentUrl(item.saved?.name ?? item.template.name, item.saved?.id ?? item.template.slug, item.template.scene, site, clip));
+  const go = (item: OpenTemplate, clip?: string) => navigate(agentUrl(item.saved?.name ?? item.template.name, item.saved?.id ?? item.template.slug, item.template.scene, site, footage, clip));
   const clips = useClipPicker(workspaceId, (url) => { if (clipFor) go(clipFor, url); });
   const use = (item: OpenTemplate) => {
     if (!videoNeedsClip(item.template.scene)) { go(item); return; }
@@ -114,6 +119,13 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
           <div>
             <CardTitle>Video Templates</CardTitle>
             <CardDescription>Finished designs for your own photos and words, in your brand. Point at one to play it.</CardDescription>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <HubSegmented aria-label="Footage" value={footage} onChange={setFootage} options={VIDEO_FOOTAGE.map((f) => ({ value: f, label: VIDEO_FOOTAGE_LABELS[f] }))} />
+            <p className="text-xs text-muted-foreground">
+              {footage === 'photo' ? 'Your photos stay still; the words and shapes move.'
+                : `${footage === 'premium' ? 'The photo becomes a Full HD moving clip' : 'The photo becomes a moving clip'}, ${VIDEO_FOOTAGE_CREDITS[footage]} credits more. Designs that cannot use one keep the photo.`}
+            </p>
           </div>
           <HubTabNav items={FILTERS} activeId={filter} onSelect={setFilter} aria-label="Template category" />
         </CardHeader>

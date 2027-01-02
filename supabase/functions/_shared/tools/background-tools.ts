@@ -366,10 +366,10 @@ Returns video_url when complete, or prediction_id if still processing (poll chec
         model: z.enum([
           'gemini-omni-1.2-flash-1080p', 'kling-v4.0',
           'muse-video-2',
-          'h3-max-768p', 'h3-max-480p',
+          'h3-max-1080p', 'h3-max-768p', 'h3-max-480p',
           'ray-3.2-720p', 'ray-3.2-1080p',
         ]).optional()
-          .describe('Override model selection: gemini-omni-1.2-flash-1080p 30cr (Google, 3-15s with native audio described in the prompt), kling-v4.0 45cr (1080p, keeps the photo exact, collected in about 4 minutes), muse-video-2 45cr (4-30s with sound, takes reference images), h3-max-768p 25cr, h3-max-480p 15cr, ray-3.2-720p 20cr, ray-3.2-1080p 70cr (default: auto based on video_type)'),
+          .describe('Override model selection: gemini-omni-1.2-flash-1080p 30cr (Google, 3-15s with native audio described in the prompt), kling-v4.0 45cr (1080p, keeps the photo exact, collected in about 4 minutes), muse-video-2 45cr (4-30s with sound, takes reference images), h3-max-1080p 50cr (Full HD), h3-max-768p 25cr, h3-max-480p 15cr, ray-3.2-720p 20cr, ray-3.2-1080p 70cr (default: auto based on video_type)'),
         prompt: z.string().optional().describe('Additional prompt for the video generation'),
         aspect_ratio: z.enum(['16:9', '9:16', '1:1']).optional()
           .describe('16:9 for standard video, 9:16 for social reels. Omit to keep the framing of the photo.'),

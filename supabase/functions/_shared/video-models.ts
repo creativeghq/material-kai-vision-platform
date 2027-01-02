@@ -3,7 +3,7 @@
 export type VideoModel = 'gemini-omni-1.2-flash-1080p'
   | 'kling-v4.0'
   | 'muse-video-2'
-  | 'h3-max-768p' | 'h3-max-480p'
+  | 'h3-max-1080p' | 'h3-max-768p' | 'h3-max-480p'
   | 'ray-3.2-720p' | 'ray-3.2-1080p';
 export type VideoType = 'walkthrough' | 'product_spotlight' | 'before_after' | 'floorplan_flythrough' | 'social_reel';
 
@@ -13,6 +13,7 @@ export const CREDIT_COSTS: Record<VideoModel, number> = {
   'gemini-omni-1.2-flash-1080p': 30,
   'kling-v4.0':         45,
   'muse-video-2':       45,
+  'h3-max-1080p':       50,
   'h3-max-768p':        25,
   'h3-max-480p':        15,
   'ray-3.2-720p':       20,
@@ -25,6 +26,7 @@ export const MAX_DURATION_SECONDS: Record<VideoModel, number> = {
   'kling-v4.0':         10,
   'muse-video-2':       30,
   // H3 Max's own range is 5-15s. Not a limitation for a reel — it is the format.
+  'h3-max-1080p':       15,
   'h3-max-768p':        15,
   'h3-max-480p':        15,
   // Ray3.2 generates longer, but 10s is the longest clip Luma PUBLISHES A PRICE FOR,
@@ -39,6 +41,7 @@ export const MODEL_PROVIDER: Record<VideoModel, string> = {
   'gemini-omni-1.2-flash-1080p': 'google',
   'kling-v4.0':        'replicate',
   'muse-video-2':      'fal',
+  'h3-max-1080p':      'fal',
   'h3-max-768p':       'fal',
   'h3-max-480p':       'fal',
   'ray-3.2-720p':      'luma',

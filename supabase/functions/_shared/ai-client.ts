@@ -1648,11 +1648,12 @@ export async function generateVideoWithRay(
 const FAL_QUEUE_BASE = 'https://queue.fal.run';
 /** The fal endpoint id. NO `fal-ai/` prefix — H3 Max sits under the `minimax` owner. */
 export const H3MAX_ENDPOINT = 'minimax/h3-max/image-to-video';
-export type H3MaxResolution = '480P' | '768P';
+export type H3MaxResolution = '480P' | '768P' | '1080P';
 /** `ai_model_pricing.model_key`, one per tier because the rate differs. */
 const H3MAX_PRICING_MODEL_ID: Record<H3MaxResolution, string> = {
   '480P': 'h3-max-480p',
   '768P': 'h3-max-768p',
+  '1080P': 'h3-max-1080p',
 };
 
 export type FalVideoState =

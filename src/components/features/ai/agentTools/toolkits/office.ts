@@ -231,6 +231,17 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
+        label: 'Make a Premium Video', description: 'One photo filmed in Full HD, with your words and logo on top', icon: 'Clapperboard',
+        prompt: 'Make a premium video for social media.',
+        promptTemplate: 'Make a premium {{channel}} video about: {{subject}}. Line to open with: {{headline}}. Voice-over: {{voice}}. Find it in our products or projects, run video_ideas on it, pick the template that suits it best and can use footage, set premium on the video so its best upright photo is filmed in Full HD, propose the plan with its credit estimate, and wait for my approval.',
+        form: [
+          { key: 'subject', label: 'Product or Project', kind: 'text', required: true, placeholder: 'Its name or code' },
+          { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
+          { key: 'headline', label: 'Opening Line', kind: 'text', required: false, placeholder: 'Or let us suggest one' },
+          { key: 'voice', label: 'Voice-Over', kind: 'text', required: false, placeholder: 'Yes, in Greek, a warm voice' },
+        ],
+      },
+      {
         label: 'Make an Offer or News Video', description: 'A sale, last pieces, an opening or an event', icon: 'Megaphone',
         prompt: 'Make a short offer or announcement video.',
         promptTemplate: 'Make a short {{channel}} video that announces: {{news}}. Until or on: {{date}}. Read the offer video templates (video_templates, category offer), pick the best fit, use only what I told you, propose the plan with its credit estimate, and wait for my approval.',

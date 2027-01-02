@@ -30,7 +30,7 @@ import {
 
 import {
   VIDEO_CATEGORIES, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
-  VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, type VideoFocus, type VideoMap, videoTakesFootage, VIDEO_LISTEN_SERVICE, VIDEO_VOICE_CHARS, VIDEO_VOICE_SERVICE, cleanVideoVoice, timeVideoScene, videoNeedsClip, videoSpeechFits, cleanVideoSpeech, videoVoiceSeconds, videoVoiceUnits, type VideoScene, type VideoStyle, type VideoTempo,
+  VIDEO_FOOTAGE, VIDEO_FOOTAGE_CREDITS, VIDEO_FOOTAGE_MODELS, changeVideoFootage, VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, type VideoFocus, type VideoMap, videoTakesFootage, VIDEO_LISTEN_SERVICE, VIDEO_VOICE_CHARS, VIDEO_VOICE_SERVICE, cleanVideoVoice, timeVideoScene, videoNeedsClip, videoSpeechFits, cleanVideoSpeech, videoVoiceSeconds, videoVoiceUnits, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
 import { AD_BUTTONS, AD_GOALS, AD_NETWORKS, AD_SPECIAL_CATEGORIES, adDraftProblems, cleanAdDrafts } from '../creative-studio/adDraft.generated.ts';
 import { cleanVideoModel, type VideoModel as VideoSubject } from '../creative-studio/videoModel.generated.ts';
@@ -116,6 +116,9 @@ const assetInput = z.object({
     'template video only: first turn the photo into a moving AI clip, then lay the template over it. Set it for TikTok ads and whenever the user wants movement; it adds the clip\'s credits. '
     + '`prompt` is then the camera and motion. Not needed when a reference URL is already a video.',
   ),
+  premium: z.boolean().optional().describe(
+    'video only: film the moving AI clip in Full HD, at twice the clip\'s credits. It implies `footage` on a template. Set it when the user asks for a premium or best-quality video; otherwise say it exists and what it adds. Works from ONE real photo; an upright photo fills a 9:16 video best.',
+  ),
   product_colour: z.string().max(60).optional().describe('3D template video only: which colour of the product to show, spelled as the plan error or the catalogue lists it. Omit for the best picture.'),
   product_id: z.string().uuid().optional().describe(
     'creative / video: the catalogue product it advertises. A creative then uses the product cover photo as its background (no image needed in the group); a video keeps the product in shot.',
@@ -160,6 +163,7 @@ interface AssetInput {
   video_sound?: boolean;
   video_music?: string;
   footage?: boolean;
+  premium?: boolean;
   voice_text?: string;
   voice?: string;
   listens?: boolean;
@@ -251,7 +255,7 @@ async function readSubject(jwt: string, userId: string, ws: string, input: any):
 async function privatePhotoProblems(jwt: string, userId: string, ws: string, assets: AssetInput[]): Promise<string[]> {
   const using = assets.filter((a) => a.reference_image_urls?.some(privatePhoto));
   if (!using.length) return [];
-  const problems = using.filter((a) => a.kind !== 'video' || !a.template || a.footage).map((a) => `The ${a.kind} in group "${a.group}" cannot use a private listing or project photo; only a template video without footage can.`);
+  const problems = using.filter((a) => a.kind !== 'video' || !a.template || a.footage || a.premium).map((a) => `The ${a.kind} in group "${a.group}" cannot use a private listing or project photo; only a template video without footage can.`);
   const refs = [...new Set(using.flatMap((a) => a.reference_image_urls!.filter(privatePhoto)))];
   if ((await findPrivatePhotos(callerDbClient(jwt, userId, ws), refs, ws)).size < refs.length) problems.push('Some of these photos are not visible to you; call video_ideas for that record again.');
   return problems;
@@ -789,7 +793,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         ...saved.filter((s) => templates.some((t) => t.template === s.based_on)).map((s) => ({ template: s.based_on, saved_id: s.template, name: s.name })),
         ...templates.map((t) => ({ template: t.template, name: t.name })),
       ], timestamp: Date.now() });
-      return JSON.stringify({ success: true, credits_per_video: credits, footage_adds_credits: CREDIT_COSTS[DEFAULT_REEL_MODEL], saved, templates, music: music.data ?? [], voices: voices.data ?? [], voice_adds_credits_per_100_characters: spoken, edit_at: 'Creative Studio → Video Templates' });
+      return JSON.stringify({ success: true, credits_per_video: credits, footage_adds_credits: CREDIT_COSTS[DEFAULT_REEL_MODEL], premium_footage_adds_credits: VIDEO_FOOTAGE_CREDITS.premium, saved, templates, music: music.data ?? [], voices: voices.data ?? [], voice_adds_credits_per_100_characters: spoken, edit_at: 'Creative Studio → Video Templates' });
     }
 
     if (action === 'list_plans') {
@@ -828,6 +832,10 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const { data: voiceRows } = await svc.from('creative_video_voices').select('slug').eq('is_active', true).order('sort_order');
       const voices = ((voiceRows ?? []) as any[]).map((v) => v.slug as string);
       const trackSlugs = new Set<string>(((tracks ?? []) as any[]).map((t) => t.slug));
+      for (const a of ordered.filter((x) => x.kind === 'video' && x.premium)) {
+        a.video_model = VIDEO_FOOTAGE_MODELS.premium;
+        if (a.template) a.footage = true;
+      }
       const templated = new Map<AssetInput, { layout: Record<string, unknown>; seconds: number }>();
       for (const a of ordered.filter((x) => x.kind === 'video' && x.template)) {
         const t = await findTemplate(svc, workspaceId, a.template!);
@@ -1006,7 +1014,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const payload = action === 'video_cover' ? { action: 'cover', asset_id: asset.id, cover_at: input.cover_at }
         : action === 'video_shapes' ? { action: 'shapes', asset_id: asset.id, ratios: input.ratios }
         : {
-          action: 'start', asset_id: asset.id, photos: change.photos, focus: change.focus, captions: change.captions,
+          action: 'start', asset_id: asset.id, photos: change.photos, focus: change.focus, footage: change.footage, captions: change.captions,
           ...(change.voice_text === undefined && change.voice === undefined ? {} : { voice: { voice_text: change.voice_text ?? asset.layout.voice_text, voice: change.voice ?? asset.layout.voice ?? await firstVoice(svc) } }),
           copy: { ...cleanVideoCopy(asset.layout), ...Object.fromEntries(['headline', 'subhead', 'price', 'cta', 'note', 'details'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
           settings: { ...asset.layout, ...Object.fromEntries(['style', 'tempo', 'sound', 'music'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
@@ -1014,7 +1022,9 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (action !== 'video_cover' && confirm !== true) {
         const each = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE) ?? 0;
         const own = action === 'edit_video' && change.photos && !change.photos.some(isVideoClip) ? await findTemplate(svc, workspaceId, String(asset.layout.template)) : null;
-        const clip = own && videoNeedsFootage(own.scene) ? CREDIT_COSTS[DEFAULT_REEL_MODEL] ?? 0 : 0;
+        const next = action === 'edit_video' ? changeVideoFootage(asset.layout, { photos: change.photos, footage: change.footage }) : {};
+        const filmed = next.clip_url ? null : next.footage ?? (own && videoNeedsFootage(own.scene) ? DEFAULT_REEL_MODEL : null);
+        const clip = filmed ? CREDIT_COSTS[filmed as VideoModel] ?? 0 : 0;
         const now = cleanVideoVoice('voice' in payload ? payload.voice : asset.layout);
         const speak = action === 'edit_video' && now && !videoSpeechFits(cleanVideoSpeech(asset.layout.speech), now, null) ? await estimateServiceCredits(svc, VIDEO_VOICE_SERVICE, videoVoiceUnits(now.text)) ?? 0 : 0;
         const many = action === 'video_shapes' ? (input.ratios ?? []).length : 1;
@@ -1097,11 +1107,11 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '                 with the right photo for each slot, its confirmed facts, and what is missing for the others. 0 credits.',
       '  video_templates → ready-made video designs (product with price, before/after, room materials, tips…) and the ones this workspace saved.',
       '                 PREFER a template video over AI footage: it shows the real photos and the exact words, and costs a fraction. Set `template`,',
-      '                 its required words and its photos on the video asset. It has music and can sit over moving AI footage (`footage: true`).',
+      '                 its required words and its photos on the video asset. It has music and can sit over moving AI footage (`footage: true`), or Full HD footage (`premium: true`).',
       '                 `voice_text` adds a spoken voice-over to any of them. clip-captions prints what is said in a clip the user filmed.',
       '                 TikTok limits still pictures to about half an ad: for a TikTok ad set footage, or give a real clip.',
       '  video_suggestions → new products and finished projects that have no video yet. reviews → real customer reviews, for a review video.',
-      '  edit_video   → change the words, photos, style, speed, music, voice or captions of ONE video that exists; video_shapes → the same video square, portrait or wide;',
+      '  edit_video   → change the words, photos, footage, style, speed, music, voice or captions of ONE video that exists; video_shapes → the same video square, portrait or wide;',
       '                 video_cover → the second of the video shown before it plays (free). All need plan_id and asset_id. Never propose a new plan for these.',
       '  video_openings → writes competing first lines for a template video and keeps the best three; use_openings → takes one, or two as two separate draft posts',
       '                 to publish days apart. Offer it on a draft plan BEFORE approve: the first seconds decide whether people stay.',
@@ -1122,6 +1132,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         price: z.string().max(CREATIVE_COPY_LIMITS.price).optional(), cta: z.string().max(CREATIVE_COPY_LIMITS.cta).optional(), note: z.string().max(60).optional(),
         details: z.array(z.string().max(VIDEO_DETAIL_CHARS)).max(VIDEO_DETAILS_MAX).optional(),
         photos: z.array(z.string().max(1000)).max(VIDEO_MAX_PHOTOS).optional().describe('The full list in order, as in the asset or from video_ideas.'),
+        footage: z.enum(VIDEO_FOOTAGE).optional().describe('What fills the picture: photo = the still, moving = an AI clip of it, premium = the same in Full HD. A new clip adds its credits.'),
         style: z.enum(VIDEO_STYLES).optional(), tempo: z.enum(VIDEO_TEMPOS).optional(), sound: z.boolean().optional(), music: z.string().max(60).optional(),
         voice_text: z.string().max(VIDEO_VOICE_CHARS).optional().describe('The whole new spoken text; empty takes the voice off.'), voice: z.string().max(40).optional(),
         captions: z.array(z.string().max(80)).max(60).optional().describe('clip-captions: every caption line from status, in order, with the wrong ones corrected; an empty line is not shown.'),

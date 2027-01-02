@@ -776,7 +776,7 @@ export const createManageSocialTool = (
           + 'normally what you want — generate_image put it there.',
         ),
         video_model: z.enum([
-          'h3-max-768p', 'h3-max-480p', 'gemini-omni-1.2-flash-1080p', 'kling-v4.0',
+          'h3-max-1080p', 'h3-max-768p', 'h3-max-480p', 'gemini-omni-1.2-flash-1080p', 'kling-v4.0',
           'muse-video-2', 'ray-3.2-720p', 'ray-3.2-1080p',
         ]).optional().describe(
           'generate_video: which renderer. Omit it: the best one that can run is picked. Name one only when the user asks.',

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
 import { creativeStudioService, type VideoTemplate, type VideoTrack, type VideoVoiceRow } from '../services/creativeStudioService';
-import { isVideoClip } from '../videoScene';
+import { videoPhotosWithClip } from '../videoScene';
 import type { CreativeAssetView } from './CreativePlanView';
 import type { VideoBrand } from './VideoScenePreview';
 
@@ -19,10 +19,7 @@ export interface VideoAssetProps {
 /** The photos a planned video plays now, in order, as the references its row keeps. */
 export function videoAssetPhotos(asset: CreativeAssetView, groupImage: string | null): string[] {
   const stored = asset.layout?.photos ?? [groupImage, ...(asset.reference_image_urls ?? [])];
-  const photos = [...new Set(stored.filter((p): p is string => Boolean(p)))];
-  const clip = asset.layout?.clip_url;
-  if (clip) photos.splice(Math.max(0, photos.findIndex((p) => !isVideoClip(p))), 1, clip);
-  return photos;
+  return videoPhotosWithClip([...new Set(stored.filter((p): p is string => Boolean(p)))], asset.layout?.clip_url, asset.layout?.clip_of);
 }
 
 export function useVideoAsset({ workspaceId, websiteId, asset, groupImage, onClose }: VideoAssetProps) {

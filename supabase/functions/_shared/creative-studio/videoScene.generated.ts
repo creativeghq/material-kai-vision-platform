@@ -75,6 +75,37 @@ export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.t
 export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides')
   && scene.wait == null && !scene.layers.some((l) => ['stock', 'room', 'mosaic', 'hall', 'poster', 'shapes', 'dive', 'pattern', 'box', 'board', 'timeline'].includes(l.type) || (l.type === 'photo' && l.lean));
 
+export const VIDEO_FOOTAGE = ['photo', 'moving', 'premium'] as const;
+export type VideoFootage = typeof VIDEO_FOOTAGE[number];
+export const VIDEO_FOOTAGE_LABELS: Record<VideoFootage, string> = { photo: 'Still Photo', moving: 'Moving', premium: 'Premium' };
+export const VIDEO_FOOTAGE_MODELS = { moving: 'h3-max-768p', premium: 'h3-max-1080p' } as const;
+export const VIDEO_FOOTAGE_CREDITS: Record<VideoFootage, number> = { photo: 0, moving: 25, premium: 50 };
+export const videoFootageOf = (model: unknown): VideoFootage => (!model ? 'photo' : model === VIDEO_FOOTAGE_MODELS.premium ? 'premium' : 'moving');
+
+/** The photos a video plays, with its AI clip in the place of the photo it was made from. */
+export function videoPhotosWithClip(photos: string[], clip: unknown, clipOf: unknown): string[] {
+  if (typeof clip !== 'string') return photos;
+  const from = photos.indexOf(String(clipOf));
+  const at = from >= 0 ? from : Math.max(0, photos.findIndex((p) => !isVideoClip(p)));
+  return photos.map((p, i) => (i === at ? clip : p));
+}
+
+/** The layout after its photos or footage were changed. A clip is kept only while its photo and its quality stay. */
+export function changeVideoFootage(layout: Record<string, unknown>, change: { photos?: string[]; footage?: VideoFootage }): Record<string, unknown> {
+  const { clip_url: clip, clip_of: of, clip_credits: _paid, footage, photos, ...rest } = layout;
+  const chosen = change.photos;
+  const playing = Boolean(clip) && (!chosen || chosen.includes(String(clip)));
+  const list = chosen && of ? [...new Set(chosen.map((p) => (p === clip ? String(of) : p)))] : chosen ?? photos;
+  const before = videoFootageOf(footage);
+  const wanted = change.footage ?? (chosen && clip && !playing ? 'photo' : before);
+  const kept = playing && wanted === before;
+  return {
+    ...rest, ...(list ? { photos: list } : {}),
+    ...(wanted === 'photo' ? {} : { footage: wanted === before ? footage : VIDEO_FOOTAGE_MODELS[wanted] }),
+    ...(kept ? { clip_url: clip, clip_of: of } : {}),
+  };
+}
+
 /** One area of the photo moves and the rest stays still, so the video is nothing without its clip. */
 export const videoNeedsFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' && l.live);
 export const videoNeedsClip = (scene: VideoScene): boolean => scene.wait != null;

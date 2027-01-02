@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Slider } from '@/components/core/ui/slider';
 import { Switch } from '@/components/core/ui/switch';
 import { Textarea } from '@/components/core/ui/textarea';
+import { HubSegmented } from '@/components/core/hub';
 import { brandPageUrl } from '@/utils/brandPage';
 import { countOf } from '@/utils/countOf';
 
@@ -19,12 +20,14 @@ import type { VideoTemplate, VideoTrack, VideoVoiceRow } from '../services/creat
 import {
   VIDEO_COPY_LABELS, VIDEO_COPY_LIMITS, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MUSIC_NONE, VIDEO_STYLES, VIDEO_STYLE_LABELS, VIDEO_TEMPOS, VIDEO_TEMPO_LABELS,
   VIDEO_TEMPO_RATES, cleanVideoCopy, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, type VideoCopy, type VideoExtras, type VideoFocus, type VideoSettings, type VideoStyle, type VideoTempo,
+  VIDEO_FOOTAGE, VIDEO_FOOTAGE_CREDITS, VIDEO_FOOTAGE_LABELS, videoTakesFootage, type VideoFootage,
   VIDEO_VOICE_CHARS, cleanVideoVoice, editVideoCaptions, isVideoClip, timeVideoScene, videoNeedsClip, videoSpeechFits, videoVoiceSeconds, type VideoVoice,
 } from '../videoScene';
+import { privatePhoto } from '../privatePhotos';
 import { VideoPhotosField, type VideoPhotoPicker } from './VideoPhotosField';
 import { VideoScenePreview, useClipSeconds, type VideoBrand } from './VideoScenePreview';
 
-export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string; photos?: string[]; focus?: VideoFocus; voice?: VideoVoice | null; captions?: string[] }
+export interface VideoDraft { copy: VideoCopy; settings: VideoSettings; name: string; photos?: string[]; focus?: VideoFocus; voice?: VideoVoice | null; captions?: string[]; footage?: VideoFootage }
 
 export const VideoTemplateDialog: React.FC<{
   template: VideoTemplate;
@@ -32,6 +35,7 @@ export const VideoTemplateDialog: React.FC<{
   photos: string[];
   /** Lets the photos be changed; `photos` are then the references a video keeps. */
   picker?: VideoPhotoPicker;
+  clip?: string | null;
   extras?: VideoExtras;
   brand: VideoBrand;
   ratio?: CreativeAspectRatio;
@@ -42,7 +46,7 @@ export const VideoTemplateDialog: React.FC<{
   voices?: VideoVoiceRow[];
   onClose: () => void;
   onSubmit: (draft: VideoDraft) => Promise<void>;
-}> = ({ template, initial, photos: given, picker, extras, brand, ratio, mode, submitLabel, tracks, voices = [], onClose, onSubmit }) => {
+}> = ({ template, initial, photos: given, picker, clip = null, extras, brand, ratio, mode, submitLabel, tracks, voices = [], onClose, onSubmit }) => {
   const { toast } = useToast();
   const [copy, setCopy] = useState<VideoCopy>(initial.copy);
   const [details, setDetails] = useState((initial.copy.details ?? []).join('\n'));
@@ -51,6 +55,7 @@ export const VideoTemplateDialog: React.FC<{
   const [settings, setSettings] = useState<VideoSettings>(initial.settings);
   const [name, setName] = useState(initial.name);
   const [focus, setFocus] = useState(extras?.focus ?? null);
+  const [footage, setFootage] = useState<VideoFootage>(initial.footage ?? 'photo');
   const [playing, setPlaying] = useState(false);
   const [misfit, setMisfit] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,6 +88,9 @@ export const VideoTemplateDialog: React.FC<{
   const timed = timeVideoScene(paced, tempo, clipSeconds, voiceSeconds);
   const noClip = mode === 'asset' && videoNeedsClip(template.scene) && !(filmed && isVideoClip(filmed)) ? 'This design needs a clip you filmed as its first picture.' : null;
   const living = mode === 'asset' && videoNeedsFootage(template.scene);
+  const canMove = mode === 'asset' && videoTakesFootage(template.scene) && !chosen.some((p) => privatePhoto(p) || (isVideoClip(p) && p !== clip));
+  const level: VideoFootage = living && footage === 'photo' ? 'moving' : footage;
+  const newClip = canMove && level !== 'photo' && !(clip && chosen.includes(clip) && level === initial.footage);
   const newMap = mode === 'asset' && videoNeedsMap(template.scene) && words.subhead !== extras?.map?.address;
   const problem = tooFew ?? noClip ?? videoDetailsProblem(template.scene, words) ?? videoLengthProblem(paced, tempo) ?? timed.problem ?? misfit;
   const blocked = busy || (mode === 'library' ? !name.trim() : missing.length > 0 || Boolean(problem));
@@ -90,7 +98,7 @@ export const VideoTemplateDialog: React.FC<{
   const submit = async () => {
     setBusy(true);
     try {
-      await onSubmit({ copy: words, settings, name: name.trim(), ...(picker ? { photos: chosen } : {}), ...(focus ? { focus } : {}), ...(mode === 'asset' ? { voice: spoken, ...(speech ? { captions } : {}) } : {}) });
+      await onSubmit({ copy: words, settings, name: name.trim(), ...(picker ? { photos: chosen } : {}), ...(focus ? { focus } : {}), ...(canMove ? { footage: level } : {}), ...(mode === 'asset' ? { voice: spoken, ...(speech ? { captions } : {}) } : {}) });
       onClose();
     } catch (e) {
       toast({ title: 'Not saved', description: (e as Error).message, variant: 'destructive' });
@@ -123,6 +131,18 @@ export const VideoTemplateDialog: React.FC<{
                   picker={{ ...picker, choices: [...picker.choices, ...Object.keys(uploaded)], shown: { ...picker.shown, ...uploaded } }}
                   onUploaded={(ref) => setUploaded((u) => ({ ...u, [ref]: ref }))}
                 />
+              </FormSection>
+            )}
+            {canMove && (
+              <FormSection title="Footage" description="Moving turns the photo into an AI clip under your words and logo. Premium films it in Full HD.">
+                <HubSegmented
+                  aria-label="Footage" value={level} onChange={setFootage}
+                  options={VIDEO_FOOTAGE.filter((f) => !living || f !== 'photo').map((f) => ({ value: f, label: VIDEO_FOOTAGE_LABELS[f] }))}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {newClip ? `A new clip adds ${VIDEO_FOOTAGE_CREDITS[level]} credits and takes a few minutes. An upright photo looks sharpest in an upright video.`
+                    : level === 'photo' ? 'The photo stays as it is.' : 'The clip this video already has is used again, at no extra cost.'}
+                </p>
               </FormSection>
             )}
             {living && (

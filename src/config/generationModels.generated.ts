@@ -324,6 +324,30 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
     "sort_order": 199
   },
   {
+    "id": "h3-max-1080p",
+    "display_name": "H3 Max 1080p",
+    "capability": "video",
+    "sub_capability": "image-to-video",
+    "provider": "fal",
+    "slug": "minimax/h3-max/image-to-video",
+    "version": null,
+    "adapter": "fal",
+    "input_requirements": {
+      "max_images": 2,
+      "min_images": 0,
+      "image_roles": [
+        "source",
+        "last_frame"
+      ],
+      "needs_prompt": true
+    },
+    "pricing_key": "h3-max-1080p",
+    "tier": "premium",
+    "status": "active",
+    "enabled": true,
+    "sort_order": 201
+  },
+  {
     "id": "ray-3.2-720p",
     "display_name": "Luma Ray3.2 720p",
     "capability": "video",
@@ -409,7 +433,7 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
  * from the array above; a hand-edit changes the rows and not this constant, and the build fails.
  * Between the two, both directions of drift are covered without a secret in CI.
  */
-export const PROJECTION_FINGERPRINT = 'ee26c1c5be55e86eb17a8efac826c3e8';
+export const PROJECTION_FINGERPRINT = '5a4d6c080ab9829663d1b10a20829da6';
 
 /** Model ids the registry knows about, for O(1) membership checks. */
 export const GENERATION_MODEL_IDS: ReadonlySet<string> = new Set(

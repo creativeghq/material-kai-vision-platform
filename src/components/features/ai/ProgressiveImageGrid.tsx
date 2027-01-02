@@ -42,6 +42,7 @@ const VIDEO_MODEL_OPTIONS: ReadonlyArray<{
   // The reel model, and the cheapest full clip on the list — 15s is the format, not a
   // limit. fal's post-train of MiniMax H3: rendered in seconds, and 768p is the right buy
   // for a reel because the social platforms recompress to ~1080x1920 anyway.
+  { value: 'h3-max-1080p', label: 'H3 Max 1080p', description: 'The same in Full HD, for finished posts', credits: 50 },
   { value: 'h3-max-768p', label: 'H3 Max 768p', description: "fal's H3 Max — 15s with stereo audio, in seconds", credits: 25 },
   { value: 'h3-max-480p', label: 'H3 Max 480p', description: 'The same at 480p, for drafts', credits: 15 },
   // Ray is the only one that interpolates between a first and a LAST frame — this room

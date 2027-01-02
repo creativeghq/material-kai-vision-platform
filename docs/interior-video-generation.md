@@ -24,6 +24,7 @@ The `generate-interior-video-v2` edge function routes to the optimal AI video mo
 | `gemini-omni-1.2-flash-1080p` | 30 | 15s | yes | Floor-plan flythroughs; Google upscales it from 720p |
 | `kling-v4.0` | 45 | 10s | no | Keeps the room exactly as photographed, 1080p. Takes about 4 minutes, so it is collected by cron |
 | `muse-video-2` | 45 | 30s | yes | Walkthroughs of a photo, and any clip that must hold product photos in shot (up to 19 `reference_image_urls`). 720p, no end frame |
+| `h3-max-1080p` | 50 | 15s | yes (stereo) | Full HD, refined from the 768p pass: Creative Studio's Premium footage |
 | `h3-max-768p` | 25 | 15s | yes (stereo) | Social reels — the cheapest full clip, rendered in seconds |
 | `h3-max-480p` | 15 | 15s | yes (stereo) | The same at 480p, for drafts |
 | `ray-3.2-720p` | 20 | 10s | no | First-to-last frame: ending on a specific image |
@@ -209,6 +210,7 @@ For social-media-specific short videos, the separate `generate-social-video` edg
 | Model | Credits |
 |---|---|
 | `h3-max-768p` (delegated) — **the default** | 25 |
+| `h3-max-1080p` (delegated) | 50 |
 | `h3-max-480p` (delegated) | 15 |
 | `kling-v4.0` (delegated) | 45 |
 | `muse-video-2` (delegated) — the default when product photos are passed | 45 |

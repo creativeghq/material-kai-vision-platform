@@ -627,7 +627,7 @@ Complete reference of all platform features and capabilities.
 
 | Model | Credits (max-length clip) | Provider |
 |---|---|---|
-| H3 Max 768p / 480p | 25 / 15 | fal |
+| H3 Max 1080p / 768p / 480p | 50 / 25 / 15 | fal |
 | Gemini Omni 1.2 Flash 1080p | 30 | Google |
 | Kling 4.0 | 45 | Replicate |
 | Muse Video 2 (up to 30s) | 45 | fal |

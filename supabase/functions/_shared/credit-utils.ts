@@ -62,6 +62,7 @@ const FALLBACK_PRICING: Record<string, ServicePricing> = {
   // null while Kling and Runway kept theirs (#363 follow-up).
   'gemini-omni-1.2-flash-1080p': { cost_per_unit: 0.1043, unit: 'second', markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
   // The default model for social video — the one most likely to be running when the DB is not.
+  'h3-max-1080p':         { cost_per_unit: 0.16,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
   'h3-max-768p':          { cost_per_unit: 0.08,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
   'h3-max-480p':          { cost_per_unit: 0.05,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
   'muse-video-2':         { cost_per_unit: 0.08,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },

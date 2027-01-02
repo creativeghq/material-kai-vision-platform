@@ -7397,6 +7397,7 @@
                       "gemini-omni-1.2-flash-1080p",
                       "kling-v4.0",
                       "muse-video-2",
+                      "h3-max-1080p",
                       "h3-max-768p",
                       "h3-max-480p",
                       "ray-3.2-720p",
@@ -10332,6 +10333,7 @@
                   "model": {
                     "type": "string",
                     "enum": [
+                      "h3-max-1080p",
                       "h3-max-768p",
                       "h3-max-480p",
                       "kling-v4.0",

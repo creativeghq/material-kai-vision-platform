@@ -8,7 +8,7 @@ import type { VideoDraft } from '../components/VideoTemplateDialog';
 import { svgToPng } from '../logoImage';
 import { isPicturePath, privatePhoto, privatePhotoRef, signPrivatePhotos } from '../privatePhotos';
 import { asVideoCritique, asVideoOpenings, type VideoOpenings } from '../videoCoach';
-import { type VideoCopy, type VideoFocus, type VideoScene, type VideoSettings, type VideoVoice } from '../videoScene';
+import { type VideoCopy, type VideoFocus, type VideoFootage, type VideoScene, type VideoSettings, type VideoVoice } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -233,9 +233,9 @@ export const creativeStudioService = {
     if (!data?.length) throw new Error('You cannot change this plan.');
   },
 
-  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings; photos?: string[]; focus?: VideoFocus; voice?: VideoVoice | null; captions?: string[] }): Promise<void> {
+  async renderVideo(assetId: string, input: { copy: VideoCopy; settings: VideoSettings; photos?: string[]; focus?: VideoFocus; footage?: VideoFootage; voice?: VideoVoice | null; captions?: string[] }): Promise<void> {
     const { error } = await supabase.functions.invoke('render-template-video', {
-      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings, photos: input.photos, focus: input.focus, captions: input.captions,
+      body: { action: 'start', asset_id: assetId, copy: input.copy, settings: input.settings, photos: input.photos, focus: input.focus, footage: input.footage, captions: input.captions,
         ...(input.voice === undefined ? {} : { voice: { voice_text: input.voice?.text ?? '', voice: input.voice?.voice } }) },
     });
     if (error) throw await edgeError(error, 'The video could not be started');

@@ -97,6 +97,7 @@ first (`generate_image` puts one there, and `generate_video` reads it off the po
 | Model | Credits | Notes |
 |---|---|---|
 | `h3-max-768p` **(default)** | 25 | 5–15s with stereo audio. The reel format itself. |
+| `h3-max-1080p` | 50 | Same in Full HD. |
 | `h3-max-480p` | 15 | Same, cheaper. |
 | `muse-video-2` | 45 | Up to 30s with audio. The default when product photos must stay in shot. |
 | `ray-3.2-720p/1080p` | 20 / 70 | Interpolates to a LAST frame. |
@@ -221,7 +222,7 @@ The `SocialAccountsTab` component (`src/modules/social-media/components/SocialAc
 |--------|---------|
 | Caption generation (3 variants) | 2 cr |
 | Social image (Nano Banana 3) | 6 cr |
-| Video — H3 Max 480p / 768p | 15 / 25 cr |
+| Video — H3 Max 480p / 768p / 1080p | 15 / 25 / 50 cr |
 | Video — Gemini Omni 1.2 Flash | 30 cr |
 | Video — Kling 4.0 | 45 cr |
 | Video — Muse Video 2 | 45 cr |

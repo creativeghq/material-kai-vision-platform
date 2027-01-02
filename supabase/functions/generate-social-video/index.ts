@@ -14,7 +14,7 @@ const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 // Must be generate-interior-video-v2 VideoModel keys; the generator prices and charges them.
 const SUPPORTED_MODELS = new Set<string>([
   'kling-v4.0', 'gemini-omni-1.2-flash-1080p', 'muse-video-2',
-  'h3-max-768p', 'h3-max-480p',
+  'h3-max-1080p', 'h3-max-768p', 'h3-max-480p',
   'ray-3.2-720p', 'ray-3.2-1080p',
 ]);
 

@@ -39,7 +39,8 @@ type AspectRatio = '16:9' | '9:16' | '1:1';
 
 
 /** fal takes the tier as a parameter and bills each differently, so the model id carries it. */
-const H3MAX_RESOLUTION: Partial<Record<VideoModel, '480P' | '768P'>> = {
+const H3MAX_RESOLUTION: Partial<Record<VideoModel, '480P' | '768P' | '1080P'>> = {
+  'h3-max-1080p': '1080P',
   'h3-max-768p': '768P',
   'h3-max-480p': '480P',
 };

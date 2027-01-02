@@ -5,10 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { stripComments } from '../helpers/stripComments';
 import { BRAND_KIT_FONTS, FONTSOURCE_PINS, brandFontFamilies } from '@/modules/creative-studio/creativeVocabulary';
 import { mainColours } from '@/modules/creative-studio/logoImage';
+import { CREDIT_COSTS } from '../../supabase/functions/_shared/video-models';
 import { drawStreets } from '../../supabase/functions/_shared/creative-studio/street-map';
 import { VIDEO_THREE_VERSION, cleanVideoModel, mountVideoModel } from '@/modules/creative-studio/videoModel';
 import {
-  VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
+  VIDEO_FOOTAGE_CREDITS, VIDEO_FOOTAGE_MODELS, changeVideoFootage, videoPhotosWithClip, VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
   mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, videoNeedsFootage, cleanVideoFocus, cleanVideoMap, isVideoClip, editVideoCaptions, timeVideoScene, videoCaptionLines, videoSpeechFits, videoCoverOf, videoCoverPath, type SceneElement, type VideoFx, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
@@ -241,6 +242,20 @@ describe('Creative Studio template videos', () => {
     const fn = read('supabase/functions/render-template-video/index.ts');
     expect(fn).toMatch(/refundCredits\(db, userId, asset\.workspace_id, credits - clip, OPERATION/);
     expect(fn).toMatch(/\.eq\('job_id', asset\.job_id\)\.eq\('status', 'rendering'\)/);
+  });
+
+  it('keeps a paid clip while its photo and quality stay, and drops it when either changes', () => {
+    const made = { template: 't', footage: VIDEO_FOOTAGE_MODELS.moving, clip_url: 'clip.mp4', clip_of: 'a.jpg', clip_credits: 25, photos: ['b.jpg', 'a.jpg'] };
+    expect(changeVideoFootage(made, { photos: ['clip.mp4', 'c.jpg'], footage: 'moving' })).toMatchObject({ clip_url: 'clip.mp4', clip_of: 'a.jpg', photos: ['a.jpg', 'c.jpg'] });
+    expect(changeVideoFootage(made, { footage: 'premium' })).toEqual({ template: 't', footage: VIDEO_FOOTAGE_MODELS.premium, photos: ['b.jpg', 'a.jpg'] });
+    expect(changeVideoFootage(made, { photos: ['b.jpg', 'clip.mp4'], footage: 'photo' })).toEqual({ template: 't', photos: ['b.jpg', 'a.jpg'] });
+    expect(changeVideoFootage(made, { photos: ['c.jpg'] })).toEqual({ template: 't', photos: ['c.jpg'] });
+    expect(changeVideoFootage({ ...made, footage: 'muse-video-2' }, { footage: 'moving' })).toMatchObject({ footage: 'muse-video-2', clip_url: 'clip.mp4' });
+    expect(videoPhotosWithClip(['b.jpg', 'a.jpg'], 'clip.mp4', 'a.jpg')).toEqual(['b.jpg', 'clip.mp4']);
+  });
+
+  it('quotes the footage at the price the generator charges', () => {
+    for (const f of ['moving', 'premium'] as const) expect(VIDEO_FOOTAGE_CREDITS[f]).toBe(CREDIT_COSTS[VIDEO_FOOTAGE_MODELS[f]]);
   });
 
   it('knows a clip from a photo, and keeps footage off a before/after slider', () => {

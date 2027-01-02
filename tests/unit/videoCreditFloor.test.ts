@@ -25,6 +25,7 @@ const PROVIDER_USD_PER_SECOND: Record<string, number> = {
   // which is why the model it replaced was priced at a single 2K rate. These are the
   // REGULAR rates from 2026-09-01, not the launch promo ($0.04/$0.025): a promo rate
   // mirrored here would pass a floor the invoice stops clearing a week later.
+  'h3-max-1080p': 0.16,
   'h3-max-768p': 0.08,
   'h3-max-480p': 0.05,
   // Luma Ray3.2. Luma prices per CLIP and the curve is not linear — 720p is $0.30 for

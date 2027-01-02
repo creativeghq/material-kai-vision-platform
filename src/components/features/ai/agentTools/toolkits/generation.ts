@@ -313,6 +313,7 @@ export const GENERATION_TOOLKITS: ToolkitDefinition[] = [
             { value: 'gemini-omni-1.2-flash-1080p', label: 'Gemini Omni 1080p — 15s with audio, 30 credits' },
             { value: 'kling-v4.0', label: 'Kling 4.0 — 1080p, keeps the room exact, 45 credits' },
             { value: 'muse-video-2', label: 'Muse Video 2 — up to 30s with audio, 45 credits' },
+            { value: 'h3-max-1080p', label: 'H3 Max 1080p — 15s Full HD with audio, 50 credits' },
             { value: 'h3-max-768p', label: 'H3 Max 768p — 15s with audio, 25 credits' },
             { value: 'h3-max-480p', label: 'H3 Max 480p — 15s with audio, 15 credits' },
             { value: 'ray-3.2-720p', label: 'Luma Ray3.2 720p — first-to-last frame, 20 credits' },
