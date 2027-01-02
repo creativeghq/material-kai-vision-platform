@@ -106,6 +106,12 @@ describe('Premium films', () => {
     expect(engine.match(/skip\(/g)).toHaveLength(2);
   });
 
+  it('a film made again keeps the price of the clips it reuses, until they are on a post', () => {
+    const edge = read('supabase/functions/render-template-video/index.ts');
+    expect(edge).toContain('ready.film && !asset.social_post_id ? keptClipPrices(asset.layout, ready.film.film) : {}');
+    expect(edge).toContain('const paid = keptClipPrices(asset.layout, film);');
+  });
+
   it('a corrected script is reviewed again instead of keeping the old refusal', () => {
     const edge = read('supabase/functions/render-template-video/index.ts');
     const save = edge.slice(edge.indexOf('async function saveFilm('), edge.indexOf('async function hiddenPhotos('));

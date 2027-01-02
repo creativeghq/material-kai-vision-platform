@@ -1792,7 +1792,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
       const high = 210 * unit;
       const top = inner.y + inner.h - high;
       names.forEach((name, i) => {
-        const [from, to] = [starts[i] + 0.45, i === names.length - 1 ? Infinity : starts[i + 1]];
+        const [from, to] = [starts[i] + 0.2, i === names.length - 1 ? Infinity : starts[i + 1]];
         const line = el(node, `position:absolute;left:0;top:0;width:${px(5 * unit)};height:${px(h)};background:${colors.accent};transform-origin:0 0;`);
         const ring = el(node, `position:absolute;left:${px(-44 * unit)};top:${px(-44 * unit)};width:${px(88 * unit)};height:${px(88 * unit)};box-sizing:border-box;border:${px(7 * unit)} solid ${colors.accent};border-radius:50%;`);
         const dot = el(node, `position:absolute;left:${px(-15 * unit)};top:${px(-15 * unit)};width:${px(30 * unit)};height:${px(30 * unit)};border-radius:50%;background:${colors.accent};`);
@@ -1812,10 +1812,10 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           dot.style.transform = `translate(${px(x)},${px(y)}) scale(${into})`;
           const wide = text.clientWidth;
           text.style.transform = `translateX(${px(Math.max(0, Math.min(inner.w - wide, x - inner.x - wide / 2)))})`;
-          const open = clamp((t - from - 0.2) / 0.45);
+          const open = clamp((t - from - 0.1) / 0.3);
           box.style.clipPath = open >= 1 ? 'none' : `inset(0 ${(1 - easing(open)) * 100}% 0 0)`;
         });
-        cue({ at: l.at + lead + i * span + 0.4, sound: 'tick', gain: 0.9, dur: 0 });
+        cue({ at: l.at + lead + i * span + 0.2, sound: 'tick', gain: 0.9, dur: 0 });
         cue({ at: l.at + lead + i * span, sound: 'soft-whoosh', gain: 0.5 });
       });
       enter(node, l, l, () => undefined, false);
@@ -1980,7 +1980,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           const [long, wait] = [(46 + luck(i + 77) ** 2 * 150) * unit, luck(i + 33)];
           const branch = el(node, `position:absolute;left:${px(x)};top:${px(y)};width:0;height:0;transform-origin:0 0;transform:rotate(${a + (luck(i + 5) - 0.5) * 50}deg);`);
           const needle = (left: number, reach: number, turn: number, late: number) => {
-            const line = el(el(branch, `position:absolute;left:${px(left)};top:0;width:0;height:0;transform:rotate(${turn}deg);`), `position:absolute;left:0;top:0;width:${px(reach)};height:${px(2.4 * unit)};background:linear-gradient(to right,rgba(255,255,255,0.9),rgba(255,255,255,0));transform-origin:0 50%;`);
+            const line = el(el(branch, `position:absolute;left:${px(left)};top:0;width:0;height:0;transform:rotate(${turn}deg);`), `position:absolute;left:0;top:0;width:${px(reach)};height:${px(2.4 * unit)};background:linear-gradient(to right,rgba(255,255,255,0.55),rgba(255,255,255,0));transform-origin:0 50%;`);
             draws.push((t) => { line.style.transform = `scaleX(${clamp((t - begin - wait - late) / 0.45)})`; });
           };
           needle(0, long, 0, 0);

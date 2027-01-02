@@ -288,12 +288,15 @@ async function finishCheck(db: DbClient, asset: any, userId: string, result: Vid
 interface ReadyVoice extends VideoVoice { provider_voice: string; language: string | null }
 interface Ready { voice: ReadyVoice | null; speech: VideoSpeech | null; clip: { url: string; seconds: number; sound: boolean } | null; paced: VideoScene; tempo: number; film: { film: VideoFilm; library: FilmLibrary } | null; template: any; copy: VideoCopy; settings: VideoSettings; photos: string[]; model: VideoModel | null; map: VideoMap | null; focus: VideoFocus | null; spec: any; seconds: number; compliance: unknown }
 
+const keptClipPrices = (layout: any, film: VideoFilm): Record<string, number> =>
+  Object.fromEntries(film.shots.flatMap((s) => (!s.job_id && s.clip_url && layout.clip_paid?.[s.clip_url] ? [[s.clip_url, Number(layout.clip_paid[s.clip_url])]] : [])));
+
 /** Orders the clips of a film one after another; each job is written down at once, because it is already paid for. */
 async function makeFilmClips(db: DbClient, asset: any, ready: Ready, jwt: string, userId: string): Promise<void> {
   const { film, library } = ready.film!;
   const shots = film.shots.map((s) => ({ ...s }));
   const timed = timeVideoFilm(film, library.kinds, ready.tempo, ready.speech, Boolean(ready.voice)).shots;
-  let layout = { ...asset.layout, film: { ...film, shots }, clip_paid: {} as Record<string, number>, clip_credits: 0 };
+  let layout = { ...asset.layout, film: { ...film, shots }, clip_paid: { ...asset.layout.clip_paid } as Record<string, number>, clip_credits: Number(asset.layout.clip_credits ?? 0) };
   let problem: string | null = null;
   for (const i of filmShotsToFilm(film)) {
     const shot = shots[i];
@@ -326,7 +329,7 @@ async function collectFilmClips(db: DbClient, asset: any, userId: string): Promi
   const open = ids.filter((id) => byId.has(id) && byId.get(id)!.status !== 'failed' && !(byId.get(id)!.status === 'completed' && byId.get(id)!.video_url));
   if (open.length) return jsonResponse({ success: true, status: 'rendering', stage: 'footage', filmed: ids.length - open.length, to_film: ids.length });
   const before = (asset.layout.clip_paid ?? {}) as Record<string, number>;
-  const paid: Record<string, number> = {};
+  const paid = keptClipPrices(asset.layout, film);
   const failed: string[] = [];
   const shots = film.shots.map(({ job_id, ...s }, i) => {
     if (!job_id) return s;
@@ -675,15 +678,18 @@ async function start(db: DbClient, asset: any, plan: any, body: Body, userId: st
     .eq('id', asset.id).eq('status', asset.status).select('id');
   if (!claimed?.length) return fail('This video changed while it was starting; read it again.', 409);
 
+  // Clips of a film that never reached a post are still part of what it costs; once posted, they are on that post's bill.
+  const kept = ready.film && !asset.social_post_id ? keptClipPrices(asset.layout, ready.film.film) : {};
+  const keptCredits = Object.values(kept).reduce((a, b) => a + b, 0);
   if (ready.film && filmShotsToFilm(ready.film.film).length) {
-    const waiting = { ...asset, credits_used: 0, render_ref: null, layout: { ...asset.layout, speech_credits: 0, clip_credits: 0 } };
+    const waiting = { ...asset, credits_used: keptCredits, render_ref: null, layout: { ...asset.layout, speech_credits: 0, clip_paid: kept, clip_credits: keptCredits } };
     const { error: filmErr } = await db.from('creative_assets').update({ layout: waiting.layout, ...(ready.compliance ? { compliance: ready.compliance } : {}) }).eq('id', asset.id);
     if (filmErr) return giveUp(db, waiting, userId, `The film could not be started: ${filmErr.message}`);
     runInBackground(makeFilmClips(db, waiting, ready, jwt, userId), 'render-template-video:film');
     return jsonResponse({ success: true, status: 'rendering', stage: 'footage' });
   }
   const still = !ready.film && asset.layout.footage && !asset.layout.clip_url ? ready.photos.find((p) => !isVideoClip(p)) : null;
-  if (!still) return renderStage(db, { ...asset, credits_used: 0, layout: { ...asset.layout, clip_credits: 0, clip_paid: undefined, speech_credits: 0 } }, ready, userId);
+  if (!still) return renderStage(db, { ...asset, credits_used: 0, layout: { ...asset.layout, clip_credits: keptCredits, clip_paid: ready.film ? kept : undefined, speech_credits: 0 } }, ready, userId);
   const { layout: before } = asset;
   const waiting = { ...asset, credits_used: 0, render_ref: null, layout: { ...before, clip_of: still, ...ready.settings, ...ready.copy, voice_text: ready.voice?.text, voice: ready.voice?.voice, speech_credits: 0 } };
   const { error: layoutErr } = await db.from('creative_assets').update({ layout: waiting.layout, ...(ready.compliance ? { compliance: ready.compliance } : {}) }).eq('id', asset.id);

@@ -98,7 +98,7 @@ export const asVideoQuality = (v: unknown): VideoQuality | null =>
   v && typeof v === 'object' && typeof (v as VideoQuality).video_url === 'string' && typeof (v as VideoQuality).verdict === 'string' ? v as VideoQuality : null;
 
 export const qualityStills = (scenes: readonly QualityScene[]): Array<{ scene: number; at: number }> =>
-  scenes.flatMap((s, i) => (s.filmed ? [0.25, 0.85] : [0.85]).map((part) => ({ scene: i + 1, at: Math.round((s.start + s.seconds * part) * 10) / 10 })));
+  scenes.flatMap((s, i) => (s.filmed ? [0.25, 0.85] : [0.95]).map((part) => ({ scene: i + 1, at: Math.round((s.start + s.seconds * part) * 10) / 10 })));
 export const qualityUnits = (scenes: readonly QualityScene[]): number => qualityStills(scenes).length + scenes.filter((s) => s.filmed).length;
 
 /** The reviewer names faults; whether they hold the video back is decided here. */
