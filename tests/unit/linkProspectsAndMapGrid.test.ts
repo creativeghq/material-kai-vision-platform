@@ -38,6 +38,11 @@ describe('link prospects', () => {
     expect(emailsOn('<p>Call us</p>', 'list.gr')).toEqual([]);
   });
 
+  it('a listing page prints the addresses of the businesses it lists, never who to ask', () => {
+    expect(emailsOn('rival@gmail.com', 'list.gr', true)).toEqual([]);
+    expect(emailsOn('rival@gmail.com info@list.gr', 'list.gr', true)).toEqual(['info@list.gr']);
+  });
+
   it('a privacy or accessibility mailbox is not who to ask', () => {
     expect(emailsOn('accessibility@big.gr dpo@list.gr info@list.gr', 'list.gr')).toEqual(['info@list.gr']);
   });

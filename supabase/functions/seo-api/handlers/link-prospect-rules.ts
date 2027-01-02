@@ -63,12 +63,12 @@ export function mergeCandidates(sightings: Sighting[], exclude: string[], limit:
 const EMAIL = /[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,15}/gi;
 const NOT_AN_ADDRESS = /\.(png|jpe?g|gif|webp|svg|css|js|woff2?)$|@(example|sentry|domain|email)\.|^(no-?reply|donotreply|accessibility|prosvasimotita|privacy|gdpr|dpo|abuse|legal)@/i;
 
-/** Addresses printed on the page, the site's own domain first. Nothing is ever composed from a name. */
-export function emailsOn(html: string, domain: string): string[] {
+/** Addresses printed on the page, the site's own domain first. `ownOnly` for a listing page, where the rest belong to the businesses it lists. */
+export function emailsOn(html: string, domain: string, ownOnly = false): string[] {
   const text = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/&#64;|&commat;|%40/gi, '@');
   const found = [...new Set((text.match(EMAIL) ?? []).map((e) => e.toLowerCase()))].filter((e) => !NOT_AN_ADDRESS.test(e));
   const own = (e: string) => (within(e.split('@')[1], domain) ? 0 : 1);
-  return found.sort((a, b) => own(a) - own(b)).slice(0, 5);
+  return found.filter((e) => !ownOnly || own(e) === 0).sort((a, b) => own(a) - own(b)).slice(0, 5);
 }
 
 const CONTACT = /contact|kontakt|contatt|epikoin|επικοιν|about|sxetika|σχετικ|impressum|advertis|diafim|διαφημ/iu;

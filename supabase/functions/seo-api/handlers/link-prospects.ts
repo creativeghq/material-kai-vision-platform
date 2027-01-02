@@ -264,7 +264,7 @@ export async function handleLinkProspectDraft(req: Request, body: any): Promise<
     const contacts = [...new Set(seen.flatMap((s) => contactPages(s.html, s.url)))].filter((u) => hostOf(u) === p.domain).slice(0, 2);
     const read = await Promise.all(contacts.map(async (url) => ({ url, html: (await readPage(url)).html })));
     const places = [...read.filter((r): r is { url: string; html: string } => !!r.html), ...seen];
-    const hit = places.map((s) => ({ url: s.url, emails: emailsOn(s.html, p.domain) })).find((s) => s.emails.length);
+    const hit = places.map((s) => ({ url: s.url, emails: emailsOn(s.html, p.domain, !contacts.includes(s.url)) })).find((s) => s.emails.length);
 
     const us = await siteFacts(db, website);
     const text = (page.html ?? '').replace(/<(script|style|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
