@@ -365,7 +365,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                   <TableHead>Manufacturer</TableHead>
                   <TableHead>Embedding</TableHead>
                   <TableHead>Web Enrichment</TableHead>
-                  <TableHead>Sellable Online</TableHead>
+                  <TableHead>Online Store</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -452,10 +452,10 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ workspaceId, jobIdFilt
                         const { met, total, blocked } = readinessSummary(r);
                         return (
                           <span
-                            className={`text-xs ${blocked ? 'text-[hsl(var(--text-failed))]' : met === total ? 'text-foreground' : 'text-[hsl(var(--accent-text))]'}`}
-                            title={blocked ? 'No published price — the embed cannot serve this product at all' : `${met} of ${total} ready`}
+                            className={`text-xs ${blocked ? 'text-muted-foreground' : met === total ? 'text-foreground' : 'text-[hsl(var(--accent-text))]'}`}
+                            title={blocked ? 'No price is switched on for the online store. This does not affect the product status.' : `${met} of ${total} ready`}
                           >
-                            {blocked ? 'Not published' : `${met}/${total}`}
+                            {blocked ? 'No Online Price' : `${met}/${total}`}
                           </span>
                         );
                       })()}
