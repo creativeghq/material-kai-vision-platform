@@ -112,6 +112,13 @@ describe('Premium films', () => {
     expect(edge).toContain('const paid = keptClipPrices(asset.layout, film);');
   });
 
+  it('a video the check rejected stays rejected when its new version cannot be made', () => {
+    const edge = read('supabase/functions/render-template-video/index.ts');
+    expect(edge).toContain("quality: asset.status === 'held' ? asset.quality : null");
+    expect(edge.match(/\.\.\.beforeTry\(/g)).toHaveLength(2);
+    expect(edge).not.toMatch(/status: \w+(\.output_url)? \? 'done' : 'failed'/);
+  });
+
   it('a corrected script is reviewed again instead of keeping the old refusal', () => {
     const edge = read('supabase/functions/render-template-video/index.ts');
     const save = edge.slice(edge.indexOf('async function saveFilm('), edge.indexOf('async function hiddenPhotos('));

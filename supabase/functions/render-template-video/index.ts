@@ -140,12 +140,20 @@ async function settle(db: DbClient, asset: any, patch: Record<string, unknown>):
   return Boolean(data?.length);
 }
 
+/** What a video goes back to when a new version of it could not be made: a rejected one stays rejected. */
+function beforeTry(asset: any, reason: string): { status: string; error: string | null } {
+  if (!asset.output_url) return { status: 'failed', error: reason };
+  const check = asVideoQuality(asset.quality);
+  if (check?.verdict !== 'hold') return { status: 'done', error: null };
+  const why = check.problems.map((p) => p.problem).join(' ') || check.note;
+  return { status: 'held', error: `Held back by the quality check. ${why} The new version could not be made: ${reason}`.slice(0, 900) };
+}
+
 async function giveUp(db: DbClient, asset: any, userId: string, reason: string): Promise<Response> {
   const credits = Number(asset.credits_used ?? 0);
-  const kept = Boolean(asset.output_url);
   // The clip and the voice are kept for the next try, so only the render is refunded.
   const clip = Math.min(credits, Number(asset.layout?.clip_credits ?? 0) + Number(asset.layout?.speech_credits ?? 0));
-  const won = await settle(db, asset, { status: kept ? 'done' : 'failed', error: kept ? null : reason, credits_used: clip });
+  const won = await settle(db, asset, { ...beforeTry(asset, reason), credits_used: clip });
   if (won && credits > clip) await refundCredits(db, userId, asset.workspace_id, credits - clip, OPERATION, { plan_id: asset.plan_id, asset_id: asset.id });
   return jsonResponse({ success: true, status: 'failed', error: reason, video_url: asset.output_url ?? null, refunded: won ? credits - clip : 0 });
 }
@@ -673,8 +681,9 @@ async function start(db: DbClient, asset: any, plan: any, body: Body, userId: st
   if (!(await renderers(db)).some((r) => !r.own || !ready.model)) return fail('The video renderer is not configured.', 503);
 
   // The claim: a second start finds the status changed and neither renders nor charges.
+  asset = { ...asset, quality: asset.status === 'held' ? asset.quality : null };
   const { data: claimed } = await db.from('creative_assets')
-    .update({ status: 'rendering', started_at: new Date().toISOString(), render_ref: null, job_id: null, error: null, credits_used: 0, quality: null })
+    .update({ status: 'rendering', started_at: new Date().toISOString(), render_ref: null, job_id: null, error: null, credits_used: 0, quality: asset.quality })
     .eq('id', asset.id).eq('status', asset.status).select('id');
   if (!claimed?.length) return fail('This video changed while it was starting; read it again.', 409);
 
@@ -703,7 +712,7 @@ async function renderStage(db: DbClient, asset: any, ready: Ready, userId: strin
   let spent = clipCredits;
   const { template, copy, settings } = ready;
   const release = async (error: string, status: number) => {
-    await db.from('creative_assets').update({ status: asset.output_url ? 'done' : 'failed', error: asset.output_url ? null : error, credits_used: spent })
+    await db.from('creative_assets').update({ ...beforeTry(asset, error), credits_used: spent })
       .eq('id', asset.id).eq('status', 'rendering').is('render_ref', null);
     return fail(error, status);
   };
