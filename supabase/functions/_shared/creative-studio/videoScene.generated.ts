@@ -648,16 +648,17 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     return img;
   };
   const players: SceneElement[] = [];
-  /** Fills [from, to] with one clip: slowed when it is short, never looped. */
+  /** Fills [from, to] with one clip: slowed when it is short, never looped, and cut at its start when long, because what was filmed for happens at its end. */
   const clip = (parent: SceneElement, src: string, fit: string, from: number, to: number) => {
     const css = `position:absolute;inset:0;width:100%;height:100%;object-fit:${fit};display:block;`;
     const rate = (length: number) => Math.min(1, length / Math.max(0.1, to - from));
+    const skip = (length: number) => Math.max(0, length - (to - from));
     const frames = spec.clips?.[src];
     if (frames) {
       const img = image(parent, `${frames.base}1.jpg`, fit);
       let shown = 1;
       draws.push((t) => {
-        const n = Math.min(frames.count, 1 + Math.floor(clamp((t - from) / (to - from)) * (to - from) * rate(frames.count / frames.fps) * frames.fps));
+        const n = Math.min(frames.count, 1 + Math.floor((skip(frames.count / frames.fps) + clamp((t - from) / (to - from)) * (to - from) * rate(frames.count / frames.fps)) * frames.fps));
         if (n !== shown) { shown = n; img.src = `${frames.base}${n}.jpg`; }
       });
       return img;
@@ -673,7 +674,7 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     let last = -1;
     draws.push((t) => {
       const speed = rate(video.duration || to - from);
-      const want = Math.max(0, Math.min(t, to) - from) * speed;
+      const want = skip(video.duration || 0) + Math.max(0, Math.min(t, to) - from) * speed;
       const running = t > last && t - last < 0.25 && t >= from && t < to;
       last = t;
       if (running) {
@@ -1809,6 +1810,8 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           line.style.transform = `translate(${px(x - 2.5 * unit)},${px(y)}) scaleY(${(reach / h) * clamp(p)})`;
           ring.style.transform = `translate(${px(x)},${px(y)}) scale(${(0.5 + 0.5 * p) * (1 + 0.14 * Math.sin((t - from) * 5))})`;
           dot.style.transform = `translate(${px(x)},${px(y)}) scale(${into})`;
+          const wide = text.clientWidth;
+          text.style.transform = `translateX(${px(Math.max(0, Math.min(inner.w - wide, x - inner.x - wide / 2)))})`;
           const open = clamp((t - from - 0.2) / 0.45);
           box.style.clipPath = open >= 1 ? 'none' : `inset(0 ${(1 - easing(open)) * 100}% 0 0)`;
         });
@@ -1910,10 +1913,12 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
     } else if (l.type === 'ladder' || l.type === 'bars') {
       const names = copy.details ?? [];
       const area = { x: inner.x + l.x * inner.w, y: inner.y + l.y * inner.h, w: l.w * inner.w, h: l.h * inner.h };
+      if (H > W * 1.3) area.h = Math.max(area.h, H * 0.78 - area.y);
       const ink = scene.background === 'light' ? colors.dark : colors.light;
       const n = names.length;
       if (!n) continue;
       const each = Math.min(area.h / n, 200 * unit);
+      const size = (l.size ?? 58) * Math.min(1.45, Math.max(1, each / (120 * unit)));
       const read = names.map((d) => /^(.+?):\s*(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(d));
       const values = read.map((r) => Number(r?.[2].replace(',', '.') ?? 0));
       const most = Math.max(...values, 0.0001);
@@ -1928,8 +1933,8 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         const bar = el(row, `position:absolute;left:0;${thin ? `bottom:0;height:${px(34 * unit)}` : 'top:0;height:100%'};width:${px(area.w * share)};background:${ink};transform-origin:0 50%;border-radius:${px(6 * unit)};`);
         const lit = el(row, `position:absolute;left:0;${thin ? `bottom:0;height:${px(34 * unit)}` : 'top:0;height:100%'};width:${px(area.w * share)};background:${colors.accent};transform-origin:0 50%;border-radius:${px(6 * unit)};`);
         const box = el(row, `position:absolute;left:${px(thin ? 0 : 28 * unit)};top:0;width:${px(thin ? area.w : Math.max(area.w * 0.3, area.w * share - 56 * unit))};height:${px(each - (thin ? 62 : 16) * unit)};display:flex;align-items:${thin ? 'flex-end' : 'center'};justify-content:space-between;gap:${px(20 * unit)};`);
-        const text = el(box, `min-width:0;font-weight:700;line-height:1.1;color:${ink};${type(l.size ?? 58)}`, label);
-        const value = thin ? el(box, `flex:none;font-weight:700;line-height:1.1;color:${ours ? colors.accent : ink};font-variant-numeric:tabular-nums;${type(l.size ?? 58)}`) : null;
+        const text = el(box, `min-width:0;font-weight:700;line-height:1.1;color:${ink};${type(size)}`, label);
+        const value = thin ? el(box, `flex:none;font-weight:700;line-height:1.1;color:${ours ? colors.accent : ink};font-variant-numeric:tabular-nums;${type(size)}`) : null;
         stacks.push({ box, el: text });
         draws.push((t) => {
           const p = easing(clamp((t - at) / 0.6));
@@ -1960,21 +1965,26 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           draws.push((t) => { const y = ((luck(i + 500) + (t + 3) * (1.2 + far * 1.1)) % 1) * (h + tall * 2) - tall; drop.style.transform = `translate(${px(-y * 0.07)},${px(y)}) rotate(4deg)`; });
         }
       } else if (l.kind === 'frost') {
-        const chill = el(node, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(214,232,248,0.05) 30%,rgba(238,247,255,0.9) 100%);');
-        draws.push((t) => { chill.style.opacity = String(smooth(clamp((t - begin) / 1.6))); });
-        for (let i = 0; i < 30; i++) {
-          const along = (i + luck(i) * 0.6) / 30;
+        const ice = el(node, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(226,239,250,0) 42%,rgba(232,243,252,0.5) 74%,rgba(246,251,255,0.92) 100%);backdrop-filter:blur(9px) brightness(1.06);');
+        draws.push((t) => {
+          const grown = smooth(clamp((t - begin) / 1.8));
+          const mask = `radial-gradient(ellipse at 50% 42%,transparent ${92 - 48 * grown}%,#000 ${128 - 40 * grown}%)`;
+          ice.style.setProperty('-webkit-mask-image', mask);
+          ice.style.setProperty('mask-image', mask);
+        });
+        for (let i = 0; i < 90; i++) {
+          const along = (i + luck(i) * 0.9) / 90;
           const side = Math.floor(along * 4);
           const f = (along * 4) % 1;
           const [x, y, a] = [[f * w, 0, 90], [w, f * h, 180], [w - f * w, h, 270], [0, h - f * h, 0]][side];
-          const [long, wait] = [(190 + luck(i + 77) * 330) * unit, luck(i + 33) * 0.7];
-          const branch = el(node, `position:absolute;left:${px(x)};top:${px(y)};width:${px(long)};height:0;transform-origin:0 0;transform:rotate(${a + (luck(i + 5) - 0.5) * 64}deg);`);
-          const needle = (left: number, reach: number, turn: number, thick: number, late: number) => {
-            const line = el(el(branch, `position:absolute;left:${px(left)};top:0;width:0;height:0;transform:rotate(${turn}deg);`), `position:absolute;left:0;top:0;width:${px(reach)};height:${px(thick * unit)};background:linear-gradient(to right,rgba(250,253,255,0.95),rgba(250,253,255,0.2));transform-origin:0 50%;`);
+          const [long, wait] = [(46 + luck(i + 77) ** 2 * 150) * unit, luck(i + 33)];
+          const branch = el(node, `position:absolute;left:${px(x)};top:${px(y)};width:0;height:0;transform-origin:0 0;transform:rotate(${a + (luck(i + 5) - 0.5) * 50}deg);`);
+          const needle = (left: number, reach: number, turn: number, late: number) => {
+            const line = el(el(branch, `position:absolute;left:${px(left)};top:0;width:0;height:0;transform:rotate(${turn}deg);`), `position:absolute;left:0;top:0;width:${px(reach)};height:${px(2.4 * unit)};background:linear-gradient(to right,rgba(255,255,255,0.9),rgba(255,255,255,0));transform-origin:0 50%;`);
             draws.push((t) => { line.style.transform = `scaleX(${clamp((t - begin - wait - late) / 0.45)})`; });
           };
-          needle(0, long, 0, 5, 0);
-          for (let k = 1; k < 6; k++) for (const s of [-1, 1]) needle((long * k) / 6.5, long * (0.34 - k * 0.045), s * 55, 3, 0.1 + k * 0.08);
+          needle(0, long, 0, 0);
+          for (let k = 1; k < 5; k++) for (const s of [-1, 1]) needle((long * k) / 5.5, long * (0.42 - k * 0.07), s * 58, 0.1 + k * 0.07);
         }
       } else {
         const warm = el(node, 'position:absolute;inset:0;background:rgba(255,196,120,0.16);');

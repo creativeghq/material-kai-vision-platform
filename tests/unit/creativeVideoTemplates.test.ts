@@ -100,6 +100,12 @@ describe('Premium films', () => {
     expect(review).toContain('raw?.must_change !== false');
   });
 
+  it('a clip longer than its scene ends with the scene, in the preview and in the file', () => {
+    const engine = mountVideoScene.toString();
+    expect(engine).toContain('const skip = (length) => Math.max(0, length - (to - from))');
+    expect(engine.match(/skip\(/g)).toHaveLength(2);
+  });
+
   it('a corrected script is reviewed again instead of keeping the old refusal', () => {
     const edge = read('supabase/functions/render-template-video/index.ts');
     const save = edge.slice(edge.indexOf('async function saveFilm('), edge.indexOf('async function hiddenPhotos('));
