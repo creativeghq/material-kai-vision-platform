@@ -1973,14 +1973,10 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
           const side = Math.floor(along * 4);
           const f = (along * 4) % 1;
           const [x, y, a] = [[f * w, 0, 90], [w, f * h, 180], [w - f * w, h, 270], [0, h - f * h, 0]][side];
-          const [long, wait] = [(46 + luck(i + 77) ** 2 * 150) * unit, luck(i + 33)];
-          const branch = el(node, `position:absolute;left:${px(x)};top:${px(y)};width:0;height:0;transform-origin:0 0;transform:rotate(${a + (luck(i + 5) - 0.5) * 50}deg);`);
-          const needle = (left: number, reach: number, turn: number, late: number) => {
-            const line = el(el(branch, `position:absolute;left:${px(left)};top:0;width:0;height:0;transform:rotate(${turn}deg);`), `position:absolute;left:0;top:0;width:${px(reach)};height:${px(2.4 * unit)};background:linear-gradient(to right,rgba(255,255,255,0.55),rgba(255,255,255,0));transform-origin:0 50%;`);
-            draws.push((t) => { line.style.transform = `scaleX(${clamp((t - begin - wait - late) / 0.45)})`; });
-          };
-          needle(0, long, 0, 0);
-          for (let k = 1; k < 5; k++) for (const s of [-1, 1]) needle((long * k) / 5.5, long * (0.42 - k * 0.07), s * 58, 0.1 + k * 0.07);
+          const [long, wide, wait] = [(60 + luck(i + 77) ** 2 * 230) * unit, (26 + luck(i + 51) * 54) * unit, luck(i + 33)];
+          const shard = el(node, `position:absolute;left:${px(x)};top:${px(y - wide / 2)};width:${px(long)};height:${px(wide)};transform-origin:0 50%;clip-path:polygon(0 0,62% 34%,100% 52%,48% 74%,0 100%);background:linear-gradient(to right,rgba(246,251,255,0.62),rgba(226,240,252,0.08));`);
+          const turn = a + (luck(i + 5) - 0.5) * 70;
+          draws.push((t) => { shard.style.transform = `rotate(${turn}deg) scaleX(${smooth(clamp((t - begin - wait) / 0.7))})`; });
         }
       } else {
         const warm = el(node, 'position:absolute;inset:0;background:rgba(255,196,120,0.16);');
