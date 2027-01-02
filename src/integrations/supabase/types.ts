@@ -40116,7 +40116,9 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"][]
       }
       get_catalogue_covers: { Args: { p_product_ids: string[]; p_workspace_id?: string }; Returns: { image_url: string | null; product_id: string }[] }
+      get_agent_cockpit: { Args: { p_today?: string; p_workspace_id: string }; Returns: Json }
       get_dashboard_counts: { Args: { p_workspace_id: string }; Returns: Json }
+      get_my_agent_activity: { Args: { p_days?: number; p_workspace_id: string }; Returns: Json }
       get_customer_open_balance: {
         Args: {
           p_company_id?: string

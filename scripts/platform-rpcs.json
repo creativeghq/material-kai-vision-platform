@@ -30,6 +30,20 @@
     ]
   },
   {
+    "name": "get_agent_cockpit",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_today",
+        "type": "date"
+      }
+    ]
+  },
+  {
     "name": "get_ai_keyword_volumes",
     "args": [
       {
@@ -902,6 +916,20 @@
         "name": "p_from",
         "type": "date",
         "required": true
+      }
+    ]
+  },
+  {
+    "name": "get_my_agent_activity",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_days",
+        "type": "integer"
       }
     ]
   },

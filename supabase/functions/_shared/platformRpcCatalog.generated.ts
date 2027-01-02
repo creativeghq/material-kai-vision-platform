@@ -50,6 +50,21 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
     ]
   },
   {
+    "name": "get_agent_cockpit",
+    "subject": "cockpit overview of everything waiting on me: orders replies leads tasks projects quotes approvals agents",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_today",
+        "type": "date"
+      }
+    ]
+  },
+  {
     "name": "get_ai_keyword_volumes",
     "subject": "ai keyword volumes",
     "args": [
@@ -979,6 +994,21 @@ export const PLATFORM_RPC_CATALOG: readonly PlatformRpcEntry[] = [
         "name": "p_from",
         "type": "date",
         "required": true
+      }
+    ]
+  },
+  {
+    "name": "get_my_agent_activity",
+    "subject": "what my agents did this week",
+    "args": [
+      {
+        "name": "p_workspace_id",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "p_days",
+        "type": "integer"
       }
     ]
   },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { History, LayoutTemplate, Plus } from 'lucide-react';
+import { Gauge, History, LayoutTemplate, Plus } from 'lucide-react';
 import { Button } from '@/components/core/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -10,7 +10,7 @@ import { AgentAvatar } from '@/components/features/ai/AgentAvatar';
 import type { Hub } from '@/components/features/ai/hub/useAgentHub';
 
 /** Who is answering, what this conversation produced, and the way to the others. */
-export const HubHeader: React.FC<{ h: Hub }> = ({ h }) => {
+export const HubHeader: React.FC<{ h: Hub; cockpitOpen: boolean; onCockpitChange?: (open: boolean) => void }> = ({ h, cockpitOpen, onCockpitChange }) => {
   const {
     setConvManagerOpen, isMobile, handleNewConversation, producedArtifacts, producedGroups, focusCanvas,
     currentAgent, currentConversationTitle,
@@ -72,6 +72,20 @@ export const HubHeader: React.FC<{ h: Hub }> = ({ h }) => {
             })}
           </DropdownMenuContent>
         </DropdownMenu>
+      )}
+      {onCockpitChange && (
+        <Button
+          variant="ghost"
+          size={isMobile ? 'icon' : 'sm'}
+          onClick={() => onCockpitChange(!cockpitOpen)}
+          aria-pressed={cockpitOpen}
+          aria-label="Cockpit"
+          title="Everything that needs you, on one page"
+          className={cn('shrink-0', !isMobile && 'gap-2', cockpitOpen && 'bg-[hsl(var(--accent-soft))] text-[hsl(var(--accent-text))]')}
+        >
+          <Gauge className="h-4 w-4" />
+          <span className="hidden sm:inline">Cockpit</span>
+        </Button>
       )}
       <Button
         variant="ghost"

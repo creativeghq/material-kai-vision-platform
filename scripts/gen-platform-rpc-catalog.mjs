@@ -27,6 +27,8 @@ select string_agg(name || ' :: ' || args, chr(10) order by name, length(args) de
 const EXCLUDED = new Set(['get_mydata_book_aggregate']);
 
 const SUBJECTS = {
+  get_agent_cockpit: 'cockpit overview of everything waiting on me: orders replies leads tasks projects quotes approvals agents',
+  get_my_agent_activity: 'what my agents did this week',
   get_business_performance: 'how the business is doing: website visits traffic analytics calls whatsapp leads messages sales trend',
   get_embed_analytics_summary: 'product widget embedded on other sites',
   seo_website_ga_summary: 'website traffic visits sessions users conversions from google analytics',

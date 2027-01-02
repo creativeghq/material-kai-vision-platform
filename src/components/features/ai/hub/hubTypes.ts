@@ -372,4 +372,6 @@ export interface AgentHubProps {
    *  capability arrival lands on "here's what you can do" instead of a blank chat. */
   initialToolkitId?: string;
   onConversationChange?: (conversationId: string | null) => void;
+  cockpitOpen?: boolean;
+  onCockpitChange?: (open: boolean) => void;
 }

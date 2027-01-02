@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Palette, X } from 'lucide-react';
 import { ConversationManagerModal } from '@/components/features/ai/ConversationManagerModal';
 import { ArtifactModal } from '@/components/features/ai/CanvasPanel';
@@ -8,6 +8,7 @@ import { RunCanvas } from '@/components/features/ai/runs/RunCanvas';
 import { ActiveMoodboardProvider } from '@/contexts/ActiveMoodboardContext';
 import type { AgentHubProps } from '@/components/features/ai/hub/hubTypes';
 import { useAgentHub } from '@/components/features/ai/hub/useAgentHub';
+import { Cockpit } from '@/components/features/ai/cockpit/Cockpit';
 import { HubHeader } from '@/components/features/ai/hub/HubHeader';
 import { HubConversation } from '@/components/features/ai/hub/HubConversation';
 import { HubComposer } from '@/components/features/ai/hub/HubComposer';
@@ -19,6 +20,7 @@ import { renderCanvasArtifact, renderCanvasInspector } from '@/components/featur
  */
 export const AgentHub: React.FC<AgentHubProps> = (props) => {
   const h = useAgentHub(props);
+  const { cockpitOpen = false, onCockpitChange } = props;
   const {
     activeMoodboard, setActiveMoodboard, convManagerOpen, setConvManagerOpen, activeCanvasId,
     setActiveCanvasId, setInput, currentConversationId, conversations, handleCardAsk,
@@ -26,8 +28,14 @@ export const AgentHub: React.FC<AgentHubProps> = (props) => {
     handleLoadConversation, handleNewConversation, handleDeleteConversation,
     handleRenameConversation, handleTogglePin, handleCloseArtifact, handleDeleteArtifact, focusCanvas,
     currentAgent, activeCanvasMessage, activeRun, activeRunResults, activeRunWorkflow,
-    activeRunRetryText, activeCanvasGroup, queueSend,
+    activeRunRetryText, activeCanvasGroup, queueSend, isLoading,
   } = h;
+
+  // A turn that starts is what the reader wants to see, whoever started it.
+  useEffect(() => {
+    if (isLoading && cockpitOpen) onCockpitChange?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading]);
 
   return (
     <ActiveMoodboardProvider value={activeMoodboard} onChange={setActiveMoodboard}>
@@ -94,7 +102,7 @@ export const AgentHub: React.FC<AgentHubProps> = (props) => {
           mobile fork: there is only ever one thing behind the modal. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Studio header — agent identity + conversation manager launcher */}
-        <HubHeader h={h} />
+        <HubHeader h={h} cockpitOpen={cockpitOpen} onCockpitChange={onCockpitChange} />
         {/* Active moodboard context — products added from the agent land here */}
         {activeMoodboard && (
           <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-primary/10 border-b border-primary/20 text-sm">
@@ -113,10 +121,14 @@ export const AgentHub: React.FC<AgentHubProps> = (props) => {
             </button>
           </div>
         )}
-        {/* Messages Area */}
-        <HubConversation h={h} />
+        {cockpitOpen ? (
+          <Cockpit
+            onAsk={(prompt) => { handleNewConversation(); handleCardAsk(prompt); }}
+            onOpenConversation={(id) => void handleLoadConversation(id)}
+            onClose={() => onCockpitChange?.(false)}
+          />
+        ) : <HubConversation h={h} />}
 
-        {/* Input Area */}
         <HubComposer h={h} />
       </div>
 

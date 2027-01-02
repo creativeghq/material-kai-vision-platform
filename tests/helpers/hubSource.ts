@@ -7,7 +7,7 @@ export const HUB_FILES = [
   'hub/HubTurnCards.tsx', 'hub/HubArtifact.tsx', 'hub/HubStarters.tsx', 'hub/HubWorkflow.tsx', 'AgentHub.tsx',
   'hub/HubHeader.tsx', 'hub/HubConversation.tsx', 'hub/HubMessage.tsx', 'hub/HubComposer.tsx',
   'hub/HubAttachments.tsx', 'hub/HubAgentRow.tsx', 'hub/HubInputRow.tsx', 'hub/HubDialogs.tsx',
-  'hub/HubImageDialogs.tsx',
+  'hub/HubImageDialogs.tsx', 'cockpit/Cockpit.tsx', 'cockpit/useCockpit.ts',
 ].map((f) => DIR + f);
 
 export const hubSource = (read: (path: string) => string): string => HUB_FILES.map(read).join('\n');

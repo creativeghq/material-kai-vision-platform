@@ -141,6 +141,12 @@ const AgentHubPage: React.FC = () => {
     setSearchParams(next, { replace: true });
   };
 
+  const handleCockpitChange = (open: boolean) => {
+    const next = new URLSearchParams(searchParams);
+    if (open) next.set('view', 'cockpit'); else next.delete('view');
+    setSearchParams(next, { replace: !open });
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -168,6 +174,8 @@ const AgentHubPage: React.FC = () => {
         initialQuickStart={initialQuickStart}
         initialToolkitId={initialToolkitId}
         onConversationChange={handleConversationChange}
+        cockpitOpen={searchParams.get('view') === 'cockpit'}
+        onCockpitChange={handleCockpitChange}
       />
     </div>
   );

@@ -102,6 +102,28 @@ media inside the bounded history it sends (40 messages plus any older media-bear
 
 ---
 
+## Cockpit (`/agent-hub?view=cockpit`)
+
+The **Cockpit** button in the Agent Hub header swaps the conversation for one page of everything that
+needs the reader, and the composer stays under it. Sending a message, opening a conversation or
+pressing New returns to the chat. Code: `src/components/features/ai/cockpit/`.
+
+- **One read:** `get_agent_cockpit(p_workspace_id, p_today)`, `SECURITY INVOKER`, so row policies decide
+  what is counted. It reuses the existing derivations: `list_my_tasks`, `get_order_worklist`,
+  `inbox_thread_reply_state` and `dashboard_workspace_snapshot` (overdue invoices).
+- **A section the role may not see is absent from the payload**, never a 0. `needs_you` adds up agents
+  waiting, approvals, tasks due, replies owed, orders to act on and lead follow-ups due.
+- **An agent is waiting** while its approval card or question is the last word in a conversation from the
+  last 30 days. A later user message means the reader moved on.
+- **Replies owed** covers conversations active in the last 14 days.
+- **Your Agents** comes from `get_my_agent_activity`, the signed-in user's own turns only.
+- Platform admins also get the open items from `admin_hq_attention`.
+- **Ask JARVIS** on a row starts a new conversation. Nothing on the page sends, files or moves money; the
+  one direct write is marking your own task done.
+- Agents read the same page through `call_platform_rpc`.
+
+---
+
 ## Approvals (action confirmation)
 
 A state-changing tool called without `confirm: true` returns an `action_confirmation` chunk instead of
