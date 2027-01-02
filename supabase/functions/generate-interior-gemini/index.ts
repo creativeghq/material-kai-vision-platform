@@ -494,7 +494,8 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
      */
     const persistMeasured = async (b64: string, mimeType: string): Promise<string> => {
       try {
-        outputSize = readImageSize(Uint8Array.from(atob(b64.slice(0, 4096)), (c) => c.charCodeAt(0)));
+        // Muse writes about 20KB of metadata before the size header.
+        outputSize = readImageSize(Uint8Array.from(atob(b64.slice(0, 262_144)), (c) => c.charCodeAt(0)));
       } catch {
         outputSize = null;
       }
