@@ -1082,7 +1082,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         if (!('error' in again)) onChunk?.({ type: 'creative_plan', plan: planView(again.plan, again.assets), timestamp: Date.now() });
         return fail('The compliance review blocked this plan before anything was generated. Nothing else was charged.', {
           issues: checked.review.issues,
-          next: 'Tell the user each issue with its asset position, then propose a corrected plan (propose_plan) and approve that one.',
+          next: 'Tell the user each issue with its asset position, then correct it and approve again: edit_video with film_shots for a premium film, otherwise propose_plan with a corrected plan.',
         });
       }
       const { data: approved } = await svc.from('creative_plans')

@@ -501,6 +501,11 @@ async function saveFilm(db: DbClient, asset: any, plan: any, body: Body, caller:
   const seconds = timeVideoFilm(film, library.kinds, VIDEO_TEMPO_RATES[settings.tempo], null, Boolean(text)).duration;
   const { data: saved, error } = await db.from('creative_assets').update({ layout, estimated_credits: credits, duration_seconds: Math.round(seconds) }).eq('id', asset.id).eq('status', 'planned').select('id');
   if (error || !saved?.length) return fail(`The script was not saved: ${error?.message ?? 'the plan changed'}`, 409);
+  // A verdict is about the words it read; approving always reviews the plan again.
+  if (plan.compliance?.verdict === 'blocked' && JSON.stringify(filmWords(film)) !== JSON.stringify(filmWords(filmOf(stored)!))) {
+    const { error: staleErr } = await db.from('creative_plans').update({ compliance: {} }).eq('id', plan.id).eq('status', 'draft');
+    if (staleErr) return fail(`The script is saved, but the plan still carries the old review: ${staleErr.message}. Save it again.`, 500);
+  }
   return jsonResponse({ success: true, estimated_credits: credits });
 }
 

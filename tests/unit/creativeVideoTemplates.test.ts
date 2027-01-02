@@ -87,6 +87,16 @@ describe('Premium films', () => {
     expect(qualityUnits(scenes)).toBe(4);
   });
 
+  it('a corrected script is reviewed again instead of keeping the old refusal', () => {
+    const edge = read('supabase/functions/render-template-video/index.ts');
+    const save = edge.slice(edge.indexOf('async function saveFilm('), edge.indexOf('async function hiddenPhotos('));
+    expect(save).toMatch(/verdict === 'blocked' && JSON\.stringify\(filmWords\(film\)\) !== /);
+    const tool = read('supabase/functions/_shared/tools/creative-tools.ts');
+    const approve = tool.slice(tool.indexOf("if (action === 'approve')"));
+    expect(approve.indexOf('reviewPlan(')).toBeGreaterThan(0);
+    expect(approve.indexOf('reviewPlan(')).toBeLessThan(approve.indexOf("status: 'approved'"));
+  });
+
   it('a filmed video reaches its draft post only through the check', () => {
     const edge = read('supabase/functions/render-template-video/index.ts');
     const collect = edge.slice(edge.indexOf('async function collect('), edge.indexOf('async function putOnPost('));
