@@ -64,4 +64,7 @@ export const FINANCE_TOOLS = [
   group(() => import('../../_shared/tools/merchandise-tools.ts'), 'everyone', {
     manage_merchandise: (m, c) => m.createManageMerchandiseTool(c.userId, c.workspaceId, c.onChunk, c.userJwt),
   }),
+  group(() => import('../../_shared/tools/supplier-sites-tools.ts'), 'everyone', {
+    manage_supplier_sites: (m, c) => m.createManageSupplierSitesTool(c.userId, c.workspaceId, c.onChunk, c.userJwt),
+  }),
 ];

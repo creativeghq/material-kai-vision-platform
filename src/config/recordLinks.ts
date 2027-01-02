@@ -279,6 +279,7 @@ const RESULT_TYPE_ROW_KIND: Record<string, RecordKind> = {
   real_estate_properties: 'property',
   real_estate_leads: 'contact',
   crm_kad_results: 'company',
+  supplier_sites_list: 'company',
 };
 
 /**

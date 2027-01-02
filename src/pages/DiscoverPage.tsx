@@ -24,6 +24,7 @@ import { HubSegmented, type HubSegment } from '@/components/core/hub';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
+import { SupplierSitesHint } from '@/modules/crm/components/SupplierSitesHint';
 import { useFieldRegistry } from '@/hooks/useFieldRegistry';
 import { FollowButton } from '@/components/features/social/FollowButton';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -422,6 +423,7 @@ export const DiscoverPage: React.FC = () => {
   const [productMode, setProductMode] = useState<ProductMode>(
     searchParams.get('mode') === 'smart' ? 'smart' : 'browse',
   );
+  const [searchedFor, setSearchedFor] = useState('');
   const [smartQuery, setSmartQuery] = useState<string | undefined>(searchParams.get('q') || undefined);
 
   // Modals
@@ -630,6 +632,9 @@ export const DiscoverPage: React.FC = () => {
     [profileFilters.filtered, profileSort],
   );
 
+  const browseQuery = [productFilters.values.q, ...[productFilters.values.category ?? []].flat().map((c) => catLabel(String(c)))]
+    .filter(Boolean).join(' ');
+
   const filteredProducts = useMemo(() =>
     [...productFilters.filtered].sort((a, b) =>
       productSort === 'factory'
@@ -793,7 +798,9 @@ export const DiscoverPage: React.FC = () => {
                   key={smartQuery ?? ''}
                   initialQuery={smartQuery}
                   onMaterialSelect={openProductById}
+                  onQuery={setSearchedFor}
                 />
+                <SupplierSitesHint query={searchedFor} />
               </div>
             ) : (
               <>
@@ -813,6 +820,7 @@ export const DiscoverPage: React.FC = () => {
                     </SelectContent>
                   </Select>
                 </FilterBar>
+                <SupplierSitesHint query={browseQuery} />
 
                 {loading ? (
                   <ProductGridSkeleton />

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
-import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings, Gift, Globe, FilterX, RefreshCw } from 'lucide-react';
+import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings, Gift, Globe, KeyRound, FilterX, RefreshCw } from 'lucide-react';
 import { MerchandiseCard } from '@/modules/crm/components/MerchandiseCard';
+import { SupplierSitesCard } from '@/modules/crm/components/SupplierSitesCard';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { customFieldFilterSpecs, useCustomFieldFilters, useCustomFieldMatchIds } from '@/components/business/custom-fields/customFieldFilters';
@@ -50,7 +51,7 @@ import { HubCellEmpty, HubCellLink, HubEmptyState } from '@/components/core/hub'
 // Pipeline renders FIRST, but contacts is the landing tab: bare `/crm` is the main nav target,
 // and defaulting to a module-gated tab would show an upsell as the front door of a free module.
 const TAB_VALUES = [
-  CRM_TAB.pipeline, CRM_TAB.leads, CRM_TAB.users, CRM_TAB.contacts, CRM_TAB.companies, CRM_TAB.merchandise, CRM_TAB.categories, CRM_TAB.settings,
+  CRM_TAB.pipeline, CRM_TAB.leads, CRM_TAB.users, CRM_TAB.contacts, CRM_TAB.companies, CRM_TAB.merchandise, CRM_TAB.supplierSites, CRM_TAB.categories, CRM_TAB.settings,
 ] as const;
 type TabValue = typeof TAB_VALUES[number];
 
@@ -574,6 +575,7 @@ export const CRMManagement: React.FC = () => {
             <TabsTrigger value="contacts"><Building2 className="h-4 w-4 mr-2" />Contacts</TabsTrigger>
             <TabsTrigger value="companies"><Building2 className="h-4 w-4 mr-2" />Companies</TabsTrigger>
             <TabsTrigger value="merchandise"><Gift className="h-4 w-4 mr-2" />Merchandise</TabsTrigger>
+            <TabsTrigger value="supplier_sites"><KeyRound className="h-4 w-4 mr-2" />Supplier Sites</TabsTrigger>
             <TabsTrigger value="categories"><Tags className="h-4 w-4 mr-2" />Categories</TabsTrigger>
             {isWsAdmin && <TabsTrigger value="settings"><Settings className="h-4 w-4 mr-2" />Settings</TabsTrigger>}
           </TabsList>
@@ -591,7 +593,6 @@ export const CRMManagement: React.FC = () => {
             <LeadsPanel workspaceId={activeWorkspaceId} />
           </TabsContent>
 
-          {/* Contacts Tab */}
           <TabsContent value="users" className="space-y-6 mt-6">
             {activeWorkspaceId && (
               <TeamPanel
@@ -719,6 +720,10 @@ export const CRMManagement: React.FC = () => {
 
           <TabsContent value="merchandise" className="space-y-4 mt-6">
             {activeWorkspaceId && <MerchandiseCard workspaceId={activeWorkspaceId} />}
+          </TabsContent>
+
+          <TabsContent value="supplier_sites" className="space-y-4 mt-6">
+            {activeWorkspaceId && <SupplierSitesCard workspaceId={activeWorkspaceId} />}
           </TabsContent>
 
           {/* Companies Tab */}

@@ -8,7 +8,7 @@ Customer Relationship Management — leads, contacts, companies, the workspace t
 
 The CRM gives a workspace one place for its leads, contacts, companies and team. It integrates with the messaging system (WhatsApp via Zernio / email campaigns), the quotes system, and the [Finance / Orders](orders-system.md) layer.
 
-**Route:** `/crm` (tabs `?tab=pipeline|leads|users|contacts|companies|merchandise|categories`), record pages `/crm/leads/:id`, `/crm/contacts/:id`, `/crm/companies/:id`, `/crm/users/:id`. Gated by the `crm.view` capability.
+**Route:** `/crm` (tabs `?tab=pipeline|leads|users|contacts|companies|merchandise|supplier_sites|categories`), record pages `/crm/leads/:id`, `/crm/contacts/:id`, `/crm/companies/:id`, `/crm/users/:id`. Gated by the `crm.view` capability.
 
 ### Finance / Orders integration
 - **Account tab** (`PartyAccountTabs`, the same component on companies and contacts): a pinned `CustomerAccountOverview`, then one `OpeningBalanceCard` per side the party is on (customer / supplier) — **Set opening balance** (as of, direction, amount, currency, source, note; entries dated on or before it are shown but not counted again) and **Record payment on account** (`RecordPaymentDialog`, seeded with the opening date) — then tabs **Orders**, **Payments**, **Issued Invoices** (every party, with **New invoice** prefilled to the party), **Received Invoices** (supplier companies: what they filed on myDATA, flagging rows not yet in Expenses), **Top Items** and **Payment Rules**. The net figure is **"Account balance (they owe us / we owe them / settled)"**.
@@ -234,6 +234,19 @@ Promotional material factories send out: display stands, sample boards, catalogu
 - **Not sample loans.** `sample_loans` is something lent to a customer with a return date.
 - **Not accounting.** The cost here is a record. It creates no expense and no stock movement.
 - **Agent:** `manage_merchandise` lists, adds and closes items. Every change waits for approval.
+
+---
+
+## Supplier sites
+
+Websites where we buy with a business login. `crm_supplier_sites` holds one row per site, on the supplier's company: link, username, customer number, what they sell, notes.
+
+- **Where:** `/crm?tab=supplier_sites` for all of them, and the same card on a company under Details → Supplier Profile. Saving a site marks the company as a supplier.
+- **Password:** kept in Supabase Vault; the row holds only its id. `reveal_supplier_site_password` returns it to a signed-in session with `finance.operate` (owner, admin, accountant). It refuses API keys and the service role by reading the token, because the service role inherits every grant a signed-in user has. Deleting the site or the company deletes the secret.
+- **Who sees the rest:** anyone with `crm.view` or `finance.operate`. Only `finance.operate` adds, edits or removes.
+- **Finding one before the catalogue is imported:** `get_supplier_sites(workspace, company?, query?)` matches any word of the query against the site, the company, What They Sell and the company's product categories. Discover → Products shows the matches beside a search or category filter, and global search finds the company by the same text.
+- **Categories** are the company's "What they deal in" categories, not a second list.
+- **Agent:** `manage_supplier_sites` finds sites and adds one after approval. It never receives or returns a password.
 
 ---
 

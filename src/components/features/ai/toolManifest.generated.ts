@@ -2217,6 +2217,22 @@ export const TOOL_MANIFEST: ToolManifestEntry[] = [
     ],
   },
   {
+    name: 'manage_supplier_sites',
+    file: 'supabase/functions/_shared/tools/supplier-sites-tools.ts',
+    factory: 'createManageSupplierSitesTool',
+    description: 'Supplier websites where we buy with a business (B2B) login.',
+    params: [
+      { name: 'action', type: 'enum', enum: ['find', 'add'], optional: false, description: 'What to do' },
+      { name: 'query', type: 'string', optional: true, description: 'find: category, product, brand or site name, in English as categories are. Omit for all' },
+      { name: 'company', type: 'string', optional: true, description: 'add: the supplier, as named in the CRM' },
+      { name: 'url', type: 'string', optional: true, description: 'add: the website or its login page' },
+      { name: 'username', type: 'string', optional: true, description: 'add: the username or email we sign in with' },
+      { name: 'customer_number', type: 'string', optional: true, description: 'add: our customer number with them' },
+      { name: 'sells', type: 'string', optional: true, description: 'add: products and brands they sell, as the user said' },
+      { name: 'confirm', type: 'boolean', optional: true, description: 'Do NOT set — the Approve/Decline card sets confirm:true on approval.' },
+    ],
+  },
+  {
     name: 'manage_warranties',
     file: 'supabase/functions/_shared/tools/warranty-tools.ts',
     factory: 'createManageWarrantiesTool',

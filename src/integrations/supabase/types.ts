@@ -6806,6 +6806,69 @@ export type Database = {
           },
         ]
       }
+      crm_supplier_sites: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          customer_number: string | null
+          id: string
+          label: string | null
+          notes: string | null
+          password_secret_id: string | null
+          sells: string | null
+          updated_at: string
+          url: string
+          username: string | null
+          workspace_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          customer_number?: string | null
+          id?: string
+          label?: string | null
+          notes?: string | null
+          password_secret_id?: string | null
+          sells?: string | null
+          updated_at?: string
+          url: string
+          username?: string | null
+          workspace_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          customer_number?: string | null
+          id?: string
+          label?: string | null
+          notes?: string | null
+          password_secret_id?: string | null
+          sells?: string | null
+          updated_at?: string
+          url?: string
+          username?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_supplier_sites_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_supplier_sites_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_merchandise: {
         Row: {
           created_at: string
@@ -43205,6 +43268,25 @@ export type Database = {
       get_factory_pricing: {
         Args: { p_company_id?: string | null; p_supplier?: string | null; p_workspace_id: string }
         Returns: Json
+      }
+      get_supplier_sites: {
+        Args: { p_company_id?: string | null; p_query?: string | null; p_workspace_id: string }
+        Returns: Json
+      }
+      reveal_supplier_site_password: { Args: { p_id: string }; Returns: string | null }
+      save_supplier_site: {
+        Args: {
+          p_company_id: string
+          p_customer_number?: string | null
+          p_id?: string | null
+          p_label?: string | null
+          p_notes?: string | null
+          p_password?: string | null
+          p_sells?: string | null
+          p_url: string
+          p_username?: string | null
+        }
+        Returns: string
       }
       get_merchandise_register: {
         Args: { p_company_id?: string | null; p_contact_id?: string | null; p_workspace_id: string }

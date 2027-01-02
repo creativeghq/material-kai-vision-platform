@@ -78,7 +78,7 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
     description: 'Add companies from a VAT/ΑΦΜ (ΑΑΔΕ/VIES) and refresh existing companies from ΑΑΔΕ.',
     icon: 'Building2',
     moduleSlug: 'crm',
-    tool_ids: ['create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account', 'manage_service_visits', 'manage_warranties', 'manage_merchandise'],
+    tool_ids: ['create_company_from_vat', 'enrich_company_from_aade', 'manage_crm', 'manage_deal', 'manage_leads', 'customer_health', 'manage_counterparty_bank_account', 'manage_service_visits', 'manage_warranties', 'manage_merchandise', 'manage_supplier_sites'],
     quick_starts: [
       { label: 'Company from VAT', description: 'Look up a VAT/ΑΦΜ and add the company', prompt: 'Add a company to the CRM from a VAT or ΑΦΜ number — ask me for it.', icon: 'Plus' },
       {
@@ -127,6 +127,13 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         done: 'Here is the merchandise and who has it.',
         promptTemplate: 'Which merchandise do we have out, and who has it?',
         run: { tool: 'manage_merchandise', fixedArgs: { action: 'list' } },
+      },
+      {
+        label: 'Supplier Sites', description: 'Where we buy online with a business login', icon: 'Globe',
+        prompt: 'Which supplier websites do we buy from?',
+        done: 'Here are the supplier sites we have a login for.',
+        promptTemplate: 'Which supplier websites do we buy from?',
+        run: { tool: 'manage_supplier_sites', fixedArgs: { action: 'find' } },
       },
       { label: 'Refresh from ΑΑΔΕ', description: 'Update an existing company from ΑΑΔΕ', prompt: 'Refresh a company\'s details from ΑΑΔΕ — I\'ll tell you which one.', icon: 'RefreshCw' },
       {

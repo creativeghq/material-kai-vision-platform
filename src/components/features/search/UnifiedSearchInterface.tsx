@@ -98,6 +98,8 @@ const SEARCH_PROGRESS_HINT: Record<SearchMode, string> = {
 interface UnifiedSearchInterfaceProps {
   onResultsFound?: (results: SearchResult[]) => void;
   onMaterialSelect?: (materialId: string) => void;
+  /** The text of each search as it runs. */
+  onQuery?: (query: string) => void;
   /** When set, seeds the query box and runs a text search once on mount (e.g. from Spotlight). */
   initialQuery?: string;
 }
@@ -155,6 +157,7 @@ function SearchResultTile({ result, imageUrl, onOpen }: { result: SearchResult; 
 export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
   onResultsFound,
   onMaterialSelect,
+  onQuery,
   initialQuery,
 }) => {
   // Using modern MaterialSearchService
@@ -323,6 +326,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
       return;
     }
 
+    onQuery?.(effectiveQuery.trim());
     setIsSearching(true);
     setActiveMode(searchType);
     // A new search is a new result set — reset the impression dedupe so the same product
@@ -397,6 +401,7 @@ export const UnifiedSearchInterface: React.FC<UnifiedSearchInterfaceProps> = ({
       setIsSearching(false);
     }
   }, [
+    onQuery,
     query,
     selectedImage,
     imagePreview,

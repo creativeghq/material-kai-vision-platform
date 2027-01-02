@@ -73,6 +73,7 @@ import { FactoryLinkCard } from '@/modules/crm/components/FactoryLinkCard';
 import { usePermissions } from '@/hooks/usePermissions';
 import { FactoryPricePanel } from '@/components/features/pricing/FactoryPricePanel';
 import { MerchandiseCard } from '@/modules/crm/components/MerchandiseCard';
+import { SupplierSitesCard } from '@/modules/crm/components/SupplierSitesCard';
 import { CustomerPriceTermsCard } from '@/components/features/pricing/CustomerPriceTermsCard';
 import { SupplierProfileCard, type SupplierProfile } from '@/modules/crm/components/SupplierProfileCard';
 import { CompanyRepresentationsCard, useRepresentationContactIds } from '@/modules/crm/components/CompanyRepresentationsCard';
@@ -250,7 +251,7 @@ const CompanyRecord: React.FC = () => {
   // `?tab=` so a notification can deep-link straight to the right tab (see ContactDetailPage).
   const [searchParams] = useSearchParams();
   const [mainTab, setMainTab] = useState(resolveRecordTab(searchParams.get('tab'), isNew ? 'details' : 'activity'));
-  const [detailsTab, setDetailsTab] = useState('company');
+  const [detailsTab, setDetailsTab] = useState(searchParams.get('section') || 'company');
   const cfTabs = useCustomFieldTabs('company');
   const [nameDuplicate, setNameDuplicate] = useState<{ id: string; name: string } | null>(null);
   // Bump to force the Activity timeline to reload after the PAGE logs something
@@ -1361,6 +1362,7 @@ const CompanyRecord: React.FC = () => {
 
                     {showSupplierFeatures && (
                       <TabsContent value="factory" className="mt-0 space-y-4">
+                        {!isNew && company.id && activeWorkspaceId && <SupplierSitesCard workspaceId={activeWorkspaceId} companyId={company.id} />}
                         <SupplierProfileCard value={company} filled={company as unknown as Record<string, unknown>} onSave={(patch) => patchInline(patch)} />
                         <FactoryLinkCard value={company.factory_names ?? []} supplierName={company.name} workspaceId={activeWorkspaceId ?? ''} onChange={handleFactoryPinChange} />
                       </TabsContent>
