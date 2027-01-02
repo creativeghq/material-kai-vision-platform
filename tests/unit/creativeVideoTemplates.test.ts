@@ -94,6 +94,12 @@ describe('Premium films', () => {
     expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/from\('products'\)[^;]+eq\('workspace_id', ctx\.workspaceId\)/);
   });
 
+  it('a remark that ends in "this is fine" does not block a plan, and a missing answer does', () => {
+    const review = read('supabase/functions/_shared/creative-studio/compliance.ts');
+    expect(review).toContain("'detail', 'must_change']");
+    expect(review).toContain('raw?.must_change !== false');
+  });
+
   it('a corrected script is reviewed again instead of keeping the old refusal', () => {
     const edge = read('supabase/functions/render-template-video/index.ts');
     const save = edge.slice(edge.indexOf('async function saveFilm('), edge.indexOf('async function hiddenPhotos('));

@@ -19,11 +19,12 @@ export type ReviewOutcome = { ok: true; review: Review } | { ok: false; error: s
 const issueSchema = (codes: readonly string[], withPosition: boolean) => ({
   type: 'object',
   additionalProperties: false,
-  required: withPosition ? ['position', 'code', 'detail'] : ['code', 'detail'],
+  required: [...(withPosition ? ['position'] : []), 'code', 'detail', 'must_change'],
   properties: {
     ...(withPosition ? { position: { type: 'integer' } } : {}),
     code: { type: 'string', enum: [...codes] },
     detail: { type: 'string' },
+    must_change: { type: 'boolean', description: 'true only when this cannot be published as it is; false when your own detail concludes that it is fine' },
   },
 });
 
@@ -41,7 +42,7 @@ async function review(
   const system = await loadPrompt(db, 'tool', category);
   const turn = await paidTurn(db, ctx, { service, operation, model: MODEL, system, schema: schemaFor(codes, positions !== null), content, maxTokens: 1500 }, (answer) => {
     if (!Array.isArray(answer.issues)) throw new Error('The reviewer returned no issue list.');
-    return (answer.issues as Array<Record<string, unknown>>).map((raw): ReviewIssue => {
+    return (answer.issues as Array<Record<string, unknown>>).filter((raw) => raw?.must_change !== false).map((raw): ReviewIssue => {
       const code = raw?.code as CreativeReviewCode;
       if (!codes.includes(code)) throw new Error(`The reviewer used an unknown code: ${String(code)}`);
       const position = positions ? Number(raw.position) : undefined;
