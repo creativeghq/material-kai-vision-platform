@@ -68,6 +68,14 @@ const RAILS: Record<string, { file: string; ids: Set<string> }> = {
       /const VALID_SECTIONS: SectionId\[\] = \[([\s\S]*?)\];/,
     ),
   },
+  details: {
+    file: 'src/modules/crm/pages/CompanyDetailPage.tsx',
+    ids: idsFromSource(
+      'src/modules/crm/pages/CompanyDetailPage.tsx',
+      /const sections: HubSectionGroup\[\] = \[([\s\S]*?)\n {2}\];/,
+      /'details:([a-z_]+)'/g,
+    ),
+  },
   settings: {
     file: 'src/modules/finance/tabs/SettingsTab.tsx',
     ids: idsFromSource(
