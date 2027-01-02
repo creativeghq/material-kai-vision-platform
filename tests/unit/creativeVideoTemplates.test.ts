@@ -87,6 +87,13 @@ describe('Premium films', () => {
     expect(qualityUnits(scenes)).toBe(4);
   });
 
+  it('every review of printed words can see the product record the words come from', () => {
+    for (const f of ['render-template-video/index.ts', 'compose-creative/index.ts']) {
+      for (const call of read(`supabase/functions/${f}`).split('await reviewPlan(').slice(1)) expect(call.slice(0, 500), f).toContain('product_id: asset.product_id');
+    }
+    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/from\('products'\)[^;]+eq\('workspace_id', ctx\.workspaceId\)/);
+  });
+
   it('a corrected script is reviewed again instead of keeping the old refusal', () => {
     const edge = read('supabase/functions/render-template-video/index.ts');
     const save = edge.slice(edge.indexOf('async function saveFilm('), edge.indexOf('async function hiddenPhotos('));

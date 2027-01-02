@@ -54,10 +54,16 @@ async function review(
 }
 
 /** Before any spend: every prompt and every word that will be printed. */
-export function reviewPlan(
+export async function reviewPlan(
   db: DbClient, ctx: TurnCtx,
-  assets: Array<{ position: number; kind: string; channel: string; prompt: string; layout?: Record<string, unknown> | null }>,
+  assets: Array<{ position: number; kind: string; channel: string; prompt: string; layout?: Record<string, unknown> | null; product_id?: string | null }>,
 ): Promise<ReviewOutcome> {
+  const ids = [...new Set(assets.flatMap((a) => a.product_id ?? []))];
+  const { data: products, error } = ids.length ? await db.from('products').select('id, name, attributes').in('id', ids).eq('workspace_id', ctx.workspaceId) : { data: [], error: null };
+  if (error) return { ok: false, error: `The compliance review could not read the product record: ${error.message}` };
+  const records = (products ?? []).map((p: { id: string; name: string; attributes: unknown }) => ({
+    assets: assets.filter((a) => a.product_id === p.id).map((a) => a.position), product: p.name, facts_on_record: p.attributes,
+  }));
   const plan = assets.map((a) => {
     const film = filmOf(a.layout);
     return {
@@ -67,6 +73,7 @@ export function reviewPlan(
   });
   return review(db, ctx, PLAN_REVIEW_SERVICE, 'social_creative_plan_review', 'creative_compliance_plan', CREATIVE_PLAN_REVIEW_CODES, [
     { type: 'text', text: `<plan>${JSON.stringify(plan)}</plan>` },
+    ...(records.length ? [{ type: 'text', text: `<product_records>${JSON.stringify(records)}</product_records>` }] : []),
   ], new Set(assets.map((a) => a.position)));
 }
 

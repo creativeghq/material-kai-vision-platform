@@ -462,7 +462,7 @@ async function prepareFilm(db: DbClient, asset: any, body: Partial<Body>, userId
   let compliance: unknown = null;
   if (JSON.stringify(filmWords(film)) !== JSON.stringify(filmWords(filmOf(stored)!))) {
     const checked = await reviewPlan(db, { userId, workspaceId: asset.workspace_id, meta: { plan_id: asset.plan_id, asset_id: asset.id } }, [
-      { position: asset.position, kind: 'video', channel: asset.channel, prompt: asset.prompt, layout: { film } },
+      { position: asset.position, kind: 'video', channel: asset.channel, prompt: asset.prompt, product_id: asset.product_id, layout: { film } },
     ]);
     if (!checked.ok) return fail(checked.error, checked.outOfCredits ? 402 : 503);
     if (checked.review.verdict === 'blocked') return fail(`The compliance review blocked the new wording: ${checked.review.issues.map((i) => i.detail).join(' ')}`, 422, { compliance: checked.review });
@@ -573,7 +573,7 @@ async function prepare(db: DbClient, asset: any, body: Partial<Body>, userId: st
   const reworded = speech && JSON.stringify(lines(speech)) !== JSON.stringify(lines(kept));
   if (JSON.stringify(copy) !== JSON.stringify(storedCopy) || (voice && voice.text !== storedVoice?.text) || reworded) {
     const checked = await reviewPlan(db, { userId, workspaceId: asset.workspace_id, meta: { plan_id: asset.plan_id, asset_id: asset.id } }, [
-      { position: asset.position, kind: 'video', channel: asset.channel, prompt: asset.prompt, layout: { template: template.slug, ...copy, ...(voice ? { voice_text: voice.text } : {}), ...(reworded ? { captions: lines(speech) } : {}) } },
+      { position: asset.position, kind: 'video', channel: asset.channel, prompt: asset.prompt, product_id: asset.product_id, layout: { template: template.slug, ...copy, ...(voice ? { voice_text: voice.text } : {}), ...(reworded ? { captions: lines(speech) } : {}) } },
     ]);
     if (!checked.ok) return fail(checked.error, checked.outOfCredits ? 402 : 503);
     if (checked.review.verdict === 'blocked') {
@@ -632,7 +632,7 @@ async function hear(db: DbClient, asset: any, ready: Ready, userId: string): Pro
   const done = { speech, credits: debit.credits_debited };
   if (voice || !speech.captions.length) return done;
   const checked = await reviewPlan(db, { userId, workspaceId: asset.workspace_id, meta }, [
-    { position: asset.position, kind: 'video', channel: asset.channel, prompt: asset.prompt, layout: { template: ready.template.slug, ...ready.copy, captions: speech.captions.map((c) => c.text) } },
+    { position: asset.position, kind: 'video', channel: asset.channel, prompt: asset.prompt, product_id: asset.product_id, layout: { template: ready.template.slug, ...ready.copy, captions: speech.captions.map((c) => c.text) } },
   ]);
   if (!checked.ok) return { error: checked.error, status: checked.outOfCredits ? 402 : 503, credits: done.credits };
   if (checked.review.verdict === 'blocked') {

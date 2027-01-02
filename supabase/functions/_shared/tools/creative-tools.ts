@@ -467,7 +467,7 @@ async function readPlan(svc: any, ws: string, planId: string) {
   if (error) return { error: `Could not read the plan: ${error.message}` };
   if (!plan) return { error: 'No such plan in this workspace.' };
   const { data: assets, error: aErr } = await svc.from('creative_assets')
-    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at, cover_url, critique, openings, quality')
+    .select('id, position, group_key, kind, channel, product_id, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at, cover_url, critique, openings, quality')
     .eq('plan_id', planId).order('position');
   if (aErr) return { error: `Could not read the plan's assets: ${aErr.message}` };
   return { plan, assets: (assets ?? []) as any[] };

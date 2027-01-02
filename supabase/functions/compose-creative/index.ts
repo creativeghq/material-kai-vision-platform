@@ -111,7 +111,7 @@ Deno.serve(withApiLogging('compose-creative', async (req) => {
   const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '') as DbClient;
 
   const { data: asset } = await db.from('creative_assets')
-    .select('id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url')
+    .select('id, plan_id, workspace_id, group_key, position, kind, channel, prompt, aspect_ratio, status, layout, reference_image_urls, social_post_id, output_url, product_id')
     .eq('id', body.asset_id).maybeSingle();
   if (!asset || !(await userHasWorkspaceCapability(db, auth.userId, asset.workspace_id, CAPABILITY))) return fail('Not found', 404);
   const ent = await assertEntitled(db, asset.workspace_id, MODULE_SLUG);
@@ -144,7 +144,7 @@ Deno.serve(withApiLogging('compose-creative', async (req) => {
   let review: unknown = null;
   if (!body.preview && copyChanged) {
     const checked = await reviewPlan(db, { userId: auth.userId, workspaceId: asset.workspace_id, meta: { plan_id: asset.plan_id, asset_id: asset.id } }, [
-      { position: asset.position, kind: 'creative', channel: asset.channel, prompt: asset.prompt ?? '', layout: { ...copy } },
+      { position: asset.position, kind: 'creative', channel: asset.channel, prompt: asset.prompt ?? '', product_id: asset.product_id, layout: { ...copy } },
     ]);
     if (!checked.ok) return fail(checked.error, checked.outOfCredits ? 402 : 503);
     if (checked.review.verdict === 'blocked') {
