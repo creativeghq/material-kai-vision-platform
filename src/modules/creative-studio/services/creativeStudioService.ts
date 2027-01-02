@@ -7,8 +7,8 @@ import type { VideoBrand } from '../components/VideoScenePreview';
 import type { VideoDraft } from '../components/VideoTemplateDialog';
 import { svgToPng } from '../logoImage';
 import { isPicturePath, privatePhoto, privatePhotoRef, signPrivatePhotos } from '../privatePhotos';
-import { asVideoCritique, asVideoOpenings, type VideoOpenings } from '../videoCoach';
-import { type VideoCopy, type VideoFocus, type VideoFootage, type VideoScene, type VideoSettings, type VideoVoice } from '../videoScene';
+import { asVideoCritique, asVideoOpenings, asVideoQuality, type VideoOpenings } from '../videoCoach';
+import { cleanVideoFilm, type VideoCopy, type VideoFocus, type VideoFootage, type VideoFilm, type VideoScene, type VideoSettings, type VideoShotKind, type VideoVoice } from '../videoScene';
 import type {
   CreativeAspectRatio, CreativeAssetKind, CreativeAssetStatus, CreativeCopyField, CreativePlanStatus,
 } from '../creativeVocabulary';
@@ -35,13 +35,16 @@ export interface VideoTemplate {
   scene: VideoScene;
   sample: { photos: string[]; copy: VideoCopy; model?: unknown; map?: unknown; focus?: unknown; speech?: unknown };
 }
+export interface FilmScene extends VideoShotKind { name: string; description: string }
+export interface FilmStory { slug: string; name: string; description: string; default_style: string; default_music: string | null; film: VideoFilm; sample: { style?: string; tempo?: string } }
+export interface FilmLibrary { stories: FilmStory[]; scenes: FilmScene[]; moves: Array<{ slug: string; name: string }> }
 export interface VideoVoiceRow { slug: string; name: string; description: string }
 export interface VideoTrack { slug: string; title: string; mood: string }
 export interface VideoSuggestion { kind: 'product' | 'project'; id: string; name: string; image_url: string | null; since: string }
 export interface VideoTemplateResult { template: string; posts: number; against_usual: number | null; status: 'ok' | 'few_posts' | 'nothing_to_compare' }
 export interface VideoOpeningResult { asset_id: string; headline: string; views: number; against_usual: number | null }
 export interface SavedVideoTemplate { id: string; name: string; template_slug: string; settings: Record<string, unknown> }
-export interface VideoRenderStatus { status: CreativeAssetStatus; error?: string | null; attach_error?: string }
+export interface VideoRenderStatus { status: CreativeAssetStatus; error?: string | null; attach_error?: string; checking?: boolean }
 
 export interface ComposeResult {
   image_url?: string;
@@ -71,7 +74,7 @@ const PHOTO_MAX_BYTES = 20 * 1024 * 1024;
 const CLIP_TYPES = ['video/mp4', 'video/quicktime'];
 const CLIP_MAX_BYTES = 100 * 1024 * 1024;
 
-const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error, product_id, project_id, cover_url, cover_at, critique, openings';
+const ASSET_COLUMNS = 'id, position, group_key, kind, channel, aspect_ratio, model, model_used, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, credits_used, error, product_id, project_id, cover_url, cover_at, critique, openings, quality';
 
 const asReview = (v: unknown): ComplianceReview | null =>
   v && typeof v === 'object' && 'verdict' in v ? v as ComplianceReview : null;
@@ -126,7 +129,7 @@ export const creativeStudioService = {
         status: a.status as CreativeAssetStatus, post_id: a.social_post_id, output_url: a.output_url,
         output_text: a.output_text, hashtags: a.kind === 'caption' && a.social_post_id ? tags.get(a.social_post_id) : undefined, credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
         compliance: asReview(a.compliance), product_id: a.product_id, project_id: a.project_id, cover_url: a.cover_url, cover_at: a.cover_at == null ? null : Number(a.cover_at),
-        critique: asVideoCritique(a.critique), openings: asVideoOpenings(a.openings),
+        critique: asVideoCritique(a.critique), openings: asVideoOpenings(a.openings), quality: asVideoQuality(a.quality),
       })),
     };
   },
@@ -164,6 +167,37 @@ export const creativeStudioService = {
       .eq('is_active', true).order('sort_order');
     if (error) throw error;
     return (data ?? []).map((t) => ({ ...t, scene: t.scene as unknown as VideoScene, sample: t.sample as unknown as VideoTemplate['sample'] }));
+  },
+
+  async filmLibrary(): Promise<FilmLibrary> {
+    const [stories, scenes, moves] = await Promise.all([
+      supabase.from('creative_film_stories').select('slug, name, description, default_style, default_music, sample').eq('is_active', true).order('sort_order'),
+      supabase.from('creative_film_shots').select('slug, name, description, scene, required, photos_min, photos_max, can_film, needs_marks').eq('is_active', true).order('sort_order'),
+      supabase.from('creative_footage_moves').select('slug, name').eq('is_active', true).order('sort_order'),
+    ]);
+    const error = stories.error ?? scenes.error ?? moves.error;
+    if (error) throw error;
+    return {
+      stories: (stories.data ?? []).flatMap((s): FilmStory[] => {
+        const sample = (s.sample ?? {}) as Record<string, unknown>;
+        const film = cleanVideoFilm({ story: s.slug, shots: sample.shots });
+        return film ? [{ ...s, film, sample: sample as FilmStory['sample'] }] : [];
+      }),
+      scenes: (scenes.data ?? []).map((s) => ({ ...s, scene: s.scene as unknown as VideoScene })),
+      moves: moves.data ?? [],
+    };
+  },
+
+  async changeFilm(assetId: string, input: { film: VideoFilm; settings: VideoSettings; voice: string | null; save: boolean }): Promise<void> {
+    const { error } = await supabase.functions.invoke('render-template-video', {
+      body: { action: input.save ? 'save_film' : 'start', asset_id: assetId, film: input.film, settings: input.settings, voice: { voice: input.voice ?? undefined } },
+    });
+    if (error) throw await edgeError(error, input.save ? 'The script could not be saved' : 'The film could not be started');
+  },
+
+  async makeAgain(assetId: string): Promise<void> {
+    const { error } = await supabase.functions.invoke('render-template-video', { body: { action: 'start', asset_id: assetId } });
+    if (error) throw await edgeError(error, 'The video could not be started');
   },
 
   /** Address to show for each photo; a listing photo is private and is signed as the signed-in user. */

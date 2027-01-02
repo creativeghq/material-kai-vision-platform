@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 import { CREATIVE_FORMAT_PIXELS, FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl, type CreativeAspectRatio } from '../creativeVocabulary';
 import { VIDEO_DRACO_URL, cleanVideoModel, mountVideoModel, type VideoModel, type VideoShot } from '../videoModel';
 import {
-  VIDEO_COVER_POINT, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, isVideoClip, mountVideoScene, paceVideoScene, timeVideoScene, videoColors, videoNeedsClip, videoSpeechAt,
-  type SceneElement, type VideoCopy, type VideoExtras, type VideoScene, type VideoSceneHandle, type VideoSettings,
+  VIDEO_COVER_POINT, VIDEO_MUSIC_GAIN, VIDEO_MUSIC_NONE, VIDEO_SAFE_AREA, VIDEO_STYLE_PARAMS, VIDEO_TEMPO_RATES, filmVoiceText, isVideoClip, mountVideoFilm, mountVideoScene, paceVideoScene, timeVideoFilm, timeVideoScene, videoColors, videoNeedsClip, videoSpeechAt,
+  type SceneElement, type VideoCopy, type VideoExtras, type VideoFilm, type VideoScene, type VideoSceneHandle, type VideoSettings, type VideoShotKind,
 } from '../videoScene';
 
 export interface VideoBrand {
@@ -16,6 +16,10 @@ export interface VideoBrand {
   color_accent: string | null;
   logo: { light: string | null; dark: string | null; name: string | null };
 }
+
+const NO_SCENE: VideoScene = { duration: 0, background: 'dark', layers: [] };
+const NO_PHOTOS: string[] = [];
+const NO_COPY: VideoCopy = {};
 
 const faces = new Map<string, Promise<unknown>>();
 
@@ -70,22 +74,23 @@ export function useClipSeconds(url: string | null): number | null {
 }
 
 export const VideoScenePreview: React.FC<{
-  scene: VideoScene;
+  scene?: VideoScene;
   settings: VideoSettings;
-  copy: VideoCopy;
-  photos: string[];
+  copy?: VideoCopy;
+  photos?: string[];
+  /** Several scenes on one clock; its photos are addresses that can be shown. Replaces `scene`, `copy` and `photos`. */
+  film?: { film: VideoFilm; kinds: VideoShotKind[] };
   extras?: VideoExtras;
   brand: VideoBrand;
   ratio?: CreativeAspectRatio;
   playing: boolean;
   voiceSeconds?: number | null;
-  /** Where a still preview rests, 0..1 of the video. */
   poster?: number;
   audible?: boolean;
   onEnd?: () => void;
   onProblem?: (problem: string | null) => void;
   className?: string;
-}> = ({ scene, settings, copy, photos, extras, brand, voiceSeconds = null, ratio = '9:16', playing, poster = VIDEO_COVER_POINT, audible = false, onEnd, onProblem, className }) => {
+}> = ({ scene = NO_SCENE, settings, copy = NO_COPY, photos = NO_PHOTOS, film, extras, brand, voiceSeconds = null, ratio = '9:16', playing, poster = VIDEO_COVER_POINT, audible = false, onEnd, onProblem, className }) => {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<VideoSceneHandle | null>(null);
@@ -93,12 +98,13 @@ export const VideoScenePreview: React.FC<{
   const report = useRef(onProblem);
   report.current = onProblem;
   const clipSeconds = useClipSeconds(videoNeedsClip(scene) && photos[0] && isVideoClip(photos[0]) ? photos[0] : null);
-  const inputs = JSON.stringify({ scene, clipSeconds, voiceSeconds, style: settings.style, tempo: settings.tempo, copy, photos, extras, brand, ratio });
+  const [speechAt, setSpeechAt] = useState(0);
+  const inputs = JSON.stringify({ scene, film, clipSeconds, voiceSeconds, style: settings.style, tempo: settings.tempo, copy, photos, extras, brand, ratio });
 
   useEffect(() => {
     let live = true;
     let mounted: VideoSceneHandle | null = null;
-    const input = JSON.parse(inputs) as { scene: VideoScene; clipSeconds: number | null; voiceSeconds: number | null; copy: VideoCopy; photos: string[]; extras?: VideoExtras; brand: VideoBrand };
+    const input = JSON.parse(inputs) as { scene: VideoScene; film?: { film: VideoFilm; kinds: VideoShotKind[] }; clipSeconds: number | null; voiceSeconds: number | null; copy: VideoCopy; photos: string[]; extras?: VideoExtras; brand: VideoBrand };
     const model = cleanVideoModel(input.extras?.model);
     let shot: VideoShot | null = null;
     const style = VIDEO_STYLE_PARAMS[settings.style];
@@ -107,6 +113,17 @@ export const VideoScenePreview: React.FC<{
       if (!live || !stage.current) { drawn?.dispose(); return; }
       shot = drawn;
       const tempo = VIDEO_TEMPO_RATES[settings.tempo];
+      if (input.film) {
+        const { film: shown, kinds } = input.film;
+        const laid = timeVideoFilm(shown, new Map(kinds.map((k) => [k.slug, k])), tempo, input.extras?.speech ?? null, Boolean(filmVoiceText(shown)));
+        mounted = mountVideoFilm(stage.current as unknown as SceneElement, {
+          ...CREATIVE_FORMAT_PIXELS[ratio], safe: VIDEO_SAFE_AREA[ratio], style, logo: input.brand.logo, colors: videoColors(input.brand), font, duration: laid.duration, shots: laid.shots,
+        }, mountVideoScene);
+        setSpeechAt(laid.speechAt);
+        report.current?.(laid.problem ?? mounted.problems[0] ?? null);
+        setHandle(mounted);
+        return;
+      }
       const timed = timeVideoScene(paceVideoScene(input.scene, input.copy, tempo, input.photos.length), tempo, input.clipSeconds, input.voiceSeconds);
       const said = input.extras?.speech;
       const at = said ? videoSpeechAt(said) : 0;
@@ -133,7 +150,7 @@ export const VideoScenePreview: React.FC<{
 
   const spoken = extras?.speech ?? null;
   const spokenUrl = spoken?.url ?? null;
-  const spokenAt = spoken ? videoSpeechAt(spoken) : 0;
+  const spokenAt = !spoken ? 0 : film ? speechAt : videoSpeechAt(spoken);
 
   useEffect(() => {
     if (!handle) return;

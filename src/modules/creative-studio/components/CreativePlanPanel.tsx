@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useToast } from '@/hooks/use-toast';
 
@@ -6,6 +6,7 @@ import { creativeStudioService, type BrandWebsite } from '../services/creativeSt
 import { BrandPicker } from './BrandPicker';
 import { CreativeOverlayDialog } from './CreativeOverlayDialog';
 import { CreativePlanView, type CreativeAssetView, type CreativePlanViewModel, type VideoAction } from './CreativePlanView';
+import { FilmDialog } from './FilmDialog';
 import { PlanVideoDialog } from './PlanVideoDialog';
 import { VideoCoverDialog } from './VideoCoverDialog';
 import { VideoOpeningsDialog } from './VideoOpeningsDialog';
@@ -17,6 +18,7 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
   const [plan, setPlan] = useState(given);
   const [tool, setTool] = useState<{ action: VideoAction | 'edit'; asset: CreativeAssetView } | null>(null);
   const [switching, setSwitching] = useState(false);
+  const known = useRef(0);
   const [coaching, setCoaching] = useState(false);
   const close = useCallback(() => setTool(null), []);
   const reload = useCallback(async () => {
@@ -26,21 +28,24 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
 
   useEffect(() => { setPlan(given); void reload(); }, [given, reload]);
 
-  const rendering = plan.assets.filter((a) => a.status === 'rendering' && a.layout?.template).map((a) => a.id).join(',');
+  const waiting = plan.assets.filter((a) => a.layout?.template && (a.status === 'rendering' || (a.status === 'done' && a.quality?.verdict === 'checking'))).map((a) => a.id).join(',');
   useEffect(() => {
-    if (!rendering) return;
+    if (!waiting) return;
     let live = true;
     const timer = setInterval(() => {
-      void Promise.all(rendering.split(',').map((id) => creativeStudioService.videoStatus(id))).then((all) => {
-        const settled = all.filter((s) => s.status !== 'rendering');
+      void Promise.all(waiting.split(',').map((id) => creativeStudioService.videoStatus(id))).then((all) => {
+        const settled = all.filter((s) => s.status !== 'rendering' && !s.checking);
+        const checking = all.filter((s) => s.checking).length;
+        if (live && checking > known.current) void reload();
+        known.current = checking;
         if (!live || !settled.length) return;
-        const problem = settled.find((s) => s.status === 'failed' || s.attach_error);
-        if (problem) toast({ title: 'Video not finished', description: problem.error ?? problem.attach_error, variant: 'destructive' });
+        const problem = settled.find((s) => s.status === 'failed' || s.status === 'held' || s.attach_error);
+        if (problem) toast({ title: problem.status === 'held' ? 'Video held back' : 'Video not finished', description: problem.error ?? problem.attach_error, variant: 'destructive' });
         void reload();
       }).catch(() => undefined);
     }, 5000);
     return () => { live = false; clearInterval(timer); };
-  }, [rendering, reload, toast]);
+  }, [waiting, reload, toast]);
 
   const coach = async (action: 'critique' | 'apply', asset: CreativeAssetView) => {
     if (coaching) return;
@@ -56,9 +61,15 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
   };
   const onVideo = (action: VideoAction, asset: CreativeAssetView) => {
     if (action === 'critique' || action === 'apply') { void coach(action, asset); return; }
+    if (action === 'again') {
+      creativeStudioService.makeAgain(asset.id)
+        .then(() => { toast({ title: 'Video started', description: 'Only the scene that failed is filmed again; the good clips are kept.' }); return reload(); })
+        .catch((e: Error) => toast({ title: 'Video not started', description: e.message, variant: 'destructive' }));
+      return;
+    }
     if (action !== 'use') { setTool({ action, asset }); return; }
     creativeStudioService.useVideoOnPost(asset.id)
-      .then(() => toast({ title: 'Draft post changed', description: 'It now carries this shape of the video.' }))
+      .then(() => { toast({ title: 'Draft post changed', description: 'It now carries this video.' }); return reload(); })
       .catch((e: Error) => toast({ title: 'Draft post not changed', description: e.message, variant: 'destructive' }));
   };
   const setBrand = async (site: BrandWebsite) => {
@@ -82,7 +93,8 @@ export const CreativePlanPanel: React.FC<{ workspaceId: string; plan: CreativePl
       {asset && tool.action === 'cover' && <VideoCoverDialog asset={asset} onClose={close} onSaved={reload} />}
       {asset && tool.action === 'shapes' && <VideoShapesDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
       {asset && tool.action === 'openings' && <VideoOpeningsDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
-      {asset?.layout?.template && tool?.action === 'edit' && <PlanVideoDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
+      {asset?.layout?.film && tool?.action === 'edit' && <FilmDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} draft={plan.status === 'draft'} onClose={close} onSaved={reload} />}
+      {asset?.layout?.template && !asset.layout.film && tool?.action === 'edit' && <PlanVideoDialog workspaceId={workspaceId} websiteId={plan.website_id ?? null} asset={asset} groupImage={groupImage} onClose={close} onSaved={reload} />}
       <CreativeOverlayDialog asset={tool?.action === 'edit' && !asset?.layout?.template ? asset ?? null : null} websiteId={plan.website_id ?? null} onClose={close} onSaved={reload} />
     </>
   );

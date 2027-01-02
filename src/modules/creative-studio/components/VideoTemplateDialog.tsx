@@ -134,7 +134,7 @@ export const VideoTemplateDialog: React.FC<{
               </FormSection>
             )}
             {canMove && (
-              <FormSection title="Footage" description="Moving turns the photo into an AI clip under your words and logo. Premium films it in Full HD.">
+              <FormSection title="Footage" description="Moving turns the photo into an AI clip under your words and logo. Full HD is the same clip, sharper.">
                 <HubSegmented
                   aria-label="Footage" value={level} onChange={setFootage}
                   options={VIDEO_FOOTAGE.filter((f) => !living || f !== 'photo').map((f) => ({ value: f, label: VIDEO_FOOTAGE_LABELS[f] }))}

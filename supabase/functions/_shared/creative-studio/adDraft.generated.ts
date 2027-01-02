@@ -94,7 +94,6 @@ function isHttps(url: string): boolean {
   try { return new URL(url).protocol === 'https:'; } catch { return false; }
 }
 
-/** What stops each ad from being a complete ad. `assets` are the plan's assets. */
 export function adDraftProblems(ads: readonly AdDraft[], assets: ReadonlyArray<{ group: string; kind: string; channel: string }>): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();

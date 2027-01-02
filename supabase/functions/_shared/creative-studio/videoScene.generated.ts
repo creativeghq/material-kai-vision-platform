@@ -65,7 +65,6 @@ export function videoCoverOf(post: { video_url?: string | null; video_cover_url?
   return video && url && url === videoCoverPath(video, ms / 1000) ? { url, ms } : null;
 }
 export const VIDEO_FPS = 30;
-/** The renderer's own ceiling. */
 export const VIDEO_MAX_SECONDS = 30;
 export const VIDEO_MUSIC_NONE = 'none';
 export const VIDEO_MUSIC_GAIN = 0.45;
@@ -75,14 +74,13 @@ export const isVideoClip = (url: string): boolean => /\.(mp4|webm|mov)(\?|$)/i.t
 export const videoTakesFootage = (scene: VideoScene): boolean => scene.layers.some((l) => l.type === 'photo' || l.type === 'slides')
   && scene.wait == null && !scene.layers.some((l) => ['stock', 'room', 'mosaic', 'hall', 'poster', 'shapes', 'dive', 'pattern', 'box', 'board', 'timeline'].includes(l.type) || (l.type === 'photo' && l.lean));
 
-export const VIDEO_FOOTAGE = ['photo', 'moving', 'premium'] as const;
+export const VIDEO_FOOTAGE = ['photo', 'moving', 'full_hd'] as const;
 export type VideoFootage = typeof VIDEO_FOOTAGE[number];
-export const VIDEO_FOOTAGE_LABELS: Record<VideoFootage, string> = { photo: 'Still Photo', moving: 'Moving', premium: 'Premium' };
-export const VIDEO_FOOTAGE_MODELS = { moving: 'h3-max-768p', premium: 'h3-max-1080p' } as const;
-export const VIDEO_FOOTAGE_CREDITS: Record<VideoFootage, number> = { photo: 0, moving: 25, premium: 50 };
-export const videoFootageOf = (model: unknown): VideoFootage => (!model ? 'photo' : model === VIDEO_FOOTAGE_MODELS.premium ? 'premium' : 'moving');
+export const VIDEO_FOOTAGE_LABELS: Record<VideoFootage, string> = { photo: 'Still Photo', moving: 'Moving', full_hd: 'Moving in Full HD' };
+export const VIDEO_FOOTAGE_MODELS = { moving: 'h3-max-768p', full_hd: 'h3-max-1080p' } as const;
+export const VIDEO_FOOTAGE_CREDITS: Record<VideoFootage, number> = { photo: 0, moving: 25, full_hd: 50 };
+export const videoFootageOf = (model: unknown): VideoFootage => (!model ? 'photo' : model === VIDEO_FOOTAGE_MODELS.full_hd ? 'full_hd' : 'moving');
 
-/** The photos a video plays, with its AI clip in the place of the photo it was made from. */
 export function videoPhotosWithClip(photos: string[], clip: unknown, clipOf: unknown): string[] {
   if (typeof clip !== 'string') return photos;
   const from = photos.indexOf(String(clipOf));
@@ -161,13 +159,18 @@ export type VideoLayer = Timed & (
   | (Box & { type: 'timeline'; size?: number })
   | (Box & { type: 'map'; pin: number })
   | (Box & { type: 'route'; size?: number })
+  | (Box & { type: 'callouts'; photo: number; size?: number })
+  | (Box & { type: 'measure'; grow: number; size?: number })
+  | (Box & { type: 'slope'; rise: [number, number]; size?: number })
+  | (Box & { type: 'ladder' | 'bars'; stagger: number; size?: number })
+  | (Box & { type: 'weather'; kind: 'rain' | 'frost' | 'sun' })
+  | (Box & { type: 'lens'; photo: number })
   | (Box & { type: 'captions'; size: number })
   | (Box & { type: 'panel'; fill: VideoColor; opacity?: number; radius?: number; inside?: boolean })
   | { type: 'scrim'; from: 'top' | 'bottom' | 'full'; opacity: number; extent?: number }
   | (Box & { type: 'stack'; anchor: 'top' | 'center' | 'bottom'; align: 'left' | 'center'; gap: number; items: VideoStackItem[] })
 );
 
-/** Streets around one address, in a square of 1000 with the address in the middle. */
 export interface VideoMap { address: string; roads: Array<[1 | 2 | 3, number[]]>; green: number[][]; water: number[][] }
 export interface VideoFocus { x: number; y: number }
 
@@ -186,7 +189,6 @@ export function cleanVideoFocus(raw: unknown): VideoFocus | null {
   return typeof x === 'number' && typeof y === 'number' && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
 }
 
-/** What a scene shows besides words and photos. */
 export interface VideoExtras { model?: unknown; map?: VideoMap | null; focus?: VideoFocus | null; speech?: VideoSpeech | null }
 export const cleanVideoExtras = (raw: unknown): VideoExtras => {
   const from = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -288,6 +290,8 @@ export interface VideoSceneSpec {
   map?: VideoMap | null;
   /** The middle of the area that moves in a living photo. */
   focus?: VideoFocus | null;
+  /** Places on the picture that pointers and the magnifier go to, in the order of the details. */
+  marks?: VideoFocus[];
   captions?: VideoCaption[];
   logo: { light?: string | null; dark?: string | null; name?: string | null };
   colors: Record<VideoColor, string>;
@@ -306,8 +310,7 @@ export interface VideoSceneHandle {
 
 export type VideoCopy = VideoSceneSpec['copy'];
 
-const VIDEO_DETAIL_LAYERS = ['sizes', 'quiz', 'years', 'timeline', 'route'];
-/** The mark that names the right answer of a quiz. */
+const VIDEO_DETAIL_LAYERS = ['sizes', 'quiz', 'years', 'timeline', 'route', 'callouts', 'measure', 'slope', 'ladder', 'bars'];
 export const VIDEO_RIGHT = '✓';
 const SIZE = /^(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)\b/i;
 
@@ -335,7 +338,6 @@ export function videoOpeningAt(scene: VideoScene): number | null {
   return at.length ? Math.min(...at) : null;
 }
 
-/** Keeps known words, trimmed to their limits; everything else in the object is dropped. */
 export function cleanVideoCopy(raw: unknown): VideoCopy {
   const from = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out: VideoCopy = {};
@@ -377,6 +379,11 @@ export function videoDetailsProblem(scene: VideoScene, copy: VideoCopy): string 
   const lines = copy.details ?? [];
   const shows = (type: VideoLayer['type']) => scene.layers.some((l) => l.type === type);
   if (shows('sizes') && (have < 2 || have > 4 || !lines.every((d) => SIZE.test(d)))) return 'This video needs two to four details: sizes in centimetres, for example "60×120".';
+  if (shows('callouts') && (have < 1 || have > 4)) return 'Pointers need one to four details: what each pointer says.';
+  if (shows('measure') && !(have === 1 && SIZE.test(lines[0]))) return 'The measured piece needs one detail: its size in centimetres, for example "60×120".';
+  if (shows('slope') && !(have <= 2 && /^([1-9]|[1-3]\d|4[0-5])\s*°/.test(lines[0] ?? ''))) return 'The ramp needs the angle first, for example "19°", and then, if you wish, one line that says what it proves.';
+  if (shows('ladder') && (have < 2 || lines.filter((d) => d.startsWith(VIDEO_RIGHT)).length !== 1)) return `The scale needs two to five details, from the lowest class to the highest. Put ${VIDEO_RIGHT} in front of ours.`;
+  if (shows('bars') && (have < 2 || have > 4 || !lines.every((d) => /^.+?:\s*\d/.test(d)))) return 'The comparison needs two to four details such as "Porcelain: 0.1 %", ours first.';
   if (shows('quiz') && (have < 2 || have > 4 || lines.filter((d) => d.startsWith(VIDEO_RIGHT)).length !== 1)) return `This video needs two to four details, the possible answers. Put ${VIDEO_RIGHT} in front of the right one.`;
   if (holds('stamp') && (have < 2 || have > 4)) return 'This video needs two to four details: the verdict in one word, then one to three facts that explain it.';
   if (shows('years') && !(have === 1 ? /^\d{1,4}\b/.test(lines[0]) : have === 2 && lines.every((d) => /^\d{4}$/.test(d)) && Number(lines[1]) > Number(lines[0]))) return 'This video needs one detail that starts with a number, such as "10 years", or two years: the old one and the new one.';
@@ -444,6 +451,9 @@ function videoLines(scene: VideoScene, copy: VideoCopy): VideoLine[] {
       copy.details?.forEach((d, n) => add(first + n * l.stagger, l.until ?? cover?.at, d));
     }
     if (l.type === 'quiz') copy.details?.forEach((d, n) => add(l.at + n * l.stagger, l.answer, d));
+    if (l.type === 'ladder' || l.type === 'bars') copy.details?.forEach((d, n) => add(l.at + n * l.stagger, l.until ?? cover?.at, d));
+    if (l.type === 'measure') add(l.at + 0.8, l.grow, copy.details?.[0]);
+    if (l.type === 'slope') copy.details?.slice(0, 2).forEach((d) => add(l.rise[1], l.until ?? cover?.at, d));
     if (l.type === 'sizes') copy.details?.forEach((d, n) => add(l.at + n * l.stagger, l.until ?? cover?.at, d));
     if (l.type === 'letters') add(l.at, l.until ?? cover?.at, copy.headline);
     if (l.type === 'tags') [0, 1].forEach((n) => add(l.at + n * l.stagger, l.until ?? cover?.at, copy.details?.slice(n * 2, n * 2 + 2).join(' ')));
@@ -473,6 +483,8 @@ function holdVideoScene(scene: VideoScene, from: number, by: number): VideoScene
       const next = timed(l);
       if (next.type === 'compare') return { ...next, reveal: [move(next.reveal[0]), move(next.reveal[1])] };
       if (next.type === 'frames') return { ...next, gather: move(next.gather) };
+      if (next.type === 'measure') return { ...next, grow: move(next.grow) };
+      if (next.type === 'slope') return { ...next, rise: [move(next.rise[0]), move(next.rise[1])] };
       if (next.type === 'under') return { ...next, open: move(next.open) };
       if (next.type === 'dive') return { ...next, start: move(next.start), done: move(next.done) };
       if (next.type === 'box') return { ...next, open: move(next.open) };
@@ -506,7 +518,7 @@ export function paceVideoScene(scene: VideoScene, copy: VideoCopy, tempo: number
   }
   for (let i = 0; i < out.layers.length; i++) {
     const l = out.layers[i];
-    const own = l.type === 'pattern' || l.type === 'shout' || l.type === 'timeline' || l.type === 'route';
+    const own = l.type === 'pattern' || l.type === 'shout' || l.type === 'timeline' || l.type === 'route' || l.type === 'callouts';
     if (!own && ((l.type !== 'slides' && l.type !== 'frames' && l.type !== 'shapes') || !l.captions)) continue;
     const parts = own ? copy.details?.length ?? 0 : photos;
     if (!parts) continue;
@@ -1590,7 +1602,6 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         const bit = el(stage, `position:absolute;left:${px(a * l.w * W)};top:0;width:${px(size)};height:${px(snow ? size : size * 0.6)};${snow ? `border-radius:50%;background:#FFFFFF;opacity:${0.5 + 0.45 * c};` : `background:${paints[i % paints.length]};`}`);
         draws.push((t) => {
           const s = Math.max(0, t - l.at / tempo);
-          // Snow is already in the air; confetti starts above the picture.
           const y = snow ? (c + s * (0.07 + 0.1 * b)) % 1.1 - 0.05 : -0.1 - 0.9 * c + s * (0.42 + 0.3 * b);
           bit.style.visibility = y > 1.05 || y < -0.09 ? 'hidden' : 'inherit';
           bit.style.transform = `translate(${px(Math.sin(s * (0.8 + b) + i) * 40 * unit)},${px(y * l.h * H)})${snow ? '' : ` rotate(${(s * (140 + 220 * c) + i * 40) % 360}deg) scaleY(${Math.cos(s * (3 + 4 * b) + i)})`}`;
@@ -1744,6 +1755,265 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
         van.style.transform = `translate(${px(x)},${px(y - 14 * unit + Math.sin(t * 22) * 1.6 * unit)}) scaleX(${ahead < -0.5 ? -1 : 1})`;
       });
       for (let i = 1; i < n; i++) cue({ at: l.at + (i - 0.5) * span, sound: l.sound, gain: l.gain });
+    } else if (l.type === 'callouts') {
+      const src = photos[l.photo];
+      const names = copy.details ?? [];
+      if (!src || !names.length) continue;
+      const [w, h] = [l.w * W, l.h * H];
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;`);
+      const camera = el(node, 'position:absolute;inset:0;transform-origin:0 0;');
+      const picture = image(camera, src, 'cover');
+      const [lead, span] = [0.5, ((l.until ?? scene.duration) - l.at - 0.5) / names.length];
+      const starts = names.map((_, i) => (l.at + lead + i * span) / tempo);
+      const aim = (i: number): [number, number, number] => {
+        if (i < 0) return [0, 0, 1];
+        const [pw, ph] = [picture.naturalWidth || w, picture.naturalHeight || h];
+        const fitted = Math.max(w / pw, h / ph);
+        const m = spec.marks?.[i] ?? { x: 0.5, y: 0.5 };
+        const [x, y, k] = [(w - pw * fitted) / 2 + m.x * pw * fitted, (h - ph * fitted) / 2 + m.y * ph * fitted, 1.75];
+        return [Math.min(0, Math.max(w - w * k, w * 0.5 - x * k)), Math.min(0, Math.max(h - h * k, inner.y + inner.h * 0.36 - y * k)), k];
+      };
+      const spotAt = (i: number, view: [number, number, number]) => {
+        const [pw, ph] = [picture.naturalWidth || w, picture.naturalHeight || h];
+        const fitted = Math.max(w / pw, h / ph);
+        const m = spec.marks?.[i] ?? { x: 0.5, y: 0.5 };
+        return [((w - pw * fitted) / 2 + m.x * pw * fitted) * view[2] + view[0], ((h - ph * fitted) / 2 + m.y * ph * fitted) * view[2] + view[1]];
+      };
+      const view = (t: number): [number, number, number] => {
+        let i = -1;
+        while (i + 1 < names.length && t >= starts[i + 1]) i++;
+        const [from, to] = [aim(i - 1), aim(i)];
+        const p = i < 0 ? 1 : smooth(clamp((t - starts[i]) / 0.75));
+        return [0, 1, 2].map((k) => from[k] + (to[k] - from[k]) * p) as [number, number, number];
+      };
+      draws.push((t) => { const [x, y, k] = view(t); camera.style.transform = `translate(${px(x)},${px(y)}) scale(${k})`; });
+      el(node, `position:absolute;left:0;right:0;bottom:0;height:${px(h - inner.y - inner.h * 0.5)};background:linear-gradient(to top,rgba(12,12,10,0.82),rgba(12,12,10,0));`);
+      const high = 210 * unit;
+      const top = inner.y + inner.h - high;
+      names.forEach((name, i) => {
+        const [from, to] = [starts[i] + 0.45, i === names.length - 1 ? Infinity : starts[i + 1]];
+        const line = el(node, `position:absolute;left:0;top:0;width:${px(5 * unit)};height:${px(h)};background:${colors.accent};transform-origin:0 0;`);
+        const ring = el(node, `position:absolute;left:${px(-44 * unit)};top:${px(-44 * unit)};width:${px(88 * unit)};height:${px(88 * unit)};box-sizing:border-box;border:${px(7 * unit)} solid ${colors.accent};border-radius:50%;`);
+        const dot = el(node, `position:absolute;left:${px(-15 * unit)};top:${px(-15 * unit)};width:${px(30 * unit)};height:${px(30 * unit)};border-radius:50%;background:${colors.accent};`);
+        const box = el(node, `position:absolute;left:${px(inner.x)};top:${px(top)};width:${px(inner.w)};height:${px(high)};display:flex;align-items:center;`);
+        const text = el(box, `max-width:100%;box-sizing:border-box;padding:0.45em 0.7em;background:${colors.accent};color:${colors.onAccent};font-weight:700;line-height:1.12;${type(l.size ?? 62)}`, name);
+        stacks.push({ box, el: text });
+        draws.push((t) => {
+          const seen = t >= from && t < to;
+          for (const part of [line, ring, dot, box]) part.style.visibility = seen ? 'visible' : 'hidden';
+          if (!seen) return;
+          const [x, y] = spotAt(i, view(t));
+          const p = easing(clamp((t - from) / 0.4));
+          const into = clamp((t - from) / 0.25);
+          const reach = top + high / 2 - y;
+          line.style.transform = `translate(${px(x - 2.5 * unit)},${px(y)}) scaleY(${(reach / h) * clamp(p)})`;
+          ring.style.transform = `translate(${px(x)},${px(y)}) scale(${(0.5 + 0.5 * p) * (1 + 0.14 * Math.sin((t - from) * 5))})`;
+          dot.style.transform = `translate(${px(x)},${px(y)}) scale(${into})`;
+          const open = clamp((t - from - 0.2) / 0.45);
+          box.style.clipPath = open >= 1 ? 'none' : `inset(0 ${(1 - easing(open)) * 100}% 0 0)`;
+        });
+        cue({ at: l.at + lead + i * span + 0.4, sound: 'tick', gain: 0.9, dur: 0 });
+        cue({ at: l.at + lead + i * span, sound: 'soft-whoosh', gain: 0.5 });
+      });
+      enter(node, l, l, () => undefined, false);
+    } else if (l.type === 'measure') {
+      const size = /^(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i.exec(copy.details?.[0] ?? '');
+      if (!photos[0] || !size) continue;
+      const [across, down] = [size[1], size[2]].map((v) => Number(v.replace(',', '.')));
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;background:${colors.dark};`);
+      const k0 = Math.min((inner.w * 0.66) / across, (inner.h * 0.5) / down);
+      const [w, h] = [across * k0, down * k0];
+      const [cx, cy] = [W / 2 + 30 * unit, inner.y + inner.h * 0.54];
+      const plane = el(node, `position:absolute;left:${px(cx)};top:${px(cy)};width:0;height:0;`);
+      const away = Math.min(1, W / (w * (w > h ? 1.9 : 3.2)));
+      const gap = (5 * unit) / away;
+      const [gx, gy] = [w + gap, h + gap];
+      const [cols, rows] = [Math.ceil(W / 2 / (gx * away) + 0.5), Math.ceil(H / 2 / (gy * away) + 1)];
+      const pieces: Array<{ x: number; y: number; far: number }> = [];
+      for (let y = -rows; y <= rows; y++) for (let x = -cols; x <= cols; x++) pieces.push({ x: x * gx, y: y * gy, far: Math.hypot(x * gx, y * gy) });
+      pieces.sort((a, b) => a.far - b.far);
+      const list = pieces.slice(0, 130);
+      const furthest = list[list.length - 1].far || 1;
+      const begin = l.grow / tempo;
+      list.forEach((p, i) => {
+        const cell = el(plane, `position:absolute;left:${px(p.x - w / 2)};top:${px(p.y - h / 2)};width:${px(w)};height:${px(h)};overflow:hidden;`);
+        const pic = image(cell, photos[i % photos.length], 'cover');
+        if ((i * 7) % 3 === 1) pic.style.transform = 'rotate(180deg)';
+        const at = i ? begin + 0.1 + 0.9 * (p.far / furthest) : l.at / tempo;
+        draws.push((t) => {
+          const q = clamp((t - at) / 0.4);
+          cell.style.visibility = q > 0 ? 'visible' : 'hidden';
+          cell.style.opacity = String(clamp(q * 2));
+          cell.style.transform = `scale(${1 + 0.45 * (1 - easing(q))})`;
+        });
+      });
+      draws.push((t) => { plane.style.transform = `scale(${1 + (away - 1) * smooth(clamp((t - begin) / 1.5))})`; });
+      const ruler = el(node, 'position:absolute;inset:0;');
+      draws.push((t) => { ruler.style.opacity = String(1 - clamp((t - begin) / 0.25)); });
+      const bar = (x: number, y: number, bw: number, bh: number, at: number) => {
+        const line = el(ruler, `position:absolute;left:${px(x)};top:${px(y)};width:${px(bw)};height:${px(bh)};background:${colors.accent};`);
+        draws.push((t) => { const q = easing(clamp((t - at) / 0.55)); line.style.transform = bw > bh ? `scaleX(${q})` : `scaleY(${q})`; });
+      };
+      const [thick, cap, off] = [6 * unit, 40 * unit, 46 * unit];
+      const [one, two] = [l.at / tempo + 0.35, l.at / tempo + 0.75];
+      bar(cx - w / 2, cy + h / 2 + off, w, thick, one);
+      for (const s of [-1, 1]) bar(cx + (s * w) / 2 - thick / 2, cy + h / 2 + off - cap / 2 + thick / 2, thick, cap, one + 0.3);
+      bar(cx - w / 2 - off, cy - h / 2, thick, h, two);
+      for (const s of [-1, 1]) bar(cx - w / 2 - off - cap / 2 + thick / 2, cy + (s * h) / 2 - thick / 2, cap, thick, two + 0.3);
+      const figure = (value: string, css: string, at: number) => {
+        const text = el(ruler, `position:absolute;font-weight:700;line-height:1;color:${colors.light};white-space:nowrap;${type(l.size ?? 84)}${css}`);
+        const whole = Number(value.replace(',', '.'));
+        draws.push((t) => { const q = clamp((t - at) / 0.7); text.style.opacity = String(clamp(q * 3)); text.textContent = `${q >= 1 ? value : Math.round(whole * easing(q))} cm`; });
+      };
+      figure(size[1], `left:${px(cx - w / 2)};width:${px(w)};text-align:center;top:${px(cy + h / 2 + off + 34 * unit)};`, one + 0.1);
+      figure(size[2], `left:${px(cx - w / 2)};top:${px(cy - h / 2 - 104 * unit)};`, two + 0.1);
+      cue({ at: l.at + 0.35, sound: 'tick', dur: 0 }); cue({ at: l.at + 0.75, sound: 'tick', dur: 0 });
+      for (let i = 0; i < 5; i++) cue({ at: l.grow + 0.15 + i * 0.17, sound: i % 2 ? 'clink' : 'thud', gain: 0.5 - i * 0.05, dur: 0 });
+      enter(node, l, l, () => undefined, false);
+    } else if (l.type === 'slope') {
+      const top = Number(/^(\d+(?:[.,]\d+)?)/.exec(copy.details?.[0] ?? '')?.[1].replace(',', '.') ?? 0);
+      if (!top) continue;
+      const area = { x: inner.x + l.x * inner.w, y: inner.y + l.y * inner.h, w: l.w * inner.w, h: l.h * inner.h };
+      const node = el(root, 'position:absolute;inset:0;');
+      animate(node, l);
+      const ink = scene.background === 'light' ? colors.dark : colors.light;
+      const long = Math.min(area.w * 0.8, area.h * 1.05);
+      const [ox, oy] = [area.x + 6 * unit, area.y + area.h - 30 * unit];
+      const [from, to] = [l.rise[0] / tempo, l.rise[1] / tempo];
+      const angle = (t: number) => top * smooth(clamp((t - from) / Math.max(0.1, to - from))) + (t > from && t < to ? 0.25 * Math.sin(t * 21) : 0);
+      el(node, `position:absolute;left:${px(ox)};top:${px(oy)};width:${px(area.w)};height:${px(6 * unit)};background:${ink};opacity:0.35;`);
+      for (let d = 0; d <= Math.min(60, Math.ceil(top * 1.25)); d++) {
+        const major = d % 5 === 0;
+        const arm = el(node, `position:absolute;left:${px(ox)};top:${px(oy - 2 * unit)};width:${px(long + 70 * unit)};height:${px(4 * unit)};transform-origin:0 50%;transform:rotate(${-d}deg);`);
+        const tick = el(arm, `position:absolute;right:0;top:0;width:${px((major ? 46 : 24) * unit)};height:100%;`);
+        draws.push((t) => { const passed = angle(t) >= d - 0.05; tick.style.background = passed ? colors.accent : ink; tick.style.opacity = passed ? '1' : '0.3'; });
+      }
+      const board = el(node, `position:absolute;left:${px(ox)};top:${px(oy - 84 * unit)};width:${px(long)};height:${px(84 * unit)};transform-origin:0 100%;`);
+      const face = el(board, `position:absolute;inset:0;overflow:hidden;border-radius:${px(6 * unit)};background:${colors.accent};`);
+      if (photos[0]) image(face, photos[0], 'cover');
+      const shoe = el(board, `position:absolute;left:${px(long * 0.44)};bottom:100%;width:${px(190 * unit)};height:${px(200 * unit)};`);
+      const part = (x: number, y: number, w: number, h: number, css: string) => el(shoe, `position:absolute;left:${px(x * unit)};bottom:${px(y * unit)};width:${px(w * unit)};height:${px(h * unit)};${css}`);
+      part(0, 0, 186, 20, `background:${ink};border-radius:${px(6 * unit)} ${px(16 * unit)} ${px(4 * unit)} ${px(4 * unit)};`);
+      part(4, 18, 176, 52, `background:${colors.primary};border-radius:${px(14 * unit)} ${px(90 * unit)} 0 0;`);
+      part(4, 18, 82, 104, `background:${colors.primary};border-radius:${px(16 * unit)} ${px(16 * unit)} 0 0;`);
+      part(14, 112, 62, 88, `background:${ink};opacity:0.55;border-radius:${px(20 * unit)} ${px(20 * unit)} 0 0;`);
+      for (let i = 0; i < 3; i++) part(84 + i * 20, 52 - i * 8, 6, 26, `background:${ink};opacity:0.7;transform:rotate(-38deg);`);
+      draws.push((t) => { board.style.transform = `rotate(${-angle(t)}deg)`; });
+      const box = el(node, `position:absolute;left:${px(area.x)};top:${px(area.y)};width:${px(area.w)};height:${px(Math.max(210 * unit, area.h - long * Math.sin((Math.min(60, top * 1.25) * Math.PI) / 180) - 190 * unit))};`);
+      const lines = el(box, 'max-width:100%;');
+      const big = el(lines, `font-weight:700;line-height:1;color:${colors.accent};font-variant-numeric:tabular-nums;${type(l.size ?? 200)}`);
+      const given = copy.details?.[0] ?? '';
+      draws.push((t) => { big.textContent = t >= to ? given : `${Math.round(Math.max(0, angle(t)))}°`; });
+      if (copy.details?.[1]) { const under = el(lines, `line-height:1.2;color:${ink};${type((l.size ?? 200) * 0.3)}`, copy.details[1]); animate(under, { at: l.rise[1], dur: 0.4, fx: 'rise' }); }
+      stacks.push({ box, el: lines });
+      cue({ at: l.rise[0], sound: 'riser', gain: 0.5, dur: 0 }); cue({ at: l.rise[1], sound: 'ding', gain: 0.8, dur: 0 });
+    } else if (l.type === 'ladder' || l.type === 'bars') {
+      const names = copy.details ?? [];
+      const area = { x: inner.x + l.x * inner.w, y: inner.y + l.y * inner.h, w: l.w * inner.w, h: l.h * inner.h };
+      const ink = scene.background === 'light' ? colors.dark : colors.light;
+      const n = names.length;
+      if (!n) continue;
+      const each = Math.min(area.h / n, 200 * unit);
+      const read = names.map((d) => /^(.+?):\s*(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(d));
+      const values = read.map((r) => Number(r?.[2].replace(',', '.') ?? 0));
+      const most = Math.max(...values, 0.0001);
+      const all = (l.at + n * l.stagger) / tempo + 0.15;
+      names.forEach((d, i) => {
+        const ours = l.type === 'bars' ? i === 0 : d.startsWith('✓');
+        const label = l.type === 'bars' ? read[i]?.[1] ?? d : d.replace(/^✓\s*/, '');
+        const share = l.type === 'bars' ? Math.max(0.03, values[i] / most) : 0.34 + (0.66 * (i + 1)) / n;
+        const at = (l.at + i * l.stagger) / tempo;
+        const row = el(root, `position:absolute;left:${px(area.x)};top:${px(area.y + i * each)};width:${px(area.w)};height:${px(each - 16 * unit)};transform-origin:0 50%;`);
+        const thin = l.type === 'bars';
+        const bar = el(row, `position:absolute;left:0;${thin ? `bottom:0;height:${px(34 * unit)}` : 'top:0;height:100%'};width:${px(area.w * share)};background:${ink};transform-origin:0 50%;border-radius:${px(6 * unit)};`);
+        const lit = el(row, `position:absolute;left:0;${thin ? `bottom:0;height:${px(34 * unit)}` : 'top:0;height:100%'};width:${px(area.w * share)};background:${colors.accent};transform-origin:0 50%;border-radius:${px(6 * unit)};`);
+        const box = el(row, `position:absolute;left:${px(thin ? 0 : 28 * unit)};top:0;width:${px(thin ? area.w : Math.max(area.w * 0.3, area.w * share - 56 * unit))};height:${px(each - (thin ? 62 : 16) * unit)};display:flex;align-items:${thin ? 'flex-end' : 'center'};justify-content:space-between;gap:${px(20 * unit)};`);
+        const text = el(box, `min-width:0;font-weight:700;line-height:1.1;color:${ink};${type(l.size ?? 58)}`, label);
+        const value = thin ? el(box, `flex:none;font-weight:700;line-height:1.1;color:${ours ? colors.accent : ink};font-variant-numeric:tabular-nums;${type(l.size ?? 58)}`) : null;
+        stacks.push({ box, el: text });
+        draws.push((t) => {
+          const p = easing(clamp((t - at) / 0.6));
+          const chosen = smooth(clamp((t - all) / 0.45));
+          row.style.visibility = t >= at ? 'visible' : 'hidden';
+          row.style.opacity = String(ours ? 1 : 1 - 0.3 * chosen);
+          row.style.transform = `scale(${ours ? 1 + 0.035 * chosen : 1})`;
+          bar.style.transform = `scaleX(${p})`;
+          bar.style.opacity = '0.2';
+          lit.style.transform = `scaleX(${ours ? (thin ? p : chosen) : 0})`;
+          text.style.opacity = String(clamp((t - at) / 0.3));
+          if (!thin && ours) text.style.color = chosen > 0.5 ? colors.onAccent : ink;
+          if (value) { const r = read[i]; const digits = (r?.[2].split(/[.,]/)[1] ?? '').length; const q = clamp((t - at) / 0.9); value.textContent = `${q >= 1 ? r?.[2] : (values[i] * easing(q)).toFixed(digits)} ${r?.[3] ?? ''}`.trim(); }
+        });
+        cue({ at: l.at + i * l.stagger, sound: 'pop', gain: 0.6 });
+      });
+      cue({ at: l.at + n * l.stagger + 0.15, sound: 'ding', gain: 0.8, dur: 0 });
+    } else if (l.type === 'weather') {
+      const [w, h] = [l.w * W, l.h * H];
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;`);
+      animate(node, l); cue(l);
+      const luck = (n: number) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+      const begin = l.at / tempo;
+      if (l.kind === 'rain') {
+        for (let i = 0; i < 130; i++) {
+          const [far, tall] = [luck(i + 40), (70 + luck(i + 900) * 150) * unit];
+          const drop = el(node, `position:absolute;left:${px(luck(i) * w * 1.1)};top:0;width:${px((2.4 + far * 2.6) * unit)};height:${px(tall)};background:linear-gradient(to bottom,rgba(235,243,250,0),rgba(235,243,250,${0.45 + far * 0.45}));`);
+          draws.push((t) => { const y = ((luck(i + 500) + (t + 3) * (1.2 + far * 1.1)) % 1) * (h + tall * 2) - tall; drop.style.transform = `translate(${px(-y * 0.07)},${px(y)}) rotate(4deg)`; });
+        }
+      } else if (l.kind === 'frost') {
+        const chill = el(node, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(214,232,248,0.05) 30%,rgba(238,247,255,0.9) 100%);');
+        draws.push((t) => { chill.style.opacity = String(smooth(clamp((t - begin) / 1.6))); });
+        for (let i = 0; i < 30; i++) {
+          const along = (i + luck(i) * 0.6) / 30;
+          const side = Math.floor(along * 4);
+          const f = (along * 4) % 1;
+          const [x, y, a] = [[f * w, 0, 90], [w, f * h, 180], [w - f * w, h, 270], [0, h - f * h, 0]][side];
+          const [long, wait] = [(190 + luck(i + 77) * 330) * unit, luck(i + 33) * 0.7];
+          const branch = el(node, `position:absolute;left:${px(x)};top:${px(y)};width:${px(long)};height:0;transform-origin:0 0;transform:rotate(${a + (luck(i + 5) - 0.5) * 64}deg);`);
+          const needle = (left: number, reach: number, turn: number, thick: number, late: number) => {
+            const line = el(el(branch, `position:absolute;left:${px(left)};top:0;width:0;height:0;transform:rotate(${turn}deg);`), `position:absolute;left:0;top:0;width:${px(reach)};height:${px(thick * unit)};background:linear-gradient(to right,rgba(250,253,255,0.95),rgba(250,253,255,0.2));transform-origin:0 50%;`);
+            draws.push((t) => { line.style.transform = `scaleX(${clamp((t - begin - wait - late) / 0.45)})`; });
+          };
+          needle(0, long, 0, 5, 0);
+          for (let k = 1; k < 6; k++) for (const s of [-1, 1]) needle((long * k) / 6.5, long * (0.34 - k * 0.045), s * 55, 3, 0.1 + k * 0.08);
+        }
+      } else {
+        const warm = el(node, 'position:absolute;inset:0;background:rgba(255,196,120,0.16);');
+        draws.push((t) => { warm.style.opacity = String(smooth(clamp((t - begin) / 1.5))); });
+        [0.34, 0.16, 0.24].forEach((wide, i) => {
+          const beam = el(node, `position:absolute;top:-30%;left:0;width:${px(w * wide)};height:160%;background:linear-gradient(to right,rgba(255,238,205,0),rgba(255,238,205,0.42) 50%,rgba(255,238,205,0));`);
+          draws.push((t) => { beam.style.transform = `translateX(${px(w * (-0.5 + i * 0.36 + (t - begin) * 0.13))}) rotate(24deg)`; });
+        });
+      }
+    } else if (l.type === 'lens') {
+      const src = photos[l.photo];
+      if (!src) continue;
+      const [w, h] = [l.w * W, l.h * H];
+      const node = el(root, `${boxCss(l, frame)}overflow:hidden;`);
+      drift(image(node, src, 'cover'), [1, 1.04], l.at / tempo, scene.duration / tempo);
+      el(node, 'position:absolute;inset:0;background:rgba(12,12,10,0.32);');
+      const r = 265 * unit;
+      const glass = el(node, `position:absolute;left:0;top:0;width:${px(r * 2)};height:${px(r * 2)};box-sizing:border-box;border:${px(12 * unit)} solid ${colors.light};border-radius:50%;overflow:hidden;box-shadow:0 ${px(24 * unit)} ${px(70 * unit)} rgba(0,0,0,0.45);`);
+      const near = el(glass, `position:absolute;left:0;top:0;width:${px(w)};height:${px(h)};transform-origin:0 0;`);
+      const close = image(near, src, 'cover');
+      const stops = spec.marks?.length ? spec.marks : [{ x: 0.3, y: 0.62 }, { x: 0.66, y: 0.46 }, { x: 0.45, y: 0.36 }];
+      const [from, span] = [l.at / tempo, ((l.until ?? scene.duration) - l.at) / tempo / stops.length];
+      draws.push((t) => {
+        const into = Math.max(0, (t - from) / span);
+        const i = Math.min(stops.length - 1, Math.floor(into));
+        const q = i === stops.length - 1 ? 0 : smooth(clamp((into - i - 0.35) / 0.65));
+        const next = stops[Math.min(stops.length - 1, i + 1)];
+        const [pw, ph] = [close.naturalWidth || w, close.naturalHeight || h];
+        const fitted = Math.max(w / pw, h / ph);
+        const x = (w - pw * fitted) / 2 + (stops[i].x + (next.x - stops[i].x) * q) * pw * fitted + Math.sin(t * 1.3) * 10 * unit;
+        const y = (h - ph * fitted) / 2 + (stops[i].y + (next.y - stops[i].y) * q) * ph * fitted + Math.cos(t * 1.1) * 10 * unit;
+        const k = 2.3;
+        const p = easing(clamp((t - from - 0.15) / 0.5));
+        glass.style.transform = `translate(${px(x - r)},${px(y - r)}) scale(${0.3 + 0.7 * p})`;
+        glass.style.opacity = String(clamp((t - from - 0.15) / 0.2));
+        near.style.transform = `translate(${px(r - 12 * unit - x * k)},${px(r - 12 * unit - y * k)}) scale(${k})`;
+      });
+      cue({ at: l.at + 0.15, sound: 'pop', gain: 0.7 });
+      enter(node, l, l, () => undefined, false);
     } else if (l.type === 'panel') {
       const node = el(root, `${boxCss(l, l.inside ? inner : frame)}background:${colors[l.fill] ?? colors.dark};border-radius:${px((l.radius ?? 0) * unit)};`);
       animate(node, l, 0, l.opacity ?? 1); cue(l);
@@ -1888,4 +2158,257 @@ export function mountVideoScene(root: SceneElement, spec: VideoSceneSpec): Video
   fit();
   seek(0);
   return { duration, cues: cues.filter((c) => c.at < duration).sort((a, b) => a.at - b.at), problems, seek, fit, destroy: () => { for (const p of players) p.pause?.(); root.textContent = ''; } };
+}
+
+export const VIDEO_CUTS = ['cut', 'push', 'wipe', 'zoom', 'blur', 'sweep', 'iris'] as const;
+export type VideoCut = typeof VIDEO_CUTS[number];
+export const VIDEO_CUT_LABELS: Record<VideoCut, string> = { cut: 'Straight Cut', push: 'Push Up', wipe: 'Wipe', zoom: 'Zoom Through', blur: 'Soft Blur', sweep: 'Light Sweep', iris: 'Opening Circle' };
+
+export const VIDEO_FILM_MAX_SHOTS = 8;
+export const VIDEO_FILM_MAX_CLIPS = 3;
+export const VIDEO_SAY_CHARS = 120;
+export const VIDEO_CUT_SECONDS = 0.45;
+const SAY_LEAD = 0.25;
+const SPOKEN_HASTE = 1.7;
+
+export interface VideoFilmShot {
+  shot: string;
+  copy: VideoCopy;
+  photos: string[];
+  say?: string;
+  cut?: VideoCut;
+  move?: string;
+  detail?: string;
+  footage?: Exclude<VideoFootage, 'photo'>;
+  marks?: VideoFocus[];
+  clip_url?: string;
+  clip_of?: string;
+  job_id?: string;
+}
+export interface VideoFilm { story: string; shots: VideoFilmShot[] }
+
+export interface VideoShotKind { slug: string; scene: VideoScene; required: string[]; photos_min: number; photos_max: number; can_film: boolean; needs_marks: boolean }
+
+const filmText = (v: unknown, max: number): string | undefined => (typeof v === 'string' && v.trim() ? v.replace(/\s+/g, ' ').trim().slice(0, max) : undefined);
+
+export function cleanVideoFilm(raw: unknown): VideoFilm | null {
+  const from = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const story = filmText(from.story, 60);
+  if (!story || !Array.isArray(from.shots)) return null;
+  const shots = from.shots.slice(0, VIDEO_FILM_MAX_SHOTS).flatMap((r): VideoFilmShot[] => {
+    const s = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
+    const shot = filmText(s.shot, 60);
+    if (!shot) return [];
+    const photos = (Array.isArray(s.photos) ? s.photos : []).filter((p): p is string => typeof p === 'string' && p.length < 2000).slice(0, VIDEO_MAX_PHOTOS);
+    const marks = (Array.isArray(s.marks) ? s.marks : []).map(cleanVideoFocus).filter((m): m is VideoFocus => Boolean(m)).slice(0, 4);
+    return [{
+      shot, photos, copy: cleanVideoCopy(s.copy),
+      ...(filmText(s.say, VIDEO_SAY_CHARS) ? { say: filmText(s.say, VIDEO_SAY_CHARS) } : {}),
+      ...((VIDEO_CUTS as readonly unknown[]).includes(s.cut) ? { cut: s.cut as VideoCut } : {}),
+      ...(filmText(s.move, 60) ? { move: filmText(s.move, 60) } : {}), ...(filmText(s.detail, 300) ? { detail: filmText(s.detail, 300) } : {}),
+      ...(s.footage === 'moving' || s.footage === 'full_hd' ? { footage: s.footage } : {}), ...(marks.length ? { marks } : {}),
+      ...(typeof s.clip_url === 'string' && typeof s.clip_of === 'string' ? { clip_url: s.clip_url, clip_of: s.clip_of } : {}),
+      ...(typeof s.job_id === 'string' ? { job_id: s.job_id } : {}),
+    }];
+  });
+  return shots.length ? { story, shots } : null;
+}
+
+/** A filmed clip is kept for the scene that still asks for the same one; what the server set is never taken from a request. */
+export function keepFilmClips(next: VideoFilm, before: VideoFilm | null): VideoFilm {
+  const key = (s: VideoFilmShot) => JSON.stringify([s.photos.find((p) => !isVideoClip(p)), s.footage, s.move, s.detail]);
+  const made = new Map((before?.shots ?? []).filter((s) => s.footage && (s.clip_url || s.job_id)).map((s) => [key(s), s]));
+  return {
+    ...next,
+    shots: next.shots.map(({ clip_url: _u, clip_of: _o, job_id: _j, ...s }) => {
+      const old = s.footage ? made.get(key(s)) : undefined;
+      return old ? { ...s, ...(old.clip_url ? { clip_url: old.clip_url, clip_of: old.clip_of } : {}), ...(old.job_id ? { job_id: old.job_id } : {}) } : s;
+    }),
+  };
+}
+
+export const filmShotPhotos = (s: VideoFilmShot): string[] => (s.footage && s.clip_url ? s.photos.map((p) => (p === s.clip_of ? s.clip_url! : p)) : s.photos);
+export const filmShotsToFilm = (film: VideoFilm): number[] => film.shots.flatMap((s, i) => (s.footage && !s.clip_url ? [i] : []));
+export const filmVoiceText = (film: VideoFilm): string => film.shots.map((s) => s.say).filter(Boolean).join(' ');
+
+/** Everything wrong with a film before anything is paid for; `n` counts scenes from 1. */
+export function videoFilmProblems(film: VideoFilm, kinds: Map<string, VideoShotKind>, voiced: boolean): string[] {
+  const problems: string[] = [];
+  const said = film.shots.map((s, i) => (s.say ? i : -1)).filter((i) => i >= 0);
+  film.shots.forEach((s, i) => {
+    const at = `Scene ${i + 1} (${s.shot})`;
+    const kind = kinds.get(s.shot);
+    if (!kind) { problems.push(`${at}: there is no such scene.`); return; }
+    const missing = missingVideoCopy(kind.required, s.copy);
+    if (missing.length) problems.push(`${at} needs ${missing.join(', ')}.`);
+    if (s.photos.length < kind.photos_min) problems.push(`${at} needs ${kind.photos_min} ${kind.photos_min === 1 ? 'picture' : 'pictures'} and has ${s.photos.length}.`);
+    const wrong = missing.length ? null : videoDetailsProblem(kind.scene, s.copy);
+    if (wrong) problems.push(`${at}: ${wrong}`);
+    if (s.footage && !kind.can_film) problems.push(`${at} explains on a still picture and cannot be filmed.`);
+    if (!kind.can_film && s.photos.some(isVideoClip)) problems.push(`${at} needs still pictures, not a clip.`);
+    if (s.footage && !s.photos.some((p) => !isVideoClip(p))) problems.push(`${at} has no photo to film from.`);
+    if (kind.needs_marks && (s.marks?.length ?? 0) !== (s.copy.details?.length ?? 0)) problems.push(`${at} needs one place on the picture for each pointer.`);
+  });
+  if (film.shots.length < 3) problems.push('A film needs at least three scenes.');
+  if (film.shots.filter((s) => s.footage).length > VIDEO_FILM_MAX_CLIPS) problems.push(`A film has at most ${VIDEO_FILM_MAX_CLIPS} filmed scenes; the explaining scenes stay drawn.`);
+  const clips = new Set(film.shots.flatMap((s) => filmShotPhotos(s).filter(isVideoClip)));
+  if (clips.size > 5) problems.push('A film plays at most five clips.');
+  if (voiced && !said.length) problems.push('The voice has nothing to say: write a `say` line for the scenes.');
+  if (!voiced && said.length) problems.push('The `say` lines need a voice.');
+  if (voiced && filmVoiceText(film).length > VIDEO_VOICE_CHARS) problems.push(`The spoken lines have ${filmVoiceText(film).length} characters together; a film has room for ${VIDEO_VOICE_CHARS}.`);
+  for (let i = said[0] ?? 0; i < (said[said.length - 1] ?? 0); i++) if (!film.shots[i].say) problems.push(`Scene ${i + 1} (${film.shots[i].shot}) says nothing between two spoken scenes; give it a line, or move it to the start or the end.`);
+  return problems;
+}
+
+export interface TimedShot { start: number; seconds: number; tempo: number; cut: VideoCut; scene: VideoScene; copy: VideoCopy; photos: string[]; marks?: VideoFocus[] }
+export interface TimedFilm { shots: TimedShot[]; duration: number; speechAt: number; problem: string | null }
+
+const CUT_ORDER: VideoCut[] = ['push', 'wipe', 'zoom', 'sweep', 'push', 'blur', 'iris'];
+
+/** When each spoken scene starts to speak, in seconds of the recording; estimated from the text until the voice exists. */
+function sayStarts(lines: string[], speech: VideoSpeech | null): { at: number[]; end: number } {
+  const count = (s: string) => s.split(/\s+/).filter(Boolean).length;
+  const words = speech?.captions.flatMap((c) => c.starts ?? []) ?? [];
+  const total = lines.reduce((n, l) => n + count(l), 0);
+  const all = lines.join(' ').length || 1;
+  const end = speech?.seconds ?? videoVoiceSeconds(lines.join(' '));
+  let done = 0;
+  let chars = 0;
+  const at = lines.map((l) => {
+    const t = words.length === total ? words[done] : (chars / all) * end;
+    done += count(l);
+    chars += l.length + 1;
+    return t;
+  });
+  return { at, end };
+}
+
+export function timeVideoFilm(film: VideoFilm, kinds: Map<string, VideoShotKind>, tempo: number, speech: VideoSpeech | null, voiced: boolean): TimedFilm {
+  const frame = (t: number) => Math.round(t * VIDEO_FPS) / VIDEO_FPS;
+  const list = film.shots.flatMap((s) => {
+    const kind = kinds.get(s.shot);
+    return kind ? [{ s, scene: paceVideoScene(kind.scene, s.copy, 1, Math.min(s.photos.length, kind.photos_max)) }] : [];
+  });
+  const natural = list.map((l) => l.scene.duration / tempo);
+  const spoken = voiced ? list.map((l, i) => (l.s.say ? i : -1)).filter((i) => i >= 0) : [];
+  let seconds = natural;
+  let speechAt = 0;
+  let problem: string | null = null;
+  if (spoken.length) {
+    const { at, end } = sayStarts(spoken.map((i) => list[i].s.say!), speech);
+    const [first, last] = [spoken[0], spoken[spoken.length - 1]];
+    const before = natural.slice(0, first).reduce((a, b) => a + b, 0);
+    speechAt = before + (first ? SAY_LEAD : VIDEO_VOICE_AT);
+    const starts = spoken.map((_, k) => (k ? speechAt + at[k] - SAY_LEAD : before));
+    const over = speechAt + end + (last === list.length - 1 ? 1 : 0.35);
+    seconds = list.map((_, i) => {
+      if (i < first || i > last) return natural[i];
+      const k = i - first;
+      return k < spoken.length - 1 ? starts[k + 1] - starts[k] : Math.max(over - starts[k], natural[i] / SPOKEN_HASTE);
+    });
+    const rushed = seconds.findIndex((s, i) => natural[i] / s > SPOKEN_HASTE + 0.01);
+    // Once the voice is recorded its timing is a fact; the estimate is where a writer can still act.
+    if (rushed >= 0 && !speech) problem = `Scene ${rushed + 1} (${list[rushed].s.shot}) needs about ${Math.ceil(natural[rushed] / SPOKEN_HASTE)} seconds and its spoken line lasts ${Math.max(1, Math.round(seconds[rushed]))}. Say more there, or show fewer words.`;
+  }
+  let t = 0;
+  const shots = list.map(({ s, scene }, i): TimedShot => {
+    const start = frame(t);
+    t += seconds[i];
+    const length = frame(t) - start;
+    const pace = scene.duration / length;
+    return {
+      start, seconds: length, tempo: pace, cut: i ? s.cut ?? CUT_ORDER[(i - 1) % CUT_ORDER.length] : 'cut',
+      scene: { ...scene, duration: scene.duration + (i < list.length - 1 ? VIDEO_CUT_SECONDS * pace : 0) },
+      copy: s.copy, photos: filmShotPhotos(s), marks: s.marks,
+    };
+  });
+  const duration = frame(t);
+  if (!problem && duration > VIDEO_MAX_SECONDS) problem = `This film runs ${Math.ceil(duration)} seconds and a video is at most ${VIDEO_MAX_SECONDS}. Shorten the longest lines or drop a scene.`;
+  return { shots, duration, speechAt: Math.round(speechAt * 1000) / 1000, problem };
+}
+
+export type VideoFilmSpec = Pick<VideoSceneSpec, 'width' | 'height' | 'safe' | 'style' | 'clips' | 'logo' | 'colors' | 'font'> & { duration: number; shots: TimedShot[] };
+
+/** Self-contained like `mountVideoScene`, which it is given: both are shipped to the renderer as source. */
+export function mountVideoFilm(root: SceneElement, spec: VideoFilmSpec, mount: typeof mountVideoScene): VideoSceneHandle {
+  const { width: W, height: H, shots, duration } = spec;
+  const doc = root.ownerDocument;
+  const over = 0.45;
+  const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const smooth = (p: number) => p * p * (3 - 2 * p);
+  root.textContent = '';
+  root.style.cssText = `position:relative;overflow:hidden;width:${W}px;height:${H}px;background:${spec.colors.dark};`;
+  const div = (css: string) => { const node = doc.createElement('div'); node.style.cssText = css; root.appendChild(node); return node; };
+  const cues: VideoSceneHandle['cues'] = [];
+  const parts = shots.map((shot, i) => {
+    const holder = div('position:absolute;inset:0;overflow:hidden;');
+    const inner = doc.createElement('div');
+    holder.appendChild(inner);
+    const { start, seconds, tempo, cut, ...own } = shot;
+    const scene = mount(inner, { width: W, height: H, safe: spec.safe, style: spec.style, clips: spec.clips, logo: spec.logo, colors: spec.colors, font: spec.font, ...own, tempo });
+    for (const c of scene.cues) if (c.at < seconds) cues.push({ ...c, at: c.at + start });
+    if (i && cut !== 'cut') cues.push({ at: start, sound: cut === 'blur' || cut === 'sweep' ? 'soft-whoosh' : 'whoosh', gain: 0.75 });
+    return { holder, scene, start, cut, until: i === shots.length - 1 ? Infinity : shots[i + 1].start + over };
+  });
+  const [seam, beam] = [`position:absolute;top:-10%;height:120%;width:${W * 0.012}px;background:${spec.colors.accent};transform:rotate(7.7deg);visibility:hidden;`, `position:absolute;top:-10%;height:120%;width:${W * 0.5}px;background:linear-gradient(to right,rgba(255,248,232,0),rgba(255,250,240,0.95) 50%,rgba(255,248,232,0));transform:rotate(7.7deg);visibility:hidden;`].map(div);
+
+  const seek = (t: number) => {
+    seam.style.visibility = 'hidden';
+    beam.style.visibility = 'hidden';
+    parts.forEach((part, i) => {
+      const seen = t >= part.start && t < part.until;
+      part.holder.style.display = seen ? 'block' : 'none';
+      if (!seen) return;
+      part.scene.seek(Math.max(0, t - part.start));
+      const { style } = part.holder;
+      const raw = i ? clamp((t - part.start) / over) : 1;
+      const p = part.cut === 'cut' ? 1 : smooth(raw);
+      const next = parts[i + 1];
+      const q = next && t >= next.start && next.cut !== 'cut' ? smooth(clamp((t - next.start) / over)) : 0;
+      let move = 'none';
+      let clip = 'none';
+      let filter = 'none';
+      let opacity = 1;
+      if (p < 1) {
+        if (part.cut === 'push') move = `translateY(${(1 - p) * 100}%)`;
+        if (part.cut === 'zoom') { move = `scale(${0.72 + 0.28 * p})`; opacity = clamp(p * 2.2 - 0.5); }
+        if (part.cut === 'blur') { filter = `blur(${(1 - p) * W * 0.02}px)`; opacity = p; }
+        if (part.cut === 'iris') clip = `circle(${p * 75}% at 50% 42%)`;
+        if (part.cut === 'wipe' || part.cut === 'sweep') {
+          const x = -14 + 128 * p;
+          clip = `polygon(0 0,${x + 12}% 0,${x - 12}% 100%,0 100%)`;
+          const line = part.cut === 'wipe' ? seam : beam;
+          line.style.visibility = 'visible';
+          line.style.left = `${(x / 100) * W - (part.cut === 'wipe' ? 0.006 : 0.25) * W}px`;
+        }
+      }
+      if (q > 0) {
+        if (next.cut === 'push') move = `translateY(${q * -28}%)`;
+        if (next.cut === 'zoom') move = `scale(${1 + 1.1 * q})`;
+        if (next.cut === 'blur') filter = `blur(${q * W * 0.02}px)`;
+        if (next.cut === 'iris') move = `scale(${1 + 0.08 * q})`;
+      }
+      style.transform = move;
+      style.clipPath = clip;
+      style.filter = filter;
+      style.opacity = String(opacity);
+    });
+  };
+  const problems: string[] = [];
+  let now = 0;
+  const show = (t: number) => { now = t; seek(t); };
+  const fit = () => {
+    problems.length = 0;
+    parts.forEach((part, i) => {
+      part.holder.style.display = 'block';
+      part.holder.style.transform = 'none';
+      part.scene.fit();
+      for (const p of part.scene.problems) problems.push(`Scene ${i + 1}: ${p}`);
+    });
+    seek(now);
+  };
+  fit();
+  // The renderer mixes at most sixty sounds; the quietest are the ones nobody misses.
+  const kept = cues.filter((c) => c.at < duration).sort((a, b) => b.gain - a.gain).slice(0, 56).sort((a, b) => a.at - b.at);
+  return { duration, cues: kept, problems, seek: show, fit, destroy: () => { for (const part of parts) part.scene.destroy(); root.textContent = ''; } };
 }

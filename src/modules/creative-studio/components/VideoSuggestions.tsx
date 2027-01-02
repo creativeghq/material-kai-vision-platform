@@ -13,7 +13,6 @@ import { brandForAgent } from './BrandPicker';
 
 const FIRST = 4;
 
-/** New products and finished projects with no video yet; hidden when there are none. */
 export const VideoSuggestions: React.FC<{ workspaceId: string; site: BrandWebsite | null }> = ({ workspaceId, site }) => {
   const navigate = useNavigate();
   const { can } = usePermissions();

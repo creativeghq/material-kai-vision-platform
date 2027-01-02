@@ -27,7 +27,6 @@ export async function svgToPng(file: Blob): Promise<Blob> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** The two colours a logo uses most, strongest first; greys, black and white are not brand colours. */
 export function mainColours(pixels: ArrayLike<number>): string[] {
   const groups = new Map<number, { n: number; rgb: [number, number, number] }>();
   for (let i = 0; i < pixels.length; i += 4) {

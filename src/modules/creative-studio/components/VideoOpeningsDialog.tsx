@@ -15,7 +15,6 @@ import { useVideoAsset, type VideoAssetProps } from './useVideoAsset';
 
 const LANDED = 1.2;
 
-/** Competing first lines, each on the video's own first picture: take one, or two as two posts. */
 export const VideoOpeningsDialog: React.FC<VideoAssetProps> = (props) => {
   const { workspaceId, asset, onClose, onSaved } = props;
   const { toast } = useToast();

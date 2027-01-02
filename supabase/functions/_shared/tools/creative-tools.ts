@@ -29,6 +29,7 @@ import {
 } from '../creative-studio/creativeVocabulary.generated.ts';
 
 import {
+  VIDEO_CUTS, VIDEO_FILM_MAX_CLIPS, VIDEO_FILM_MAX_SHOTS, VIDEO_SAY_CHARS, cleanVideoFilm, filmVoiceText, keepFilmClips, timeVideoFilm, type VideoFilm,
   VIDEO_CATEGORIES, VIDEO_DETAILS_MAX, VIDEO_DETAIL_CHARS, VIDEO_MAX_PHOTOS, VIDEO_STYLES, VIDEO_TEMPLATE_SERVICE, VIDEO_TEMPO_RATES, VIDEO_TEMPOS,
   VIDEO_FOOTAGE, VIDEO_FOOTAGE_CREDITS, VIDEO_FOOTAGE_MODELS, changeVideoFootage, VIDEO_MUSIC_NONE, cleanVideoCopy, cleanVideoSettings, isVideoClip, missingVideoCopy, paceVideoScene, videoDetailsProblem, videoDuration, videoFields, videoLengthProblem, videoNeedsFootage, videoNeedsMap, videoNeedsModel, type VideoFocus, type VideoMap, videoTakesFootage, VIDEO_LISTEN_SERVICE, VIDEO_VOICE_CHARS, VIDEO_VOICE_SERVICE, cleanVideoVoice, timeVideoScene, videoNeedsClip, videoSpeechFits, cleanVideoSpeech, videoVoiceSeconds, videoVoiceUnits, type VideoScene, type VideoStyle, type VideoTempo,
 } from '../creative-studio/videoScene.generated.ts';
@@ -38,6 +39,9 @@ import { cleanVideoModel, type VideoModel as VideoSubject } from '../creative-st
 import {
   IDEA_PHOTO_SHOWS, fillVideoPhotos, productSubject, propertySubject, projectSubject, videoIdeas, type IdeaPhoto, type IdeaSubject, type IdeaTemplate,
 } from '../creative-studio/video-ideas.ts';
+import { FILM_TEMPLATE, estimateFilm, filmOf, filmProblems, filmWords, loadFilmLibrary, type FilmLibrary } from '../creative-studio/video-film.ts';
+import { placeFilmMarks } from '../creative-studio/video-coach.ts';
+import { FILM_MARKS_SERVICE, VIDEO_QUALITY_SERVICE, qualityUnits } from '../creative-studio/videoCoach.generated.ts';
 import { findPrivatePhotos, isPicturePath, privatePhoto, privatePhotoRef } from '../creative-studio/privatePhotos.generated.ts';
 import { readStreetMap } from '../creative-studio/street-map.ts';
 import { loadCreativeBrand, pickSite } from '../creative-studio/brand.ts';
@@ -80,7 +84,25 @@ async function callEdge(jwt: string, fn: string, payload: Record<string, unknown
   }
 }
 
+const filmShot = z.object({
+  shot: z.string().max(60).describe('A scene slug from film_kit.'),
+  copy: z.object({
+    headline: z.string().max(CREATIVE_COPY_LIMITS.headline).optional(), subhead: z.string().max(CREATIVE_COPY_LIMITS.subhead).optional(), price: z.string().max(CREATIVE_COPY_LIMITS.price).optional(),
+    cta: z.string().max(CREATIVE_COPY_LIMITS.cta).optional(), note: z.string().max(60).optional(), details: z.array(z.string().max(VIDEO_DETAIL_CHARS)).max(VIDEO_DETAILS_MAX).optional(),
+  }).optional().describe('The words printed in this scene, in the post language. Only confirmed facts.'),
+  photos: z.array(z.string().max(1000)).max(VIDEO_MAX_PHOTOS).optional().describe('Pictures stored on this platform, in order; the scene says how many.'),
+  say: z.string().max(VIDEO_SAY_CHARS).optional().describe('What the voice says over this scene. Written to be heard; it adds to the printed words instead of reading them out. Spoken scenes follow each other without a gap.'),
+  cut: z.enum(VIDEO_CUTS).optional().describe('How this scene comes in. Omit for a good one.'),
+  footage: z.enum(['moving', 'full_hd']).optional().describe(`Films this scene from its photo. Only where can_film is true, at most ${VIDEO_FILM_MAX_CLIPS} scenes. full_hd is the sharpest and costs twice as much.`),
+  move: z.string().max(60).optional().describe('filmed scenes: a movement slug from film_kit, one that suits the photo.'),
+  detail: z.string().max(300).optional().describe('filmed scenes: one sentence in English naming what is in THIS photo and where the movement happens, e.g. "The rain lands on the terrace tiles beside the pool".'),
+  marks: z.array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })).max(4).optional().describe('Where each pointer touches the photo. The platform finds these; leave it out.'),
+});
+
 const assetInput = z.object({
+  film: z.object({ story: z.string().max(60), shots: z.array(filmShot).min(3).max(VIDEO_FILM_MAX_SHOTS) }).optional().describe(
+    'video: a PREMIUM FILM, several scenes joined into one video with its own script, filmed scenes, explaining animation, voice and music. Call film_kit first. Use it instead of `template`.',
+  ),
   group: z.string().min(1).max(40).default('g1').describe(
     'Assets sharing a group become ONE draft post: its caption, its image, its branded creative and its video. Use one group per post.',
   ),
@@ -116,8 +138,8 @@ const assetInput = z.object({
     'template video only: first turn the photo into a moving AI clip, then lay the template over it. Set it for TikTok ads and whenever the user wants movement; it adds the clip\'s credits. '
     + '`prompt` is then the camera and motion. Not needed when a reference URL is already a video.',
   ),
-  premium: z.boolean().optional().describe(
-    'video only: film the moving AI clip in Full HD, at twice the clip\'s credits. It implies `footage` on a template. Set it when the user asks for a premium or best-quality video; otherwise say it exists and what it adds. Works from ONE real photo; an upright photo fills a 9:16 video best.',
+  full_hd: z.boolean().optional().describe(
+    'video only: film the moving AI clip in Full HD, at twice the clip\'s credits. It implies `footage` on a template. One photo moving in Full HD is not a premium film: for that use `film`. An upright photo fills a 9:16 video best.',
   ),
   product_colour: z.string().max(60).optional().describe('3D template video only: which colour of the product to show, spelled as the plan error or the catalogue lists it. Omit for the best picture.'),
   product_id: z.string().uuid().optional().describe(
@@ -163,13 +185,14 @@ interface AssetInput {
   video_sound?: boolean;
   video_music?: string;
   footage?: boolean;
-  premium?: boolean;
+  full_hd?: boolean;
+  film?: unknown;
   voice_text?: string;
   voice?: string;
   listens?: boolean;
 }
 
-const usesCover = (a: AssetInput, all: AssetInput[]) => (a.kind === 'creative' || a.kind === 'video')
+const usesCover = (a: AssetInput, all: AssetInput[]) => !a.film && (a.kind === 'creative' || a.kind === 'video')
   && (!a.template || (!a.reference_image_urls?.length && all.some((x) => x.group === a.group && x.kind === 'image')));
 
 async function attachProducts(jwt: string, userId: string, ws: string, assets: AssetInput[]): Promise<string[]> {
@@ -255,7 +278,7 @@ async function readSubject(jwt: string, userId: string, ws: string, input: any):
 async function privatePhotoProblems(jwt: string, userId: string, ws: string, assets: AssetInput[]): Promise<string[]> {
   const using = assets.filter((a) => a.reference_image_urls?.some(privatePhoto));
   if (!using.length) return [];
-  const problems = using.filter((a) => a.kind !== 'video' || !a.template || a.footage || a.premium).map((a) => `The ${a.kind} in group "${a.group}" cannot use a private listing or project photo; only a template video without footage can.`);
+  const problems = using.filter((a) => a.kind !== 'video' || (!a.template && !a.film) || a.footage || a.full_hd).map((a) => `The ${a.kind} in group "${a.group}" cannot use a private listing or project photo; only a template video without footage can.`);
   const refs = [...new Set(using.flatMap((a) => a.reference_image_urls!.filter(privatePhoto)))];
   if ((await findPrivatePhotos(callerDbClient(jwt, userId, ws), refs, ws)).size < refs.length) problems.push('Some of these photos are not visible to you; call video_ideas for that record again.');
   return problems;
@@ -279,8 +302,9 @@ async function estimateAsset(svc: any, a: AssetInput, withImage = false): Promis
   if (a.template) {
     const render = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE);
     const clip = a.footage ? CREDIT_COSTS[model] ?? null : 0;
+    const watched = a.footage ? await estimateServiceCredits(svc, VIDEO_QUALITY_SERVICE, qualityUnits([{ start: 0, seconds: 10, filmed: true }])) : 0;
     const heard = a.voice_text ? await estimateServiceCredits(svc, VIDEO_VOICE_SERVICE, videoVoiceUnits(a.voice_text)) : a.listens ? await estimateServiceCredits(svc, VIDEO_LISTEN_SERVICE, 0.5) : 0;
-    return { credits: render === null || clip === null || heard === null ? null : Math.round((render + clip + heard) * 100) / 100, model: 'template' };
+    return { credits: render === null || clip === null || heard === null || watched === null ? null : Math.round((render + clip + heard + watched) * 100) / 100, model: 'template' };
   }
   // With no image in the group the first reference is the still itself, not a product to hold in shot.
   const references = (a.reference_image_urls?.length ?? 0) > (withImage ? 0 : 1);
@@ -331,6 +355,44 @@ function templateLayout(a: AssetInput, t: TemplateRow, kitCta: string | null, ph
   return { problems, layout: { template: t.slug, ...settings, ...copy, ...footage, ...(a.model ? { model: a.model } : {}), ...(a.map ? { map: a.map } : {}), ...(focus ? { focus } : {}), ...(voice ? { voice_text: voice.text, voice: voice.voice } : {}) }, seconds: Math.round(videoDuration(timed.scene, timed.tempo)) };
 }
 
+type BuiltFilm = { film: VideoFilm; layout: Record<string, unknown>; seconds: number; credits: number | null };
+
+/** Turns a written film into one that can be made, or says what is wrong with it. Pointers are placed last, because finding them is paid. */
+async function buildFilm(svc: any, who: { userId: string; workspaceId: string }, raw: unknown, library: FilmLibrary, given: { layout: Record<string, unknown>; before: VideoFilm | null; cta: string | null; voices: string[]; tracks: Set<string>; okay: boolean }): Promise<BuiltFilm | string[]> {
+  const written = cleanVideoFilm({ ...(raw as object), shots: ((raw as any)?.shots ?? []).map((s: any) => ({ ...s, photos: s.photos ?? [] })) });
+  if (!written) return ['The film has no scenes.'];
+  const film = keepFilmClips(written, given.before);
+  const story = library.stories.get(film.story);
+  const settings = cleanVideoSettings(given.layout, story?.default_style ?? 'calm', story?.default_music ?? null);
+  const voice = given.layout.voice ?? given.voices[0];
+  const last = film.shots[film.shots.length - 1];
+  if (given.cta && !last.copy.cta && library.kinds.get(last.shot)?.required.includes('cta')) last.copy.cta = given.cta;
+
+  const lost = film.shots.filter((s) => library.kinds.get(s.shot)?.needs_marks && (s.marks?.length ?? 0) !== (s.copy.details?.length ?? 0));
+  for (const s of lost) s.marks = given.before?.shots.find((b) => b.photos[0] === s.photos[0] && JSON.stringify(b.copy.details) === JSON.stringify(s.copy.details))?.marks ?? [];
+  const unplaced = lost.filter((s) => s.marks!.length !== (s.copy.details?.length ?? 0));
+  for (const s of unplaced) s.marks = (s.copy.details ?? []).map(() => ({ x: 0.5, y: 0.5 }));
+  const problems = filmProblems(film, library, settings.tempo);
+  if (settings.music !== VIDEO_MUSIC_NONE && !given.tracks.has(settings.music)) problems.push(`There is no music track "${settings.music}"; film_kit lists them.`);
+  if (filmVoiceText(film) && !given.voices.includes(String(voice))) problems.push(`There is no voice "${String(voice)}"; the voices are ${given.voices.join(', ')}.`);
+  if (unplaced.some((s) => privatePhoto(s.photos[0] ?? ''))) problems.push('Pointers cannot be placed on a private listing or project photo; use another scene for it.');
+  if (problems.length || !given.okay) return problems;
+  if (unplaced.length) {
+    const told = await placeFilmMarks(svc, { ...who, meta: { film: film.story } }, unplaced.map((s) => ({ photo: s.photos[0], names: s.copy.details ?? [] })));
+    if (!told.ok) return [`The pointers could not be placed: ${told.error}`];
+    unplaced.forEach((s, i) => {
+      const missing = (s.copy.details ?? []).filter((_, k) => !told.value[i][k]);
+      if (missing.length) problems.push(`The photo of scene ${film.shots.indexOf(s) + 1} does not show: ${missing.join(', ')}. Point only at what can be seen on it, or take another photo.`);
+      else s.marks = told.value[i] as VideoFocus[];
+    });
+    if (problems.length) return problems;
+  }
+  const text = filmVoiceText(film);
+  const layout = { ...given.layout, template: `${FILM_TEMPLATE}${film.story}`, ...settings, film, ...(text ? { voice_text: text, voice } : { voice_text: undefined, voice: undefined }) };
+  const timed = timeVideoFilm(film, library.kinds, VIDEO_TEMPO_RATES[settings.tempo], null, Boolean(text));
+  return { film, layout, seconds: Math.round(timed.duration), credits: await estimateFilm(svc, film, library, layout) };
+}
+
 async function videoNotes(svc: any, videos: Array<{ a: AssetInput; seconds: number }>): Promise<string[]> {
   if (!videos.length) return [];
   const { data, error } = await svc.from('channel_writing_rules').select('channel, label, video_min_seconds, video_max_seconds, photo_reel_seconds, title_max_chars, title_subject_chars, cover_max_words')
@@ -338,7 +400,7 @@ async function videoNotes(svc: any, videos: Array<{ a: AssetInput; seconds: numb
   if (error) return [`The video length targets could not be read: ${error.message}`];
   return videos.flatMap(({ a, seconds }) => {
     const name = a.template ?? `${a.channel} video`;
-    const photos = !!a.template && !a.footage && !a.reference_image_urls?.some(isVideoClip);
+    const photos = !!a.template && !a.film && !a.footage && !a.reference_image_urls?.some(isVideoClip);
     const length = videoLengthNote(seconds, photos, (data ?? []).find((r: any) => r.channel === a.channel) ?? null);
     return [
       ...(length ? [`${name}: ${length}`] : []),
@@ -374,7 +436,8 @@ function planProblems(assets: AssetInput[]): string[] {
       problems.push(`Group "${group}"'s branded creative says nothing: give it a headline, a subhead or a price.`);
     }
     const video = items.find((i) => i.kind === 'video');
-    if (video && !video.template && !items.some((i) => i.kind === 'image') && !(video.reference_image_urls?.length)) {
+    if (video?.film && video.template) problems.push(`Group "${group}"'s video has both a film and a template; choose one.`);
+    if (video && !video.template && !video.film && !items.some((i) => i.kind === 'image') && !(video.reference_image_urls?.length)) {
       problems.push(`Group "${group}" has a video with nothing to animate: add an image to the group or a reference_image_url.`);
     }
   }
@@ -392,8 +455,9 @@ function withAdWords(plan: any, assets: any[]): any[] {
   });
 }
 
-function avoidedWords(words: Partial<Record<'headline' | 'subhead' | 'cta' | 'price' | 'note' | 'voice_text', unknown>> & { details?: unknown[] | null }, kind: string, group: string, brand: BrandContext): string | null {
-  const hits = avoidListHits([words.headline, words.subhead, words.cta, words.price, words.note, words.voice_text, ...(words.details ?? [])].filter(Boolean).join('\n'), brand.profile?.avoid_list);
+function avoidedWords(words: Partial<Record<'headline' | 'subhead' | 'cta' | 'price' | 'note' | 'voice_text', unknown>> & { details?: unknown[] | null; film?: unknown }, kind: string, group: string, brand: BrandContext): string | null {
+  const film = filmOf(words);
+  const hits = avoidListHits([...(film ? filmWords(film).flatMap(({ kind: _k, filmed: _f, scene: _s, ...w }) => Object.values(w).flat()) : []), words.headline, words.subhead, words.cta, words.price, words.note, words.voice_text, ...(words.details ?? [])].filter(Boolean).join('\n'), brand.profile?.avoid_list);
   return hits.length ? `Group "${group}"'s ${kind} uses words this brand avoids: ${hits.join(', ')}.` : null;
 }
 
@@ -403,7 +467,7 @@ async function readPlan(svc: any, ws: string, planId: string) {
   if (error) return { error: `Could not read the plan: ${error.message}` };
   if (!plan) return { error: 'No such plan in this workspace.' };
   const { data: assets, error: aErr } = await svc.from('creative_assets')
-    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at, cover_url, critique, openings')
+    .select('id, position, group_key, kind, channel, aspect_ratio, model, duration_seconds, prompt, layout, reference_image_urls, estimated_credits, status, compliance, social_post_id, output_url, output_text, job_id, credits_used, model_used, error, started_at, cover_url, critique, openings, quality')
     .eq('plan_id', planId).order('position');
   if (aErr) return { error: `Could not read the plan's assets: ${aErr.message}` };
   return { plan, assets: (assets ?? []) as any[] };
@@ -431,7 +495,7 @@ function planView(plan: any, assets: any[]) {
       post_id: a.social_post_id, output_url: a.output_url, output_text: a.output_text,
       credits_used: a.credits_used == null ? null : Number(a.credits_used), error: a.error,
       compliance: a.compliance && Object.keys(a.compliance).length ? a.compliance : null, cover_url: a.cover_url,
-      critique: a.critique ?? undefined, openings: a.openings ?? undefined,
+      critique: a.critique ?? undefined, openings: a.openings ?? undefined, quality: a.quality ?? undefined,
     })),
   };
 }
@@ -455,6 +519,8 @@ type Outcome = { status: CreativeAssetStatus; patch: Record<string, unknown>; st
 
 function shownWords(siblings: any[], usualAsk?: string | null, language?: string | null): string | undefined {
   const lines: string[] = siblings.filter((s) => s.kind === 'video' || s.kind === 'creative').flatMap(({ kind, layout: l }) => {
+    const film = filmOf(l);
+    if (film) return film.shots.flatMap((s, i) => [`Scene ${i + 1} of the video: ${[...Object.values(s.copy).flat(), s.say && `(spoken) ${s.say}`].filter(Boolean).join(' | ')}`, ...(s.copy.cta ? [`Ask shown in the video: ${s.copy.cta}`] : [])]);
     const on = kind === 'video' ? 'video' : 'picture';
     const words = [l?.headline, l?.subhead, ...(Array.isArray(l?.details) ? l.details : []), l?.price, l?.note].filter(Boolean).join(' | ');
     return [words && `Words on the ${on}: ${words}`, l?.voice_text && `Spoken in the ${on}: ${l.voice_text}`, l?.cta && `Ask shown in the ${on}: ${l.cta}`].filter(Boolean);
@@ -568,9 +634,9 @@ function failed(res: Edge & { ok: false }): Outcome {
 
 /** Template videos settle their own row: render-template-video stores, attaches or refunds. True when none is left rendering. */
 async function collectTemplateVideos(jwt: string, assets: any[]): Promise<boolean> {
-  const open = assets.filter((x) => x.status === 'rendering' && x.layout?.template);
+  const open = assets.filter((x) => (x.status === 'rendering' || (x.status === 'done' && x.quality?.verdict === 'checking')) && x.layout?.template);
   const results = await Promise.all(open.map((a) => callEdge(jwt, 'render-template-video', { action: 'status', asset_id: a.id })));
-  return results.every((r) => r.ok && r.data.status !== 'rendering');
+  return results.every((r) => r.ok && r.data.status !== 'rendering' && !r.data.checking);
 }
 
 async function collectRendering(svc: any, jwt: string, assets: any[]): Promise<void> {
@@ -766,6 +832,38 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       });
     }
 
+    if (action === 'film_kit') {
+      const about = input.product_id || input.project_id || input.property_id || input.photos?.length ? await readSubject(jwt, userId, workspaceId, input) : null;
+      if (typeof about === 'string') return fail(about);
+      const [stories, shots, moves, music, voices, render, voice, still, marks] = await Promise.all([
+        svc.from('creative_film_stories').select('slug, name, description, when_to_use, guidance, sample').eq('is_active', true).order('sort_order'),
+        svc.from('creative_film_shots').select('slug, name, description, when_to_use, scene, required, photos_min, photos_max, can_film').eq('is_active', true).order('sort_order'),
+        svc.from('creative_footage_moves').select('slug, name, suits').eq('is_active', true).order('sort_order'),
+        svc.from('creative_video_music').select('slug, title, mood').eq('is_active', true).order('sort_order'),
+        svc.from('creative_video_voices').select('slug, name, description').eq('is_active', true).order('sort_order'),
+        estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE), estimateServiceCredits(svc, VIDEO_VOICE_SERVICE, 0.1), estimateServiceCredits(svc, VIDEO_QUALITY_SERVICE), estimateServiceCredits(svc, FILM_MARKS_SERVICE),
+      ]);
+      const unread = stories.error ?? shots.error ?? moves.error ?? music.error ?? voices.error;
+      if (unread) return fail(`Could not read the film library: ${unread.message}`);
+      const list = ((stories.data ?? []) as any[]).map(({ sample, ...t }) => ({ ...t, example_scenes: (sample?.shots ?? []).map((x: any) => x.shot) }));
+      onChunk?.({ type: 'creative_film_stories', film_stories: list.map((t) => ({ name: t.name, description: t.description, slug: t.slug })), timestamp: Date.now() });
+      return JSON.stringify({
+        success: true,
+        ...(about ? { subject: { name: about.name, facts: about.subject.facts, figures: about.subject.figures, sizes: about.subject.sizes, price_on_record: about.subject.price, photos: about.subject.photos } } : {}),
+        stories: list,
+        scenes: ((shots.data ?? []) as any[]).map(({ scene, photos_min, photos_max, ...x }) => {
+          const fields = videoFields(scene);
+          return { ...x, fields: [...fields.copy, ...(fields.details ? ['details'] : [])], photos: photos_min === photos_max ? `${photos_min}` : `${photos_min}-${photos_max}` };
+        }),
+        moves: moves.data ?? [], cuts: VIDEO_CUTS, music: music.data ?? [], voices: voices.data ?? [],
+        limits: { scenes: `3-${VIDEO_FILM_MAX_SHOTS}`, filmed_scenes: VIDEO_FILM_MAX_CLIPS, spoken_characters_together: VIDEO_VOICE_CHARS, seconds: 30 },
+        credits: { film_a_scene: VIDEO_FOOTAGE_CREDITS.moving, film_a_scene_in_full_hd: VIDEO_FOOTAGE_CREDITS.full_hd, put_together: render, voice_per_100_characters: voice, quality_check_per_picture: still, find_pointer_places_per_photo: marks },
+        next: 'Write the script FIRST and show it in the chat as a short numbered list: what is seen, what is printed, what is said, which scenes are filmed. Use only facts from `subject` or the user; a class, a test or a number needs a document. '
+          + 'Follow the guidance of the story, but choose the scenes this subject can prove. Two or three filmed scenes, the rest explain. Change the script until the user is happy, then propose_plan with `film` on ONE video asset and a caption in the same group. '
+          + 'With a pointers scene, propose_plan looks at the photo to find each place, which costs the credits above: say so.',
+      });
+    }
+
     if (action === 'video_templates') {
       const [starters, own, credits, music, voices, spoken] = await Promise.all([
         svc.from('creative_video_templates').select(`${TEMPLATE_COLUMNS}, name, description, when_to_use, category, user_supplies`).eq('is_active', true).in('category', input.category ? [input.category] : [...VIDEO_CATEGORIES]).order('sort_order'),
@@ -793,7 +891,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         ...saved.filter((s) => templates.some((t) => t.template === s.based_on)).map((s) => ({ template: s.based_on, saved_id: s.template, name: s.name })),
         ...templates.map((t) => ({ template: t.template, name: t.name })),
       ], timestamp: Date.now() });
-      return JSON.stringify({ success: true, credits_per_video: credits, footage_adds_credits: CREDIT_COSTS[DEFAULT_REEL_MODEL], premium_footage_adds_credits: VIDEO_FOOTAGE_CREDITS.premium, saved, templates, music: music.data ?? [], voices: voices.data ?? [], voice_adds_credits_per_100_characters: spoken, edit_at: 'Creative Studio → Video Templates' });
+      return JSON.stringify({ success: true, credits_per_video: credits, footage_adds_credits: CREDIT_COSTS[DEFAULT_REEL_MODEL], full_hd_footage_adds_credits: VIDEO_FOOTAGE_CREDITS.full_hd, saved, templates, music: music.data ?? [], voices: voices.data ?? [], voice_adds_credits_per_100_characters: spoken, edit_at: 'Creative Studio → Video Templates' });
     }
 
     if (action === 'list_plans') {
@@ -812,6 +910,11 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (assets.length === 0) return fail('propose_plan needs at least one asset.');
       if (assets.length > CREATIVE_PLAN_MAX_ASSETS) return fail(`A plan holds at most ${CREATIVE_PLAN_MAX_ASSETS} assets; split it into two plans.`);
       const ordered = orderAssets(assets.map((a) => ({ ...a, group: a.group || 'g1', channel: a.channel.toLowerCase() })));
+      for (const a of ordered.filter((x) => x.film)) {
+        const shots = cleanVideoFilm(a.film)?.shots ?? [];
+        a.reference_image_urls = [...new Set(shots.flatMap((x) => x.photos))].slice(0, 10);
+        a.footage = false; a.full_hd = false;
+      }
       const problems = [...await attachProducts(jwt, userId, workspaceId, ordered), ...await privatePhotoProblems(jwt, userId, workspaceId, ordered), ...await projectProblems(jwt, userId, workspaceId, ordered), ...planProblems(ordered)];
       const ads = cleanAdDrafts(input.ads);
       problems.push(...adDraftProblems(ads, ordered));
@@ -821,7 +924,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const [kitCta, voiceRules] = await Promise.all([loadCreativeBrand(svc, workspaceId, site?.id ?? null), loadBrandContext(svc, workspaceId, site?.id ?? null)]);
       if (voiceRules.status === 'unavailable') return fail(`Could not read the brand voice: ${voiceRules.error}`);
       for (const a of ordered) {
-        const hit = avoidedWords(a, a.kind, a.group, voiceRules);
+        const hit = avoidedWords(a as Parameters<typeof avoidedWords>[0], a.kind, a.group, voiceRules);
         if (hit) problems.push(hit);
       }
       for (const ad of ads) {
@@ -832,8 +935,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       const { data: voiceRows } = await svc.from('creative_video_voices').select('slug').eq('is_active', true).order('sort_order');
       const voices = ((voiceRows ?? []) as any[]).map((v) => v.slug as string);
       const trackSlugs = new Set<string>(((tracks ?? []) as any[]).map((t) => t.slug));
-      for (const a of ordered.filter((x) => x.kind === 'video' && x.premium)) {
-        a.video_model = VIDEO_FOOTAGE_MODELS.premium;
+      for (const a of ordered.filter((x) => x.kind === 'video' && x.full_hd)) {
+        a.video_model = VIDEO_FOOTAGE_MODELS.full_hd;
         if (a.template) a.footage = true;
       }
       const templated = new Map<AssetInput, { layout: Record<string, unknown>; seconds: number }>();
@@ -863,6 +966,17 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         problems.push(...made.problems);
         templated.set(a, made);
       }
+      const films = new Map<AssetInput, BuiltFilm>();
+      const library = ordered.some((a) => a.film) ? await loadFilmLibrary(svc).catch((e: Error) => e.message) : null;
+      if (typeof library === 'string') return fail(`Could not plan the film: ${library}`);
+      for (const a of ordered.filter((x) => x.kind === 'video' && x.film)) {
+        const built = await buildFilm(svc, { userId, workspaceId }, a.film, library!, {
+          layout: { style: a.video_style, tempo: a.video_tempo, sound: a.video_sound, music: a.video_music, voice: a.voice }, before: null, cta: kitCta?.default_cta ?? null, voices, tracks: trackSlugs, okay: !problems.length,
+        });
+        if (Array.isArray(built)) { problems.push(...built); continue; }
+        films.set(a, built);
+        templated.set(a, built);
+      }
       const asked = [...new Set(ordered.filter((a) => a.kind === 'creative').map((a) => a.preset ?? DEFAULT_CREATIVE_PRESET))];
       if (asked.length) {
         const { data: known } = await svc.from('creative_layout_presets').select('slug').eq('is_active', true).in('slug', asked);
@@ -871,7 +985,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       }
       if (problems.length) return fail('The plan does not hold together yet.', { problems });
       const notes = await videoNotes(svc, ordered.filter((a) => a.kind === 'video').map((a) => ({ a, seconds: templated.get(a)?.seconds ?? a.duration_seconds ?? 10 })));
-      const estimates = await Promise.all(ordered.map((a) => estimateAsset(svc, a, ordered.some((x) => x.group === a.group && x.kind === 'image'))));
+      const estimates = await Promise.all(ordered.map((a) => films.has(a) ? { credits: films.get(a)!.credits, model: 'template' } : estimateAsset(svc, a, ordered.some((x) => x.group === a.group && x.kind === 'image'))));
       const unpriced = ordered.filter((_, i) => estimates[i].credits === null);
       if (unpriced.length) return fail(`No price is on record for ${unpriced.map((a) => a.kind).join(', ')}; it cannot be estimated or approved.`);
 
@@ -1011,8 +1125,36 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (!asset) return fail(`${action} needs the asset_id of a video in this plan; call status for the list.`);
       if (action !== 'video_cover' && !asset.layout?.template) return fail('Only a video made from a template can be edited or reshaped.');
       const change = input.video_change ?? {};
+      const nowFilm = filmOf(asset.layout);
+      let nextFilm: BuiltFilm | null = null;
+      if (action === 'edit_video' && nowFilm) {
+        const [library, music, voiceRows, rules] = await Promise.all([
+          loadFilmLibrary(svc), svc.from('creative_video_music').select('slug').eq('is_active', true), svc.from('creative_video_voices').select('slug').eq('is_active', true).order('sort_order'), loadBrandContext(svc, workspaceId, loaded.plan.website_id ?? null),
+        ]);
+        if (rules.status === 'unavailable') return fail(`Could not read the brand voice: ${rules.error}`);
+        const wording = { film: { story: nowFilm.story, shots: change.film_shots ?? nowFilm.shots } };
+        const avoided = avoidedWords({ film: wording.film }, 'film', asset.group_key, rules);
+        if (avoided) return fail(avoided);
+        const built = await buildFilm(svc, { userId, workspaceId }, wording.film, library, {
+          layout: { ...asset.layout, ...Object.fromEntries(['style', 'tempo', 'sound', 'music', 'voice'].filter((f) => change[f] !== undefined).map((f) => [f, change[f]])) },
+          before: nowFilm, cta: null, voices: ((voiceRows.data ?? []) as any[]).map((v) => v.slug), tracks: new Set(((music.data ?? []) as any[]).map((t) => t.slug)), okay: true,
+        });
+        if (Array.isArray(built)) return fail('The film does not hold together yet.', { problems: built });
+        if (built.credits === null) return fail('No price is on record for this film; it cannot be estimated.');
+        nextFilm = built;
+        // With the places already found, approving the change never looks for them again.
+        input.video_change = { ...change, film_shots: built.film.shots };
+        if (asset.status === 'planned' && loaded.plan.status === 'draft') {
+          const saved = await callEdge(jwt, 'render-template-video', { action: 'save_film', asset_id: asset.id, film: built.film, settings: built.layout, voice: { voice: built.layout.voice } });
+          if (!saved.ok) return fail(saved.error);
+          const fresh = await readPlan(svc, workspaceId, input.plan_id);
+          if (!('error' in fresh)) onChunk?.({ type: 'creative_plan', plan: planView(fresh.plan, fresh.assets), timestamp: Date.now() });
+          return JSON.stringify({ success: true, estimated_credits: saved.data.estimated_credits, message: 'The script is changed in the plan. Nothing was made. Show it again and ask for approval.' });
+        }
+      }
       const payload = action === 'video_cover' ? { action: 'cover', asset_id: asset.id, cover_at: input.cover_at }
         : action === 'video_shapes' ? { action: 'shapes', asset_id: asset.id, ratios: input.ratios }
+        : nextFilm ? { action: 'start', asset_id: asset.id, film: nextFilm.film, settings: nextFilm.layout, voice: { voice: nextFilm.layout.voice } }
         : {
           action: 'start', asset_id: asset.id, photos: change.photos, focus: change.focus, footage: change.footage, captions: change.captions,
           ...(change.voice_text === undefined && change.voice === undefined ? {} : { voice: { voice_text: change.voice_text ?? asset.layout.voice_text, voice: change.voice ?? asset.layout.voice ?? await firstVoice(svc) } }),
@@ -1022,16 +1164,17 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       if (action !== 'video_cover' && confirm !== true) {
         const each = await estimateServiceCredits(svc, VIDEO_TEMPLATE_SERVICE) ?? 0;
         const own = action === 'edit_video' && change.photos && !change.photos.some(isVideoClip) ? await findTemplate(svc, workspaceId, String(asset.layout.template)) : null;
-        const next = action === 'edit_video' ? changeVideoFootage(asset.layout, { photos: change.photos, footage: change.footage }) : {};
+        const next = action === 'edit_video' && !nextFilm ? changeVideoFootage(asset.layout, { photos: change.photos, footage: change.footage }) : {};
         const filmed = next.clip_url ? null : next.footage ?? (own && videoNeedsFootage(own.scene) ? DEFAULT_REEL_MODEL : null);
         const clip = filmed ? CREDIT_COSTS[filmed as VideoModel] ?? 0 : 0;
-        const now = cleanVideoVoice('voice' in payload ? payload.voice : asset.layout);
+        const now = nextFilm ? null : cleanVideoVoice('voice' in payload ? payload.voice : asset.layout);
         const speak = action === 'edit_video' && now && !videoSpeechFits(cleanVideoSpeech(asset.layout.speech), now, null) ? await estimateServiceCredits(svc, VIDEO_VOICE_SERVICE, videoVoiceUnits(now.text)) ?? 0 : 0;
         const many = action === 'video_shapes' ? (input.ratios ?? []).length : 1;
+        const total = nextFilm?.credits ?? each * many + clip + speak;
         onChunk?.({
           type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id, asset_id: asset.id, ratios: input.ratios, video_change: input.video_change },
           title: action === 'video_shapes' ? 'Make other shapes' : 'Make the video again',
-          summary: `${action === 'video_shapes' ? `Make video ${asset.position} as ${(input.ratios ?? []).join(', ')}` : `Make video ${asset.position} again with the changes; it replaces the one on its draft post`}, about ${Math.round((each * many + clip + speak) * 100) / 100} credits.`,
+          summary: `${action === 'video_shapes' ? `Make video ${asset.position} as ${(input.ratios ?? []).join(', ')}` : `Make video ${asset.position} again with the changes; it replaces the one on its draft post`}, about ${Math.round(total * 100) / 100} credits.`,
           timestamp: Date.now(),
         });
         return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
@@ -1043,8 +1186,24 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       return JSON.stringify({ success: true, ...(res.data.problems?.length ? { problems: res.data.problems } : {}), message: action === 'video_cover' ? 'Cover saved.' : 'Started. Call status with this plan_id in a minute to collect it.' });
     }
 
+    if (action === 'use_held_video') {
+      const asset = loaded.assets.find((a) => a.id === input.asset_id && a.kind === 'video' && a.status === 'held');
+      if (!asset) return fail('use_held_video needs the asset_id of a video the quality check held back.');
+      if (confirm !== true) {
+        onChunk?.({
+          type: 'action_confirmation', tool: 'manage_creative', input: { action, plan_id: input.plan_id, asset_id: asset.id },
+          title: 'Use the held video', summary: `Put video ${asset.position} on its draft post although the quality check held it back. ${asset.error ?? ''}`.trim(), timestamp: Date.now(),
+        });
+        return JSON.stringify({ success: true, awaiting_confirmation: true, message: "Awaiting the user's approval. Do not retry." });
+      }
+      const res = await callEdge(jwt, 'render-template-video', { action: 'use_on_post', asset_id: asset.id });
+      if (!res.ok) return fail(res.error);
+      await settlePlanStatus(svc, input.plan_id);
+      return JSON.stringify({ success: true, message: 'The video is on its draft post. Nothing is published.' });
+    }
+
     if (action === 'video_review' || action === 'apply_review' || action === 'video_openings' || action === 'use_openings') {
-      const asset = loaded.assets.find((a) => a.id === input.asset_id && a.kind === 'video' && a.layout?.template);
+      const asset = loaded.assets.find((a) => a.id === input.asset_id && a.kind === 'video' && a.layout?.template && !a.layout.film);
       if (!asset) return fail(`${action} needs the asset_id of a template video in this plan; call status for the list.`);
       const lines: string[] = input.opening_lines ?? [];
       const spends = action === 'apply_review' || (action === 'use_openings' && asset.status !== 'planned');
@@ -1107,9 +1266,15 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       '                 with the right photo for each slot, its confirmed facts, and what is missing for the others. 0 credits.',
       '  video_templates → ready-made video designs (product with price, before/after, room materials, tips…) and the ones this workspace saved.',
       '                 PREFER a template video over AI footage: it shows the real photos and the exact words, and costs a fraction. Set `template`,',
-      '                 its required words and its photos on the video asset. It has music and can sit over moving AI footage (`footage: true`), or Full HD footage (`premium: true`).',
+      '                 its required words and its photos on the video asset. It has music and can sit over moving AI footage (`footage: true`), or Full HD footage (`full_hd: true`).',
       '                 `voice_text` adds a spoken voice-over to any of them. clip-captions prints what is said in a clip the user filmed.',
       '                 TikTok limits still pictures to about half an ad: for a TikTok ad set footage, or give a real clip.',
+      '  film_kit     → for a PREMIUM FILM: the stories, scenes, camera movements, voices and prices, with the facts and photos of a product_id, project_id or property_id. 0 credits.',
+      '                 Use it when the user asks for a premium, cinematic, explaining or best-quality video. A film joins 3 to 8 scenes, two or three of them really filmed from a photo,',
+      '                 and explains with pointers, measurements, scales and comparisons. Write the script with the user first, then propose_plan with `film`.',
+      '                 A moving photo in Full HD is NOT a premium film; never call it one.',
+      '  Every filmed video and every film is watched by a quality check before it reaches its draft post. A weak one is HELD with the reason and refunded;',
+      '                 offer retry_failed (films only the broken scene again), edit_video, or use_held_video if the user wants it anyway.',
       '  video_suggestions → new products and finished projects that have no video yet. reviews → real customer reviews, for a review video.',
       '  edit_video   → change the words, photos, footage, style, speed, music, voice or captions of ONE video that exists; video_shapes → the same video square, portrait or wide;',
       '                 video_cover → the second of the video shown before it plays (free). All need plan_id and asset_id. Never propose a new plan for these.',
@@ -1122,8 +1287,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       'Plan from the brand kit and the brand voice: check brand_kit first. Keep video to what was asked — it is the expensive part.',
     ].join('\n'),
     schema: z.object({
-      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_suggestions', 'reviews', 'video_templates', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'set_brand', 'edit_video', 'video_shapes', 'video_cover', 'video_openings', 'use_openings', 'video_review', 'apply_review', 'cancel']),
-      asset_id: z.string().uuid().optional().describe('edit_video / video_shapes / video_cover / video_openings / use_openings / video_review / apply_review: the video, from status.'),
+      action: z.enum(['brand_kit', 'presets', 'video_ideas', 'video_suggestions', 'reviews', 'video_templates', 'film_kit', 'use_held_video', 'list_plans', 'propose_plan', 'approve', 'run', 'status', 'retry_failed', 'set_brand', 'edit_video', 'video_shapes', 'video_cover', 'video_openings', 'use_openings', 'video_review', 'apply_review', 'cancel']),
+      asset_id: z.string().uuid().optional().describe('edit_video / use_held_video / video_shapes / video_cover / video_openings / use_openings / video_review / apply_review: the video, from status.'),
       opening_lines: z.array(z.string().max(CREATIVE_COPY_LIMITS.headline)).min(1).max(2).optional().describe('use_openings: one or two lines exactly as video_openings returned them; the line it has now also counts.'),
       ratios: z.array(z.enum(CREATIVE_ASPECT_RATIOS)).max(3).optional().describe('video_shapes: the other shapes to make.'),
       cover_at: z.number().min(0).max(60).optional().describe('video_cover: the second of the video to show.'),
@@ -1132,7 +1297,8 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         price: z.string().max(CREATIVE_COPY_LIMITS.price).optional(), cta: z.string().max(CREATIVE_COPY_LIMITS.cta).optional(), note: z.string().max(60).optional(),
         details: z.array(z.string().max(VIDEO_DETAIL_CHARS)).max(VIDEO_DETAILS_MAX).optional(),
         photos: z.array(z.string().max(1000)).max(VIDEO_MAX_PHOTOS).optional().describe('The full list in order, as in the asset or from video_ideas.'),
-        footage: z.enum(VIDEO_FOOTAGE).optional().describe('What fills the picture: photo = the still, moving = an AI clip of it, premium = the same in Full HD. A new clip adds its credits.'),
+        film_shots: z.array(filmShot).min(3).max(VIDEO_FILM_MAX_SHOTS).optional().describe('A premium film: ALL its scenes in order, as status shows them, with the changes. Scenes that stay the same keep their clip at no cost.'),
+        footage: z.enum(VIDEO_FOOTAGE).optional().describe('What fills the picture: photo = the still, moving = an AI clip of it, full_hd = the same in Full HD. A new clip adds its credits.'),
         style: z.enum(VIDEO_STYLES).optional(), tempo: z.enum(VIDEO_TEMPOS).optional(), sound: z.boolean().optional(), music: z.string().max(60).optional(),
         voice_text: z.string().max(VIDEO_VOICE_CHARS).optional().describe('The whole new spoken text; empty takes the voice off.'), voice: z.string().max(40).optional(),
         captions: z.array(z.string().max(80)).max(60).optional().describe('clip-captions: every caption line from status, in order, with the wrong ones corrected; an empty line is not shown.'),
@@ -1166,10 +1332,10 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
         special_category: z.enum(AD_SPECIAL_CATEGORIES).optional().describe('Required for ads about housing for sale or rent, jobs, or credit.'),
       })).max(CREATIVE_PLAN_MAX_ASSETS).optional().describe('propose_plan: paid ads for Facebook, Instagram and TikTok, one per group.'),
       category: z.enum(VIDEO_CATEGORIES).optional().describe('video_ideas / video_templates: only this group. product, project, offer, teach for tips, or company (holidays, new year, anniversary, team, story, address, delivery).'),
-      product_id: z.string().uuid().optional().describe('video_ideas: the catalogue product the video is about.'),
+      product_id: z.string().uuid().optional().describe('video_ideas / film_kit: the catalogue product the video is about.'),
       product_colour: z.string().max(60).optional().describe('video_ideas: one colour of that product, as the catalogue spells it.'),
-      project_id: z.string().uuid().optional().describe('video_ideas: the project the video is about; its cover, site photos and room plans are used.'),
-      property_id: z.string().uuid().optional().describe('video_ideas: the listing the video is about; its own photos are used.'),
+      project_id: z.string().uuid().optional().describe('video_ideas / film_kit: the project the video is about; its cover, site photos and room plans are used.'),
+      property_id: z.string().uuid().optional().describe('video_ideas / film_kit: the listing the video is about; its own photos are used.'),
       photos: z.array(z.object({
         url: z.string().url(), shows: z.enum(IDEA_PHOTO_SHOWS), label: z.string().max(VIDEO_DETAIL_CHARS).optional(),
       })).max(10).optional().describe('video_ideas: photos stored on this platform that the user gave. shows: surface = flat material, room, plan = floor plan, other. label: its colour or name, only when known.'),

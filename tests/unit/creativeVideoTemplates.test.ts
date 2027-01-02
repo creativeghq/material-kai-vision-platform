@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import { stripComments } from '../helpers/stripComments';
 import { BRAND_KIT_FONTS, FONTSOURCE_PINS, brandFontFamilies } from '@/modules/creative-studio/creativeVocabulary';
+import { judgeVideoQuality, qualityStills, qualityUnits } from '@/modules/creative-studio/videoCoach';
 import { mainColours } from '@/modules/creative-studio/logoImage';
 import { CREDIT_COSTS } from '../../supabase/functions/_shared/video-models';
 import { drawStreets } from '../../supabase/functions/_shared/creative-studio/street-map';
 import { VIDEO_THREE_VERSION, cleanVideoModel, mountVideoModel } from '@/modules/creative-studio/videoModel';
 import {
   VIDEO_FOOTAGE_CREDITS, VIDEO_FOOTAGE_MODELS, changeVideoFootage, videoPhotosWithClip, VIDEO_DETAILS_MAX, VIDEO_SOUNDS, VIDEO_STYLES, VIDEO_STYLE_PARAMS, cleanVideoCopy, cleanVideoSettings, missingVideoCopy,
+  mountVideoFilm, cleanVideoFilm, filmShotsToFilm, keepFilmClips, timeVideoFilm, videoFilmProblems, VIDEO_FILM_MAX_CLIPS, type VideoFilm, type VideoShotKind,
   mountVideoScene, paceVideoScene, videoColors, videoDetailsProblem, videoContrast, videoDuration, videoFields, videoLengthProblem, videoReadSeconds, videoTakesFootage, videoNeedsFootage, cleanVideoFocus, cleanVideoMap, isVideoClip, editVideoCaptions, timeVideoScene, videoCaptionLines, videoSpeechFits, videoCoverOf, videoCoverPath, type SceneElement, type VideoFx, type VideoScene,
 } from '@/modules/creative-studio/videoScene';
 
@@ -27,6 +29,73 @@ const SCENE: VideoScene = {
     ] },
   ],
 };
+
+const KINDS = new Map<string, VideoShotKind>([
+  ['open', { slug: 'open', scene: SCENE, required: ['headline'], photos_min: 1, photos_max: 1, can_film: true, needs_marks: false }],
+  ['point', { slug: 'point', scene: SCENE, required: ['details'], photos_min: 1, photos_max: 1, can_film: false, needs_marks: true }],
+]);
+const shot = (over: object = {}) => ({ shot: 'open', copy: { headline: 'Tivoli' }, photos: ['https://x/a.jpg'], ...over });
+const film = (...shots: object[]) => cleanVideoFilm({ story: 'material-proof', shots }) as VideoFilm;
+
+describe('Premium films', () => {
+  it('the engine is self-contained, because the renderer receives only its source', () => {
+    const module = readFileSync(join(ROOT, 'src/modules/creative-studio/videoScene.ts'), 'utf8');
+    for (const [, name] of module.matchAll(/^(?:export )?(?:const|function) (\w+)/gm)) {
+      if (name !== 'mountVideoFilm') expect(mountVideoFilm.toString(), `${name} is undefined inside the renderer`).not.toMatch(new RegExp(`\\b${name}\\b`));
+    }
+  });
+
+  it('a paid clip stays only with the scene that still asks for it, and never comes from a request', () => {
+    const filmed = { footage: 'full_hd', move: 'rain-lands', clip_url: 'https://x/c.mp4', clip_of: 'https://x/a.jpg' };
+    const before = film(shot(filmed), shot(), shot());
+    expect(keepFilmClips(film(shot(), shot({ ...filmed, clip_url: 'https://evil/c.mp4', say: 'New words' }), shot()), before).shots[1].clip_url).toBe('https://x/c.mp4');
+    expect(filmShotsToFilm(keepFilmClips(film(shot({ ...filmed, move: 'steam' }), shot(), shot()), before))).toEqual([0]);
+    expect(keepFilmClips(before, null).shots[0].clip_url).toBeUndefined();
+  });
+
+  it('refuses a film that cannot be made, before anything is paid for', () => {
+    const problems = (f: VideoFilm, voiced = false) => videoFilmProblems(f, KINDS, voiced).join(' ');
+    expect(problems(film(shot(), shot(), shot()))).toBe('');
+    expect(problems(film(shot(), shot()))).toContain('at least three');
+    expect(problems(film(shot({ copy: {} }), shot(), shot()))).toContain('headline');
+    expect(problems(film(shot({ shot: 'point', copy: { details: ['Joint'] } }), shot(), shot()))).toContain('one place');
+    expect(problems(film(shot({ shot: 'point', copy: { details: ['Joint'] }, marks: [{ x: 0.5, y: 0.5 }], footage: 'moving' }), shot(), shot()))).toContain('cannot be filmed');
+    expect(problems(film(...Array.from({ length: VIDEO_FILM_MAX_CLIPS + 1 }, () => shot({ footage: 'moving' }))))).toContain(`at most ${VIDEO_FILM_MAX_CLIPS}`);
+    expect(problems(film(shot({ say: 'One.' }), shot(), shot({ say: 'Two.' })), true)).toContain('says nothing between');
+  });
+
+  it('scenes follow each other on one clock, and speech decides their length', () => {
+    const quiet = timeVideoFilm(film(shot(), shot(), shot()), KINDS, 1, null, false);
+    expect(quiet.problem).toBeNull();
+    quiet.shots.forEach((s, i) => expect(s.start).toBeCloseTo(quiet.shots.slice(0, i).reduce((n, x) => n + x.seconds, 0), 5));
+    const say = 'This porcelain stays safe when it rains on the terrace outside.';
+    const spoken = timeVideoFilm(film(shot(), shot({ say }), shot({ say })), KINDS, 1, { url: 'x', seconds: 16, captions: [], voice: 'v', text: `${say} ${say}` }, true);
+    expect(spoken.speechAt).toBeGreaterThan(spoken.shots[1].start);
+    expect(spoken.duration).toBeGreaterThanOrEqual(spoken.speechAt + 16);
+  });
+
+  it('only footage can be blamed for a changed product, and a fault holds the video back', () => {
+    const scenes = [{ start: 0, seconds: 4, filmed: true }, { start: 4, seconds: 3, filmed: false }];
+    const say = (scene: number, reason: string, score = 4) => judgeVideoQuality({ score, note: 'Seen.', scenes: [{ scene, reason, problem: 'The joints moved.' }] }, scenes);
+    expect(say(1, 'changed_product')).toMatchObject({ verdict: 'hold', problems: [{ scene: 1, refilm: true }] });
+    expect(say(2, 'changed_product').verdict).toBe('pass');
+    expect(say(2, 'unreadable')).toMatchObject({ verdict: 'hold', problems: [{ refilm: false }] });
+    expect(say(1, 'dull').verdict).toBe('pass');
+    expect(say(1, 'none', 2).verdict).toBe('hold');
+    expect(() => judgeVideoQuality({ score: 9, note: 'x', scenes: [] }, scenes)).toThrow();
+    expect(qualityStills(scenes)).toHaveLength(3);
+    expect(qualityUnits(scenes)).toBe(4);
+  });
+
+  it('a filmed video reaches its draft post only through the check', () => {
+    const edge = read('supabase/functions/render-template-video/index.ts');
+    const collect = edge.slice(edge.indexOf('async function collect('), edge.indexOf('async function putOnPost('));
+    expect(collect).not.toContain('attachToPost(');
+    expect(collect.indexOf('if (quality)')).toBeGreaterThan(0);
+    expect(collect.indexOf('if (quality)')).toBeLessThan(collect.indexOf('putOnPost(db, made'));
+    expect(edge).toContain(".eq('quality->>verdict', 'checking')");
+  });
+});
 
 describe('Creative Studio template videos', () => {
   it('the engine is self-contained, because the renderer receives only its source', () => {
@@ -235,7 +304,8 @@ describe('Creative Studio template videos', () => {
     expect(start.indexOf('makeClip(')).toBeGreaterThan(claim);
     expect(fn.slice(fn.indexOf('async function prepare('), fn.indexOf('async function start('))).toMatch(/some\(\(p\) => !privatePhoto\(p\) && !ownPublic\(p\)\)/);
     expect(fn).toMatch(/signPrivatePhotos\(db, [^;]+, asset\.workspace_id\)/);
-    expect(start).toMatch(/findPrivatePhotos\(caller, own, asset\.workspace_id\)/);
+    expect(start).toMatch(/hiddenPhotos\(caller, chosen, asset\.workspace_id\)/);
+    expect(fn).toMatch(/findPrivatePhotos\(caller, own, workspaceId\)/);
   });
 
   it('refunds the render but never the clip, which stays usable', () => {
@@ -247,7 +317,7 @@ describe('Creative Studio template videos', () => {
   it('keeps a paid clip while its photo and quality stay, and drops it when either changes', () => {
     const made = { template: 't', footage: VIDEO_FOOTAGE_MODELS.moving, clip_url: 'clip.mp4', clip_of: 'a.jpg', clip_credits: 25, photos: ['b.jpg', 'a.jpg'] };
     expect(changeVideoFootage(made, { photos: ['clip.mp4', 'c.jpg'], footage: 'moving' })).toMatchObject({ clip_url: 'clip.mp4', clip_of: 'a.jpg', photos: ['a.jpg', 'c.jpg'] });
-    expect(changeVideoFootage(made, { footage: 'premium' })).toEqual({ template: 't', footage: VIDEO_FOOTAGE_MODELS.premium, photos: ['b.jpg', 'a.jpg'] });
+    expect(changeVideoFootage(made, { footage: 'full_hd' })).toEqual({ template: 't', footage: VIDEO_FOOTAGE_MODELS.full_hd, photos: ['b.jpg', 'a.jpg'] });
     expect(changeVideoFootage(made, { photos: ['b.jpg', 'clip.mp4'], footage: 'photo' })).toEqual({ template: 't', photos: ['b.jpg', 'a.jpg'] });
     expect(changeVideoFootage(made, { photos: ['c.jpg'] })).toEqual({ template: 't', photos: ['c.jpg'] });
     expect(changeVideoFootage({ ...made, footage: 'muse-video-2' }, { footage: 'moving' })).toMatchObject({ footage: 'muse-video-2', clip_url: 'clip.mp4' });
@@ -255,7 +325,7 @@ describe('Creative Studio template videos', () => {
   });
 
   it('quotes the footage at the price the generator charges', () => {
-    for (const f of ['moving', 'premium'] as const) expect(VIDEO_FOOTAGE_CREDITS[f]).toBe(CREDIT_COSTS[VIDEO_FOOTAGE_MODELS[f]]);
+    for (const f of ['moving', 'full_hd'] as const) expect(VIDEO_FOOTAGE_CREDITS[f]).toBe(CREDIT_COSTS[VIDEO_FOOTAGE_MODELS[f]]);
   });
 
   it('knows a clip from a photo, and keeps footage off a before/after slider', () => {
@@ -457,7 +527,7 @@ describe('Creative Studio template videos', () => {
   });
 
   it('sends the printed words of a template video to the compliance review', () => {
-    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: \{ \.\.\.a\.layout, model: undefined, map: undefined, focus: undefined, speech: undefined \} \}/);
+    expect(read('supabase/functions/_shared/creative-studio/compliance.ts')).toMatch(/Object\.keys\(a\.layout\)\.length \? \{ printed_words: film \? \{ scenes: filmWords\(film\) \} : \{ \.\.\.a\.layout, model: undefined, map: undefined, focus: undefined, speech: undefined \} \}/);
   });
 
   it('a cover goes out only with the video it was taken from', () => {

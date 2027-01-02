@@ -3720,6 +3720,7 @@ export type Database = {
           product_id: string | null
           project_id: string | null
           prompt: string
+          quality: Json | null
           reference_image_urls: string[]
           render_ref: string | null
           social_post_id: string | null
@@ -3756,6 +3757,7 @@ export type Database = {
           product_id?: string | null
           project_id?: string | null
           prompt: string
+          quality?: Json | null
           reference_image_urls?: string[]
           render_ref?: string | null
           social_post_id?: string | null
@@ -3792,6 +3794,7 @@ export type Database = {
           product_id?: string | null
           project_id?: string | null
           prompt?: string
+          quality?: Json | null
           reference_image_urls?: string[]
           render_ref?: string | null
           social_post_id?: string | null
@@ -3837,6 +3840,140 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      creative_film_shots: {
+        Row: {
+          can_film: boolean
+          created_at: string
+          description: string
+          is_active: boolean
+          name: string
+          needs_marks: boolean
+          photos_max: number
+          photos_min: number
+          required: string[]
+          sample: Json
+          scene: Json
+          slug: string
+          sort_order: number
+          when_to_use: string
+        }
+        Insert: {
+          can_film?: boolean
+          created_at?: string
+          description: string
+          is_active?: boolean
+          name: string
+          needs_marks?: boolean
+          photos_max?: number
+          photos_min?: number
+          required?: string[]
+          sample: Json
+          scene: Json
+          slug: string
+          sort_order?: number
+          when_to_use: string
+        }
+        Update: {
+          can_film?: boolean
+          created_at?: string
+          description?: string
+          is_active?: boolean
+          name?: string
+          needs_marks?: boolean
+          photos_max?: number
+          photos_min?: number
+          required?: string[]
+          sample?: Json
+          scene?: Json
+          slug?: string
+          sort_order?: number
+          when_to_use?: string
+        }
+        Relationships: []
+      }
+      creative_film_stories: {
+        Row: {
+          created_at: string
+          default_music: string | null
+          default_style: string
+          description: string
+          guidance: string
+          is_active: boolean
+          name: string
+          sample: Json
+          slug: string
+          sort_order: number
+          when_to_use: string
+        }
+        Insert: {
+          created_at?: string
+          default_music?: string | null
+          default_style: string
+          description: string
+          guidance: string
+          is_active?: boolean
+          name: string
+          sample: Json
+          slug: string
+          sort_order?: number
+          when_to_use: string
+        }
+        Update: {
+          created_at?: string
+          default_music?: string | null
+          default_style?: string
+          description?: string
+          guidance?: string
+          is_active?: boolean
+          name?: string
+          sample?: Json
+          slug?: string
+          sort_order?: number
+          when_to_use?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_film_stories_default_music_fkey"
+            columns: ["default_music"]
+            isOneToOne: false
+            referencedRelation: "creative_video_music"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      creative_footage_moves: {
+        Row: {
+          created_at: string
+          description: string
+          is_active: boolean
+          name: string
+          prompt: string
+          slug: string
+          sort_order: number
+          suits: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          is_active?: boolean
+          name: string
+          prompt: string
+          slug: string
+          sort_order?: number
+          suits: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          is_active?: boolean
+          name?: string
+          prompt?: string
+          slug?: string
+          sort_order?: number
+          suits?: string
+        }
+        Relationships: []
       }
       creative_layout_presets: {
         Row: {

@@ -1,7 +1,7 @@
 import { FONTSOURCE_PINS, brandFontFamilies, fontsourceUrl } from './creativeVocabulary.generated.ts';
 import { unstatedMetal } from './gltfMetalness.generated.ts';
 import { VIDEO_DRACO_URL, VIDEO_THREE_URL, mountVideoModel, type VideoModel } from './videoModel.generated.ts';
-import { mountVideoScene, videoDuration, type VideoSceneSpec } from './videoScene.generated.ts';
+import { mountVideoFilm, mountVideoScene, videoDuration, type VideoFilmSpec, type VideoSceneSpec } from './videoScene.generated.ts';
 
 function fontFaces(font: string | null | undefined, serif: boolean): { css: string; family: string } {
   const names: string[] = [];
@@ -33,9 +33,16 @@ const SEEK_SCRIPT = `addEventListener('hf-seek', (e) => {
 });`;
 
 export function videoPageHtml(spec: Omit<VideoSceneSpec, 'font' | 'shot'>, brandFont: string | null | undefined, model: VideoModel | null = null): string {
+  return page(spec, videoDuration(spec.scene, spec.tempo), brandFont, model, (root, data) => `(${mountVideoScene.toString()})(${root}, ${data})`);
+}
+
+export const videoFilmHtml = (spec: Omit<VideoFilmSpec, 'font'>, brandFont: string | null | undefined): string =>
+  page(spec, spec.duration, brandFont, null, (root, data) => `(${mountVideoFilm.toString()})(${root}, ${data}, (${mountVideoScene.toString()}))`);
+
+function page(spec: Pick<VideoSceneSpec, 'width' | 'height' | 'style'>, seconds: number, brandFont: string | null | undefined, model: VideoModel | null, mount: (root: string, data: string) => string): string {
   const font = fontFaces(brandFont, spec.style.serif);
   const data = JSON.stringify({ ...spec, font: font.family }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const film = `data-composition-id="main" data-start="0" data-width="${spec.width}" data-height="${spec.height}" data-duration="${videoDuration(spec.scene, spec.tempo)}" style="position:relative;overflow:hidden;width:${spec.width}px;height:${spec.height}px"`;
+  const film = `data-composition-id="main" data-start="0" data-width="${spec.width}" data-height="${spec.height}" data-duration="${seconds}" style="position:relative;overflow:hidden;width:${spec.width}px;height:${spec.height}px"`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>${font.css}
 html,body{margin:0;padding:0;overflow:hidden}*{box-sizing:border-box}</style>${model ? `<script type="importmap">${THREE_MAP}</script>` : ''}</head><body><div id="scene" ${film}></div><script>
 ${SEEK_SCRIPT}
@@ -44,7 +51,7 @@ window.__ready = (async () => {
     const faces = [...document.fonts];
     await Promise.all(faces.map((f) => f.load()));
     const data = { ...${data}, clips: window.__clips };${shotScript(model, spec.width, spec.height)}
-    const scene = (${mountVideoScene.toString()})(document.getElementById('scene'), data);
+    const scene = ${mount("document.getElementById('scene')", 'data')};
     await Promise.all([...document.images].map((i) => i.decode()));
     scene.fit();
     if (scene.problems.length) throw new Error(scene.problems[0]);

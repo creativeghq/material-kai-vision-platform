@@ -231,13 +231,13 @@ export const OFFICE_TOOLKITS: ToolkitDefinition[] = [
         ],
       },
       {
-        label: 'Make a Premium Video', description: 'One photo filmed in Full HD, with your words and logo on top', icon: 'Clapperboard',
-        prompt: 'Make a premium video for social media.',
-        promptTemplate: 'Make a premium {{channel}} video about: {{subject}}. Line to open with: {{headline}}. Voice-over: {{voice}}. Find it in our products or projects, run video_ideas on it, pick the template that suits it best and can use footage, set premium on the video so its best upright photo is filmed in Full HD, propose the plan with its credit estimate, and wait for my approval.',
+        label: 'Make a Premium Film', description: 'Several scenes, two or three really filmed from your photos, with a script you approve first', icon: 'Clapperboard',
+        prompt: 'Make a premium film for social media.',
+        promptTemplate: 'Make a premium {{channel}} film about: {{subject}}. What it should prove or explain: {{headline}}. Voice-over: {{voice}}. Find it in our products or projects, run film_kit on it, choose the story that suits it and show me the script scene by scene, using only confirmed facts. When I agree with the script, propose the plan with its credit estimate and wait for my approval.',
         form: [
           { key: 'subject', label: 'Product or Project', kind: 'text', required: true, placeholder: 'Its name or code' },
           { key: 'channel', label: 'Channel', kind: 'text', required: true, placeholder: 'Instagram' },
-          { key: 'headline', label: 'Opening Line', kind: 'text', required: false, placeholder: 'Or let us suggest one' },
+          { key: 'headline', label: 'What to Prove or Explain', kind: 'text', required: false, placeholder: 'It is safe when wet' },
           { key: 'voice', label: 'Voice-Over', kind: 'text', required: false, placeholder: 'Yes, in Greek, a warm voice' },
         ],
       },

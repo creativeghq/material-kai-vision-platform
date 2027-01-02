@@ -1,19 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Captions, Download, Image as ImageIcon, Eye, MoreHorizontal, Palette, PencilLine, RectangleVertical, Send, TextQuote, Video, WandSparkles } from 'lucide-react';
+import { Captions, Download, Image as ImageIcon, Eye, MoreHorizontal, Palette, PencilLine, RefreshCw, RectangleVertical, Send, TextQuote, Video, WandSparkles } from 'lucide-react';
 
 import { Badge } from '@/components/core/ui/badge';
 import { Button } from '@/components/core/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/core/ui/dropdown-menu';
 import { PlatformIcon, platformLabel } from '@/components/core/icons/PlatformIcon';
+import { countOf } from '@/utils/countOf';
 import { formatNumber } from '@/utils/decimal';
 import {
   CREATIVE_ASPECT_LABELS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_KIND_LABELS, CREATIVE_PLAN_STATUS_LABELS, CREATIVE_REVIEW_LABELS,
   type CreativeAspectRatio, type CreativeReviewCode, type CreativeAssetKind, type CreativeAssetStatus, type CreativeCopyField, type CreativePlanStatus,
 } from '../creativeVocabulary';
 import { PlanAds } from './PlanAds';
-import { videoCritiqueState, type VideoCritique, type VideoCritiqueField, type VideoOpenings } from '../videoCoach';
-import { VIDEO_COPY_LABELS, VIDEO_STYLE_LABELS, VIDEO_TEMPO_LABELS, type VideoStyle, type VideoTempo } from '../videoScene';
+import { asVideoQuality, videoCritiqueState, type VideoQuality, type VideoCritique, type VideoCritiqueField, type VideoOpenings } from '../videoCoach';
+import { cleanVideoFilm, VIDEO_COPY_LABELS, VIDEO_STYLE_LABELS, VIDEO_TEMPO_LABELS, type VideoStyle, type VideoTempo } from '../videoScene';
 
 export interface ComplianceReview {
   reviewed_at: string;
@@ -31,7 +32,7 @@ export interface CreativeAssetView {
   model: string | null;
   duration_seconds: number | null;
   prompt: string;
-  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template' | 'clip_url' | 'clip_of' | 'footage' | 'shape_of' | 'opening_of' | 'voice_text' | 'voice', string>> & { speech?: unknown; model?: unknown; map?: unknown; focus?: unknown; photos?: string[] };
+  layout?: Partial<Record<CreativeCopyField | 'preset' | 'template' | 'clip_url' | 'clip_of' | 'footage' | 'shape_of' | 'opening_of' | 'voice_text' | 'voice', string>> & { film?: unknown; speech?: unknown; model?: unknown; map?: unknown; focus?: unknown; photos?: string[] };
   reference_image_urls?: string[];
   estimated_credits: number;
   status: CreativeAssetStatus;
@@ -48,9 +49,10 @@ export interface CreativeAssetView {
   cover_at?: number | null;
   critique?: VideoCritique | null;
   openings?: VideoOpenings | null;
+  quality?: VideoQuality | null;
 }
 
-export type VideoAction = 'cover' | 'shapes' | 'use' | 'critique' | 'apply' | 'openings';
+export type VideoAction = 'cover' | 'shapes' | 'use' | 'critique' | 'apply' | 'openings' | 'again';
 
 export interface CreativePlanViewModel {
   id: string;
@@ -99,12 +101,13 @@ type OnVideo = (action: VideoAction, asset: CreativeAssetView) => void;
 function VideoMenu({ asset, onVideo }: { asset: CreativeAssetView; onVideo: OnVideo }) {
   const isShape = Boolean(asset.layout?.shape_of);
   const own = asset.layout?.template && !isShape;
+  const coached = own && !asset.layout?.film;
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8" aria-label={`More for video ${asset.position}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        {own && videoCritiqueState(asset.critique ?? null, asset.output_url) === 'none' && <DropdownMenuItem onSelect={() => onVideo('critique', asset)}><Eye className="mr-2 h-4 w-4" />Ask What Would Improve It</DropdownMenuItem>}
-        {own && asset.layout?.headline && <DropdownMenuItem onSelect={() => onVideo('openings', asset)}><TextQuote className="mr-2 h-4 w-4" />Try Other First Lines</DropdownMenuItem>}
+        {coached && videoCritiqueState(asset.critique ?? null, asset.output_url) === 'none' && <DropdownMenuItem onSelect={() => onVideo('critique', asset)}><Eye className="mr-2 h-4 w-4" />Ask What Would Improve It</DropdownMenuItem>}
+        {coached && asset.layout?.headline && <DropdownMenuItem onSelect={() => onVideo('openings', asset)}><TextQuote className="mr-2 h-4 w-4" />Try Other First Lines</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => onVideo('cover', asset)}><ImageIcon className="mr-2 h-4 w-4" />Choose the Cover Picture</DropdownMenuItem>
         {own && <DropdownMenuItem onSelect={() => onVideo('shapes', asset)}><RectangleVertical className="mr-2 h-4 w-4" />Make Other Shapes</DropdownMenuItem>}
         {isShape && <DropdownMenuItem onSelect={() => onVideo('use', asset)}><Send className="mr-2 h-4 w-4" />Use This Shape on the Post</DropdownMenuItem>}
@@ -131,10 +134,28 @@ function CritiqueNote({ asset, onVideo }: { asset: CreativeAssetView; onVideo?: 
   );
 }
 
+const qualityOf = (asset: CreativeAssetView) => {
+  const q = asVideoQuality(asset.quality);
+  return q && q.video_url === asset.output_url ? q : null;
+};
+
 function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onEdit?: (asset: CreativeAssetView) => void; onVideo?: OnVideo }) {
   const edit = onEdit && (asset.kind === 'creative' || Boolean(asset.layout?.template)) && asset.status !== 'running' && asset.status !== 'rendering' && (
-    <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />{asset.kind === 'video' ? 'Edit Video' : 'Edit Overlay'}</Button>
+    <Button variant="outline" size="sm" className="mt-1" onClick={() => onEdit(asset)}><PencilLine className="mr-1 h-3.5 w-3.5" />{asset.layout?.film ? (asset.status === 'planned' ? 'See the Script' : 'Edit Film') : asset.kind === 'video' ? 'Edit Video' : 'Edit Overlay'}</Button>
   );
+  if (asset.status === 'held' && asset.kind === 'video' && asset.output_url) {
+    return (
+      <div className="flex max-w-[18rem] flex-col items-start gap-1">
+        <video src={asset.output_url} poster={asset.cover_url ?? undefined} className="h-28 w-24 rounded-sm border border-hairline object-cover" controls preload="metadata" />
+        <p className="text-xs text-muted-foreground">{asset.error ?? '—'}</p>
+        <div className="flex flex-wrap gap-1">
+          {onVideo && <Button variant="outline" size="sm" onClick={() => onVideo('again', asset)}><RefreshCw className="mr-1 h-3.5 w-3.5" />Make It Again</Button>}
+          {edit}
+          {onVideo && <Button variant="ghost" size="sm" onClick={() => onVideo('use', asset)}><Send className="mr-1 h-3.5 w-3.5" />Use It Anyway</Button>}
+        </div>
+      </div>
+    );
+  }
   if (asset.status === 'failed' || asset.status === 'skipped' || asset.status === 'held') {
     return <div><span className="text-xs text-muted-foreground">{asset.error ?? '—'}</span>{edit}</div>;
   }
@@ -156,10 +177,13 @@ function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onE
     );
   }
   if (asset.kind === 'video' && asset.output_url) {
+    const quality = qualityOf(asset);
     return (
       <div className="flex flex-col items-start">
         <video src={asset.output_url} poster={asset.cover_url ?? undefined} className="h-28 w-24 rounded-sm border border-hairline object-cover" controls preload="metadata" />
         <div className="flex items-end gap-1">{edit}{onVideo && <VideoMenu asset={asset} onVideo={onVideo} />}</div>
+        {quality?.verdict === 'checking' && <p className="mt-1 max-w-[18rem] text-xs text-muted-foreground" role="status">Checking its quality before it goes on the draft post</p>}
+        {(quality?.verdict === 'pass' || quality?.verdict === 'unchecked') && <p className="mt-1 max-w-[18rem] text-xs text-muted-foreground">{quality.verdict === 'pass' ? `Quality check passed, ${quality.score} of 5. ` : ''}{quality.note}</p>}
         <CritiqueNote asset={asset} onVideo={onVideo} />
       </div>
     );
@@ -172,10 +196,17 @@ function AssetResult({ asset, onEdit, onVideo }: { asset: CreativeAssetView; onE
       </div>
     );
   }
-  const lines = onVideo && asset.status === 'planned' && asset.layout?.template && asset.layout.headline && (
+  const lines = onVideo && asset.status === 'planned' && asset.layout?.template && !asset.layout.film && asset.layout.headline && (
     <Button variant="outline" size="sm" className="mt-1" onClick={() => onVideo('openings', asset)}><TextQuote className="mr-1 h-3.5 w-3.5" />Try Other First Lines</Button>
   );
   return <div><span className="text-xs text-muted-foreground">{asset.status === 'rendering' ? 'Rendering…' : '—'}</span>{edit}{lines}</div>;
+}
+
+function briefOf(a: CreativeAssetView): string {
+  const film = cleanVideoFilm(a.layout?.film);
+  if (!film) return a.layout?.headline || a.prompt;
+  const filmed = film.shots.filter((s) => s.footage).length;
+  return `Premium film, ${countOf(film.shots.length, 'scene')}${filmed ? `, ${filmed} filmed` : ''}: ${film.shots.find((s) => s.copy.headline)?.copy.headline ?? a.prompt}`;
 }
 
 export const CreativePlanView: React.FC<{
@@ -244,7 +275,7 @@ export const CreativePlanView: React.FC<{
                     {a.kind === 'video' && a.duration_seconds ? ` · ${a.duration_seconds}s` : ''}
                   </td>
                   <td className="max-w-[18rem] px-3 py-2 text-xs">
-                    <span className="line-clamp-3">{a.layout?.headline ? a.layout.headline : a.prompt}</span>
+                    <span className="line-clamp-3">{briefOf(a)}</span>
                   </td>
                   <td className="px-3 py-2">
                     <Badge variant={ASSET_STATUS_VARIANT[a.status] ?? 'neutral'}>{CREATIVE_ASSET_STATUS_LABELS[a.status] ?? a.status}</Badge>

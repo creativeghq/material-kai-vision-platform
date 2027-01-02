@@ -76,3 +76,47 @@ export function readVideoCritiqueChange(
   if (field === 'tempo' || field === 'style') return settings[field].includes(value) ? { field, value } : null;
   return limits[field] && usable(value, { ...rules, max: limits[field] }) ? { field, value } : null;
 }
+
+export const VIDEO_QUALITY_SERVICE = 'creative-video-quality';
+export const FILM_MARKS_SERVICE = 'creative-film-marks';
+export const VIDEO_QUALITY_WAIT_MS = 4 * 60_000;
+
+/** Only footage can change a product, bend a room or invent letters; the drawn scenes print what they are given. */
+export const VIDEO_FILMED_FAULTS = ['changed_product', 'deformed', 'invented_text'] as const;
+export const VIDEO_DRAWN_FAULTS = ['unreadable', 'wrong_picture', 'blank'] as const;
+export const VIDEO_QUALITY_REASONS = [...VIDEO_FILMED_FAULTS, ...VIDEO_DRAWN_FAULTS, 'dull', 'none'] as const;
+export type VideoQualityReason = typeof VIDEO_QUALITY_REASONS[number];
+
+export interface QualityScene { start: number; seconds: number; filmed: boolean }
+export interface VideoQualityProblem { scene: number; reason: VideoQualityReason; problem: string; refilm: boolean }
+export interface VideoQuality {
+  verdict: 'checking' | 'pass' | 'hold' | 'unchecked';
+  video_url: string;
+  checked_at: string;
+  note: string | null;
+  score: number | null;
+  problems: VideoQualityProblem[];
+}
+
+export const asVideoQuality = (v: unknown): VideoQuality | null =>
+  v && typeof v === 'object' && typeof (v as VideoQuality).video_url === 'string' && typeof (v as VideoQuality).verdict === 'string' ? v as VideoQuality : null;
+
+export const qualityStills = (scenes: readonly QualityScene[]): Array<{ scene: number; at: number }> =>
+  scenes.flatMap((s, i) => (s.filmed ? [0.25, 0.85] : [0.85]).map((part) => ({ scene: i + 1, at: Math.round((s.start + s.seconds * part) * 10) / 10 })));
+export const qualityUnits = (scenes: readonly QualityScene[]): number => qualityStills(scenes).length + scenes.filter((s) => s.filmed).length;
+
+/** The reviewer names faults; whether they hold the video back is decided here. */
+export function judgeVideoQuality(answer: Record<string, unknown>, scenes: readonly QualityScene[]): Pick<VideoQuality, 'note' | 'score' | 'problems'> & { verdict: 'pass' | 'hold' } {
+  const score = Number(answer.score);
+  const note = String(answer.note ?? '').trim().slice(0, 300);
+  if (!Number.isInteger(score) || score < 1 || score > 5 || !note || !Array.isArray(answer.scenes)) throw new Error('The reviewer gave no usable answer.');
+  const problems = (answer.scenes as Array<Record<string, unknown>>).flatMap((s): VideoQualityProblem[] => {
+    const scene = Number(s?.scene);
+    const reason = s?.reason as VideoQualityReason;
+    const shown = scenes[scene - 1];
+    const filmedFault = (VIDEO_FILMED_FAULTS as readonly string[]).includes(reason);
+    if (!shown || (filmedFault ? !shown.filmed : !(VIDEO_DRAWN_FAULTS as readonly string[]).includes(reason))) return [];
+    return [{ scene, reason, problem: String(s.problem ?? '').trim().slice(0, 200), refilm: filmedFault }];
+  });
+  return { verdict: problems.length || score <= 2 ? 'hold' : 'pass', score, note, problems };
+}

@@ -31,7 +31,6 @@ export const VideoPhotosField: React.FC<{
     next.splice(to, 0, ...next.splice(from, 1));
     onChange(next);
   };
-  /** With no room left, a new photo takes the last place. */
   const add = (ref: string) => onChange(room ? [...photos, ref] : [...photos.slice(0, -1), ref]);
 
   const upload = async (file: File) => {

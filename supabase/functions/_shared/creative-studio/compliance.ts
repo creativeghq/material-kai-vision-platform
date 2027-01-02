@@ -2,6 +2,7 @@
 
 import { loadPrompt } from '../prompt-utils.ts';
 import type { DbClient } from '../supabase-client.ts';
+import { filmOf, filmWords } from './video-film.ts';
 import { paidTurn, type TurnCtx } from './paid-turn.ts';
 import {
   CREATIVE_IMAGE_REVIEW_CODES, CREATIVE_PLAN_REVIEW_CODES, type CreativeReviewCode,
@@ -57,10 +58,13 @@ export function reviewPlan(
   db: DbClient, ctx: TurnCtx,
   assets: Array<{ position: number; kind: string; channel: string; prompt: string; layout?: Record<string, unknown> | null }>,
 ): Promise<ReviewOutcome> {
-  const plan = assets.map((a) => ({
-    position: a.position, kind: a.kind, channel: a.channel, prompt: a.prompt,
-    ...(a.layout && Object.keys(a.layout).length ? { printed_words: { ...a.layout, model: undefined, map: undefined, focus: undefined, speech: undefined } } : {}),
-  }));
+  const plan = assets.map((a) => {
+    const film = filmOf(a.layout);
+    return {
+      position: a.position, kind: a.kind, channel: a.channel, prompt: a.prompt,
+      ...(a.layout && Object.keys(a.layout).length ? { printed_words: film ? { scenes: filmWords(film) } : { ...a.layout, model: undefined, map: undefined, focus: undefined, speech: undefined } } : {}),
+    };
+  });
   return review(db, ctx, PLAN_REVIEW_SERVICE, 'social_creative_plan_review', 'creative_compliance_plan', CREATIVE_PLAN_REVIEW_CODES, [
     { type: 'text', text: `<plan>${JSON.stringify(plan)}</plan>` },
   ], new Set(assets.map((a) => a.position)));

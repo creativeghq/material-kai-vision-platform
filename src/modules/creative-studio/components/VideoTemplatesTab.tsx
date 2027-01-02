@@ -13,6 +13,7 @@ import { BrandGapNotice } from './BrandGapNotice';
 import { BrandPicker, brandForAgent } from './BrandPicker';
 import type { VideoBrand } from './VideoScenePreview';
 import { VideoTemplateCard, templateDraft, type OpenTemplate } from './VideoTemplateCard';
+import { PremiumFilms } from './PremiumFilms';
 import { VideoSuggestions } from './VideoSuggestions';
 import { useClipPicker } from './useClipPicker';
 import { VideoTemplateDialog } from './VideoTemplateDialog';
@@ -20,7 +21,7 @@ import { VideoTemplateDialog } from './VideoTemplateDialog';
 const FILTERS: HubTabItem[] = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.map((c) => ({ id: c, label: VIDEO_CATEGORY_LABELS[c] }))];
 
 const FOOTAGE_ASK: Record<VideoFootage, string> = {
-  photo: 'Keep the photo still. ', moving: 'Turn the photo into moving footage (footage). ', premium: 'Make it premium: Full HD moving footage (premium). ',
+  photo: 'Keep the photo still. ', moving: 'Turn the photo into moving footage (footage). ', full_hd: 'Turn the photo into moving footage in Full HD (full_hd). ',
 };
 
 const agentUrl = (name: string, ref: string, scene: VideoScene, site: BrandWebsite | null, footage: VideoFootage, clip?: string) =>
@@ -98,6 +99,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
       <BrandPicker workspaceId={workspaceId} siteId={siteId} onPick={setSite} />
       <BrandGapNotice brand={brand} />
       <VideoSuggestions workspaceId={workspaceId} site={site} />
+      <PremiumFilms brand={brand} site={site} />
       {own.length > 0 && (
         <Card>
           <CardHeader>
@@ -124,7 +126,7 @@ export const VideoTemplatesTab: React.FC<{ workspaceId: string }> = ({ workspace
             <HubSegmented aria-label="Footage" value={footage} onChange={setFootage} options={VIDEO_FOOTAGE.map((f) => ({ value: f, label: VIDEO_FOOTAGE_LABELS[f] }))} />
             <p className="text-xs text-muted-foreground">
               {footage === 'photo' ? 'Your photos stay still; the words and shapes move.'
-                : `${footage === 'premium' ? 'The photo becomes a Full HD moving clip' : 'The photo becomes a moving clip'}, ${VIDEO_FOOTAGE_CREDITS[footage]} credits more. Designs that cannot use one keep the photo.`}
+                : `${footage === 'full_hd' ? 'The photo becomes a Full HD moving clip' : 'The photo becomes a moving clip'}, ${VIDEO_FOOTAGE_CREDITS[footage]} credits more. Designs that cannot use one keep the photo.`}
             </p>
           </div>
           <HubTabNav items={FILTERS} activeId={filter} onSelect={setFilter} aria-label="Template category" />
