@@ -25,6 +25,7 @@ import {
   Bot,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { GENERATION_CREDIT_COSTS } from '@/config/imageGenerationCredits';
 import { REGION_EDIT_CREDITS } from './regionEdit';
 
 // ── Categories ──────────────────────────────────────────────────────────────
@@ -221,9 +222,16 @@ const MODEL_OPTIONS = [
     credits: 10,
     icon: Bot,
   },
+  {
+    id: 'draft' as const,
+    label: 'Muse (Draft)',
+    description: 'Try ideas cheaply; details may shift',
+    credits: GENERATION_CREDIT_COSTS['muse-image-2'],
+    icon: Sparkles,
+  },
 ] as const;
 
-export type EditModelTier = 'fast' | 'grok' | 'chatgpt';
+export type EditModelTier = 'fast' | 'grok' | 'chatgpt' | 'draft';
 
 // ── Exported types ───────────────────────────────────────────────────────────
 
@@ -674,7 +682,7 @@ export const GeminiEditModal: React.FC<GeminiEditModalProps> = ({
               {/* Model picker */}
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-muted-foreground">Generation model</p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {MODEL_OPTIONS.map(({ id, label, description, credits, icon: Icon }) => (
                     <button
                       key={id}
@@ -692,7 +700,7 @@ export const GeminiEditModal: React.FC<GeminiEditModalProps> = ({
                         {description}
                       </span>
                       <span className={cn('text-[10px] font-medium mt-0.5', modelTier === id ? 'text-current' : 'text-muted-foreground')}>
-                        {credits} credits
+                        {credits} {credits === 1 ? 'credit' : 'credits'}
                       </span>
                     </button>
                   ))}

@@ -46,7 +46,7 @@ Admin Panel → /admin/social-media/* → Direct DB queries (social_posts, socia
 | `generate-social-content` | Claude Haiku generates 3 caption variants + hashtags | *(uses shared ANTHROPIC_API_KEY)* |
 | `generate-social-image` | Image generation with Gemini Nano Banana 3 | `GOOGLE_GENERATIVE_AI_API_KEY` |
 | `generate-social-video` | Short-form reel. Delegates every model to `generate-interior-video-v2`; attaches the result to the post. `{ action: 'status', job_id }` collects a render that outran the inline poll | none directly — credentials are resolved by the shared client it delegates to |
-| `generate-interior-video-v2` | Multi-model interior video (Omni / Kling / Wan / Seedance / H3 Max / Ray) | none directly — resolved through `_shared` provider clients |
+| `generate-interior-video-v2` | Multi-model interior video (Omni / Kling / Muse / H3 Max / Ray) | none directly — resolved through `_shared` provider clients |
 
 ---
 
@@ -98,8 +98,7 @@ first (`generate_image` puts one there, and `generate_video` reads it off the po
 |---|---|---|
 | `h3-max-768p` **(default)** | 25 | 5–15s with stereo audio. The reel format itself. |
 | `h3-max-480p` | 15 | Same, cheaper. |
-| `wan-3.0-480p/720p/1080p` | 30 / 55 / 110 | Up to 30s, scored. |
-| `seedance-2.5-480p/720p` | 60 / 125 | Up to 30s in one pass. |
+| `muse-video-2` | 45 | Up to 30s with audio. The default when product photos must stay in shot. |
 | `ray-3.2-720p/1080p` | 20 / 70 | Interpolates to a LAST frame. |
 | `gemini-omni-1.2-flash-1080p` | 30 | 3–15s with sound. |
 | `kling-v4.0` | 45 | 1080p and keeps the photo exact; about 4 minutes, collected by cron. |
@@ -225,8 +224,7 @@ The `SocialAccountsTab` component (`src/modules/social-media/components/SocialAc
 | Video — H3 Max 480p / 768p | 15 / 25 cr |
 | Video — Gemini Omni 1.2 Flash | 30 cr |
 | Video — Kling 4.0 | 45 cr |
-| Video — Wan 3.0 480p / 720p / 1080p | 30 / 55 / 110 cr |
-| Video — Seedance 2.5 480p / 720p | 60 / 125 cr |
+| Video — Muse Video 2 | 45 cr |
 | Video — Ray 3.2 720p / 1080p | 20 / 70 cr |
 | Publishing via Zernio | 0 cr (API cost covered by Zernio plan) |
 

@@ -777,12 +777,11 @@ export const createManageSocialTool = (
         ),
         video_model: z.enum([
           'h3-max-768p', 'h3-max-480p', 'gemini-omni-1.2-flash-1080p', 'kling-v4.0',
-          'wan-3.0-480p', 'wan-3.0-720p', 'wan-3.0-1080p',
-          'seedance-2.5-480p', 'seedance-2.5-720p', 'ray-3.2-720p', 'ray-3.2-1080p',
+          'muse-video-2', 'ray-3.2-720p', 'ray-3.2-1080p',
         ]).optional().describe(
           'generate_video: which renderer. Omit it: the best one that can run is picked. Name one only when the user asks.',
         ),
-        duration_seconds: z.number().optional().describe('generate_video: clip length. Default 10. Wan and Seedance reach 30; the others clamp lower.'),
+        duration_seconds: z.number().optional().describe('generate_video: clip length. Default 10. muse-video-2 reaches 30; the others clamp lower.'),
         aspect_ratio: z.string().optional().describe("generate_video: default '9:16' (vertical reel)."),
         job_id: z.string().uuid().optional().describe('video_status: the job id generate_video returned when the render did not finish inside the call.'),
       }),

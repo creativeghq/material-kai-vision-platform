@@ -102,7 +102,7 @@ The platform's core differentiator is not a single AI model — it is the orches
 | Replicate | FLUX.1-dev, FLUX.1-schnell, SDXL, SD3, Playground v2.5, Kandinsky 2.2, Proteus v0.2 | Text-to-image interior design generation | Per image |
 | Replicate | ComfyUI Interior Remodel, Interiorly Gen1 Dev, Designer Architecture + 4 others | Image-to-image interior transformation | Per image |
 | Google Gemini | gemini-nano-banana-3 | AI room staging from empty photos | 6 credits/run |
-| fal / Replicate / Alibaba / ByteDance / Luma / Google | H3 Max, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2, Gemini Omni | Interior video generation | 15–125 credits |
+| fal / Replicate / Luma / Google | H3 Max, Muse Video 2, Kling 4.0, Ray 3.2, Gemini Omni | Interior video generation | 15–70 credits |
 | Replicate | meta/sam-2, ali-vilab/anydoor | Pixel-precise mask generation, product placement | Per use |
 | Google Gemini | gemini-nano-banana-3 | Interior image generation (4 modes) | 6 credits |
 | Google Gemini | gemini-nano-banana-3 | Social images | 6 credits |
@@ -271,8 +271,7 @@ Any design image can become a video. The video type picks the model, falling bac
 | H3 Max 768p / 480p | 25 / 15 | fal |
 | Gemini Omni 1.2 Flash 1080p | 30 | Google |
 | Kling 4.0 | 45 | Replicate |
-| Wan 3.0 480p / 720p / 1080p | 30 / 55 / 110 | Alibaba |
-| Seedance 2.5 480p / 720p | 60 / 125 | ByteDance |
+| Muse Video 2 (up to 30s) | 45 | fal |
 | Ray 3.2 720p / 1080p | 20 / 70 | Luma |
 
 A video of a 3D room is recorded in the browser from the room itself and is free (see [3d-rooms-and-models.md](3d-rooms-and-models.md)).
@@ -438,7 +437,7 @@ AI-powered social media content generation and cross-platform publishing via Zer
 **Content Generation:**
 - **Captions**: Claude generates 3 variants per platform (Instagram, Facebook, LinkedIn, TikTok, Pinterest, YouTube, Twitter, Threads), each respecting character limits, hashtag conventions, and platform tone. 2 credits.
 - **Images**: Auto-routed by content type — xAI Aurora for lifestyle/people (10cr), Gemini Imagen for product/interior (5cr), FLUX Dev for artistic/textured (6cr). 1:1, 4:5, 9:16, 16:9 aspect ratios.
-- **Videos**: H3 Max (15–25cr) for reels, Kling 4.0 / Wan 3.0 / Ray 3.2 for longer clips. Async polling for longer renders.
+- **Videos**: H3 Max (15–25cr) for reels, Muse Video 2 (45cr) for walkthroughs up to 30s, Kling 4.0 and Ray 3.2 for other clips. Async polling for longer renders.
 
 **Publishing (Zernio):**
 - Users connect Instagram, Facebook, LinkedIn, TikTok, Pinterest, YouTube, Twitter, or Threads via OAuth at their profile settings page
@@ -590,7 +589,7 @@ All AI costs tracked in real-time via `ai_usage_logs`. The platform charges cred
 | Interior design (Replicate) | Replicate variable | Credits per image | Variable |
 | Gemini interior (Nano Banana 3) | ~$0.034 Google | 6 credits ($0.06) | 1.8x |
 | Virtual staging | ~$0.034 Google | 6 credits ($0.06) | 1.8x |
-| Interior video | per model, priced for a max-length clip | 15–125 credits | see `generate-interior-video-v2` `CREDIT_COSTS` |
+| Interior video | per model, priced for a max-length clip | 15–70 credits | see `generate-interior-video-v2` `CREDIT_COSTS` |
 | Region edit (Gemini) | ~$0.034 Google | 6 credits ($0.06) | 1.8x |
 | Social image (Aurora) | ~$0.04 | 10 credits | 2.5x markup |
 | Social caption (Claude) | ~$0.002 | 2 credits | 10x+ markup |
@@ -715,7 +714,7 @@ No competitor currently offers: ingestion → AI search → agent interaction �
 - Gemini interior generation (4 modes: text-to-image, image-edit, floor-plan-render, floor-plan-text)
 - Virtual staging (AI-furnished rooms from empty photos — Nano Banana 3, 6cr)
 - Region editing / masked inpainting (Gemini, 6cr)
-- Interior video generation (H3 Max, Gemini Omni, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2; 15–125cr)
+- Interior video generation (H3 Max, Gemini Omni, Kling 4.0, Muse Video 2, Ray 3.2; 15–70cr)
 - Social media suite (caption/image/video generation + Zernio publishing across 8 platforms)
 - Professional marketplace (profiles, services, Hire Me, Discover directory)
 - Moodboards (private + public, comments, featured board)

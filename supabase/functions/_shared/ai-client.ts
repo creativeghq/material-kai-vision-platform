@@ -10,10 +10,6 @@ const _AI_ENV_KEYS = [
   'GOOGLE_GENERATIVE_AI_API_KEY',
   'ANTHROPIC_API_KEY',
   'XAI_API_KEY',
-  // BytePlus ModelArk (Seedance 2.5). The ByteDance provider reads `ARK_API_KEY` from
-  // process.env when no explicit apiKey is passed; we pass one, but the sync keeps the
-  // two paths from disagreeing about which key is in force.
-  'ARK_API_KEY',
   // fal (H3 Max video). Raw REST rather than a provider — see the note on
   // generateVideoWithH3Max — but kept in sync for the same reason LUMA_API_KEY is.
   'FAL_KEY',
@@ -34,18 +30,10 @@ function _syncEnvIntoPolyfill() {
 _syncEnvIntoPolyfill();
 
 // ── Imports ──
-import { generateText, generateImage, experimental_generateVideo as generateVideo, Output, stepCountIs } from 'npm:ai@6';
+import { generateText, generateImage, Output, stepCountIs } from 'npm:ai@6';
 import type { LanguageModelUsage, SystemModelMessage } from 'npm:ai@6';
 import { createGoogleGenerativeAI } from 'npm:@ai-sdk/google@3';
 import { createAnthropic } from 'npm:@ai-sdk/anthropic@3';
-// Seedance 2.5 (ByteDance) over BytePlus ModelArk. Major 1 for exactly the reason above:
-// `@ai-sdk/bytedance@2` is spec v4. 1.0.38 is spec v3 and speaks the same Ark
-// `/contents/generations/tasks` API.
-import { createByteDance } from 'npm:@ai-sdk/bytedance@1';
-// Wan3.0 video over DashScope. Major 1 = spec v3; @ai-sdk/alibaba@2 is spec v4. The
-// provider is named for the VENDOR, not the platform — which is why a search for
-// "@ai-sdk/dashscope" found nothing and this code was hand-written for a year.
-import { createAlibaba } from 'npm:@ai-sdk/alibaba@1';
 import { z, type ZodType } from 'npm:zod@3';
 import { createClient } from '@supabase/supabase-js';
 import { MARKUP_MULTIPLIER as _MARKUP } from './pricing-constants.ts';
@@ -1378,187 +1366,6 @@ async function generateMultiImageWithGemini(
   };
 }
 
-// ── Wan3.0 (Alibaba) ───────────────────────────────────────────────────────
-const WAN_MODEL_ID = 'wan3.0-video';
-
-export type WanResolution = '480P' | '720P' | '1080P';
-
-/** `ai_model_pricing.model_key` per tier — the rate differs 4x across them. */
-const WAN_PRICING_MODEL_ID: Record<WanResolution, string> = {
-  '480P': 'wan-3.0-480p',
-  '720P': 'wan-3.0-720p',
-  '1080P': 'wan-3.0-1080p',
-};
-
-/**
- * The AI SDK takes `resolution` as `{width}x{height}` and the provider maps it back onto
- * DashScope's tier string. These three are in its table; an unmapped size is forwarded
- * verbatim and rejected. Orientation rides on `ratio`, so one landscape size per tier.
- */
-const WAN_RESOLUTION_SIZE: Record<WanResolution, string> = {
-  '480P': '832x480',
-  '720P': '1280x720',
-  '1080P': '1920x1080',
-};
-
-export interface WanVideoResult {
-  /** Raw bytes — the SDK downloads the finished clip. 30s of 1080p is large; do not base64 it. */
-  bytes: Uint8Array;
-  mimeType: string;
-  model: string;
-  durationSeconds: number;
-  resolution: WanResolution;
-  hasAudio: boolean;
-  /** References supplied alongside a frame image, which wan3 will not accept together. */
-  referencesDropped: number;
-}
-
-export interface WanReference {
-  /** One of image | video | audio. wan3 takes at most 5 reference items in total. */
-  kind: 'image' | 'video' | 'audio';
-  url: string;
-}
-
-export async function generateVideoWithWan(
-  prompt: string,
-  config?: UnitBillingConfig & {
-    /** First frame. Wan can run text-only, but every caller here is image-to-video. */
-    imageUrl?: string;
-    /** Optional last-frame guidance. Requires a first frame. */
-    lastFrameUrl?: string;
-    /** References — used ONLY when no frame image is given. Max 5 items. */
-    references?: WanReference[];
-    /** 2-30. Clamped by the caller, which is where the credit price is decided. */
-    durationSeconds?: number;
-    resolution?: WanResolution;
-    aspectRatio?: '16:9' | '9:16' | '1:1';
-    /** Wan scores the clip in the same pass. Default true — a silent reel is the bug. */
-    generateAudio?: boolean;
-    pollTimeoutMs?: number;
-  },
-): Promise<WanVideoResult> {
-  const _start = Date.now();
-  const resolution = config?.resolution ?? '720P';
-  const seconds = Math.max(2, Math.min(30, Math.round(config?.durationSeconds ?? 5)));
-  const modelKey = WAN_PRICING_MODEL_ID[resolution];
-  const withAudio = config?.generateAudio ?? true;
-
-  // Lazy, and via resolveSecret: `Deno.env.set` is a no-op on Supabase edge, so a
-  // module-load capture reads undefined and an admin-configured key is never seen.
-  // The provider would read ALIBABA_API_KEY from process.env on its own; the key is
-  // passed explicitly so the platform keeps ONE secret name for this vendor.
-  const apiKey = await _secret('DASHSCOPE_API_KEY');
-  if (!apiKey) {
-    throw new Error('DASHSCOPE_API_KEY is not configured — cannot generate with Wan3.0');
-  }
-
-  // Same endpoint question as the research path: Singapore unless pointed at the
-  // Frankfurt EU scope. The SDK reads `baseURL`/`videoBaseURL`; both default to
-  // dashscope-intl, which was verified rather than assumed — a default of
-  // dashscope.aliyuncs.com (Beijing) would have made residency worse as a silent
-  // side-effect of adopting the provider.
-  const videoBase = await _secret('DASHSCOPE_BASE_URL');
-
-  // A video prompt is far less exposed than a research query — it describes a room,
-  // not a customer — but it is still free text a user typed, so it gets the same
-  // floor. The image itself is not inspected: that is what invariant 9b's
-  // `assertEditableSource` is for, on the paths that edit user-supplied images.
-  const verdict = assertTransferAllowed([prompt], {
-    destinationIsEea: isEeaEndpoint(videoBase),
-    providerLabel: 'Wan3.0 (Alibaba)',
-  });
-  if (!verdict.allowed) {
-    throw new Error(verdict.message ?? 'Blocked: personal data may not leave the EEA.');
-  }
-
-  const alibaba = createAlibaba({
-    apiKey,
-    ...(videoBase ? { baseURL: videoBase, videoBaseURL: videoBase } : {}),
-  });
-
-  const refs = (config?.references ?? []).slice(0, 5);
-  const usesFrame = Boolean(config?.imageUrl);
-  const referencesDropped = usesFrame ? refs.length : 0;
-  if (referencesDropped > 0) {
-    console.warn(
-      `[ai-client] Wan3.0: ${referencesDropped} reference(s) ignored — wan3 will not accept ` +
-      'reference media together with a first/last frame. Drop the source image to use them.',
-    );
-  }
-
-  // Built explicitly rather than left to the provider's automatic mapping, because the
-  // roles are the whole point: DashScope treats a `reference_image` and a `first_frame`
-  // as different instructions, and the automatic path cannot know which one we meant.
-  const media: Array<{ type: string; url: string }> = usesFrame
-    ? [
-        { type: 'first_frame', url: config!.imageUrl! },
-        ...(config?.lastFrameUrl ? [{ type: 'last_frame', url: config.lastFrameUrl }] : []),
-      ]
-    : refs.map((r) => ({
-        type: r.kind === 'video'
-          ? 'reference_video'
-          : r.kind === 'audio' ? 'reference_audio' : 'reference_image',
-        url: r.url,
-      }));
-
-  try {
-    const { video } = await generateVideo({
-      model: alibaba.video(WAN_MODEL_ID),
-      prompt,
-      duration: seconds,
-      resolution: WAN_RESOLUTION_SIZE[resolution],
-      generateAudio: withAudio,
-      providerOptions: {
-        alibaba: {
-          ratio: config?.aspectRatio ?? '16:9',
-          // Sold output, not a demo.
-          watermark: false,
-          ...(media.length ? { media } : {}),
-        },
-      },
-      pollTimeoutMs: config?.pollTimeoutMs ?? 600_000,
-    } as any);
-
-    const bytes: Uint8Array = (video as any).uint8Array;
-    if (!bytes?.length) throw new Error('Wan3.0 returned an empty video');
-
-    // Billed on the seconds we ASKED for. DashScope charges for the produced clip, and a
-    // partial result we then reject is still a clip they rendered.
-    if (config?.logUsage !== false) await _logUnitCall({
-      task: config?.task ?? 'wan_video_generation',
-      modelKey,
-      units: seconds,
-      latencyMs: Date.now() - _start,
-      userId: config?.userId,
-      workspaceId: config?.workspaceId,
-      chargedSeparately: config?.chargedSeparately,
-    });
-
-    return {
-      bytes,
-      mimeType: (video as any).mediaType ?? 'video/mp4',
-      model: WAN_MODEL_ID,
-      durationSeconds: seconds,
-      resolution,
-      hasAudio: withAudio,
-      referencesDropped,
-    };
-  } catch (err) {
-    // Always logged, even when the caller owns the success row — see the Seedance note.
-    await _logUnitCall({
-      task: config?.task ?? 'wan_video_generation',
-      modelKey,
-      units: 0,
-      latencyMs: Date.now() - _start,
-      errorMessage: err instanceof Error ? err.message : String(err),
-      userId: config?.userId,
-      workspaceId: config?.workspaceId,
-      chargedSeparately: config?.chargedSeparately,
-    });
-    throw err;
-  }
-}
-
 // ── Gemini Omni 1.2 Flash (Google) ─────────────────────────────────────────
 // Google's only video model on the Gemini API (every Veo id is shut down). Raw REST because
 // it lives on the Interactions API, not the predictLongRunning shape the AI SDK's video() speaks.
@@ -1698,161 +1505,6 @@ export async function generateVideoWithGeminiOmni(
     };
   } catch (err) {
     await logOmni(0, err instanceof Error ? err.message : String(err));
-    throw err;
-  }
-}
-
-// ── Seedance 2.5 (ByteDance, via BytePlus ModelArk) ────────────────────────
-const SEEDANCE_BASE_URL = 'https://ark.ap-southeast.bytepluses.com/api/v3';
-const SEEDANCE_MODEL_ID = 'dreamina-seedance-2-5-260628';
-
-export type SeedanceResolution = '480P' | '720P';
-
-/**
- * `ai_model_pricing.model_key` per tier. Ark bills Seedance by TOKEN, not by second:
- * tokens = width x height x fps x seconds / 1024, at $10.70/M with no video input. At 24fps
- * that is $0.104/s for 480p and $0.231/s for 720p — which is what the per-second rows hold,
- * because every other video model in this platform is priced per second and one odd unit
- * would break `logVideoUsage`'s `units = duration` contract at every call site.
- */
-const SEEDANCE_PRICING_MODEL_ID: Record<SeedanceResolution, string> = {
-  '480P': 'seedance-2.5-480p',
-  '720P': 'seedance-2.5-720p',
-};
-
-/**
- * The AI SDK takes `resolution` as `{width}x{height}` and the ByteDance provider maps it
- * back onto Ark's tier string through its own table. These two sizes are IN that table;
- * an unmapped size is forwarded verbatim and Ark rejects it. Orientation is carried by
- * `ratio`, so one landscape size per tier is enough.
- */
-const SEEDANCE_RESOLUTION_SIZE: Record<SeedanceResolution, string> = {
-  '480P': '864x480',
-  '720P': '1280x720',
-};
-
-export interface SeedanceVideoResult {
-  /** Raw bytes. 30s of 720p is ~20 MB — base64 would carry a third more for no reason. */
-  bytes: Uint8Array;
-  mimeType: string;
-  model: string;
-  durationSeconds: number;
-  resolution: SeedanceResolution;
-  hasAudio: boolean;
-}
-
-export async function generateVideoWithSeedance(
-  prompt: string,
-  config?: UnitBillingConfig & {
-    /** First frame. */
-    imageUrl?: string;
-    /** Optional last-frame guidance — Ark tags it `role: 'last_frame'`. */
-    lastFrameUrl?: string;
-    /** Extra images held consistent across the clip (`role: 'reference_image'`). */
-    referenceUrls?: string[];
-    /** 4-30. Clamped here AND by the caller, which is where the credit price is decided. */
-    durationSeconds?: number;
-    resolution?: SeedanceResolution;
-    aspectRatio?: '16:9' | '9:16' | '1:1';
-    /** Seedance scores the clip in the same pass. Default true — a silent reel is the bug. */
-    generateAudio?: boolean;
-    pollTimeoutMs?: number;
-  },
-): Promise<SeedanceVideoResult> {
-  const _start = Date.now();
-  const resolution = config?.resolution ?? '720P';
-  const seconds = Math.max(4, Math.min(30, Math.round(config?.durationSeconds ?? 5)));
-  const modelKey = SEEDANCE_PRICING_MODEL_ID[resolution];
-  const withAudio = config?.generateAudio ?? true;
-
-  // Lazy, and via resolveSecret for the same reason Wan is: `Deno.env.set` is a no-op on
-  // Supabase edge, so a module-load capture reads undefined and an admin-configured key is
-  // never seen. Fails BEFORE the provider call, so an unset key costs nothing.
-  const apiKey = await _secret('ARK_API_KEY');
-  if (!apiKey) {
-    throw new Error('ARK_API_KEY is not configured — cannot generate with Seedance 2.5');
-  }
-
-  // The same floor Wan applies to the same kind of input. A video prompt is free text a user
-  // typed, and SEEDANCE_BASE_URL is BytePlus Singapore — hardcoded, so unlike Wan there is no
-  // configuration under which this destination is inside the EEA. Wan blocked a prompt carrying
-  // an email/IBAN/phone and this path sent it; identical data, two different answers.
-  const seedanceVerdict = assertTransferAllowed([prompt], {
-    destinationIsEea: false,
-    providerLabel: 'Seedance 2.5 (BytePlus, Singapore)',
-  });
-  if (!seedanceVerdict.allowed) {
-    throw new Error(seedanceVerdict.message ?? 'Blocked: personal data may not leave the EEA.');
-  }
-
-  const bytedance = createByteDance({ apiKey, baseURL: SEEDANCE_BASE_URL });
-
-  // Ark accepts a public URL verbatim (the SDK only data-URI-encodes bytes), so the source
-  // image is passed as a URL and never pulled into this function's memory.
-  const visionPrompt: any = config?.imageUrl
-    ? { image: config.imageUrl, text: prompt }
-    : prompt;
-
-  try {
-    const { video } = await generateVideo({
-      model: bytedance.video(SEEDANCE_MODEL_ID),
-      prompt: visionPrompt,
-      duration: seconds,
-      resolution: SEEDANCE_RESOLUTION_SIZE[resolution],
-      aspectRatio: config?.aspectRatio ?? '16:9',
-      generateAudio: withAudio,
-      providerOptions: {
-        bytedance: {
-          // Ark takes these as plain URLs with a role attached, which is the whole
-          // reason they are provider options rather than `inputReferences`: the generic
-          // path would data-URI every one of them into the request body.
-          ...(config?.lastFrameUrl ? { lastFrameImage: config.lastFrameUrl } : {}),
-          ...(config?.referenceUrls?.length
-            ? { referenceImages: config.referenceUrls.slice(0, 10) }
-            : {}),
-          // A watermarked clip is not a deliverable — this is sold output, not a demo.
-          watermark: false,
-        },
-      },
-      pollTimeoutMs: config?.pollTimeoutMs ?? 600_000,
-    } as any);
-
-    const bytes: Uint8Array = (video as any).uint8Array;
-    if (!bytes?.length) throw new Error('Seedance returned an empty video');
-
-    // Billed on the seconds we ASKED for: Ark charges for the clip it rendered, and a
-    // partial result we then reject is still a clip they rendered.
-    if (config?.logUsage !== false) await _logUnitCall({
-      task: config?.task ?? 'seedance_video_generation',
-      modelKey,
-      units: seconds,
-      latencyMs: Date.now() - _start,
-      userId: config?.userId,
-      workspaceId: config?.workspaceId,
-      chargedSeparately: config?.chargedSeparately,
-    });
-
-    return {
-      bytes,
-      mimeType: (video as any).mediaType ?? 'video/mp4',
-      model: SEEDANCE_MODEL_ID,
-      durationSeconds: seconds,
-      resolution,
-      hasAudio: withAudio,
-    };
-  } catch (err) {
-    // A FAILURE is always logged, even when the caller owns the success row: the caller
-    // refunds and returns, so a provider outage would otherwise leave no trace at all.
-    await _logUnitCall({
-      task: config?.task ?? 'seedance_video_generation',
-      modelKey,
-      units: 0,
-      latencyMs: Date.now() - _start,
-      errorMessage: err instanceof Error ? err.message : String(err),
-      userId: config?.userId,
-      workspaceId: config?.workspaceId,
-      chargedSeparately: config?.chargedSeparately,
-    });
     throw err;
   }
 }
@@ -2073,7 +1725,6 @@ export async function generateVideoWithH3Max(
     onQueued?: (requestId: string) => Promise<void>;
   },
 ): Promise<H3MaxVideoResult> {
-  const _start = Date.now();
   const resolution: H3MaxResolution = config?.resolution ?? '768P';
   const modelKey = H3MAX_PRICING_MODEL_ID[resolution];
   // The schema's own bounds, clamped UP as well as down: 3 is not a shorter clip, it is a
@@ -2087,12 +1738,6 @@ export async function generateVideoWithH3Max(
     );
   }
 
-  const apiKey = await _secret('FAL_KEY');
-  if (!apiKey) {
-    throw new Error('FAL_KEY is not configured — cannot generate with H3 Max');
-  }
-  const authHeaders = { Authorization: `Key ${apiKey}` };
-
   const body: Record<string, unknown> = {
     prompt,
     prompt_expansion_mode: 'balanced',
@@ -2102,63 +1747,99 @@ export async function generateVideoWithH3Max(
   if (config?.imageUrl) body.image_url = config.imageUrl;
   if (config?.lastFrameUrl) body.end_image_url = config.lastFrameUrl;
 
+  const url = await _falVideo(H3MAX_ENDPOINT, body, { modelKey, seconds, task: 'h3max_video_generation' }, config);
+  return { url, mimeType: 'video/mp4', model: H3MAX_ENDPOINT, durationSeconds: seconds, resolution, hasAudio: true, referencesDropped };
+}
+
+interface FalVideoConfig extends UnitBillingConfig {
+  pollTimeoutMs?: number;
+  /** Runs once fal has accepted the job, before the wait, so a slow clip can be collected later. */
+  onQueued?: (requestId: string) => Promise<void>;
+}
+
+/** Submit one clip to fal and wait for it. Null when it is still rendering at the poll limit and the caller saved the request id. */
+async function _falVideo(
+  endpoint: string,
+  body: Record<string, unknown>,
+  bill: { modelKey: string; seconds: number; task: string },
+  config?: FalVideoConfig,
+): Promise<string | null> {
+  const apiKey = await _secret('FAL_KEY');
+  if (!apiKey) throw new Error(`FAL_KEY is not configured — cannot generate with ${bill.modelKey}`);
+  const _start = Date.now();
+  const log = (units: number, errorMessage?: string) => _logUnitCall({
+    task: config?.task ?? bill.task,
+    modelKey: bill.modelKey,
+    units,
+    latencyMs: Date.now() - _start,
+    ...(errorMessage ? { errorMessage } : {}),
+    userId: config?.userId,
+    workspaceId: config?.workspaceId,
+    chargedSeparately: config?.chargedSeparately,
+  });
   try {
-    const submit = await fetch(`${FAL_QUEUE_BASE}/${H3MAX_ENDPOINT}`, {
+    const submit = await fetch(`${FAL_QUEUE_BASE}/${endpoint}`, {
       method: 'POST',
-      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!submit.ok) {
-      throw new Error(`fal submit ${submit.status}: ${(await submit.text()).slice(0, 300)}`);
-    }
-    const queued = await submit.json();
-    const requestId: string | undefined = queued?.request_id;
+    if (!submit.ok) throw new Error(`fal submit ${submit.status}: ${(await submit.text()).slice(0, 300)}`);
+    const requestId: string | undefined = (await submit.json())?.request_id;
     if (!requestId) throw new Error('fal accepted the job but returned no request id');
     await config?.onQueued?.(requestId);
 
     const deadline = Date.now() + (config?.pollTimeoutMs ?? 300_000);
     for (;;) {
       await new Promise((r) => setTimeout(r, 1_500));
-      const state = await readFalVideo(H3MAX_ENDPOINT, requestId);
+      const state = await readFalVideo(endpoint, requestId);
       if (state.status === 'failed') throw new Error(state.error);
-      if (state.status !== 'succeeded' && Date.now() <= deadline) continue;
-      const url = state.status === 'succeeded' ? state.url : null;
-      if (!url && !config?.onQueued) throw new Error(`fal request ${requestId} timed out`);
-
-      if (url && config?.logUsage !== false) await _logUnitCall({
-        task: config?.task ?? 'h3max_video_generation',
-        modelKey,
-        units: seconds,
-        latencyMs: Date.now() - _start,
-        userId: config?.userId,
-        workspaceId: config?.workspaceId,
-        chargedSeparately: config?.chargedSeparately,
-      });
-
-      return {
-        url,
-        mimeType: 'video/mp4',
-        model: H3MAX_ENDPOINT,
-        durationSeconds: seconds,
-        resolution,
-        hasAudio: true,
-        referencesDropped,
-      };
+      if (state.status === 'succeeded') {
+        if (config?.logUsage !== false) await log(bill.seconds);
+        return state.url;
+      }
+      if (Date.now() <= deadline) continue;
+      if (!config?.onQueued) throw new Error(`fal request ${requestId} timed out`);
+      return null;
     }
   } catch (err) {
-    // Always logged, even when the caller owns the success row — see the Seedance note.
-    await _logUnitCall({
-      task: config?.task ?? 'h3max_video_generation',
-      modelKey,
-      units: 0,
-      latencyMs: Date.now() - _start,
-      errorMessage: err instanceof Error ? err.message : String(err),
-      userId: config?.userId,
-      workspaceId: config?.workspaceId,
-      chargedSeparately: config?.chargedSeparately,
-    });
+    // Logged even when the caller owns the success row: the caller only refunds and returns.
+    await log(0, err instanceof Error ? err.message : String(err));
     throw err;
   }
+}
+
+// ── Muse Video 2 (Meta, on fal) ────────────────────────────────────────────
+export const MUSE_VIDEO_ENDPOINT = 'meta/muse-video-2/image-to-video';
+const MUSE_VIDEO_REFERENCE_ENDPOINT = 'meta/muse-video-2/reference-to-video';
+
+/** 4-30s at 720p, always with sound. With references the source is the scene and the rest are products held in shot. No end frame. */
+export async function generateVideoWithMuse(
+  prompt: string,
+  config: FalVideoConfig & {
+    imageUrl: string;
+    /** Up to 19, beside the source. */
+    referenceUrls?: string[];
+    durationSeconds: number;
+    /** Omit to keep the photo's own framing. */
+    aspectRatio?: string;
+  },
+): Promise<{ url: string | null; durationSeconds: number; hasAudio: boolean; referencesDropped: number }> {
+  const seconds = Math.min(30, Math.max(4, Math.round(config.durationSeconds)));
+  const references = (config.referenceUrls ?? []).slice(0, 19);
+  const body: Record<string, unknown> = { prompt, duration: seconds, resolution: '720p' };
+  if (config.aspectRatio) body.aspect_ratio = config.aspectRatio;
+  if (references.length) {
+    const named = references.map((_, i) => `@Image${i + 2}`).join(', ');
+    body.reference_image_urls = [config.imageUrl, ...references];
+    body.prompt = `@Image1 is the scene to film and stays exactly as photographed. ${named}: keep the exact shape, colour, material and proportions shown. ${prompt}`;
+  } else {
+    body.image_url = config.imageUrl;
+  }
+  const url = await _falVideo(
+    references.length ? MUSE_VIDEO_REFERENCE_ENDPOINT : MUSE_VIDEO_ENDPOINT,
+    body, { modelKey: 'muse-video-2', seconds, task: 'muse_video_generation' }, config,
+  );
+  return { url, durationSeconds: seconds, hasAudio: true, referencesDropped: 0 };
 }
 
 // ── QwenCloud: research with the provider's own web search ─────────────────
@@ -2625,7 +2306,7 @@ async function _falUnitCall<T>(modelKey: string, units: number, config: UnitBill
   });
   try {
     const out = await run();
-    await log();
+    if (config?.logUsage !== false) await log();
     return out;
   } catch (e) {
     await log((e as Error).message);
@@ -2661,5 +2342,25 @@ export function listenWithTimings(url: string, seconds: number, modelKey: string
     const data = await _falJob('fal-ai/elevenlabs/speech-to-text/scribe-v2', { audio_url: url, diarize: false, tag_audio_events: false }, 90_000);
     if (!Array.isArray(data?.words)) throw new Error('the clip could not be listened to');
     return data.words.filter((w: any) => w.type === 'word' && String(w.text).trim()).map((w: any) => ({ text: String(w.text).trim(), start: Number(w.start), end: Number(w.end) }));
+  });
+}
+
+/** Muse Image 2 (Meta, on fal): the draft image. With `source` it edits that photo; it takes no mask. */
+export function generateImageWithMuse(
+  prompt: string,
+  config?: UnitBillingConfig & { source?: Uint8Array; aspectRatio?: ImageAspectRatio },
+): Promise<{ base64: string; mimeType: string; model: string }> {
+  return _falUnitCall('muse-image-2', 1, config, async () => {
+    const data = await _falJob(config?.source ? 'meta/muse-image-2/edit' : 'meta/muse-image-2', {
+      prompt,
+      num_images: 1,
+      output_format: 'jpeg',
+      ...(config?.aspectRatio ? { aspect_ratio: config.aspectRatio } : {}),
+      ...(config?.source ? { image_urls: [`data:image/jpeg;base64,${bytesToBase64(config.source)}`] } : {}),
+    }, 90_000);
+    const url = data?.images?.[0]?.url;
+    if (!url) throw new Error('Muse Image 2 returned no image');
+    const { bytes, mimeType } = await fetchImageGuarded(url, { maxBytes: 20 * 1024 * 1024 });
+    return { base64: bytesToBase64(bytes), mimeType, model: 'muse-image-2' };
   });
 }

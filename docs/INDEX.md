@@ -107,7 +107,7 @@ Complete documentation for Material Kai Vision Platform.
 - Zernio OAuth integration for per-user platform connections
 - Publishing, scheduling, analytics via Zernio API
 - xAI Aurora / Gemini Flash / FLUX Dev image generation routing
-- Multi-model interior video (H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2)
+- Multi-model interior video (H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Muse Video 2, Ray 3.2)
 - Background agents for analytics sync
 - Admin panel at /admin/social-media/*
 - Deployment checklist + required secrets
@@ -165,7 +165,7 @@ Complete documentation for Material Kai Vision Platform.
 - 5 tables, 3 RPCs, 1 view, 5 storage buckets, 6 edge functions, 1 MIVAA endpoint
 
 **[interior-video-generation.md](interior-video-generation.md)** - Interior Video Generation ✨ NEW
-- Models: H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2 (15–125cr)
+- Models: H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Muse Video 2, Ray 3.2 (15–70cr)
 - 5 video types with auto model routing
 - Async polling pattern for long renders
 

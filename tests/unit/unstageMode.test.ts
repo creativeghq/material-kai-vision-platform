@@ -55,7 +55,7 @@ describe('unstage — the Replicate grid must not run alongside it', () => {
 
 describe('unstage — billing and the model that runs cannot disagree', () => {
   it('routes to Gemini on every tier, including an explicit grok request', () => {
-    for (const tier of ['fast', 'grok', 'chatgpt'] as const) {
+    for (const tier of ['fast', 'grok', 'chatgpt', 'draft'] as const) {
       const r = resolveGenerationRouting('unstage', tier);
       expect(r.provider, `tier=${tier}`).toBe('gemini');
       // The label is what both the credit lookup and the ai_usage_logs row are keyed on.
@@ -70,7 +70,7 @@ describe('unstage — billing and the model that runs cannot disagree', () => {
   });
 
   it('offers the agent no retired tier', () => {
-    expect(read(TOOLS)).toContain("modelTier: z.enum(['fast', 'grok', 'chatgpt'])");
+    expect(read(TOOLS)).toContain("modelTier: z.enum(['fast', 'grok', 'chatgpt', 'draft'])");
   });
 });
 

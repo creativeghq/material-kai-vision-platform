@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { preferredVideoModels } from '../../supabase/functions/_shared/video-models.ts';
 
 const GENERATOR = 'supabase/functions/generate-interior-video-v2/index.ts';
 const VIDEO_MODELS = 'supabase/functions/_shared/video-models.ts';
@@ -67,11 +68,24 @@ describe('a video type never defaults to a model the platform cannot run', () =>
 
   it('saves the fal request id before waiting, and the collector reads it', () => {
     const client = read('supabase/functions/_shared/ai-client.ts');
-    const h3 = client.slice(client.indexOf('export async function generateVideoWithH3Max('));
+    const h3 = client.slice(client.indexOf('async function _falVideo('));
     expect(h3.indexOf('onQueued?.(requestId)')).toBeGreaterThan(-1);
     expect(h3.indexOf('onQueued?.(requestId)')).toBeLessThan(h3.indexOf('readFalVideo('));
     expect(gen).toContain('update({ fal_request_id: requestId })');
     expect(gen.slice(gen.indexOf('async function readProviderJob'), gen.indexOf('Deno.serve('))).toContain('readFalVideo(');
+  });
+
+  it('collects a slow Muse clip as well as an H3 one, each from its own endpoint', () => {
+    expect(gen).toMatch(/\.in\('model', \[[^\]]*'muse-video-2'\]/);
+    expect(gen).toMatch(/readFalVideo\(job\.model === 'muse-video-2' \? MUSE_VIDEO_ENDPOINT : H3MAX_ENDPOINT/);
+  });
+
+  it('films a photo walkthrough and product references on Muse, and an end frame on a model that lands on it', () => {
+    expect(preferredVideoModels('walkthrough')[0]).toBe('muse-video-2');
+    expect(preferredVideoModels('social_reel')[0]).toBe('h3-max-768p');
+    expect(preferredVideoModels('product_spotlight')[0]).toBe('kling-v4.0');
+    expect(preferredVideoModels('social_reel', { references: true })[0]).toBe('muse-video-2');
+    expect(preferredVideoModels('walkthrough', { endFrame: true, references: true })).not.toContain('muse-video-2');
   });
 
   it('refuses an explicitly requested model rather than swapping it', () => {

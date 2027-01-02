@@ -21,7 +21,7 @@ import { userHasWorkspaceCapability } from '../auth.ts';
 import { estimateServiceCredits } from '../credit-utils.ts';
 import { refundCredits } from '../credit-reserve.ts';
 import { IMAGE_REVIEW_SERVICE, PLAN_REVIEW_SERVICE, reviewImage, reviewPlan } from '../creative-studio/compliance.ts';
-import { CREDIT_COSTS, TYPE_MODEL_PREFERENCE, type VideoModel } from '../video-models.ts';
+import { CREDIT_COSTS, preferredVideoModels, TYPE_MODEL_PREFERENCE, type VideoModel } from '../video-models.ts';
 import {
   CREATIVE_ASPECT_RATIOS, CREATIVE_ASSET_KINDS, CREATIVE_ASSET_STATUS_LABELS, CREATIVE_COPY_LIMITS, CREATIVE_KIND_ORDER,
   CREATIVE_PLAN_MAX_ASSETS, DEFAULT_CREATIVE_PRESET, CREATIVE_PLAN_STATUS_LABELS, derivePlanStatus,
@@ -123,7 +123,7 @@ const assetInput = z.object({
   project_id: z.string().uuid().optional().describe('video: the project it is about, so the project is not suggested again.'),
   aspect_ratio: z.enum(CREATIVE_ASPECT_RATIOS).optional().describe('image/creative/video only. Default 1:1 for images, the group image\'s ratio for a creative, 9:16 for video.'),
   video_model: z.enum(VIDEO_MODELS).optional().describe(
-    'video only. Omit it: the reel default is used. Name one only when the user asks — Seedance costs far more.',
+    'video only. Omit it: the reel default is used, or muse-video-2 when product photos must stay in shot. Name one only when the user asks.',
   ),
   duration_seconds: z.number().int().min(3).max(30).optional().describe('video only. Default 10. A designed film holds attention for 20 to 25 seconds, a reel made of photos for about 15; the channel rules have the exact targets.'),
   reference_image_urls: z.array(z.string().url()).max(10).optional().describe(
@@ -264,7 +264,7 @@ async function projectProblems(jwt: string, userId: string, ws: string, assets: 
   return ids.filter((id) => !(data ?? []).some((p: any) => p.id === id)).map((id) => `No project ${id} is visible to you.`);
 }
 
-async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number | null; model: string | null }> {
+async function estimateAsset(svc: any, a: AssetInput, withImage = false): Promise<{ credits: number | null; model: string | null }> {
   if (a.kind === 'caption') return { credits: await estimateServiceCredits(svc, CAPTION_PRICING_KEY), model: null };
   if (a.kind === 'image') {
     const [gen, check] = await Promise.all([estimateServiceCredits(svc, IMAGE_PRICING_KEY), estimateServiceCredits(svc, IMAGE_REVIEW_SERVICE)]);
@@ -278,7 +278,10 @@ async function estimateAsset(svc: any, a: AssetInput): Promise<{ credits: number
     const heard = a.voice_text ? await estimateServiceCredits(svc, VIDEO_VOICE_SERVICE, videoVoiceUnits(a.voice_text)) : a.listens ? await estimateServiceCredits(svc, VIDEO_LISTEN_SERVICE, 0.5) : 0;
     return { credits: render === null || clip === null || heard === null ? null : Math.round((render + clip + heard) * 100) / 100, model: 'template' };
   }
-  return { credits: CREDIT_COSTS[model] ?? null, model };
+  // With no image in the group the first reference is the still itself, not a product to hold in shot.
+  const references = (a.reference_image_urls?.length ?? 0) > (withImage ? 0 : 1);
+  const clipModel = a.video_model ?? preferredVideoModels('social_reel', { references })[0];
+  return { credits: CREDIT_COSTS[clipModel as VideoModel] ?? null, model: clipModel };
 }
 
 type TemplateRow = { slug: string; scene: VideoScene; required: string[]; photos_min: number; photos_max: number; photo_roles: string[]; default_style: string; default_music: string | null; saved?: Record<string, unknown> };
@@ -860,7 +863,7 @@ export const createManageCreativeTool = (userId: string, workspaceId: string, jw
       }
       if (problems.length) return fail('The plan does not hold together yet.', { problems });
       const notes = await videoNotes(svc, ordered.filter((a) => a.kind === 'video').map((a) => ({ a, seconds: templated.get(a)?.seconds ?? a.duration_seconds ?? 10 })));
-      const estimates = await Promise.all(ordered.map((a) => estimateAsset(svc, a)));
+      const estimates = await Promise.all(ordered.map((a) => estimateAsset(svc, a, ordered.some((x) => x.group === a.group && x.kind === 'image'))));
       const unpriced = ordered.filter((_, i) => estimates[i].credits === null);
       if (unpriced.length) return fail(`No price is on record for ${unpriced.map((a) => a.kind).join(', ')}; it cannot be estimated or approved.`);
 

@@ -38,8 +38,8 @@ Credits are workspace-scoped. Each generation feature deducts a fixed amount.
 | Video (H3 Max 480p / 768p) | 15 / 25 | `generate-interior-video-v2`, `generate-social-video` |
 | Video (Gemini Omni 1.2 Flash) | 30 | `generate-interior-video-v2`, `generate-social-video` |
 | Video (Kling 4.0) | 45 | `generate-interior-video-v2`, `generate-social-video` |
-| Video (Wan 3.0 480p / 720p / 1080p) | 30 / 55 / 110 | `generate-interior-video-v2`, `generate-social-video` |
-| Video (Seedance 2.5 480p / 720p) | 60 / 125 | `generate-interior-video-v2`, `generate-social-video` |
+| Video (Muse Video 2, up to 30s) | 45 | `generate-interior-video-v2`, `generate-social-video` |
+| Image draft (Muse Image 2) | 1 | `generate-interior-gemini` with `model_tier: 'draft'` |
 | Video (Ray 3.2 720p / 1080p) | 20 / 70 | `generate-interior-video-v2`, `generate-social-video` |
 | AI search re-ranking | Usage-based | `ai-rerank` |
 

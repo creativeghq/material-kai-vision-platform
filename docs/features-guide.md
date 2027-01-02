@@ -630,8 +630,7 @@ Complete reference of all platform features and capabilities.
 | H3 Max 768p / 480p | 25 / 15 | fal |
 | Gemini Omni 1.2 Flash 1080p | 30 | Google |
 | Kling 4.0 | 45 | Replicate |
-| Wan 3.0 480p / 720p / 1080p | 30 / 55 / 110 | Alibaba |
-| Seedance 2.5 480p / 720p | 60 / 125 | ByteDance |
+| Muse Video 2 (up to 30s) | 45 | fal |
 | Ray 3.2 720p / 1080p | 20 / 70 | Luma |
 
 A video of a 3D room is recorded in the browser from the room itself and is free (see [3d-rooms-and-models.md](3d-rooms-and-models.md)).
@@ -708,7 +707,7 @@ A video of a 3D room is recorded in the browser from the room itself and is free
 **Content Generation:**
 - ✅ Caption generation (3 variants) for Instagram, Facebook, LinkedIn, TikTok, Pinterest, YouTube, Twitter, Threads — 2 credits
 - ✅ Image generation: xAI Aurora (10cr), Gemini Imagen (5cr), FLUX Dev (6cr) — auto-routed by image type
-- ✅ Video generation: H3 Max (15–25cr), Kling 4.0 (45cr), Wan 3.0, Ray 3.2
+- ✅ Video generation: H3 Max (15–25cr), Kling 4.0 (45cr), Muse Video 2 (45cr), Ray 3.2
 
 **Publishing (Zernio):**
 - ✅ OAuth account connect/disconnect for all 8 platforms

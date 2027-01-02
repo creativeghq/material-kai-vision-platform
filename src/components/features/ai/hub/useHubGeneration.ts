@@ -357,11 +357,7 @@ export function useHubGeneration(h: HubState & ReturnType<typeof useHubActions>)
       }
       const resolvedModel = videoModel === 'auto' ? undefined : videoModel;
 
-      // Read from the registry projection rather than a hand-kept map. The map this
-      // replaced listed three models and the picker offers eleven, so choosing Wan,
-      // Seedance, MiniMax or Ray produced a toast reading "Using undefined." — a lookup
-      // miss renders as the word, not as a blank. `display_name` is the same string the
-      // admin sees, and it cannot drift: the projection is regenerated from the table.
+      // From the registry projection, so a picked model always has its admin-visible name.
       const modelLabel = resolvedModel
         ? (GENERATION_MODELS.find((m) => m.id === resolvedModel)?.display_name ?? resolvedModel)
         : 'auto-selected model';

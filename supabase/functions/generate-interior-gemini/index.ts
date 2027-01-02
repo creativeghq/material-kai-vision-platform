@@ -12,6 +12,7 @@ import {
   editImageWithGrok as _editImageWithGrok,
   generateImageWithOpenAI as _generateImageWithOpenAI,
   editImageWithOpenAI as _editImageWithOpenAI,
+  generateImageWithMuse as _generateImageWithMuse,
   type OpenAIImageResult,
   IMAGE_ASPECT_RATIOS,
   type GeminiImageModel,
@@ -26,7 +27,7 @@ import {
   buildDualReferenceStylePrompt,
 } from '../_shared/interior-prompt-builder.ts';
 import { getGenerationPrompt, loadPrompt, renderPromptTemplate } from '../_shared/prompt-utils.ts';
-import { resolveGenerationRouting, PRICING_KEY_BY_LABEL } from '../_shared/generation-routing.ts';
+import { resolveGenerationRouting, PRICING_KEY_BY_LABEL, type GenerationTier } from '../_shared/generation-routing.ts';
 import { checkGenerationModelHealth, unavailableMessage } from '../_shared/generation-health.ts';
 import {
   buildProductShotPrompt,
@@ -117,7 +118,7 @@ interface GenerateInteriorRequest {
   /** floor-plan-render only: which room to photograph and from where. */
   room_view?: string;
   aspect_ratio?: ImageAspectRatio;
-  model_tier?: 'fast' | 'grok' | 'chatgpt';
+  model_tier?: GenerationTier;
   material_images?: string[]; // up to 14 catalog product image URLs
   reference_image_url?: string;
   edit_instruction?: string;
@@ -285,6 +286,7 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
   const editImageWithGrok = (...[p, i, c]: Parameters<typeof _editImageWithGrok>) => _editImageWithGrok(p, i, { ...c, ...ownRow() });
   const generateImageWithOpenAI = async (...[p, c]: Parameters<typeof _generateImageWithOpenAI>) => tallyOpenAi(await _generateImageWithOpenAI(p, { ...c, ...ownRow() }));
   const editImageWithOpenAI = async (...[p, i, c]: Parameters<typeof _editImageWithOpenAI>) => tallyOpenAi(await _editImageWithOpenAI(p, i, { ...c, ...ownRow() }));
+  const generateImageWithMuse = (...[p, c]: Parameters<typeof _generateImageWithMuse>) => _generateImageWithMuse(p, { ...c, ...ownRow() });
   await bootstrapForFunction();
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -437,6 +439,7 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
   // ChatGPT (gpt-image-1): the same single-image generate-or-edit shape as Grok, so it
   // sits beside `useGrok` in every branch below and is never derived from the tier here.
   const useOpenAI = routing.provider === 'openai';
+  const useMuse = routing.provider === 'muse';
   const model: GeminiImageModel = routing.geminiModel;
   const credits = routing.credits;
   const modelLabel = routing.modelLabel;
@@ -529,7 +532,9 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
         ? await generateImageWithGrok(narrative)
         : useOpenAI
           ? await generateImageWithOpenAI(narrative, { userId: resolvedUserId, workspaceId: body.workspace_id })
-          : await generateImageWithGemini(prompt, { model, aspectRatio });
+          : useMuse
+            ? await generateImageWithMuse(narrative, { aspectRatio })
+            : await generateImageWithGemini(prompt, { model, aspectRatio });
       imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
     }
 
@@ -554,7 +559,9 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
         ? await generateImageWithGrok(shotPrompt)
         : useOpenAI
           ? await generateImageWithOpenAI(shotPrompt, { userId: resolvedUserId, workspaceId: body.workspace_id })
-          : await generateImageWithGemini(shotPrompt, { model, aspectRatio: shotRatio });
+          : useMuse
+            ? await generateImageWithMuse(shotPrompt, { aspectRatio: shotRatio })
+            : await generateImageWithGemini(shotPrompt, { model, aspectRatio: shotRatio });
       imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
     }
 
@@ -577,17 +584,21 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
           ? await editImageWithGrok(lifePrompt, productBuffer)
           : useOpenAI
             ? await editImageWithOpenAI(lifePrompt, productBuffer, { userId: resolvedUserId, workspaceId: body.workspace_id })
-            : await generateImageWithGemini(
-                { text: lifePrompt, images: [productBuffer] },
-                { model, aspectRatio: lifeRatio },
-              );
+            : useMuse
+              ? await generateImageWithMuse(lifePrompt, { source: productBuffer, aspectRatio: lifeRatio })
+              : await generateImageWithGemini(
+                  { text: lifePrompt, images: [productBuffer] },
+                  { model, aspectRatio: lifeRatio },
+                );
         imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
       } else {
         const result = useGrok
           ? await generateImageWithGrok(lifePrompt)
           : useOpenAI
             ? await generateImageWithOpenAI(lifePrompt, { userId: resolvedUserId, workspaceId: body.workspace_id })
-            : await generateImageWithGemini(lifePrompt, { model, aspectRatio: lifeRatio });
+            : useMuse
+              ? await generateImageWithMuse(lifePrompt, { aspectRatio: lifeRatio })
+              : await generateImageWithGemini(lifePrompt, { model, aspectRatio: lifeRatio });
         imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
       }
     }
@@ -607,17 +618,21 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
           ? await editImageWithGrok(texPrompt, swatchBuffer)
           : useOpenAI
             ? await editImageWithOpenAI(texPrompt, swatchBuffer, { userId: resolvedUserId, workspaceId: body.workspace_id, size: '1024x1024' })
-            : await generateImageWithGemini(
-                { text: texPrompt, images: [swatchBuffer] },
-                { model, aspectRatio: texRatio },
-              );
+            : useMuse
+              ? await generateImageWithMuse(texPrompt, { source: swatchBuffer, aspectRatio: texRatio })
+              : await generateImageWithGemini(
+                  { text: texPrompt, images: [swatchBuffer] },
+                  { model, aspectRatio: texRatio },
+                );
         imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
       } else {
         const result = useGrok
           ? await generateImageWithGrok(texPrompt)
           : useOpenAI
             ? await generateImageWithOpenAI(texPrompt, { userId: resolvedUserId, workspaceId: body.workspace_id, size: '1024x1024' })
-            : await generateImageWithGemini(texPrompt, { model, aspectRatio: texRatio });
+            : useMuse
+              ? await generateImageWithMuse(texPrompt, { aspectRatio: texRatio })
+              : await generateImageWithGemini(texPrompt, { model, aspectRatio: texRatio });
         imageUrl = await uploadToStorage(supabase, result.base64, result.mimeType, jobId, uploadCtx);
       }
     }
@@ -644,6 +659,10 @@ Deno.serve(withApiLogging('generate-interior-gemini', async (req) => {
         const openAiPrompt = renderPromptTemplate(await getGenerationPrompt(supabase, 'interior_targeted_edit'), { instruction: instruction });
 
         const result = await editImageWithOpenAI(openAiPrompt, sourceBuffer, { userId: resolvedUserId, workspaceId: body.workspace_id });
+        imageUrl = await persistMeasured(result.base64, result.mimeType);
+      } else if (useMuse) {
+        const musePrompt = renderPromptTemplate(await getGenerationPrompt(supabase, 'interior_targeted_edit'), { instruction: instruction });
+        const result = await generateImageWithMuse(musePrompt, { source: sourceBuffer, aspectRatio: editAspectRatio });
         imageUrl = await persistMeasured(result.base64, result.mimeType);
       } else if (body.style_reference_url) {
         // A reference image on a TARGETED EDIT means "use THIS one" — this tile, this finish,

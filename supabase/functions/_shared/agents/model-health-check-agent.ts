@@ -35,8 +35,6 @@ const PROVIDER_KEYS: Record<string, string[]> = {
   // `not_configured`: a health check that is wrong in the reassuring direction is worse than
   // no health check, because it sends the reader to set a key that is already set.
   google:    ['GOOGLE_GENERATIVE_AI_API_KEY'],
-  alibaba:   ['DASHSCOPE_API_KEY'],
-  bytedance: ['ARK_API_KEY'],
   fal:       ['FAL_KEY'],
   luma:      ['LUMA_API_KEY'],
   minimax:   ['MINIMAX_API_KEY'],

@@ -1,8 +1,8 @@
 /** One derivation for "which image model runs, and what does it cost". */
 import { GENERATION_CREDIT_COSTS } from './imageGenerationCredits.generated.ts';
 
-export type GenerationTier = 'fast' | 'grok' | 'chatgpt';
-export type RoutedProvider = 'gemini' | 'grok' | 'openai';
+export type GenerationTier = 'fast' | 'grok' | 'chatgpt' | 'draft';
+export type RoutedProvider = 'gemini' | 'grok' | 'openai' | 'muse';
 export type GeminiImageModelId = 'gemini-nano-banana-3';
 
 export { GENERATION_CREDIT_COSTS };
@@ -72,13 +72,15 @@ export function resolveGenerationRouting(
   const useGrok = tier === 'grok' && singleImageProviderCanServe;
   // No gpt-image-1 style-transfer template exists, so copy-style on that tier is Gemini's.
   const useOpenAI = tier === 'chatgpt' && singleImageProviderCanServe && mode !== 'copy-style';
+  const useMuse = tier === 'draft' && singleImageProviderCanServe && mode !== 'copy-style';
   // One Gemini image model. The retired 'pro' tier, still sent by older API callers, lands here too.
   const geminiModel: GeminiImageModelId = 'gemini-nano-banana-3';
 
-  const provider: RoutedProvider = useGrok ? 'grok' : useOpenAI ? 'openai' : 'gemini';
+  const provider: RoutedProvider = useGrok ? 'grok' : useOpenAI ? 'openai' : useMuse ? 'muse' : 'gemini';
   const modelLabel =
     provider === 'grok' ? 'grok-aurora'
       : provider === 'openai' ? 'gpt-image-1'
+      : provider === 'muse' ? 'muse-image-2'
       : geminiModel;
 
   return {

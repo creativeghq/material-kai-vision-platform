@@ -274,8 +274,8 @@ export const createInteriorVideoV2Tool = (
               video_type,
               model,
               prompt,
-              aspect_ratio: aspect_ratio ?? '16:9',
-              duration_seconds: duration_seconds ?? 8,
+              aspect_ratio,
+              duration_seconds,
               before_image_url,
               ...(reference_image_urls?.length ? { reference_image_urls } : {}),
               ...(last_frame_url ? { last_frame_url } : {}),
@@ -331,10 +331,10 @@ export const createInteriorVideoV2Tool = (
       name: 'generate_video',
       description: `Generate an interior design video using AI. Routes to the best model based on video type.
 Video types and the model each one prefers (the five values video_type accepts — there are no others):
-- walkthrough: of a picture rendered from a 3D room, the real walkthrough is recorded free from that room; otherwise Gemini Omni or Wan3.0 invents a camera move through the picture (20-55cr). Say which one it was.
+- walkthrough: of a picture rendered from a 3D room, the real walkthrough is recorded free from that room; otherwise Muse Video 2 invents a camera move through the picture, 30 seconds with sound (45cr). Say which one it was.
 - product_spotlight: Kling 4.0 (45cr, 1080p) — keeps the room exactly as photographed while the camera moves
 - before_after: free, drawn in the browser from before_image_url and the source image, so it starts and ends exactly on the two real pictures; passing a model makes an AI clip instead
-- floorplan_flythrough: Wan3.0 720p (55cr) — aerial view flythrough
+- floorplan_flythrough: Gemini Omni (30cr) — aerial view flythrough
 - social_reel: MiniMax H3 768p (25cr) — 15s with stereo audio, the reel format itself
 If the preferred model's provider has no credential deployed, the generator substitutes the best
 available one and returns substituted_from; say which model actually ran. If NOTHING is
@@ -342,11 +342,12 @@ available it refuses with no charge — report that as a platform configuration 
 something the user did. Pass the model parameter only to override deliberately: an explicit
 model that is unavailable is REFUSED rather than substituted.
 
-Long-form, with sound (the only models here that pass 10 seconds):
-- Wan3.0 480p/720p/1080p (30/55/110cr) — up to 30s, scored, up to 20 references
-- Seedance 2.5 480p/720p (60/125cr) — up to 30s in ONE pass, scored, references carry a
-  role (first frame / last frame / reference image), which is what holds a specific
-  product in shot for the whole clip
+reference_image_urls switches the default to Muse Video 2, and last_frame_url to a model that can end on that frame.
+
+Long clips, sound and end frames:
+- Muse Video 2 (45cr) — 4-30s with sound at 720p, the same price at any length. The only model
+  that takes reference images, which is what keeps a specific product in shot. Other objects in the
+  room can still change shape a little. It cannot end on a given frame.
 - MiniMax H3 768p/480p (25/15cr) — 5-15s with stereo audio. The cheapest full clip here
   and the default for social_reel. It takes EITHER a source image OR reference images,
   never both, and with a source image the aspect ratio comes from that image.
@@ -364,29 +365,24 @@ Returns video_url when complete, or prediction_id if still processing (poll chec
         // forwarded to it verbatim, so any other id is a failed generation.
         model: z.enum([
           'gemini-omni-1.2-flash-1080p', 'kling-v4.0',
-          'wan-3.0-480p', 'wan-3.0-720p', 'wan-3.0-1080p',
-          'seedance-2.5-480p', 'seedance-2.5-720p',
+          'muse-video-2',
           'h3-max-768p', 'h3-max-480p',
           'ray-3.2-720p', 'ray-3.2-1080p',
         ]).optional()
-          .describe('Override model selection: gemini-omni-1.2-flash-1080p 30cr (Google, 3-15s with native audio described in the prompt), kling-v4.0 45cr (1080p, keeps the photo exact, collected in about 4 minutes), wan-3.0-480p 30cr, wan-3.0-720p 55cr, wan-3.0-1080p 110cr, seedance-2.5-480p 60cr, seedance-2.5-720p 125cr, h3-max-768p 25cr, h3-max-480p 15cr, ray-3.2-720p 20cr, ray-3.2-1080p 70cr (default: auto based on video_type)'),
+          .describe('Override model selection: gemini-omni-1.2-flash-1080p 30cr (Google, 3-15s with native audio described in the prompt), kling-v4.0 45cr (1080p, keeps the photo exact, collected in about 4 minutes), muse-video-2 45cr (4-30s with sound, takes reference images), h3-max-768p 25cr, h3-max-480p 15cr, ray-3.2-720p 20cr, ray-3.2-1080p 70cr (default: auto based on video_type)'),
         prompt: z.string().optional().describe('Additional prompt for the video generation'),
         aspect_ratio: z.enum(['16:9', '9:16', '1:1']).optional()
-          .describe('16:9 for standard video, 9:16 for social reels (default: 16:9)'),
-        // 16 was the ceiling when nothing here could exceed 10 seconds. Wan and Seedance
-        // reach 30, and the generator clamps DOWN per model (15 for Omni, 10 for Kling),
-        // so a wider range here cannot overspend — it can only stop capping the two
-        // models whose whole point is the long clip.
+          .describe('16:9 for standard video, 9:16 for social reels. Omit to keep the framing of the photo.'),
         duration_seconds: z.number().int().min(4).max(30).optional()
-          .describe('Duration in seconds, clamped to the model ceiling (kling 10s, ray 5 or 10s, omni/h3-max 15s, wan/seedance 30s). Default: 8'),
+          .describe('Duration in seconds, clamped to the model ceiling (kling 10s, ray 5 or 10s, omni/h3-max 15s, muse 30s). Omit unless the person asks for a length: each model has its own default.'),
         before_image_url: z.string().optional()
           .describe('Required only for before_after type: the "before" state image URL'),
         reference_image_urls: z.array(z.string().url()).max(19).optional()
-          .describe('Wan/Seedance: images held in shot (a product, a moodboard tile, another render of the room), by URL from this conversation.'),
+          .describe('Muse Video 2: images held in shot (a product, a moodboard tile, another render of the room), by URL from this conversation.'),
         invented_camera: z.boolean().optional()
           .describe('walkthrough/floorplan_flythrough of a 3D room render: true only when the person asks for an AI-imagined clip instead of the real recorded walkthrough.'),
         last_frame_url: z.string().url().optional()
-          .describe('Wan/Seedance/Ray: the frame the clip ends on, e.g. a second render of the same 3D room from another camera, so the motion is between two real views.'),
+          .describe('Ray/H3 Max/Kling: the frame the clip ends on, e.g. a second render of the same 3D room from another camera, so the motion is between two real views.'),
       }),
     }
   );

@@ -1552,9 +1552,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "enum": [
           "fast",
           "grok",
-          "chatgpt"
+          "chatgpt",
+          "draft"
         ],
-        "description": "Which model runs: fast=Gemini Nano Banana 3 (6cr, the default), grok=Grok Aurora (15cr), chatgpt=GPT Image (10cr). The r"
+        "description": "Which model runs: fast=Gemini Nano Banana 3 (6cr, the default), grok=Grok Aurora (15cr), chatgpt=GPT Image (10cr), draft"
       },
       "material_images": {
         "type": "array",
@@ -1600,7 +1601,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "POST"
     ],
     "summary": "Multi-model interior design video generation with async polling fallback",
-    "description": "Generates interior design videos via gemini-omni-1.2-flash-1080p (30cr, 3-15s with native audio), kling-v4.0 (45cr, up to 10s at 1080p, collected by cron when it outruns the call), wan-3.0-480p/720p/1080p (30/55/110cr, 30s with audio), seedance-2.5-480p/720p (60/125cr, 30s one-pass) h3-max-768p/480p (25/15cr, 15s with stereo audio, rendered in seconds) or ray-3.2-720p/1080p (20/70cr, 5-10s, first-",
+    "description": "Generates interior design videos via gemini-omni-1.2-flash-1080p (30cr, 3-15s with native audio), kling-v4.0 (45cr, up to 10s at 1080p, collected by cron when it outruns the call), muse-video-2 (45cr, 4-30s with audio at 720p, holds reference_image_urls in shot), h3-max-768p/480p (25/15cr, 15s with stereo audio, rendered in seconds) or ray-3.2-720p/1080p (20/70cr, 5-10s, first-to-last frame interp",
     "fields": {
       "source_image_url": {
         "type": "string",
@@ -1622,11 +1623,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "enum": [
           "gemini-omni-1.2-flash-1080p",
           "kling-v4.0",
-          "wan-3.0-480p",
-          "wan-3.0-720p",
-          "wan-3.0-1080p",
-          "seedance-2.5-480p",
-          "seedance-2.5-720p",
+          "muse-video-2",
           "h3-max-768p",
           "h3-max-480p",
           "ray-3.2-720p",
@@ -1648,7 +1645,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       },
       "duration_seconds": {
         "type": "integer",
-        "description": "Requested duration, clamped to the model ceiling (omni/h3-max 15s, kling 10s, ray 5 or 10s)."
+        "description": "Requested duration, clamped to the model ceiling (omni/h3-max 15s, kling 10s, ray 5 or 10s, muse 30s). Omitted: 8, or fo"
       },
       "workspace_id": {
         "type": "string"
@@ -1656,6 +1653,10 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "before_image_url": {
         "type": "string",
         "description": "Before image for before_after video type (Replicate models)"
+      },
+      "reference_image_urls": {
+        "type": "array",
+        "description": "Up to 19 product photos to hold in shot (muse-video-2)"
       },
       "user_id": {
         "type": "string",
@@ -1904,8 +1905,8 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
     "methods": [
       "POST"
     ],
-    "summary": "Generate a short-form social video (Kling 4.0, Gemini Omni, Wan3.0, Seedance 2.5 and Ray3.2 selectable)",
-    "description": "Generates a short-form social video. Every model runs in generate-interior-video-v2; with no model the best available one is picked. h3-max-768p (25cr): 5-15s with stereo audio. gemini-omni-1.2-flash-1080p (30cr), wan-3.0-480p/720p/1080p (30/55/110cr) and seedance-2.5-480p/720p (60/125cr) ray-3.2-720p/1080p (20/70cr) are delegated the same way. kling-v4.0 (45cr) is delegated too. Credits are debit",
+    "summary": "Generate a short-form social video (H3 Max, Kling 4.0, Gemini Omni, Muse Video 2 and Ray3.2 selectable)",
+    "description": "Generates a short-form social video. Every model runs in generate-interior-video-v2; with no model the best available one is picked. h3-max-768p (25cr): 5-15s with stereo audio. gemini-omni-1.2-flash-1080p (30cr), muse-video-2 (45cr, up to 30s) and ray-3.2-720p/1080p (20/70cr) are delegated the same way. kling-v4.0 (45cr) is delegated too. Credits are debited by the generator and refunded when no ",
     "fields": {
       "source_image_url": {
         "type": "string",
@@ -1922,11 +1923,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
           "h3-max-480p",
           "kling-v4.0",
           "gemini-omni-1.2-flash-1080p",
-          "wan-3.0-480p",
-          "wan-3.0-720p",
-          "wan-3.0-1080p",
-          "seedance-2.5-480p",
-          "seedance-2.5-720p",
+          "muse-video-2",
           "ray-3.2-720p",
           "ray-3.2-1080p"
         ]

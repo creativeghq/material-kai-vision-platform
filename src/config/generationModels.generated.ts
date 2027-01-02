@@ -158,6 +158,29 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
     "sort_order": 30
   },
   {
+    "id": "muse-image-2",
+    "display_name": "Muse Image 2",
+    "capability": "image",
+    "sub_capability": "text-to-image+image-to-image",
+    "provider": "fal",
+    "slug": "meta/muse-image-2/edit",
+    "version": null,
+    "adapter": "fal",
+    "input_requirements": {
+      "max_images": 1,
+      "min_images": 0,
+      "image_roles": [
+        "source"
+      ],
+      "needs_prompt": true
+    },
+    "pricing_key": "muse-image-2",
+    "tier": "budget",
+    "status": "active",
+    "enabled": true,
+    "sort_order": 30
+  },
+  {
     "id": "xai-aurora",
     "display_name": "Grok Imagine (Aurora)",
     "capability": "image",
@@ -206,104 +229,28 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
     "sort_order": 180
   },
   {
-    "id": "wan-3.0-480p",
-    "display_name": "Wan3.0 480P",
+    "id": "muse-video-2",
+    "display_name": "Muse Video 2",
     "capability": "video",
     "sub_capability": "image-to-video",
-    "provider": "alibaba",
-    "slug": "wan3.0-video",
+    "provider": "fal",
+    "slug": "meta/muse-video-2/image-to-video",
     "version": null,
-    "adapter": "alibaba",
+    "adapter": "fal",
     "input_requirements": {
-      "max_images": 5,
+      "max_images": 20,
       "min_images": 1,
       "image_roles": [
         "source",
-        "reference",
-        "last_frame"
+        "reference"
       ],
       "needs_prompt": true
     },
-    "pricing_key": "wan-3.0-480p",
-    "tier": "budget",
+    "pricing_key": "muse-video-2",
+    "tier": "standard",
     "status": "active",
-    "enabled": false,
+    "enabled": true,
     "sort_order": 190
-  },
-  {
-    "id": "wan-3.0-720p",
-    "display_name": "Wan3.0 720P",
-    "capability": "video",
-    "sub_capability": "image-to-video",
-    "provider": "alibaba",
-    "slug": "wan3.0-video",
-    "version": null,
-    "adapter": "alibaba",
-    "input_requirements": {
-      "max_images": 5,
-      "min_images": 1,
-      "image_roles": [
-        "source",
-        "reference",
-        "last_frame"
-      ],
-      "needs_prompt": true
-    },
-    "pricing_key": "wan-3.0-720p",
-    "tier": "standard",
-    "status": "active",
-    "enabled": false,
-    "sort_order": 192
-  },
-  {
-    "id": "wan-3.0-1080p",
-    "display_name": "Wan3.0 1080P",
-    "capability": "video",
-    "sub_capability": "image-to-video",
-    "provider": "alibaba",
-    "slug": "wan3.0-video",
-    "version": null,
-    "adapter": "alibaba",
-    "input_requirements": {
-      "max_images": 5,
-      "min_images": 1,
-      "image_roles": [
-        "source",
-        "reference",
-        "last_frame"
-      ],
-      "needs_prompt": true
-    },
-    "pricing_key": "wan-3.0-1080p",
-    "tier": "premium",
-    "status": "active",
-    "enabled": false,
-    "sort_order": 194
-  },
-  {
-    "id": "seedance-2.5-480p",
-    "display_name": "Seedance 2.5 480P",
-    "capability": "video",
-    "sub_capability": "image-to-video",
-    "provider": "bytedance",
-    "slug": "dreamina-seedance-2-5-260628",
-    "version": null,
-    "adapter": "seedance",
-    "input_requirements": {
-      "max_images": 10,
-      "min_images": 1,
-      "image_roles": [
-        "source",
-        "reference",
-        "last_frame"
-      ],
-      "needs_prompt": true
-    },
-    "pricing_key": "seedance-2.5-480p",
-    "tier": "standard",
-    "status": "active",
-    "enabled": false,
-    "sort_order": 196
   },
   {
     "id": "gemini-omni-1.2-flash-1080p",
@@ -351,31 +298,6 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
     "status": "active",
     "enabled": true,
     "sort_order": 197
-  },
-  {
-    "id": "seedance-2.5-720p",
-    "display_name": "Seedance 2.5 720P",
-    "capability": "video",
-    "sub_capability": "image-to-video",
-    "provider": "bytedance",
-    "slug": "dreamina-seedance-2-5-260628",
-    "version": null,
-    "adapter": "seedance",
-    "input_requirements": {
-      "max_images": 10,
-      "min_images": 1,
-      "image_roles": [
-        "source",
-        "reference",
-        "last_frame"
-      ],
-      "needs_prompt": true
-    },
-    "pricing_key": "seedance-2.5-720p",
-    "tier": "premium",
-    "status": "active",
-    "enabled": false,
-    "sort_order": 198
   },
   {
     "id": "h3-max-768p",
@@ -487,7 +409,7 @@ export const GENERATION_MODELS: readonly GenerationModelRow[] = [
  * from the array above; a hand-edit changes the rows and not this constant, and the build fails.
  * Between the two, both directions of drift are covered without a secret in CI.
  */
-export const PROJECTION_FINGERPRINT = '03993c7f1f11db5bcfc85da3f729ab1b';
+export const PROJECTION_FINGERPRINT = 'ee26c1c5be55e86eb17a8efac826c3e8';
 
 /** Model ids the registry knows about, for O(1) membership checks. */
 export const GENERATION_MODEL_IDS: ReadonlySet<string> = new Set(

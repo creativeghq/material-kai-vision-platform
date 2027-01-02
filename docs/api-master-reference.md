@@ -70,7 +70,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | `compose-creative` | JWT / kai_* | Put the brand on a Creative Studio image: logo, headline, subheading, CTA, price and disclaimer, rendered from a layout preset |
 | `generate-social-content` | JWT / kai_* | Draft social post captions under the channel's writing rules |
 | `generate-social-image` | JWT / kai_* | Generate a social media image |
-| `generate-social-video` | JWT / kai_* | Generate a short-form social video (Kling 4.0, Gemini Omni, Wan3.0, Seedance 2.5 and Ray3.2 selectable) |
+| `generate-social-video` | JWT / kai_* | Generate a short-form social video (H3 Max, Kling 4.0, Gemini Omni, Muse Video 2 and Ray3.2 selectable) |
 | `render-template-video` | JWT / kai_* | Make a Creative Studio template video: the workspace's own photos and words, in its brand, as an MP4 |
 | `social-research` | JWT | Public Instagram research through the workspace's own connected account, and A/B tests on its own posts (Social Research module) |
 | `zernio-api` _(GET + POST)_ | JWT / kai_* | Social media publishing, OAuth account management, and analytics via Zernio. |
@@ -481,7 +481,7 @@ Base URL: `https://bgbavxtjlbvgplozizxu.supabase.co/functions/v1/{function-name}
 | Function | Method | Auth | Purpose | Credits | Deep docs |
 |----------|--------|------|---------|---------|-----------|
 | `generate-interior-gemini` | POST | JWT | 4 modes: text-to-image / image-edit / floor-plan-render / floor-plan-text. Two-step style-transfer pipeline. | 6 (Nano Banana 3) / 10 (chatgpt) / 15 (grok) | [generate-interior-gemini-api](interior-design-models.md) |
-| `generate-interior-video-v2` | POST | JWT | Auto-routes by video type: H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2. Async polling. | 15–125 | [generate-interior-video-v2-api](interior-video-generation.md) |
+| `generate-interior-video-v2` | POST | JWT | Auto-routes by video type: H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Muse Video 2, Ray 3.2. Async polling. | 15–70 | [generate-interior-video-v2-api](interior-video-generation.md) |
 | `generate-virtual-staging` | POST | JWT | Furnishes empty room photos (Gemini Nano Banana 3, 8 room types × 8 styles). | 6 | [generate-virtual-staging-api](virtual-staging.md) |
 | `generate-region-edit` | POST | JWT | Masked inpainting with Grok Aurora. SAM 2 auto-mask + Pillow fallback. | 20 | [generate-region-edit-api](segmentation-inpainting.md) |
 | ~~`generate-pbr-maps`~~ | — | — | **REMOVED 2026-08-11.** Never existed as source; wrote a `pbr_maps` value 0 times. Replaced by `generate-interior-gemini` `mode: material-texture` → `product_material_maps`. | — | — |
@@ -620,7 +620,7 @@ Multi-tenant (tenant = workspace). Gated on the `sales-finance` module entitleme
 | `zernio-webhook-handler` | POST | signature (`X-Zernio-Signature`) | Receives `post.published` / `post.partial` / `post.failed` / `post.cancelled` / `post.scheduled` / `account.disconnected` | ↑ |
 | `generate-social-content` | POST | JWT | 3 caption variants + hashtags per platform | ↑ |
 | `generate-social-image` | POST | JWT | Gemini Nano Banana 3 | ↑ |
-| `generate-social-video` | POST | JWT | Short-form video (H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2) | ↑ |
+| `generate-social-video` | POST | JWT | Short-form video (H3 Max, Gemini Omni 1.2 Flash, Kling 4.0, Muse Video 2, Ray 3.2) | ↑ |
 
 ### 1.12 Pinterest
 

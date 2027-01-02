@@ -73,6 +73,7 @@ Used when the variations grid is **not** appropriate — chip modes, iterative e
 | ~~`flux-depth-pro`~~ | — | — | **Removed from this function 2026-12-11.** Benchmarked against Gemini on redesign and copy-style (#658): Flux rebuilt the room (windows, island, layout); Gemini kept it. |
 | `aurora` (Grok image model, called inside edge fn when `model_tier=grok`) | `grok` | 15 cr | Best spatial accuracy alternative to Flux Depth Pro for `redesign` / `copy-style` |
 | `gpt-image-1` (OpenAI, called inside edge fn when `model_tier=chatgpt`; restored 2026-09-05) | `chatgpt` | 10 cr | `text-to-image` (no image) and `image-edit` (with an image) plus the product modes — strong prompt adherence. Same single-image shape as Grok: multi-reference briefs, `copy-style`, the diagram/board modes and `unstage` collapse to Gemini/Flux in `generation-routing.ts` and are billed as what runs. Needs `OPENAI_API_KEY` (Admin → Platform Secrets). |
+| `muse-image-2` (Meta, on fal, called inside edge fn when `model_tier=draft`) | `draft` | 1 cr | Trying ideas cheaply, in the same modes as ChatGPT. In the 2027-01-02 test it matched Gemini on a floor change and an empty room, and lost on a shower wall (spilled onto the next wall) and a restyle (repainted a wall that had to stay). No mask, so region edit stays on Gemini. Also a tile in the comparison grid. |
 
 ### Modes (auto-detected by `generate_gemini` if not forced by chip)
 
@@ -127,7 +128,7 @@ A typical text-to-image variations request runs 4 tiles in parallel:
 A typical image-to-image variations request runs up to 12 tiles in parallel:
 - 1× Gemini (6 cr) + 11× Replicate ($0.014–$0.14 each, ~$0.30 total raw)
 
-Single inline (`generate_gemini`) is always cheapest: 6 cr (fast), 10 cr (chatgpt) or 15 cr (grok).
+Single inline (`generate_gemini`) is always cheapest: 1 cr (draft), 6 cr (fast), 10 cr (chatgpt) or 15 cr (grok).
 
 ---
 

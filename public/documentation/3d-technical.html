@@ -36,7 +36,7 @@
       <tr><td>Premium Generation: a product photo on a white background → sharper 3D mesh</td><td><strong>Rodin 2.5</strong> (Hyper3D) at 150,000 triangles with PBR materials, held to the product's stated size, hosted on <a href="https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5">fal</a>. Only when you choose it</td><td>fal queue, called by our backend</td><td>15 credits per model. A photo that is not on white is refunded and the standard model is kept</td></tr>
       <tr><td>"In these materials" variant of a 3D model</td><td>Gemini repaints the source photo on white first, then SAM 3D, or Rodin 2.5 with Premium Generation</td><td>Google AI + fal</td><td>Charged separately</td></tr>
       <tr><td>Clean seamless texture from a product photo</td><td>Gemini</td><td>Google AI</td><td>6 credits</td></tr>
-      <tr><td>Video from a picture (not from a 3D room)</td><td>H3 Max, Kling 4.0, Wan 3.0, Seedance 2.5, Ray 3.2, Gemini Omni — picked by video type</td><td>fal, Replicate, Alibaba, ByteDance, Luma, Google</td><td>15–125 credits</td></tr>
+      <tr><td>Video from a picture (not from a 3D room)</td><td>H3 Max, Muse Video 2, Kling 4.0, Ray 3.2, Gemini Omni — picked by video type</td><td>fal, Replicate, Luma, Google</td><td>15–70 credits</td></tr>
     </tbody>
   </table>
   <p>Every paid step debits credits <strong>before</strong> the provider is called and refunds on failure. There is no silent fallback to another model: if a provider fails, the step says so.</p>

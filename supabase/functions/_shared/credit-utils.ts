@@ -61,17 +61,11 @@ const FALLBACK_PRICING: Record<string, ServicePricing> = {
   // absent here while its siblings were present, so a DB outage silently dropped Veo's cost to
   // null while Kling and Runway kept theirs (#363 follow-up).
   'gemini-omni-1.2-flash-1080p': { cost_per_unit: 0.1043, unit: 'second', markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
-  // The 30-second models. Seedance 720p bills $6.93 for a full clip and Wan 1080p $6.00,
-  // against Veo's $2.80. Both were missing here for exactly the reason the Veo note above
-  // describes, so a DB outage dropped the priciest things this platform makes to a null cost.
-  'wan-3.0-480p':         { cost_per_unit: 0.05,  unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
-  'wan-3.0-720p':         { cost_per_unit: 0.10,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
-  'wan-3.0-1080p':        { cost_per_unit: 0.20,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
-  'seedance-2.5-480p':    { cost_per_unit: 0.104,  unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
-  'seedance-2.5-720p':    { cost_per_unit: 0.232,  unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
   // The default model for social video — the one most likely to be running when the DB is not.
   'h3-max-768p':          { cost_per_unit: 0.08,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
   'h3-max-480p':          { cost_per_unit: 0.05,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
+  'muse-video-2':         { cost_per_unit: 0.08,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
+  'muse-image-2':         { cost_per_unit: 0.01,   unit: 'image',       markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
   // Ray's rates are the 10-second ones — Luma prices per clip, non-linearly. See the DB notes.
   'ray-3.2-720p':         { cost_per_unit: 0.09,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },
   'ray-3.2-1080p':        { cost_per_unit: 0.36,   unit: 'second',      markup_multiplier: MARKUP_MULTIPLIER, billing_mode: 'ai_markup', credits: null },

@@ -7,12 +7,12 @@ import { probeReplicateAccount } from '../_shared/replicate-account.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import {
   generateVideoWithGeminiOmni,
-  generateVideoWithWan,
-  generateVideoWithSeedance,
   generateVideoWithH3Max,
+  generateVideoWithMuse,
   generateVideoWithRay,
   readFalVideo,
   H3MAX_ENDPOINT,
+  MUSE_VIDEO_ENDPOINT,
 } from '../_shared/ai-client.ts';
 import { withApiLogging } from '../_shared/api-logger.ts';
 import { bootstrapForFunction } from '../_shared/secrets-bootstrap.ts';
@@ -25,7 +25,7 @@ import { assertSafeUrl, SSRFError } from '../_shared/ssrf-guard.ts';
 import { captureException } from '../_shared/sentry.ts';
 import { assertEditableSource } from '../_shared/image-edit-gate.ts';
 import {
-  CREDIT_COSTS, MAX_DURATION_SECONDS, MODEL_PROVIDER, TYPE_MODEL_PREFERENCE,
+  CREDIT_COSTS, MAX_DURATION_SECONDS, MODEL_PROVIDER, preferredVideoModels,
   type VideoModel, type VideoType,
 } from '../_shared/video-models.ts';
 
@@ -38,25 +38,7 @@ type AspectRatio = '16:9' | '9:16' | '1:1';
 
 
 
-// Resolution tier per Wan model id. The id carries the tier because the RATE differs
-// 4x across them, so the tier has to be part of what gets priced, not a free parameter.
-const WAN_RESOLUTION: Partial<Record<VideoModel, '480P' | '720P' | '1080P'>> = {
-  'wan-3.0-480p':  '480P',
-  'wan-3.0-720p':  '720P',
-  'wan-3.0-1080p': '1080P',
-};
-
-/** Same shape, same reason: the tier IS the rate, so it cannot be a free parameter. */
-const SEEDANCE_RESOLUTION: Partial<Record<VideoModel, '480P' | '720P'>> = {
-  'seedance-2.5-480p': '480P',
-  'seedance-2.5-720p': '720P',
-};
-
-/**
- * And again for H3 Max. Unlike `@ai-sdk/minimax`, whose one-value `resolution` enum made
- * 768P unreachable and forced every call to 2K, fal takes the tier as a real parameter —
- * so it has to be priced rather than left free.
- */
+/** fal takes the tier as a parameter and bills each differently, so the model id carries it. */
 const H3MAX_RESOLUTION: Partial<Record<VideoModel, '480P' | '768P'>> = {
   'h3-max-768p': '768P',
   'h3-max-480p': '480P',
@@ -69,10 +51,6 @@ const RAY_RESOLUTION: Partial<Record<VideoModel, '720p' | '1080p'>> = {
 };
 
 
-
-const TYPE_MODEL_MAP: Record<VideoType, VideoModel> = Object.fromEntries(
-  Object.entries(TYPE_MODEL_PREFERENCE).map(([type, models]) => [type, models[0]]),
-) as Record<VideoType, VideoModel>;
 
 /** Verdicts that mean a call cannot succeed. A timeout or a provider 5xx is not one: that call is tried and refunded. */
 const BLOCKING_PROBE_STATUS = new Set(['not_configured', 'auth_failed', 'credit_exhausted', 'not_found']);
@@ -247,7 +225,7 @@ interface ProviderJob { status: 'pending' | 'missing' | 'done'; url?: string | n
 
 async function readProviderJob(job: Record<string, any>): Promise<ProviderJob> {
   if (job.fal_request_id) {
-    const state = await readFalVideo(H3MAX_ENDPOINT, job.fal_request_id);
+    const state = await readFalVideo(job.model === 'muse-video-2' ? MUSE_VIDEO_ENDPOINT : H3MAX_ENDPOINT, job.fal_request_id);
     if (state.status === 'succeeded') return { status: 'done', url: state.url };
     if (state.status === 'failed') return { status: 'done', failure: state.error };
     return { status: state.status === 'missing' ? 'missing' : 'pending' };
@@ -273,7 +251,7 @@ async function collectVideoJobs(db: DbClient): Promise<Record<string, number>> {
     .select('id, user_id, workspace_id, model, video_type, duration_s, credits_used, replicate_prediction_id, fal_request_id, social_post_id, collect_claimed_at')
     .eq('status', 'processing')
     .or('replicate_prediction_id.not.is.null,fal_request_id.not.is.null')
-    .in('model', [...Object.keys(REPLICATE_MODELS), ...Object.keys(H3MAX_RESOLUTION)])
+    .in('model', [...Object.keys(REPLICATE_MODELS), ...Object.keys(H3MAX_RESOLUTION), 'muse-video-2'])
     .lt('created_at', new Date(Date.now() - COLLECT_AFTER_MS).toISOString())
     .limit(20);
   if (error) throw error;
@@ -404,17 +382,13 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
     model: requestedModel,
     prompt,
     aspect_ratio = '16:9' as AspectRatio,
-    duration_seconds = 8,
+    duration_seconds,
     workspace_id,
     conversation_id,
     before_image_url,
-    // Extra images held CONSISTENT across the clip — the product itself, its finish,
-    // the room it goes in — which is the whole reason a generated interior is usable
-    // as a sales asset rather than a plausible lookalike. Wan and Seedance take them;
-    // Omni, Ray and H3 Max do not.
+    // Product photos to hold in shot. Only Muse takes them; the others report `references_dropped` or ignore them.
     reference_image_urls,
     last_frame_url,
-    generate_audio,
   } = body;
 
   // Invariant 1 (#364 EX-1). `workspace_id` comes from the body and then routes the debit,
@@ -434,10 +408,9 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
     return jsonResponse({ success: false, error: 'source_image_url is required' }, 400);
   }
 
-  // Capped at 19 so the first frame plus the references cannot exceed Wan's 20-reference
-  // ceiling. Truncating here rather than at the provider keeps the SSRF loop bounded too.
+  // Capped at 19: with the source that is Muse's ceiling of 20, and it bounds the SSRF loop below.
   const referenceUrls: string[] = Array.isArray(reference_image_urls)
-    ? reference_image_urls.filter((u: unknown): u is string => typeof u === 'string' && !!u).slice(0, 19)
+    ? reference_image_urls.filter((u: unknown): u is string => typeof u === 'string' && !!u && u !== source_image_url).slice(0, 19)
     : [];
 
   // Invariant 7 (#364 EX-7). These URLs are handed to Replicate / Omni / Kling, which fetch them
@@ -469,7 +442,8 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
   // here rather than letting it flow on: CREDIT_COSTS[unknown] is undefined, which
   // debits `undefined` credits, writes credits_used=undefined onto generation_videos,
   // and only fails much later at the provider switch — refunding undefined.
-  const requestedOrDefault: VideoModel = requestedModel || TYPE_MODEL_MAP[video_type as VideoType] || 'gemini-omni-1.2-flash-1080p';
+  const preferred = preferredVideoModels(video_type as VideoType, { endFrame: !!endFrameUrl, references: referenceUrls.length > 0 });
+  const requestedOrDefault: VideoModel = requestedModel || preferred[0];
   if (typeof CREDIT_COSTS[requestedOrDefault] !== 'number') {
     return jsonResponse({
       success: false,
@@ -494,7 +468,7 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
           + `Available now: ${Object.keys(CREDIT_COSTS).filter((m) => canRun(m as VideoModel)).join(', ') || 'none'}.`,
       }, 503);
     }
-    const alternative = (TYPE_MODEL_PREFERENCE[video_type as VideoType] ?? []).find(canRun);
+    const alternative = preferred.find(canRun);
     if (!alternative) {
       return jsonResponse({
         success: false,
@@ -526,18 +500,21 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
   const requestedDuration = Number(duration_seconds);
   const clampedDuration = Number.isFinite(requestedDuration) && requestedDuration > 0
     ? Math.min(Math.round(requestedDuration), MAX_DURATION_SECONDS[resolvedModel])
-    : Math.min(8, MAX_DURATION_SECONDS[resolvedModel]);
+    : resolvedModel !== 'muse-video-2' ? 8
+    // Muse costs the same at any length, so an unstated length gets a long clip.
+    : video_type === 'walkthrough' ? 30 : 15;
 
   // Ray takes Luma's two priced durations only. Snapped HERE so `generation_videos.duration_s`
   // and `ai_usage_logs` record the clip actually made, not the requested 8.
   const durationSeconds = RAY_RESOLUTION[resolvedModel]
     ? (clampedDuration > 7 ? 10 : 5)
     : H3MAX_RESOLUTION[resolvedModel] ? Math.max(5, clampedDuration)
+    : resolvedModel === 'muse-video-2' ? Math.max(4, clampedDuration)
     : (resolvedModel === 'gemini-omni-1.2-flash-1080p' || resolvedModel === 'kling-v4.0') ? Math.max(3, clampedDuration) : clampedDuration;
 
   // This function debited credits per video but wrote NO ai_usage_logs row at all, so
   // interior video generation was absent from usage and cost reporting entirely — not a
-  // null cost, no row. Kling/Wan rows are priced per SECOND, so units = actual duration.
+  // null cost, no row. Video rows are priced per SECOND, so units = actual duration.
   const logVideoUsage = async (actualSeconds: number) => {
     const key = resolvedModel;
     const pricing = await getServicePricing(supabase, key);
@@ -684,126 +661,6 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
         status: 'completed',
       });
 
-    } else if (WAN_RESOLUTION[resolvedModel]) {
-      // Wan3.0 — 30 seconds, scored in the same pass. `reference_urls` hold a specific
-      // product in frame instead of a plausible lookalike, but wan3 will not accept them
-      // ALONGSIDE a source frame, so the shared client drops them and says how many:
-      // `references_dropped` below is that count, not a silence.
-      const wanPrompt = prompt
-        || 'Professional cinematic interior walkthrough, smooth continuous camera movement';
-
-      const wanResult = await generateVideoWithWan(wanPrompt, {
-        imageUrl: source_image_url,
-        lastFrameUrl: endFrameUrl,
-        references: referenceUrls.map((url) => ({ kind: 'image' as const, url })),
-        durationSeconds,
-        resolution: WAN_RESOLUTION[resolvedModel],
-        aspectRatio: aspect_ratio as '16:9' | '9:16' | '1:1',
-        generateAudio: generate_audio !== false,
-        task: 'interior_video_generation_v2',
-        userId,
-        workspaceId: workspace_id ?? undefined,
-        // `logVideoUsage` below owns this call's ai_usage_logs row. Before the move to
-        // the provider both wrote one, so every Wan clip was counted twice in cost.
-        logUsage: false,
-      });
-
-      const videoUrl = await uploadVideoToStorage(supabase, wanResult.bytes, jobId, false, uploadCtx);
-      await logVideoUsage(wanResult.durationSeconds);
-
-      const { error: completeErr } = await supabase.from('generation_videos').update({
-        status: 'completed',
-        video_url: videoUrl,
-        completed_at: new Date().toISOString(),
-      }).eq('id', jobId);
-      if (completeErr) throw completeErr;
-
-      emitFlowEvent('video_generation_completed', {
-        user_id: userId,
-        workspace_id,
-        type: 'video_ready',
-        action_url: videoUrl,
-        title: 'Your video is ready!',
-        body: `Your ${video_type.replace(/_/g, ' ')} video has been generated successfully.`,
-        job_id: jobId,
-        video_type,
-      }).catch(() => {});
-
-      return jsonResponse({
-        success: true,
-        job_id: jobId,
-        video_url: videoUrl,
-        model_used: resolvedModel,
-        ...(substitutedFrom ? { substituted_from: substitutedFrom } : {}),
-        credits_used: creditCost,
-        video_type,
-        duration_seconds: wanResult.durationSeconds,
-        has_audio: wanResult.hasAudio,
-        references_dropped: wanResult.referencesDropped,
-        status: 'completed',
-      });
-
-    } else if (SEEDANCE_RESOLUTION[resolvedModel]) {
-      // Seedance 2.5 (ByteDance) — 30 seconds in one pass, scored, with role-tagged
-      // references. `last_frame_url` and `reference_urls` are the same inputs Wan takes;
-      // the difference is that Ark receives them TAGGED (first_frame / last_frame /
-      // reference_image) instead of as one undifferentiated list.
-      const seedancePrompt = prompt
-        || 'Professional cinematic interior walkthrough, smooth continuous camera movement';
-
-      const seedanceResult = await generateVideoWithSeedance(seedancePrompt, {
-        imageUrl: source_image_url,
-        lastFrameUrl: endFrameUrl,
-        referenceUrls: referenceUrls,
-        durationSeconds,
-        resolution: SEEDANCE_RESOLUTION[resolvedModel],
-        aspectRatio: aspect_ratio as '16:9' | '9:16' | '1:1',
-        generateAudio: generate_audio !== false,
-        task: 'interior_video_generation_v2',
-        userId,
-        workspaceId: workspace_id ?? undefined,
-        // `logVideoUsage` below writes the row for this call, with `credits_debited` and
-        // `video_type` attached. Letting the shared client write one too would put TWO
-        // rows in `ai_usage_logs` for one clip and double every cost view.
-        logUsage: false,
-      });
-
-      // Bytes, not base64: a 30-second 720p clip is ~20 MB and base64 carries a third
-      // more through an edge function that then has to decode it again.
-      const videoUrl = await uploadVideoToStorage(supabase, seedanceResult.bytes, jobId, false, uploadCtx);
-      await logVideoUsage(seedanceResult.durationSeconds);
-
-      const { error: completeErr } = await supabase.from('generation_videos').update({
-        status: 'completed',
-        video_url: videoUrl,
-        completed_at: new Date().toISOString(),
-      }).eq('id', jobId);
-      if (completeErr) throw completeErr;
-
-      emitFlowEvent('video_generation_completed', {
-        user_id: userId,
-        workspace_id,
-        type: 'video_ready',
-        action_url: videoUrl,
-        title: 'Your video is ready!',
-        body: `Your ${video_type.replace(/_/g, ' ')} video has been generated successfully.`,
-        job_id: jobId,
-        video_type,
-      }).catch(() => {});
-
-      return jsonResponse({
-        success: true,
-        job_id: jobId,
-        video_url: videoUrl,
-        model_used: resolvedModel,
-        ...(substitutedFrom ? { substituted_from: substitutedFrom } : {}),
-        credits_used: creditCost,
-        video_type,
-        duration_seconds: seedanceResult.durationSeconds,
-        has_audio: seedanceResult.hasAudio,
-        status: 'completed',
-      });
-
     } else if (RAY_RESOLUTION[resolvedModel]) {
       // Luma Ray3.2 — first/last frame interpolation and per-frame direction. Hands
       // back a presigned URL that expires in about an hour, so it goes straight into
@@ -857,26 +714,16 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
         status: 'completed',
       });
 
-    } else if (resolvedModel === 'h3-max-768p' || resolvedModel === 'h3-max-480p') {
-      // H3 Max — the reel model: 5-15s with stereo audio, rendered in seconds.
-      //
-      // It has no reference-image input at all (standard H3 took nine and dropped them
-      // whenever a frame was present), so the client is told what was ignored rather
-      // than left to wonder: `references_dropped` in the response is the count the
-      // model never saw. Same for the ratio — this endpoint has no `aspect_ratio`
-      // field, the frame decides, so a vertical reel needs a vertical source.
-      const h3maxPrompt = prompt
-        || 'Professional cinematic interior reel, smooth continuous camera movement';
-
-      const h3maxResult = await generateVideoWithH3Max(h3maxPrompt, {
+    } else if (resolvedModel === 'muse-video-2' || H3MAX_RESOLUTION[resolvedModel]) {
+      // Both run on fal's queue. H3 Max takes no references and no ratio: the frame decides, and
+      // `references_dropped` says what it never saw. Muse takes references but no end frame.
+      const falConfig = {
         imageUrl: source_image_url,
-        lastFrameUrl: endFrameUrl,
-        referenceUrls: referenceUrls,
+        referenceUrls,
         durationSeconds,
-        resolution: H3MAX_RESOLUTION[resolvedModel],
         // Short enough that this request is done with the job before the collector may touch it.
         pollTimeoutMs: 60_000,
-        onQueued: async (requestId) => {
+        onQueued: async (requestId: string) => {
           const { error: idErr } = await supabase.from('generation_videos').update({ fal_request_id: requestId }).eq('id', jobId);
           if (idErr) console.error(`[generate-interior-video-v2] job ${jobId}: fal request ${requestId} not saved`, idErr);
         },
@@ -885,9 +732,18 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
         workspaceId: workspace_id ?? undefined,
         // `logVideoUsage` below owns this call's ai_usage_logs row.
         logUsage: false,
-      });
+      };
+      const falResult = resolvedModel === 'muse-video-2'
+        ? await generateVideoWithMuse(
+            prompt || 'Professional cinematic interior walkthrough, slow continuous camera movement through the room',
+            { ...falConfig, aspectRatio: body.aspect_ratio },
+          )
+        : await generateVideoWithH3Max(
+            prompt || 'Professional cinematic interior reel, smooth continuous camera movement',
+            { ...falConfig, lastFrameUrl: endFrameUrl, resolution: H3MAX_RESOLUTION[resolvedModel] },
+          );
 
-      if (!h3maxResult.url) {
+      if (!falResult.url) {
         return jsonResponse({
           success: true,
           job_id: jobId,
@@ -896,15 +752,15 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
           ...(substitutedFrom ? { substituted_from: substitutedFrom } : {}),
           credits_used: creditCost,
           video_type,
-          duration_seconds: h3maxResult.durationSeconds,
-          references_dropped: h3maxResult.referencesDropped,
+          duration_seconds: falResult.durationSeconds,
+          references_dropped: falResult.referencesDropped,
           status: 'processing',
           message: 'Video generation in progress. It is collected automatically and you are notified when it is ready.',
         });
       }
 
-      const videoUrl = await uploadVideoToStorage(supabase, h3maxResult.url, jobId, false, uploadCtx);
-      await logVideoUsage(h3maxResult.durationSeconds);
+      const videoUrl = await uploadVideoToStorage(supabase, falResult.url, jobId, false, uploadCtx);
+      await logVideoUsage(falResult.durationSeconds);
 
       const { error: completeErr } = await supabase.from('generation_videos').update({
         status: 'completed',
@@ -932,9 +788,9 @@ Deno.serve(withApiLogging('generate-interior-video-v2', async (req) => {
         ...(substitutedFrom ? { substituted_from: substitutedFrom } : {}),
         credits_used: creditCost,
         video_type,
-        duration_seconds: h3maxResult.durationSeconds,
-        has_audio: h3maxResult.hasAudio,
-        references_dropped: h3maxResult.referencesDropped,
+        duration_seconds: falResult.durationSeconds,
+        has_audio: falResult.hasAudio,
+        references_dropped: falResult.referencesDropped,
         status: 'completed',
       });
 

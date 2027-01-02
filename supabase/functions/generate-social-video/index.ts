@@ -13,8 +13,7 @@ const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
 // Must be generate-interior-video-v2 VideoModel keys; the generator prices and charges them.
 const SUPPORTED_MODELS = new Set<string>([
-  'kling-v4.0', 'gemini-omni-1.2-flash-1080p', 'wan-3.0-480p', 'wan-3.0-720p', 'wan-3.0-1080p',
-  'seedance-2.5-480p', 'seedance-2.5-720p',
+  'kling-v4.0', 'gemini-omni-1.2-flash-1080p', 'muse-video-2',
   'h3-max-768p', 'h3-max-480p',
   'ray-3.2-720p', 'ray-3.2-1080p',
 ]);
@@ -59,8 +58,7 @@ Deno.serve(withApiLogging('generate-social-video', async (req) => {
   const {
     prompt,
     source_image_url,
-    // Wan-only, forwarded to the generator, which is where they are SSRF-checked —
-    // this function never fetches them itself.
+    // Forwarded to the generator, which SSRF-checks them.
     reference_image_urls,
     // No default: an explicit pick is never swapped by the generator, so a defaulted model
     // could not fall back when its provider has no key (#540). Absent → the generator's
@@ -107,9 +105,7 @@ Deno.serve(withApiLogging('generate-social-video', async (req) => {
           source_image_url,
           prompt,
           aspect_ratio,
-          // The generator clamps per model (15s for Omni, 30s for Wan and Seedance). Clamping to 8
-          // here as well would have silently capped every Wan reel at 8 seconds — the
-          // exact thing Wan was added to fix.
+          // The generator clamps per model.
           duration_seconds,
           video_type: 'social_reel',
           ...(model ? { model } : {}),

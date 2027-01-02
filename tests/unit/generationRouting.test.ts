@@ -6,7 +6,7 @@ import {
   type GenerationTier,
 } from '../../supabase/functions/_shared/generation-routing.ts';
 
-const TIERS: GenerationTier[] = ['fast', 'grok', 'chatgpt'];
+const TIERS: GenerationTier[] = ['fast', 'grok', 'chatgpt', 'draft'];
 const ALL_MODES = [
   'text-to-image', 'image-edit', 'redesign', 'copy-style',
   'floor-plan-render', 'floor-plan-3d', 'floor-plan-text', 'materials-selection-board',
@@ -21,7 +21,7 @@ describe('generation routing', () => {
         const r = resolveGenerationRouting(mode, tier);
         expect(r.credits, `${mode}/${tier} credits`).toBe(GENERATION_CREDIT_COSTS[r.modelLabel]);
         // The label must name the provider that actually runs.
-        const expectedPrefix = { gemini: 'gemini-', grok: 'grok-', openai: 'gpt-' }[r.provider];
+        const expectedPrefix = { gemini: 'gemini-', grok: 'grok-', openai: 'gpt-', muse: 'muse-' }[r.provider];
         expect(r.modelLabel.startsWith(expectedPrefix), `${mode}/${tier} label ${r.modelLabel} vs provider ${r.provider}`).toBe(true);
       }
     }
@@ -87,6 +87,17 @@ describe('generation routing', () => {
     const multi = resolveGenerationRouting('text-to-image', 'chatgpt', { multiReference: true });
     expect(multi.provider).toBe('gemini');
     expect(multi.credits).toBe(GENERATION_CREDIT_COSTS[multi.modelLabel]);
+  });
+
+  it('runs the draft tier on Muse for single-image work, and on Gemini for everything else', () => {
+    for (const mode of ['text-to-image', 'image-edit', ...PRODUCT_MODES]) {
+      const r = resolveGenerationRouting(mode, 'draft');
+      expect([r.provider, r.modelLabel, r.pricingKey], mode).toEqual(['muse', 'muse-image-2', 'muse-image-2']);
+    }
+    for (const mode of ['copy-style', 'redesign', 'unstage', 'floor-plan-render', 'scene-render']) {
+      expect(resolveGenerationRouting(mode, 'draft').provider, mode).toBe('gemini');
+    }
+    expect(resolveGenerationRouting('image-edit', 'draft', { multiReference: true }).provider).toBe('gemini');
   });
 
   it('defaults to the cheap Gemini tier when no tier is given', () => {

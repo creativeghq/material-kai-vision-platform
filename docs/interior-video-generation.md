@@ -21,13 +21,9 @@ The `generate-interior-video-v2` edge function routes to the optimal AI video mo
 
 | Model | Credits | Max length | Audio | Best For |
 |---|---|---|---|---|
-| `gemini-omni-1.2-flash-1080p` | 30 | 15s | yes | The default while Google is the only configured provider; Google upscales it from 720p |
+| `gemini-omni-1.2-flash-1080p` | 30 | 15s | yes | Floor-plan flythroughs; Google upscales it from 720p |
 | `kling-v4.0` | 45 | 10s | no | Keeps the room exactly as photographed, 1080p. Takes about 4 minutes, so it is collected by cron |
-| `wan-3.0-480p` | 30 | 30s | yes | Long clips on a budget |
-| `wan-3.0-720p` | 55 | 30s | yes | The default long clip |
-| `wan-3.0-1080p` | 110 | 30s | yes | Long clips at full HD |
-| `seedance-2.5-480p` | 60 | 30s | yes | 30s in ONE pass, role-tagged references |
-| `seedance-2.5-720p` | 125 | 30s | yes | The same at 720p |
+| `muse-video-2` | 45 | 30s | yes | Walkthroughs of a photo, and any clip that must hold product photos in shot (up to 19 `reference_image_urls`). 720p, no end frame |
 | `h3-max-768p` | 25 | 15s | yes (stereo) | Social reels — the cheapest full clip, rendered in seconds |
 | `h3-max-480p` | 15 | 15s | yes (stereo) | The same at 480p, for drafts |
 | `ray-3.2-720p` | 20 | 10s | no | First-to-last frame: ending on a specific image |
@@ -37,12 +33,9 @@ Credit prices are floors, not preferences: each one covers the provider bill for
 clip of that model at the platform's declared 1.5x markup, checked by
 [tests/unit/videoCreditFloor.test.ts](../tests/unit/videoCreditFloor.test.ts).
 
-Routing per provider: Seedance and Wan go through the AI SDK inside
-`_shared/ai-client.ts` (`@ai-sdk/bytedance@1` and
-`@ai-sdk/alibaba@1` — each pinned to its **spec-v3** major, which is the one
-`npm:ai@6` accepts; a spec-v4 package throws `AI_UnsupportedModelVersionError` before the
-request is built). Gemini Omni uses Google's API, Ray goes direct to Luma (below), and Kling 4.0 is the
-only Replicate model here.
+Routing per provider: H3 Max and Muse Video 2 run on fal's queue through one helper (`_falVideo` in
+`_shared/ai-client.ts`), Gemini Omni uses Google's API, Ray goes direct to Luma (below), and Kling 4.0
+is the only Replicate model here.
 
 **Luma Ray3.2 is raw REST, and not because no provider exists.** `@ai-sdk/luma` exposes exactly
 two model ids — `photon-1` and `photon-flash-1` — which Luma's own model page says no longer
@@ -69,19 +62,17 @@ is published under the `minimax` owner at `https://queue.fal.run/minimax/h3-max/
 It also sends `duration` as the string `"15s"` where the schema requires an integer, and knows
 nothing of the REQUIRED `prompt_expansion_mode`. Three overrides deep it maps nothing we want.
 
-**Wan vs Seedance** — they overlap at 30 seconds with sound, and the difference is what happens to
-the references. wan3 takes at most 5, and refuses them ALONGSIDE a source frame — `references_dropped`
-in the response is what was refused, the same contract H3 Max has. Seedance tags each input with a ROLE
-(`first_frame`, `last_frame`, `reference_image`) and generates the whole clip in a single pass
-rather than extending, which is what holds a specific product in shot end to end. Wan is cheaper
-per second; Seedance is the one to reach for when the thing on screen has to be *the* thing.
+**Muse Video 2 has two fal endpoints on one app.** Without references the source is the first frame
+(`image-to-video`). With references the source becomes `@Image1`, the scene, and the rest are named in
+the prompt as the products to keep (`reference-to-video`). In the 2027-01-02 test on our own pictures it
+kept the room and the product, but another object in the room changed shape in the reference clip, so a
+customer clip needs a look before it is sent. It costs $0.08 a second and the fee is flat, so an unstated
+length gets 30 seconds for a walkthrough and 15 for anything else. A long clip outruns the call and is
+collected by cron.
 
-**Wan moved onto `@ai-sdk/alibaba` on 2026-08-29**, and the move corrected three things the
-hand-written REST client had wrong: the model id (`wan3.0-video-prime` → the documented
-`wan3.0-video`), the body shape (`img_url`/`ref_images` → `media[]` with a role per entry), and
-the rate ($0.068/$0.14/$0.28 → $0.05/$0.10/$0.20 per second). None of the three could have
-failed a test: no Wan call had ever been verified against a funded key. The credit prices fell
-out of the corrected rate — 40/80/155 → 30/55/110.
+**Considered and not added (2027-01-02)**: Seedance 2.6 (moved the camera less than Muse in the same test
+and added nothing over it) and Wan 3.0 / Seedance 2.5 (removed: no key was ever deployed, no clip was ever
+made).
 
 ---
 
@@ -91,17 +82,17 @@ If you pass `video_type` without `model`, the function auto-selects:
 
 | Video Type | Auto-Selected Model |
 |---|---|
-| `walkthrough` | `wan-3.0-720p` |
-| `floorplan_flythrough` | `wan-3.0-720p` |
+| `walkthrough` | `muse-video-2` |
+| `floorplan_flythrough` | `gemini-omni-1.2-flash-1080p` |
 | `product_spotlight` | `kling-v4.0` |
 | `before_after` | `ray-3.2-720p` |
 | `social_reel` | `h3-max-768p` |
 
-The types that most needed length and sound default to a 30-second scored model; an 8-second
-silent clip is not a walkthrough. A **reel** is the exception and goes to H3 Max: 15 seconds
-with stereo audio for 25 credits, against 80 for twice the footage nobody watches on a
-phone — and rendered in seconds rather than minutes, which is what makes a retry cheap.
-not a default.
+`reference_image_urls` move the default to `muse-video-2`, and an end frame (`last_frame_url`) moves it to
+the `before_after` order, because only Ray, H3 Max and Kling can land on one. The order and its fallbacks
+are `preferredVideoModels` in `_shared/video-models.ts`; a provider with no key is skipped.
+
+A **reel** goes to H3 Max: 15 seconds with stereo audio for 25 credits, rendered in seconds.
 
 ---
 
@@ -172,9 +163,9 @@ Poll with `GET /functions/v1/generate-interior-video-v2?job_id=<uuid>` until `st
 
 ## Async Polling Pattern
 
-Kling 4.0 takes about 4 minutes, longer than the call waits (50s). H3 Max usually finishes inside its 60s, but a busy queue can hold it longer. Both are collected the same way:
+Kling 4.0 takes about 4 minutes, longer than the call waits (50s). H3 Max usually finishes inside its 60s, but a busy queue can hold it longer, and a 30-second Muse clip took 82s in testing. All are collected the same way:
 
-1. The response returns `job_id` and `status: 'processing'`; `replicate_prediction_id` (Kling) or `fal_request_id` (H3 Max) is stored on `generation_videos`.
+1. The response returns `job_id` and `status: 'processing'`; `replicate_prediction_id` (Kling) or `fal_request_id` (H3 Max, Muse) is stored on `generation_videos`.
 2. pg_cron `generation-videos-collect` calls `{ action: 'collect' }` every minute while such a job exists.
 3. On success the video is stored in our bucket, the billing row is written, the post (if any) gets the video, and the `video_generation_completed` flow notifies the user. On failure the credits are refunded.
 
@@ -220,8 +211,7 @@ For social-media-specific short videos, the separate `generate-social-video` edg
 | `h3-max-768p` (delegated) — **the default** | 25 |
 | `h3-max-480p` (delegated) | 15 |
 | `kling-v4.0` (delegated) | 45 |
-| `wan-3.0-480p` / `720p` / `1080p` (delegated) | 30 / 55 / 110 |
-| `seedance-2.5-480p` / `720p` (delegated) | 60 / 125 |
+| `muse-video-2` (delegated) — the default when product photos are passed | 45 |
 
 ```
 POST /functions/v1/generate-social-video

@@ -71,8 +71,6 @@ describe('the audit asks for the SAME key name the callers read', () => {
    */
   const CALLER_KEY_BY_PROVIDER: Record<string, string> = {
     google: 'GOOGLE_GENERATIVE_AI_API_KEY',
-    alibaba: 'DASHSCOPE_API_KEY',
-    bytedance: 'ARK_API_KEY',
     luma: 'LUMA_API_KEY',
     fal: 'FAL_KEY',
     xai: 'XAI_API_KEY',

@@ -17,19 +17,8 @@ const PROVIDER_USD_PER_SECOND: Record<string, number> = {
   'gemini-omni-1.2-flash-1080p': 0.1043,
   // Kling 4.0 on Replicate, 1080p from a start image.
   'kling-v4.0': 0.235,
-  // Wan3.0 (model id wan3.0-video), one row per tier — the rate differs 4x across them, so a
-  // single averaged entry here would pass the floor for 1080p while underpricing it.
-  // Corrected 2026-08-29 from 0.068/0.14/0.28, which was the rate for wan3.0-video-prime — an
-  // id absent from Alibaba own model page. We had never been on the documented model.
-  'wan-3.0-480p': 0.05,
-  'wan-3.0-720p': 0.10,
-  'wan-3.0-1080p': 0.20,
-  // Seedance 2.5 over BytePlus ModelArk. Ark bills by TOKEN — width x height x fps x
-  // seconds / 1024, at $10.70/M with no video input — so these per-second rates are a
-  // DERIVATION, not a quote: at 24fps, 480p is 9,608 tok/s and 720p is 21,600 tok/s.
-  // If the token rate moves, recompute; do not nudge these until the test passes.
-  'seedance-2.5-480p': 0.104,
-  'seedance-2.5-720p': 0.232,
+  // Muse Video 2 on fal, 720p, same rate with and without references.
+  'muse-video-2': 0.08,
   // H3 Max on fal — fal Research's post-trained H3, which replaced `minimax-h3` on
   // 2026-08-30 (#396). One row per resolution because fal takes the tier as a real
   // parameter and bills it differently; `@ai-sdk/minimax` could not request one at all,
