@@ -35,7 +35,7 @@ export const createManageSupplierSitesTool = (userId: string, workspaceId: strin
       return JSON.stringify({
         success: true, query: args.query ?? null, count: sites.length, sites: sites.slice(0, 50),
         note: sites.length
-          ? 'The sign-in details are in CRM → Supplier Sites. You cannot read a password.'
+          ? 'The sign-in details are on the company page in the CRM, under B2B Login. You cannot read a password.'
           : 'No saved supplier site matches. That says nothing about whether such a supplier exists.',
       });
     }
@@ -48,7 +48,7 @@ export const createManageSupplierSitesTool = (userId: string, workspaceId: strin
       return stageApproval(onChunk, {
         tool: 'manage_supplier_sites', toolkit_id: 'crm', input,
         title: `Save ${args.url} for ${r.company.name}?`,
-        summary: `Sells: ${args.sells ?? 'not given'}. Username: ${args.username ?? 'not given'}. Add the password yourself in CRM → Supplier Sites.`,
+        summary: `Sells: ${args.sells ?? 'not given'}. Username: ${args.username ?? 'not given'}. Add the password yourself on the company page, under B2B Login.`,
       });
     }
     const { error } = await db.rpc('save_supplier_site', {
@@ -56,10 +56,10 @@ export const createManageSupplierSitesTool = (userId: string, workspaceId: strin
       p_customer_number: args.customer_number ?? null, p_sells: args.sells ?? null, p_notes: null, p_password: null,
     });
     if (error) return refuse(error.message);
-    return JSON.stringify({ success: true, company: r.company.name, next: 'The password is added by the user in CRM → Supplier Sites.' });
+    return JSON.stringify({ success: true, company: r.company.name, next: 'The password is added by the user on the company page, under B2B Login.' });
   }, {
     name: 'manage_supplier_sites',
-    description: 'Supplier websites where we buy with a business (B2B) login. "find" returns the sites for a category, product or brand, for example "electrical" or "cables"; use it when the catalogue has no match for something we want to buy, or when asked where we can buy it. "add" saves a site for a company already in the CRM. Never ask for a password or repeat one: the user types it in CRM → Supplier Sites.',
+    description: 'Supplier websites where we buy with a business (B2B) login. "find" returns the sites for a category, product or brand, for example "electrical" or "cables"; use it when the catalogue has no match for something we want to buy, or when asked where we can buy it. "add" saves a site for a company already in the CRM. Never ask for a password or repeat one: the user types it on the company page, under B2B Login.',
     schema: z.object({
       action: z.enum(['find', 'add']).describe('What to do'),
       query: z.string().max(200).optional().describe('find: category, product, brand or site name, in English as categories are. Omit for all'),

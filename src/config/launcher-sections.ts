@@ -16,7 +16,7 @@ import {
   Wand2, Lightbulb, ListChecks, PauseCircle, Workflow,
   Share2, Globe, Coins, CreditCard, ScanLine, MessagesSquare,
   Link2, FileSearch, Layers, BadgeCheck, Bot,
-  Bell, Inbox, Images, Gift, Clapperboard, KeyRound,
+  Bell, Inbox, Images, Gift, Clapperboard,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HubId } from './nav-items';
@@ -102,7 +102,6 @@ export const LAUNCHER_SECTIONS: Record<string, LauncherSection[]> = {
     { label: 'Contacts', to: '/crm?tab=contacts', icon: Contact },
     { label: 'Companies', to: '/crm?tab=companies', icon: Building2 },
     { label: 'Merchandise', to: '/crm?tab=merchandise', icon: Gift },
-    { label: 'Supplier Sites', to: '/crm?tab=supplier_sites', icon: KeyRound },
     { label: 'Categories', to: '/crm?tab=categories', icon: Tags },
     { label: 'Settings', to: '/crm?tab=settings', icon: Settings, requireAnyCapability: ['workspace.manage'] },
   ],

@@ -45,7 +45,6 @@ const TABBED_PAGES: Record<string, string> = {
   '/admin/ai-configs': 'src/components/Admin/AgentConfigs/AgentConfigsPage.tsx',
   '/quotes': 'src/modules/quotes/pages/QuotesPage.tsx',
   '/finance': 'src/modules/finance/routes.ts',
-  '/crm': 'src/modules/crm/routes.ts',
   '/admin/materials-data': 'src/components/Admin/MaterialsData/MaterialsDataPage.tsx',
   '/admin/agent-ops': 'src/components/Admin/HQ/AgentOpsPage.tsx',
   '/google-ads': 'src/modules/google-ads/pages/GoogleAdsPage.tsx',

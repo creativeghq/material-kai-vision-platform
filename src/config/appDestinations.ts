@@ -39,7 +39,6 @@ export const APP_DESTINATIONS: readonly AppDestination[] = [
   { id: 'inbox-email-rules', breadcrumb: 'Inbox → Settings → Email Rules', route: '/inbox?settings=rules', aliases: ['Settings → Email Rules', 'Inbox → Rules', 'Inbox → Email Rules'] },
   { id: 'inbox-settings', breadcrumb: 'Inbox → Settings', route: '/inbox?settings=assistant' },
   { id: 'cockpit', breadcrumb: 'Agent Hub → Cockpit', route: '/agent-hub?view=cockpit', aliases: ['JARVIS → Cockpit'] },
-  { id: 'supplier-sites', breadcrumb: 'CRM → Supplier Sites', route: '/crm?tab=supplier_sites' },
   { id: 'team', breadcrumb: 'Profile → Team', route: '/profile?tab=team' },
   { id: 'agent-lessons', breadcrumb: 'Profile → Agent Lessons', route: '/profile?tab=agent-lessons' },
   // Calendar and Appointments are SECTIONS of the Schedule tab now, and the breadcrumb keeps

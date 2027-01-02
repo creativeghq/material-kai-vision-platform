@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { inboxComposeEmailUrl } from '@/pages/Inbox/composeLink';
 import { Users, Building2, Image as ImageIcon, Trash2, Tags, Plus, Kanban, UserPlus, Settings, Gift, Globe, KeyRound, FilterX, RefreshCw } from 'lucide-react';
 import { MerchandiseCard } from '@/modules/crm/components/MerchandiseCard';
-import { SupplierSitesCard } from '@/modules/crm/components/SupplierSitesCard';
+import { supplierSitesService } from '@/modules/crm/services/supplierSitesService';
+import { httpUrlOrNull } from '@/utils/safeUrl';
 import { CustomFieldsManager } from '@/components/business/custom-fields/CustomFieldsManager';
 import { useCustomFieldColumns } from '@/components/business/custom-fields/CustomFieldColumns';
 import { customFieldFilterSpecs, useCustomFieldFilters, useCustomFieldMatchIds } from '@/components/business/custom-fields/customFieldFilters';
@@ -51,7 +52,7 @@ import { HubCellEmpty, HubCellLink, HubEmptyState } from '@/components/core/hub'
 // Pipeline renders FIRST, but contacts is the landing tab: bare `/crm` is the main nav target,
 // and defaulting to a module-gated tab would show an upsell as the front door of a free module.
 const TAB_VALUES = [
-  CRM_TAB.pipeline, CRM_TAB.leads, CRM_TAB.users, CRM_TAB.contacts, CRM_TAB.companies, CRM_TAB.merchandise, CRM_TAB.supplierSites, CRM_TAB.categories, CRM_TAB.settings,
+  CRM_TAB.pipeline, CRM_TAB.leads, CRM_TAB.users, CRM_TAB.contacts, CRM_TAB.companies, CRM_TAB.merchandise, CRM_TAB.categories, CRM_TAB.settings,
 ] as const;
 type TabValue = typeof TAB_VALUES[number];
 
@@ -180,6 +181,7 @@ export const CRMManagement: React.FC = () => {
   // Industry is a `kind='industry'` CRM category; filtering by it is the same
   // membership lookup as the generic category filter, kept in its own set.
   const [companyIndustryIds, setCompanyIndustryIds] = useState<Set<string> | null>(null);
+  const [b2bUrls, setB2bUrls] = useState<Map<string, string>>(new Map());
   // The contacts "company" filter is by attached-business NAME, which lives across the
   // crm_company_contacts junction. Resolve it to a contact-id allowlist and reuse the
   // same server-side `ids` param as the category filters, rather than teaching the list
@@ -222,8 +224,8 @@ export const CRMManagement: React.FC = () => {
     () => intersectIds(contactCatIds, contactCfMatch.ids),
     [contactCatIds, contactCfMatch.ids]);
   const companyIdsFilter = useMemo(
-    () => intersectIds(companyCatIds, companyIndustryIds, companyCfMatch.ids),
-    [companyCatIds, companyIndustryIds, companyCfMatch.ids]);
+    () => intersectIds(companyCatIds, companyIndustryIds, companyCfMatch.ids, str(companyValues.b2b_login) ? new Set(b2bUrls.keys()) : null),
+    [companyCatIds, companyIndustryIds, companyCfMatch.ids, companyValues.b2b_login, b2bUrls]);
 
   // The pass-through filter fields (no accessor, no column) are read straight out of the
   // values bag here — this is the only place they are interpreted.
@@ -310,6 +312,15 @@ export const CRMManagement: React.FC = () => {
   }, [activeWorkspaceId, filterReload]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadCategories(); }, [activeWorkspaceId, filterReload]);
+
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+    let cancelled = false;
+    supplierSitesService.list(activeWorkspaceId)
+      .then((sites) => { if (!cancelled) setB2bUrls(new Map(sites.map((s) => [s.company_id, s.url]))); })
+      .catch((e) => { if (!cancelled) setFilterError(`B2B logins could not be loaded: ${getErrorMessage(e)}`); });
+    return () => { cancelled = true; };
+  }, [activeWorkspaceId, filterReload]);
 
   // Re-fetch whenever the page or any server-side filter changes.
   useEffect(() => { if (activeWorkspaceId && !contactCfMatch.pending) void loadContacts(); }, [activeWorkspaceId, loadContacts, contactCfMatch.pending]);
@@ -575,7 +586,6 @@ export const CRMManagement: React.FC = () => {
             <TabsTrigger value="contacts"><Building2 className="h-4 w-4 mr-2" />Contacts</TabsTrigger>
             <TabsTrigger value="companies"><Building2 className="h-4 w-4 mr-2" />Companies</TabsTrigger>
             <TabsTrigger value="merchandise"><Gift className="h-4 w-4 mr-2" />Merchandise</TabsTrigger>
-            <TabsTrigger value="supplier_sites"><KeyRound className="h-4 w-4 mr-2" />Supplier Sites</TabsTrigger>
             <TabsTrigger value="categories"><Tags className="h-4 w-4 mr-2" />Categories</TabsTrigger>
             {isWsAdmin && <TabsTrigger value="settings"><Settings className="h-4 w-4 mr-2" />Settings</TabsTrigger>}
           </TabsList>
@@ -722,10 +732,6 @@ export const CRMManagement: React.FC = () => {
             {activeWorkspaceId && <MerchandiseCard workspaceId={activeWorkspaceId} />}
           </TabsContent>
 
-          <TabsContent value="supplier_sites" className="space-y-4 mt-6">
-            {activeWorkspaceId && <SupplierSitesCard workspaceId={activeWorkspaceId} />}
-          </TabsContent>
-
           {/* Companies Tab */}
           <TabsContent value="companies" className="space-y-4 mt-6">
             <div className="space-y-3">
@@ -826,6 +832,12 @@ export const CRMManagement: React.FC = () => {
                                 </HubCellLink>
                                 {company.commercial_title && company.commercial_title.trim().toLowerCase() !== (company.name || '').trim().toLowerCase() && (
                                   <div className="truncate text-sm font-normal text-muted-foreground">{company.commercial_title}</div>
+                                )}
+                                {httpUrlOrNull(b2bUrls.get(company.id)) && (
+                                  <a href={httpUrlOrNull(b2bUrls.get(company.id))!} target="_blank" rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-xs font-normal text-[hsl(var(--accent-text))] hover:underline">
+                                    <KeyRound className="h-3 w-3" /> B2B Site
+                                  </a>
                                 )}
                               </div>
                             </div>

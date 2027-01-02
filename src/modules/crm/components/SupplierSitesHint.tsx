@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/core/ui/c
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { httpUrlOrNull } from '@/utils/safeUrl';
+import { filterUrl } from '@/components/core/filters/filterUrl';
+import { CRM_COMPANY_FILTER_KEY } from '@/modules/crm/routes';
 import { supplierSitesService, type SupplierSite } from '@/modules/crm/services/supplierSitesService';
 
 const SHOWN = 5;
@@ -34,7 +36,7 @@ export const SupplierSitesHint: React.FC<{ query: string }> = ({ query }) => {
   return (
     <Card>
       <CardHeader className="border-b border-hairline px-5 py-3">
-        <CardTitle className="flex items-center gap-2"><KeyRound className="h-4 w-4 text-muted-foreground" /> Also Check These Supplier Sites</CardTitle>
+        <CardTitle className="flex items-center gap-2"><KeyRound className="h-4 w-4 text-muted-foreground" /> Suppliers We Buy From Online</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <ul className="divide-y divide-hairline">
@@ -42,7 +44,7 @@ export const SupplierSitesHint: React.FC<{ query: string }> = ({ query }) => {
             const href = httpUrlOrNull(s.url);
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
-                <Link to={`/crm/companies/${s.company_id}?tab=details&section=factory`} className="font-semibold hover:underline">{s.label || s.company}</Link>
+                <Link to={`/crm/companies/${s.company_id}?tab=details`} className="font-semibold hover:underline">{s.label || s.company}</Link>
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">{s.sells || s.categories.map((c) => c.name).join(', ')}</span>
                 {href && (
                   <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[hsl(var(--accent-text))] hover:underline">
@@ -55,7 +57,7 @@ export const SupplierSitesHint: React.FC<{ query: string }> = ({ query }) => {
         </ul>
         {sites.length > SHOWN && (
           <p className="border-t border-hairline px-5 py-2.5 text-xs">
-            <Link to="/crm?tab=supplier_sites" className="text-[hsl(var(--accent-text))] hover:underline">See all {sites.length} in Supplier Sites</Link>
+            <Link to={filterUrl('/crm?tab=companies', CRM_COMPANY_FILTER_KEY, { b2b_login: 'yes' })} className="text-[hsl(var(--accent-text))] hover:underline">See all companies with a B2B login</Link>
           </p>
         )}
       </CardContent>

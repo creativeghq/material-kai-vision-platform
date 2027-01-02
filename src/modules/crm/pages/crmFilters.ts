@@ -145,6 +145,7 @@ export function buildCompanyFilters(ctx: {
           options: ctx.professionOptions,
         },
         { key: 'kind', type: 'select', label: 'Relationship', options: kindOptions },
+        { key: 'b2b_login', type: 'select', label: 'B2B Login', options: [{ value: 'yes', label: 'Has a Login' }] },
       ],
     },
     {

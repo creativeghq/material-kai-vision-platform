@@ -129,9 +129,9 @@ export const CUSTOMERS_TOOLKITS: ToolkitDefinition[] = [
         run: { tool: 'manage_merchandise', fixedArgs: { action: 'list' } },
       },
       {
-        label: 'Supplier Sites', description: 'Where we buy online with a business login', icon: 'Globe',
+        label: 'B2B Logins', description: 'Suppliers we buy from online', icon: 'Globe',
         prompt: 'Which supplier websites do we buy from?',
-        done: 'Here are the supplier sites we have a login for.',
+        done: 'Here are the suppliers we have a B2B login for.',
         promptTemplate: 'Which supplier websites do we buy from?',
         run: { tool: 'manage_supplier_sites', fixedArgs: { action: 'find' } },
       },

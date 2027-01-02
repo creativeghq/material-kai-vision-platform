@@ -183,7 +183,7 @@ export const AGENT_RESULT_TITLES: Record<string, string> = {
   service_visits_invoiced: 'Draft Invoice Created',
   customer_problem_reports: 'Problems Customers Reported',
   merchandise_list: 'Merchandise',
-  supplier_sites_list: 'Supplier Sites',
+  supplier_sites_list: 'Suppliers With a B2B Login',
   warranty_programs_list: 'Warranty Programs',
   warranty_terms_ready: 'Warranty Terms',
   warranty_units_list: 'Units and Their Cover',
