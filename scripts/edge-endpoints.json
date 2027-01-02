@@ -292,9 +292,46 @@
             "type": "object",
             "required": false,
             "desc": "living photo only: {x, y}, the middle of the moving area, 0..1 of the photo"
+          },
+          {
+            "name": "film",
+            "type": "object",
+            "required": false,
+            "desc": "{story: string, shots: [{shot, copy, photos[], say?, cut?, move?, detail?, footage?: moving|full_hd, marks?}]}; for a premium film only. Scenes that stay the same keep their filmed clip"
           }
         ],
         "response": "{success: boolean, status: 'rendering', credits_used: number}"
+      },
+      {
+        "name": "save_film",
+        "summary": "Save the script of a premium film while its plan is a draft. Free; nothing is made.",
+        "params": [
+          {
+            "name": "asset_id",
+            "type": "string",
+            "required": true,
+            "desc": "creative_assets id of a planned premium film"
+          },
+          {
+            "name": "film",
+            "type": "object",
+            "required": true,
+            "desc": "{story: string, shots: [{shot, copy, photos[], say?, cut?, move?, detail?, footage?: moving|full_hd, marks?}]}; for a premium film only"
+          },
+          {
+            "name": "settings",
+            "type": "object",
+            "required": false,
+            "desc": "{style, tempo, sound, music}"
+          },
+          {
+            "name": "voice",
+            "type": "object",
+            "required": false,
+            "desc": "{voice: slug from creative_video_voices}"
+          }
+        ],
+        "response": "{success: boolean, estimated_credits: number}"
       },
       {
         "name": "status",
@@ -307,7 +344,7 @@
             "desc": "creative_assets id of a template video"
           }
         ],
-        "response": "{success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}"
+        "response": "{success: boolean, status: string, checking?: boolean, video_url?: string, post_id?: string, error?: string, refunded?: number}"
       },
       {
         "name": "cover",

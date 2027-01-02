@@ -4315,6 +4315,7 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
         "type": "string",
         "enum": [
           "start",
+          "save_film",
           "status",
           "cover",
           "shapes",
@@ -4347,6 +4348,14 @@ export const PLATFORM_API_CATALOG: readonly PlatformApiEndpoint[] = [
       "focus": {
         "type": "object",
         "description": "living photo only: {x, y}, the middle of the moving area, 0..1 of the photo"
+      },
+      "film": {
+        "type": "object",
+        "description": "{story: string, shots: [{shot, copy, photos[], say?, cut?, move?, detail?, footage?: moving|full_hd, marks?}]}; for a pr"
+      },
+      "voice": {
+        "type": "object",
+        "description": "{voice: slug from creative_video_voices}"
       },
       "cover_at": {
         "type": "number",

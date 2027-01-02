@@ -627,7 +627,7 @@
         ],
         "summary": "Make a Creative Studio template video: the workspace's own photos and words, in its brand, as an MP4",
         "operationId": "post_render_template_video",
-        "description": "Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. The asset is a `creative_assets` row of kind `video` whose layout names a `creative_video_templates` slug; its plan must be approved. `start` reviews changed wording, claims the asset, debits `creative-template-video` and hands the scene to the render service (about a minute); a failed start is refunded. `status` collects the finished file: it is stored, put on the group's draft post (or opens one) and the asset is marked done; a failed render is refunded once and an earlier version stays in place. Photos must be PUBLIC objects in this project's storage.\n\n**Actions** (`action` in the body):\n- `start` — Render the video, optionally with new words or movement. When the layout asks for footage, an AI clip of the photo is made first (about a minute more). → `{success: boolean, status: 'rendering', credits_used: number}`\n- `status` — Collect the video when it is finished. → `{success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}`\n- `cover` — Choose the picture shown before a finished video plays. Free. → `{success: boolean, cover_url: string}`\n- `shapes` — Make a template video again in other shapes, one new asset each; each is charged like start. → `{success: boolean, started: string[], problems: string[]}`\n- `use_on_post` — Put a finished video and its cover on the draft post of its group. Free. → `{success: boolean, post_id: string}`\n- `critique` — A fresh reviewer looks at stills of a finished video and names the one change that would help most. Debits `creative-video-critique`; asking again about the same video is free, and a video already improved once is refused. → `{success: boolean, critique: {note: string, keep: boolean, leave_at: number|null, change: {field, value}|null, apply_credits: number|null}}`\n- `apply_critique` — Render the video again with the reviewer's change. → `{success: boolean, status: 'rendering', credits_used: number}`\n- `openings` — Write competing first lines and keep the best three. Debits `creative-video-openings`. → `{success: boolean, openings: {written_at: string, lines: [{text, why}]}, now: string|null}`\n- `use_openings` — Use one offered first line, or two: the second becomes another video with its own draft post. On a draft plan only the plan changes. → `{success: boolean, started: number, planned: boolean}`",
+        "description": "Requires the `creative-studio` module and `marketing.seo` on the asset's workspace. The asset is a `creative_assets` row of kind `video` whose layout names a `creative_video_templates` slug; its plan must be approved. `start` reviews changed wording, claims the asset, debits `creative-template-video` and hands the scene to the render service (about a minute); a failed start is refunded. `status` collects the finished file: it is stored, put on the group's draft post (or opens one) and the asset is marked done; a failed render is refunded once and an earlier version stays in place. Photos must be PUBLIC objects in this project's storage.\n\n**Actions** (`action` in the body):\n- `start` — Render the video, optionally with new words or movement. When the layout asks for footage, an AI clip of the photo is made first (about a minute more). → `{success: boolean, status: 'rendering', credits_used: number}`\n- `save_film` — Save the script of a premium film while its plan is a draft. Free; nothing is made. → `{success: boolean, estimated_credits: number}`\n- `status` — Collect the video when it is finished. → `{success: boolean, status: string, checking?: boolean, video_url?: string, post_id?: string, error?: string, refunded?: number}`\n- `cover` — Choose the picture shown before a finished video plays. Free. → `{success: boolean, cover_url: string}`\n- `shapes` — Make a template video again in other shapes, one new asset each; each is charged like start. → `{success: boolean, started: string[], problems: string[]}`\n- `use_on_post` — Put a finished video and its cover on the draft post of its group. Free. → `{success: boolean, post_id: string}`\n- `critique` — A fresh reviewer looks at stills of a finished video and names the one change that would help most. Debits `creative-video-critique`; asking again about the same video is free, and a video already improved once is refused. → `{success: boolean, critique: {note: string, keep: boolean, leave_at: number|null, change: {field, value}|null, apply_credits: number|null}}`\n- `apply_critique` — Render the video again with the reviewer's change. → `{success: boolean, status: 'rendering', credits_used: number}`\n- `openings` — Write competing first lines and keep the best three. Debits `creative-video-openings`. → `{success: boolean, openings: {written_at: string, lines: [{text, why}]}, now: string|null}`\n- `use_openings` — Use one offered first line, or two: the second becomes another video with its own draft post. On a draft plan only the plan changes. → `{success: boolean, started: number, planned: boolean}`",
         "security": [
           {
             "supabaseJwt": []
@@ -730,9 +730,47 @@
                       "focus": {
                         "type": "object",
                         "description": "living photo only: {x, y}, the middle of the moving area, 0..1 of the photo"
+                      },
+                      "film": {
+                        "type": "object",
+                        "description": "{story: string, shots: [{shot, copy, photos[], say?, cut?, move?, detail?, footage?: moving|full_hd, marks?}]}; for a premium film only. Scenes that stay the same keep their filmed clip"
                       }
                     },
                     "description": "Returns: {success: boolean, status: 'rendering', credits_used: number}"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "asset_id",
+                      "film"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "save_film"
+                        ],
+                        "description": "Save the script of a premium film while its plan is a draft. Free; nothing is made."
+                      },
+                      "asset_id": {
+                        "type": "string",
+                        "description": "creative_assets id of a planned premium film"
+                      },
+                      "film": {
+                        "type": "object",
+                        "description": "{story: string, shots: [{shot, copy, photos[], say?, cut?, move?, detail?, footage?: moving|full_hd, marks?}]}; for a premium film only"
+                      },
+                      "settings": {
+                        "type": "object",
+                        "description": "{style, tempo, sound, music}"
+                      },
+                      "voice": {
+                        "type": "object",
+                        "description": "{voice: slug from creative_video_voices}"
+                      }
+                    },
+                    "description": "Returns: {success: boolean, estimated_credits: number}"
                   },
                   {
                     "type": "object",
@@ -753,7 +791,7 @@
                         "description": "creative_assets id of a template video"
                       }
                     },
-                    "description": "Returns: {success: boolean, status: string, video_url?: string, post_id?: string, error?: string, refunded?: number}"
+                    "description": "Returns: {success: boolean, status: string, checking?: boolean, video_url?: string, post_id?: string, error?: string, refunded?: number}"
                   },
                   {
                     "type": "object",
