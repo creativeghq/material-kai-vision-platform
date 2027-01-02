@@ -654,7 +654,6 @@ interface QueueEntry {
 
 interface CrawlPlan {
   sitemapUrl: string;
-  seenAt: string;
   discovered: number;
   cap: number;
   capped: boolean;
@@ -758,7 +757,7 @@ async function planCrawl(
   const cap = Math.min(website.max_pages || 50, MAX_PAGES_HARD_CAP);
   const listing = await syncSitemapListing(supabase, website, focus, true);
   if ('error' in listing) return listing;
-  const { sitemapUrl, seenAt, urls, editorial, alreadyRead } = listing;
+  const { sitemapUrl, urls, editorial, alreadyRead } = listing;
   const writes = 1;
   const writeFailures = listing.writeError ? 1 : 0;
   const firstWriteError = listing.writeError;
@@ -770,7 +769,7 @@ async function planCrawl(
       .slice(0, MAX_FETCH_PER_RUN)
       .map((url) => ({ url, reason: 'topic', keywords: null, best_position: null, impressions: null, clicks: null }));
     return {
-      sitemapUrl, seenAt, cap, queue, writes, writeFailures, firstWriteError,
+      sitemapUrl, cap, queue, writes, writeFailures, firstWriteError,
       discovered: discoveredTotal,
       capped: listing.capped,
     };
@@ -844,7 +843,7 @@ async function planCrawl(
   }
 
   return {
-    sitemapUrl, seenAt, cap, queue, writes, writeFailures, firstWriteError,
+    sitemapUrl, cap, queue, writes, writeFailures, firstWriteError,
     discovered: discoveredTotal,
     capped: listing.capped,
   };
@@ -868,7 +867,7 @@ async function refetchPlan(
     url: r.url, reason: 'manual', keywords: null, best_position: null, impressions: null, clicks: null,
   }));
   return {
-    sitemapUrl: website.sitemap_url ?? '', seenAt: new Date().toISOString(),
+    sitemapUrl: website.sitemap_url ?? '',
     discovered: queue.length, cap: queue.length, capped: false, queue,
     writes: 0, writeFailures: 0, firstWriteError: null, manual: true,
   };
@@ -922,7 +921,7 @@ async function executeCrawl(
       const dead = s.liveness?.liveness === 'redirected' || s.liveness?.liveness === 'gone';
       const { error } = await supabase.from('user_website_pages').upsert({
         website_id: websiteId, user_id: userId, url: entry.url,
-        ...(plan.manual ? {} : { last_seen_in_sitemap: plan.seenAt, is_active: !dead }),
+        ...(plan.manual ? {} : { is_active: !dead }),
         ...(dead ? { is_active: false } : {}),
         ...(s.http_status ? { http_status: s.http_status } : {}),
         ...(s.http_status || isBackfill ? { fetched_at: now } : {}),
@@ -967,7 +966,7 @@ async function executeCrawl(
       }),
       embedding: embedding as unknown,
       http_status: s.http_status,
-      ...(plan.manual ? {} : { last_seen_in_sitemap: plan.seenAt, is_active: true }),
+      ...(plan.manual ? {} : { is_active: true }),
       ...(s.liveness ? { liveness: s.liveness.liveness, redirect_to: null, liveness_checked_at: now } : {}),
       ...(s.liveness?.schema_types ? { schema_types: s.liveness.schema_types } : {}),
       fetched_at: now,

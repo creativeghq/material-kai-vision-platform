@@ -22,6 +22,10 @@ describe('page check (#626)', () => {
     expect(crawl).toMatch(/syncSitemapListing\(supabase, website, focus, true\)/);
   });
 
+  it('only the sitemap read says what the sitemap lists: a page read that stamps it hides every other page', () => {
+    expect(crawl).not.toMatch(/last_seen_in_sitemap\s*:/);
+  });
+
   it('the agent reads the page check with the family report', () => {
     const arm = tools.slice(tools.indexOf("case 'families'"), tools.indexOf("case 'cannibalisation'"));
     expect(arm).toContain("rpc('get_website_page_check'");
