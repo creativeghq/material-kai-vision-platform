@@ -438,6 +438,12 @@ Stage 5 (Validation): Counts 45 chunks, 12 images, 3 tables — all linked via p
 
 **Text the reader invents.** On icons and empty cells PaddleOCR-VL writes "The image is too blurry to recognize any text content" or Chinese phrases. `drop_invented_text` removes the sentence always, and Chinese when the page carries Latin or Greek text, before the text is stored.
 
+**How sharp a photo really is.** PyMuPDF gives the stored width and height of a picture. A picture placed on its side (half the photos of the Geotiles catalogue) has them swapped on the page, so `_embedded_images` swaps them back before it computes the resolution. Without that, a 150 dpi photo read as 68 dpi and was cropped at under half its size. `assess_source_quality` judges a photo by its total pixels (400 x 400 worth, short side at least 200), so a narrow plank is not called small.
+
+**Repairs of small photos.** Image sourcing looks for the maker's own photo first, then asks Gemini to repair. There is no plain clean-up: the old one kept about a third of the fine detail. `repair_is_faithful` refuses a repair that changes the picture or keeps less than 70 percent of its detail. When Gemini cannot run, the crop stays as the PDF holds it with `image_quality.retry_repair`, and the next sourcing run tries again. A maker photo named after another series moves to that series.
+
+**The second reading of a table.** A table whose numbers do not match the page's own text goes to Claude Sonnet (`table_reader.py`, `table_transcription`, at most `STAGE_1_5_CLAUDE_TABLE_READS` per document). Its answer replaces the first one when no row is lost and every printed number is there. `MO85` becomes `M085` when the page prints 085. A tile photo read as a table is emptied when the second reader sees no table and the page prints no number there.
+
 ### Stage 1.5: Page-Level Layout + OCR cache (folded into the PaddleOCR-VL structural pass)
 
 > **Architecture (2026-06-13)**: Layout + OCR are now a **single PaddleOCR-VL pass** (Stage 1

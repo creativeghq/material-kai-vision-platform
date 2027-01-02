@@ -211,10 +211,11 @@ export const createIngestCatalogTool = (
 
       if (action === 'redo_gemini') {
         if (confirm !== true) {
-          return confirmCard(onChunk, { ...args, action, job_id: job.jobId }, `Redo ${job.filename}'s patterned repairs with Gemini?`,
-            'Replaces the plain clean-ups of patterned crops with Gemini repairs, keeping any that fail the fidelity check. Stops at the first failure to run. Billed to you.');
+          return confirmCard(onChunk, { ...args, action, job_id: job.jobId }, `Repair ${job.filename}'s waiting small photos?`,
+            'Looks for the maker\'s own photo first, then repairs with Gemini the small photos still waiting or that Gemini could not take last time. A repair that changes or blurs the picture is refused. Billed to you.');
         }
-        const r = await callMivaa(`/api/admin/documents/${job.documentId}/redo-gemini-repairs`, jwt, userId, workspaceId, { method: 'POST' });
+        const r = await callMivaa(`/api/admin/documents/${job.documentId}/image-redo`, jwt, userId, workspaceId,
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sourcing_only: true }) });
         if (!r.ok) return JSON.stringify({ success: false, error: r.error });
         onChunk?.({ type: 'ingestion_job', action: 'redoing_repairs', document: job.filename, document_id: job.documentId, timestamp: Date.now() });
         return JSON.stringify({ success: true, message: 'Started; the ingestion report shows what was replaced or why it stopped.' });
@@ -334,7 +335,7 @@ export const createIngestCatalogTool = (
         'Ingest a supplier PDF catalogue. start (attached PDF by number, or source_url) stops after discovery by default '
         + 'and builds no vectors; status shows where a job is and what waits on the user; review lists the discovered '
         + 'products; approve applies edits (keep/drop/rename/merge_into) and creates them; cancel ends the job; embed builds '
-        + 'every vector once after review; redo_gemini redoes plain clean-ups of patterned crops once Gemini is available. '
+        + 'every vector once after review; redo_gemini repairs the small photos still waiting, or that Gemini could not take last time. '
         + 'merge_products moves a created product into another and drop_product removes one (both need document or job_id); wipe deletes everything a job produced; resume continues a failed or interrupted job; enrich_report lists a catalogue\'s empty fields and enrich fills them for up to 3 products from the maker\'s site; '
         + 'edition_review and edition_apply handle a catalogue that replaces an older one. '
         + 'Every action that changes something ALWAYS asks the user to Approve first (never set confirm).',
