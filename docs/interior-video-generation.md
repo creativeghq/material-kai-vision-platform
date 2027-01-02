@@ -167,7 +167,7 @@ Kling 4.0 takes about 4 minutes, longer than the call waits (50s). H3 Max usuall
 
 1. The response returns `job_id` and `status: 'processing'`; `replicate_prediction_id` (Kling) or `fal_request_id` (H3 Max, Muse) is stored on `generation_videos`.
 2. pg_cron `generation-videos-collect` calls `{ action: 'collect' }` every minute while such a job exists.
-3. On success the video is stored in our bucket, the billing row is written, the post (if any) gets the video, and the `video_generation_completed` flow notifies the user. On failure the credits are refunded.
+3. On success the video is streamed into our bucket (a 30-second clip is about 34 MB and does not fit in the worker's memory), the billing row is written, the post (if any) gets the video, and the `video_generation_completed` flow notifies the user. On failure the credits are refunded.
 
 ---
 

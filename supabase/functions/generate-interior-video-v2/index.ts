@@ -20,7 +20,7 @@ import { emitFlowEvent } from '../_shared/flow-events.ts';
 import { resolveOutputPath, isPlatformGeneratedImage, type SessionPathCtx } from '../_shared/storage-paths.ts';
 import { getServicePricing } from '../_shared/credit-utils.ts';
 import { authenticate, isCronAuthorized, userHasWorkspaceCapability } from '../_shared/auth.ts';
-import { fetchBinaryGuarded } from '../_shared/fetch-image.ts';
+import { streamBinaryGuarded } from '../_shared/fetch-image.ts';
 import { assertSafeUrl, SSRFError } from '../_shared/ssrf-guard.ts';
 import { captureException } from '../_shared/sentry.ts';
 import { assertEditableSource } from '../_shared/image-edit-gate.ts';
@@ -107,29 +107,24 @@ async function uploadVideoToStorage(
   ctx: Partial<SessionPathCtx> = {},
 ): Promise<string> {
   const path = resolveOutputPath(ctx, 'videos/v2', `${jobId}.mp4`);
-  let bytes: Uint8Array;
+  const store = async (file: Uint8Array | ReadableStream<Uint8Array>) => {
+    const { error } = await supabase.storage
+      .from('generation-images')
+      .upload(path, file, { contentType: 'video/mp4', upsert: true, duplex: 'half' });
+    if (error) throw new Error(`Storage upload failed: ${error.message}`);
+  };
 
   if (isBase64 && typeof videoData === 'string') {
-    bytes = Uint8Array.from(atob(videoData), c => c.charCodeAt(0));
+    await store(Uint8Array.from(atob(videoData), c => c.charCodeAt(0)));
   } else if (typeof videoData === 'string') {
-    // Download the provider's output through the shared guard (#364 EX-7). This was a bare
-    // `fetch(videoData)` with no SSRF guard, no `res.ok` check and no size cap: a redirect or an
-    // error page came back as bytes, went into the bucket as `video/mp4`, and was handed to the
-    // user as their finished video. 200 MB ceiling — a 10s clip is single-digit MB.
-    bytes = (await fetchBinaryGuarded(videoData, {
+    await streamBinaryGuarded(videoData, {
       maxBytes: 200 * 1024 * 1024,
       contentTypePrefix: 'video/',
-      timeoutMs: 45_000,
-    })).bytes;
+      timeoutMs: 90_000,
+    }, store);
   } else {
-    bytes = new Uint8Array(videoData);
+    await store(new Uint8Array(videoData));
   }
-
-  const { error } = await supabase.storage
-    .from('generation-images')
-    .upload(path, bytes, { contentType: 'video/mp4', upsert: true });
-
-  if (error) throw new Error(`Storage upload failed: ${error.message}`);
 
   const { data } = supabase.storage.from('generation-images').getPublicUrl(path);
   return data.publicUrl;

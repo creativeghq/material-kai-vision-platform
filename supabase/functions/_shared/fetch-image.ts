@@ -62,6 +62,33 @@ export async function fetchBinaryGuarded(
   url: string,
   opts: FetchBinaryOptions = {},
 ): Promise<{ bytes: Uint8Array; mimeType: string }> {
+  return await withGuardedResponse(url, opts, async (res, maxBytes, mimeType) => ({ bytes: await readCapped(res, maxBytes), mimeType }));
+}
+
+/** The same guard, handing the body on as a capped stream: a long clip does not fit in an edge worker's memory. The timeout covers `use`. */
+export async function streamBinaryGuarded<T>(
+  url: string,
+  opts: FetchBinaryOptions,
+  use: (body: ReadableStream<Uint8Array>) => Promise<T>,
+): Promise<T> {
+  return await withGuardedResponse(url, opts, (res, maxBytes) => {
+    if (!res.body) throw new Error('Fetch returned no body');
+    let total = 0;
+    return use(res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        total += chunk.byteLength;
+        if (total > maxBytes) controller.error(new Error(`Response too large: > ${maxBytes} bytes`));
+        else controller.enqueue(chunk);
+      },
+    })));
+  });
+}
+
+async function withGuardedResponse<T>(
+  url: string,
+  opts: FetchBinaryOptions,
+  use: (res: Response, maxBytes: number, mimeType: string) => Promise<T>,
+): Promise<T> {
   const maxBytes = opts.maxBytes ?? DEFAULT_MAX_BYTES;
   const safeUrl = await assertSafeUrl(url, {
     allowSchemes: opts.allowSchemes ?? ['https:'],
@@ -95,7 +122,7 @@ export async function fetchBinaryGuarded(
       throw new Error(`Response too large: ${claimed} bytes > ${maxBytes}`);
     }
 
-    return { bytes: await readCapped(res, maxBytes), mimeType };
+    return await use(res, maxBytes, mimeType);
   } finally {
     clearTimeout(timer);
   }

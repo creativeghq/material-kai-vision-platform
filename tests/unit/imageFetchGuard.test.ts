@@ -61,6 +61,11 @@ describe('the shared image fetch helper', () => {
     expect(bin, 'the binary variant no longer validates the URL').toContain('assertSafeUrl');
     expect(bin, 'the binary variant follows redirects again').toContain("redirect: 'error'");
     expect(bin, 'the binary variant no longer bounds the read').toContain('readCapped');
+    // A 30-second clip overran the worker's memory when it was buffered, so the long ones stream.
+    const stream = src.slice(src.indexOf('export async function streamBinaryGuarded'), src.indexOf('async function withGuardedResponse'));
+    expect(stream).toContain('withGuardedResponse(');
+    expect(stream, 'the streamed variant no longer stops at its cap').toMatch(/total > maxBytes\) controller\.error/);
+    expect(stream).not.toMatch(/readCapped|arrayBuffer/);
     // The image helper must be built ON the binary one, not beside it.
     const img = src.slice(src.indexOf('export async function fetchImageGuarded'));
     expect(img.slice(0, img.indexOf('\n}')), 'fetchImageGuarded stopped delegating and forked again')
@@ -124,7 +129,7 @@ describe('every server-side image fetch goes through it', () => {
       if (file === HELPER) continue;
       const src = codeOnly(read(file));
       // The file already delegates or guards — nothing to prove.
-      if (/\bfetchImageGuarded(OrNull)?\b|\bfetchBinaryGuarded\b|\bassertSafeUrl\b/.test(src)) continue;
+      if (/\bfetchImageGuarded(OrNull)?\b|\b(fetch|stream)BinaryGuarded\b|\bassertSafeUrl\b/.test(src)) continue;
 
       const re = /\bfetch\s*\(\s*([A-Za-z_$][\w$.]*)\s*[,)]/g;
       let m: RegExpExecArray | null;
