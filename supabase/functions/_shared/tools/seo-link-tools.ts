@@ -70,11 +70,14 @@ export const createSEOInternalLinksTool = (userId: string, onChunk?: OnChunk, ct
     const r = await callSEOFunction('seo-internal-links', { website_id: own.site.id, user_id: userId }, 120_000);
     if (!r?.success) return fail(reasonOf(r?.error, 'The links could not be checked.'));
     const d = r.data;
+    if (d.needs_read) {
+      return fail(`The links of ${d.pages_total - d.pages_read} of ${d.pages_total} pages have not been read, so which pages lack a link is unknown, not zero. The user presses Check Links under Website → Site Health → Internal Links, which reads them for free and takes a few minutes on a large site.`);
+    }
     const pages = (d.pages as { issue: string }[]).slice(0, 20);
     onChunk?.({ type: 'seo_internal_links_card', website: own.site.domain, website_id: own.site.id, ...d, pages, timestamp: Date.now() });
     return JSON.stringify({
       success: true, website: own.site.domain, pages_total: d.pages_total, pages_read: d.pages_read, no_link_found: d.no_link, more_than_three_clicks_away: d.deep, cut_off_from_homepage: d.unreached, pages,
-      note: 'Saved under Website → Site Health → Internal Links. Only the links of pages_read pages are known, so "no link found" means none found yet, not proven. Most seen in Google first.',
+      note: 'Saved under Website → Site Health → Internal Links. Nearly every page was read before judging. Most seen in Google first.',
     });
   },
   {

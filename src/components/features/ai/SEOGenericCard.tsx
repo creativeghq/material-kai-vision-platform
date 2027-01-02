@@ -740,7 +740,6 @@ export function SEOGenericCard({ data }: { data: SEOGenericCardData }) {
         <Header icon="🕸️" title="Internal links" subtitle={data.website} />
         <Primer>
           {data.no_link} pages with no link found, {data.deep} more than three clicks from the homepage, {data.unreached} cut off from it.
-          {data.pages_read < data.pages_total && ` Links read on ${data.pages_read} of ${data.pages_total} pages so far.`}
         </Primer>
         <ul className="space-y-1 text-xs">
           {pages.slice(0, 8).map((p) => <li key={p.url} className="truncate"><a className="text-primary underline" href={safeHref(p.url)} target="_blank" rel="noreferrer">{p.title || p.url}</a></li>)}

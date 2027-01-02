@@ -60,7 +60,8 @@ export const linkAndMapService = {
 
   linkCheck: (websiteId: string) => rows<LinkCheck | null>(supabase.from('seo_internal_link_checks' as never)
     .select('checked_at, pages_total, pages_read, homes, no_link, unreached, deep, pages').eq('website_id', websiteId).maybeSingle()),
-  runLinkCheck: (websiteId: string) => seoApi<unknown>('internal_links', { website_id: websiteId }, 'The links could not be checked'),
+  /** `needs_read`: too many pages have not had their links read, so nothing was judged. */
+  runLinkCheck: (websiteId: string) => seoApi<{ needs_read?: boolean; pages_total: number; pages_read: number }>('internal_links', { website_id: websiteId }, 'The links could not be checked'),
 
   labelSources: (websiteId: string) => seoApi<{ labelled: number; warning: string | null }>('source_kinds', { website_id: websiteId }, 'The sites could not be labelled'),
   estimateLabels: (websiteId: string) => seoApi<{ hosts: number; max_credits: number }>('source_kinds', { website_id: websiteId, estimate: true }, 'The price could not be read'),

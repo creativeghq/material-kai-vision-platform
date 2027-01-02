@@ -14,7 +14,8 @@ const MAX_TABLE_COLUMNS = 12;
 const MAX_DISTINCT_PER_COLUMN = 20;
 /** A spec list this close after a link to another page is that page's listing card. */
 const CARD_LOOKBACK_CHARS = 500;
-export const MAX_CONTENT_LINKS = 400;
+export const MAX_CONTENT_LINKS = 2000;
+const MAX_LANGUAGES = 12;
 
 const CURRENCY_SYMBOLS: Record<string, string> = { '€': 'EUR', '$': 'USD', '£': 'GBP' };
 /** The words a page uses to say a figure is an estimate, not its price, in the languages our sites are written in. */
@@ -121,6 +122,26 @@ export function extractContentLinks(html: string, pageUrl: string, max = MAX_CON
 /** Every same-site link on the page, menu and footer included. */
 export function extractAllLinks(html: string, pageUrl: string): string[] {
   return sameSiteLinks(html.replace(/<!--[\s\S]*?-->/g, ''), pageUrl, 2000);
+}
+
+/** The homepage of every language the site declares: each one is a place a visitor starts from. */
+export function languageHomes(html: string, homeUrl: string): string[] {
+  const homes = new Set<string>();
+  for (const [tag] of html.matchAll(/<link\b[^>]*\bhreflang\s*=[^>]*>/gi)) {
+    const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+    if (!href || !/\brel\s*=\s*["']?alternate/i.test(tag)) continue;
+    try {
+      const url = new URL(href, homeUrl).toString();
+      if (hostKey(new URL(url)) === hostKey(new URL(homeUrl)) && url.replace(/\/$/, '') !== homeUrl.replace(/\/$/, '')) homes.add(url);
+    } catch { /* a malformed tag names no page */ }
+  }
+  return [...homes].slice(0, MAX_LANGUAGES);
+}
+
+/** Links the page carries beyond its main content and the homepage menus. */
+export function extractOutsideLinks(html: string, pageUrl: string, content: string[], menu: Set<string>): string[] {
+  const inContent = new Set(content);
+  return extractAllLinks(html, pageUrl).filter((l) => !inContent.has(l) && !menu.has(l));
 }
 
 function sameSiteLinks(html: string, pageUrl: string, max: number): string[] {

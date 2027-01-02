@@ -61,7 +61,7 @@ export function mergeCandidates(sightings: Sighting[], exclude: string[], limit:
 }
 
 const EMAIL = /[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,15}/gi;
-const NOT_AN_ADDRESS = /\.(png|jpe?g|gif|webp|svg|css|js|woff2?)$|@(example|sentry|domain|email)\.|^(no-?reply|donotreply)@/i;
+const NOT_AN_ADDRESS = /\.(png|jpe?g|gif|webp|svg|css|js|woff2?)$|@(example|sentry|domain|email)\.|^(no-?reply|donotreply|accessibility|prosvasimotita|privacy|gdpr|dpo|abuse|legal)@/i;
 
 /** Addresses printed on the page, the site's own domain first. Nothing is ever composed from a name. */
 export function emailsOn(html: string, domain: string): string[] {

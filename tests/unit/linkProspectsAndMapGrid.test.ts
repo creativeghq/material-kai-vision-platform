@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { extractAllLinks, extractContentLinks } from '../../supabase/functions/crawl-user-website/spec-extract.ts';
+import { extractAllLinks, extractContentLinks, extractOutsideLinks, languageHomes } from '../../supabase/functions/crawl-user-website/spec-extract.ts';
 import { contactPages, emailsOn, mergeCandidates } from '../../supabase/functions/seo-api/handlers/link-prospect-rules.ts';
 import { onPlatform } from '../../supabase/functions/seo-api/handlers/presence-rules.ts';
 import { gridPoints, readPoint } from '../../supabase/functions/seo-api/handlers/map-grid-rules.ts';
@@ -38,6 +38,10 @@ describe('link prospects', () => {
     expect(emailsOn('<p>Call us</p>', 'list.gr')).toEqual([]);
   });
 
+  it('a privacy or accessibility mailbox is not who to ask', () => {
+    expect(emailsOn('accessibility@big.gr dpo@list.gr info@list.gr', 'list.gr')).toEqual(['info@list.gr']);
+  });
+
   it('contact pages stay on the site, contact before about', () => {
     const html = '<a href="/about">About</a><a href="/epikoinonia">Επικοινωνία</a><a href="https://other.gr/contact">Contact</a>';
     expect(contactPages(html, 'https://list.gr/')).toEqual(['https://list.gr/epikoinonia', 'https://list.gr/about']);
@@ -64,4 +68,14 @@ it('a homepage is read with its menu, any other page without it', () => {
   const html = '<nav><a href="/menu">M</a></nav><main><a href="/body">B</a></main><!-- <a href="/old">O</a> -->';
   expect(extractAllLinks(html, 'https://us.gr/')).toEqual(['https://us.gr/menu', 'https://us.gr/body']);
   expect(extractContentLinks(html, 'https://us.gr/')).toEqual(['https://us.gr/body']);
+});
+
+it('a page number outside the main content is kept, the menu every page carries is not', () => {
+  const html = '<nav><a href="/menu">M</a></nav><main><a href="/body">B</a></main><nav><a href="/list?page=2">2</a></nav>';
+  expect(extractOutsideLinks(html, 'https://us.gr/list', ['https://us.gr/body'], new Set(['https://us.gr/menu']))).toEqual(['https://us.gr/list?page=2']);
+});
+
+it('every language the site declares is a homepage, another site is not', () => {
+  const html = '<link rel="alternate" hreflang="el" href="https://us.gr/el"/><link rel="alternate" hreflang="de" href="https://other.de/"/>';
+  expect(languageHomes(html, 'https://us.gr')).toEqual(['https://us.gr/el']);
 });

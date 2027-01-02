@@ -20,7 +20,7 @@ import { authenticate, userHasWorkspaceCapability } from '../_shared/auth.ts';
 import { isWorkspaceEntitled, notEntitledResponse } from '../_shared/entitlement.ts';
 import { generateStandardEmbedding } from '../_shared/embedding-utils.ts';
 import { extractContentImages, type PageImage } from '../_shared/page-images.ts';
-import { extractContentLinks, extractSchemaTypes, extractSpecs, textFromHtml, type PageSpecs } from './spec-extract.ts';
+import { extractAllLinks, extractContentLinks, extractOutsideLinks, extractSchemaTypes, extractSpecs, languageHomes, textFromHtml, type PageSpecs } from './spec-extract.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -188,6 +188,8 @@ interface LivenessResult {
   url: string; liveness: Liveness; http_status: number | null; redirect_to: string | null;
   /** Absent = the body was not read, so the stored types are kept. */
   schema_types?: string[];
+  links_to?: string[];
+  links_outside?: string[];
 }
 
 /** Classify a URL by what IT answered, never by the page a redirect lands on. */
@@ -205,17 +207,26 @@ const LIVENESS_CONCURRENCY = 6;
 const LIVENESS_BUDGET_MS = 30_000;
 const PROBE_MAX_BYTES = 2 * 1024 * 1024;
 /** Reading and parsing bodies is CPU-bound; 1,000 per run hit the edge compute limit. */
-const LIVENESS_MAX_PER_RUN = 250;
+const LIVENESS_MAX_PER_RUN = 150;
 const LIVENESS_WRITE_BATCH = 25;
 
-/** Free status check of listed URLs, oldest check first: no body read, no Firecrawl, no charge. */
+async function homepageLinks(siteUrl: string): Promise<Set<string>> {
+  const read = async (url: string) => ({ url, html: (await fetchGuarded(url, { accept: 'text/html,*/*', maxBytes: PROBE_MAX_BYTES, timeoutMs: 12_000 })).text });
+  const home = await read(siteUrl);
+  if (!home.html) return new Set();
+  const homes = [home, ...await Promise.all(languageHomes(home.html, siteUrl).map(read))];
+  return new Set(homes.flatMap((h) => (h.html ? extractAllLinks(h.html, h.url) : [])));
+}
+
+/** Free check of listed URLs, oldest first: status, declared types and links. No Firecrawl, no charge. */
 async function probeLiveness(
-  supabase: DbClient, websiteId: string, limit = LIVENESS_MAX_PER_RUN, budgetMs = LIVENESS_BUDGET_MS, since: string | null = null,
+  supabase: DbClient, websiteId: string, siteUrl: string, limit = LIVENESS_MAX_PER_RUN, budgetMs = LIVENESS_BUDGET_MS, since: string | null = null,
 ) {
   const { data, error } = await supabase.rpc('get_page_liveness_queue', { p_website_id: websiteId, p_limit: limit, p_since: since });
   if (error) return { checked: 0, error: `liveness queue unavailable: ${error.message}` };
   const urls = ((data ?? []) as { page_url: string }[]).map((r) => r.page_url).slice(0, LIVENESS_MAX_PER_RUN);
   const deadline = Date.now() + budgetMs;
+  const menu = urls.length ? await homepageLinks(siteUrl) : new Set<string>();
   const results: LivenessResult[] = [];
   let pending: LivenessResult[] = [];
   let writeError: string | null = null;
@@ -235,7 +246,11 @@ async function probeLiveness(
       const r = livenessOf(url, f);
       // A body over the cap reads as null; the page is still live by its status.
       if (r.liveness === 'unreachable' && f.firstStatus !== null && f.firstStatus >= 200 && f.firstStatus < 300) r.liveness = 'live';
-      if (r.liveness === 'live' && f.text) r.schema_types = extractSchemaTypes(f.text);
+      if (r.liveness === 'live' && f.text) {
+        r.schema_types = extractSchemaTypes(f.text);
+        r.links_to = extractContentLinks(f.text, url);
+        r.links_outside = extractOutsideLinks(f.text, url, r.links_to, menu);
+      }
       results.push(r);
       pending.push(r);
       if (pending.length >= LIVENESS_WRITE_BATCH) await flush();
@@ -1152,8 +1167,9 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
       const since = new Date(Date.now() - (d.cadence === 'monthly' ? 30 : 7) * 86400000).toISOString();
       const { data: site } = await supabase.from('user_websites')
         .select('id, user_id, url, sitemap_url, max_pages').eq('id', d.website_id).maybeSingle();
-      const listing = site && Date.now() < stopAt - 80_000 ? await refreshStaleListing(supabase, site) : { refreshed: false };
-      const r = await probeLiveness(supabase, d.website_id, LIVENESS_MAX_PER_RUN, Math.min(40_000, Math.max(10_000, stopAt - 15_000 - Date.now())), since);
+      if (!site) continue;
+      const listing = Date.now() < stopAt - 80_000 ? await refreshStaleListing(supabase, site) : { refreshed: false };
+      const r = await probeLiveness(supabase, d.website_id, site.url, LIVENESS_MAX_PER_RUN, Math.min(40_000, Math.max(10_000, stopAt - 15_000 - Date.now())), since);
       const { data: left } = await supabase.rpc('count_page_liveness_due', { p_website_id: d.website_id, p_since: since });
       if (!('error' in r) && Number(left ?? 1) === 0) {
         await supabase.rpc('mark_collector_run', { p_website_id: d.website_id, p_collector: 'page_check' });
@@ -1216,7 +1232,7 @@ Deno.serve(withApiLogging('crawl-user-website', async (req) => {
     const since = new Date(Math.min(asked.getTime(), Date.now())).toISOString();
     const started = Date.now();
     const listing = await refreshStaleListing(supabase, website);
-    const r = await probeLiveness(supabase, website.id, LIVENESS_MAX_PER_RUN, Math.max(20_000, 90_000 - (Date.now() - started)), since);
+    const r = await probeLiveness(supabase, website.id, website.url, LIVENESS_MAX_PER_RUN, Math.max(20_000, 90_000 - (Date.now() - started)), since);
     const { data: left, error: leftErr } = await supabase.rpc('count_page_liveness_due', { p_website_id: website.id, p_since: since });
     return jsonResponse({
       success: !('error' in r), mode: 'page_check',
