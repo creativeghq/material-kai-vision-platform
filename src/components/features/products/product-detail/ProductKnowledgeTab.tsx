@@ -72,16 +72,19 @@ export const ProductKnowledgeTab: React.FC<{ h: ProductDetail }> = ({ h }) => {
         ) : (
           <div className="space-y-4">
             {(() => {
-              // Group KB docs by relationship_type so related content displays together
+              // Grouped by what the article is about; the link type is the fallback for an article without a topic.
               const groups: Record<string, typeof kbDocs> = {};
               for (const d of kbDocs) {
-                const g = d.relationship_type || 'other';
+                const g = (typeof d.metadata?.topic === 'string' && d.metadata.topic) || d.relationship_type || 'other';
                 (groups[g] = groups[g] || []).push(d);
               }
               const order = [
                 'packaging',
+                'packing',
                 'care',
                 'installation',
+                'technical',
+                'warranty',
                 'regulation',
                 'certification',
                 'compliance',
